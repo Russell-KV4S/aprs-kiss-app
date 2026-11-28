@@ -66,3 +66,53 @@ def header(title: str, subtitle: str) -> ft.Control:
 
 def divider() -> ft.Control:
     return ft.Container(ft.Divider(height=1), padding=ft.Padding.symmetric(vertical=8))
+
+
+# ─── the sections: a faint tint each (the same on the computer's rail and in the phone's menu) ───
+
+SECTION_TINTS = {"aprs": ft.Colors.with_opacity(0.09, ft.Colors.TEAL),
+                 "packet": ft.Colors.with_opacity(0.09, ft.Colors.INDIGO)}
+RAIL_WIDTH = 112
+
+
+def section_block(controls: list[ft.Control], section: str | None, heading_text: str = "",
+                  rail: bool = False) -> ft.Control:
+    """A section's screens on a faint tint of their own, with its name on top (small capitals)."""
+    tint = SECTION_TINTS.get(section or "")
+    if heading_text:
+        title = ft.Text(heading_text.upper(), size=9 if rail else 11, weight=ft.FontWeight.W_600,
+                        color=ft.Colors.ON_SURFACE_VARIANT, style=ft.TextStyle(letter_spacing=0.8 if rail else 1.2),
+                        no_wrap=True, max_lines=1)
+        controls = [ft.Container(title, padding=ft.Padding.only(top=6, bottom=2) if rail
+                                 else ft.Padding.only(left=20, top=12, bottom=4)), *controls]
+    return ft.Container(
+        ft.Column(controls, spacing=0, tight=True,
+                  horizontal_alignment=ft.CrossAxisAlignment.CENTER if rail else ft.CrossAxisAlignment.STRETCH),
+        bgcolor=tint, border_radius=12 if tint else None,
+        padding=ft.Padding.only(bottom=4) if tint else None,
+        margin=ft.Margin.symmetric(horizontal=6 if rail else 8, vertical=3))
+
+
+class RailItem:
+    """A screen on the computer's rail: its coloured icon in a pill (filled when chosen) over its name."""
+
+    def __init__(self, icon, selected_icon, label: str, on_click, tint=None) -> None:
+        self.plain, self.chosen_icon = icon, selected_icon or icon
+        self.icon = ft.Icon(icon, color=tint)
+        self.pill = ft.Container(self.icon, width=56, height=32, border_radius=16, alignment=ft.Alignment.CENTER)
+        self.text = ft.Text(label, size=12, text_align=ft.TextAlign.CENTER, max_lines=2,
+                            overflow=ft.TextOverflow.ELLIPSIS)
+        self.control = ft.Container(
+            ft.Column([self.pill, self.text], spacing=4, tight=True,
+                      horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+            width=RAIL_WIDTH - 12, padding=ft.Padding.symmetric(vertical=6), on_click=on_click,
+            border_radius=12, tooltip=label)
+        self.set_selected(False)
+
+    def set_selected(self, on: bool) -> None:
+        self.pill.bgcolor = ft.Colors.SECONDARY_CONTAINER if on else None
+        self.icon.icon = self.chosen_icon if on else self.plain
+        self.text.weight = ft.FontWeight.BOLD if on else ft.FontWeight.W_500
+
+    def set_badge(self, text: str | None) -> None:
+        self.icon.badge = text

@@ -56,11 +56,12 @@ def _offsets() -> list[tuple[float, float]]:
 OFFSETS = _offsets()
 
 
-def label_size(name: str, sub: str | None = None) -> tuple[float, float]:
+def label_size(name: str, sub: str | None = None, scale: float = 1.0) -> tuple[float, float]:
     """How much of the screen a marker covers (pixels): the symbol's disc over a tag as wide as its text – a
-    long repeater line ("438.525 · 70 cm · D-Star") makes it two or three times a callsign's width."""
-    width = max(len(name) * 7.0, len(sub) * 6.0 if sub else 0) + 12
-    return max(40.0, width), 64.0 if sub else 50.0
+    long repeater line ("438.525 · 70 cm · D-Star") makes it two or three times a callsign's width. scale: how
+    much larger the text is than usual (a phone set to larger text: measured by the map)."""
+    width = max(len(name) * 7.0, len(sub) * 6.0 if sub else 0) * scale + 12
+    return max(40.0, width), 30 + (34.0 if sub else 20.0) * scale
 
 
 def spread(points: list[tuple[float, float]], zoom: float, fixed: int | None = None,

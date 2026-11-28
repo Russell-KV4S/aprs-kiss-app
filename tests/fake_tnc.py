@@ -172,6 +172,13 @@ class FakeTnc:
             reply = f"Hi {frame.source}, I copy you 5/9. You wrote: {text[:40]}"
             await self.send_to_client(ax25.Frame(A("CQ"), A("OK1XYZ"), [], reply.encode()))
             return
+        if frame.is_ui and frame.info[:1] in (b"=", b"!", b"@", b";", b"`", b"'", b">"):
+            # our position or object, repeated by the digipeaters around (who hears us)
+            dig, br = ax25.Address("OK0DIG", 0, True), ax25.Address("OK0BR", 1, True)
+            for delay, path in ((1.0, [dig, A("WIDE2-1")]), (2.0, [dig, br])):
+                await asyncio.sleep(delay)
+                await self.send_to_client(ax25.Frame(frame.destination, frame.source, path, frame.info))
+            return
         if frame.is_ui and frame.info.startswith(b":"):
             body = frame.info.decode("latin-1")
             addressee, _, text = body[1:].partition(":")

@@ -4,6 +4,27 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.12.0 – 2026-11-28
+
+- **Data2G, the free HF modem**: one tap fills it in – Settings › TNC *Data2G (HF)* (its KISS port 8100: APRS
+  over HF) and Settings › VARA · Data2G *Fill in Data2G* (its VARA-compatible port 8300: terminal sessions).
+  Tried with two Data2G 0.5.3 modems joined by audio pipes: a position in about 5 s, a message and its
+  acknowledgement in about 9 s, a connected session both ways. A guide: docs/DATA2G.md.
+- **Who hears me** (the ear in Monitor, or a tap on your own station on the map): the digipeaters that repeated
+  your packets and the iGates that took them to the internet, in the last hour or day – how many of yours each,
+  when last, how far and which way – and your last packets each with who passed it on (or "heard by nobody").
+  Digipeaters from your packets heard back by radio; iGates from APRS-IS (qAR), for packets sent by radio only.
+- **The menu's sections on a faint tint each**: APRS on a light teal, packet radio on a light indigo – on the
+  computer's rail and in the phone's menu alike, in the light and the dark look.
+- **Map tags with larger text on the phone**: when the phone is set to larger text, the tags are wider and
+  taller than the map reckoned – they covered each other and long ones were cut off. The map now measures a tag
+  as drawn and spreads the stations (and sizes their boxes) by that.
+- **Maps from APRSdos** (the 1990s APRS for DOS): import its `*.MAP` files, or a ZIP of them, in Settings ›
+  Offline maps – their lines in the APRSdos colours (interstates green, major roads red, rivers cyan,
+  railroads grey…) and their labels from the zoom their range asks for, over the offline map. **APRSdos look**
+  (a box there): on black, with nothing else under them, as APRSdos drew it. `tools/aprsdos_sample.py` makes
+  one of any area from the bundled map, to try it.
+
 ## 1.11.1 – 2026-11-28
 
 - **Raspberry Pi 2, 3 and Zero: no more white screen** – Chromium cannot draw the app with their graphics chip;

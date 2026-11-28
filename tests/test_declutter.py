@@ -166,5 +166,8 @@ class WideTagsTest(unittest.TestCase):
         from aprs_kiss_app.declutter import label_size
 
         short, wide = label_size("OK1ABC"), label_size("DL6MDX B", "438.525 · 70 cm · D-Star")
+        big = label_size("OK1ABC", scale=1.5)  # a phone set to larger text
+        self.assertGreater(big[0], short[0] * 1.3)
+        self.assertGreater(big[1], short[1])
         self.assertGreater(wide[0], 2 * short[0] - 20)
         self.assertGreater(wide[1], short[1])

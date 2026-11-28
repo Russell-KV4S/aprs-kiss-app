@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import flet as ft
 
+from .hearing import open_hearing
 from .base import MONO, View, capped_append, toggle
 
 LIMIT = 500
@@ -28,11 +29,14 @@ class MonitorView(View):
                                self.t("show_internet"), self._internet_changed)
         self.pause_btn = toggle(ft.Icons.PAUSE, ft.Icons.PLAY_ARROW, False, self.t("pause"), self._toggle)
         clear = ft.IconButton(ft.Icons.DELETE_SWEEP_OUTLINED, tooltip=self.t("clear"), on_click=self._clear)
+        # who hears us: the digipeaters and iGates that passed our packets on
+        hearing = ft.IconButton(ft.Icons.HEARING, tooltip=self.t("hear_title"),
+                                on_click=lambda _e: open_hearing(self.app))
         hint = ft.Text(self.t("monitor_hint"), color=ft.Colors.ON_SURFACE_VARIANT, expand=True,
                        size=12 if self.app.compact else None)
         return ft.Column(
             [
-                ft.Row([hint, self.internet, self.pause_btn, clear], spacing=0),
+                ft.Row([hint, hearing, self.internet, self.pause_btn, clear], spacing=0),
                 ft.Container(ft.SelectionArea(self.lines), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
             ],

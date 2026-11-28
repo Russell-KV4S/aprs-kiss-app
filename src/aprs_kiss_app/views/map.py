@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import math
+import logging
 import time
 
 import flet as ft
@@ -16,11 +17,15 @@ from ..symbols import emoji
 from ..declutter import label_size, from_px, spread, to_px
 from .map_source import MapSourceButton, _label
 from . import objects as objects_ui
+from .hearing import open_hearing
 from .base import (STAY_WIDTH, View, bearing, bearing_deg, check_item, distance_km, distance_text, menu_line, stay_item, toggle,
                    walkie_talkie)
 
 DEFAULT_CENTER = (49.8, 15.5)  # Czechia
 REBUILD_SECONDS = 2.0
+_LOGGER = logging.getLogger(__name__)
+PROBE_TEXT = "OK1ABC-10"  # the tag measured for the text size
+PROBE_WIDTH = 71.0  # its width (px) with the normal text size (measured in a browser on a computer)
 MAX_MARKERS = 400  # the most recently heard stations in the area on screen
 MAX_MARKERS_PHONE = 150
 CAMERA_WATCH_SECONDS = 1.0  # while the map is on screen, how often it is asked where it looks
@@ -73,12 +78,13 @@ class MapView(View):
         self.tiles = self.base.tiles
         self.map = fm.Map(
             expand=True,
-            bgcolor=LAND,  # light in the dark mode too, like all the maps
+            bgcolor=LAND,  # light in the dark mode too, like all the maps (black with the APRSdos look, below)
             initial_center=fm.MapLatitudeLongitude(*center),
             initial_zoom=self._zoom,
             min_zoom=MIN_ZOOM,
             interaction_configuration=gestures(),
-            layers=self.base.layers(self.app.offline_map(), self.app.imported_shown(), self.engine.config.map_online),
+            layers=self.base.layers(self.app.offline_map(), self.app.imported_shown(), self.engine.config.map_online,
+                                          self.engine.config.map_dos_retro),
             # Right click (long press on touch screens): "set as my position".
             on_secondary_tap=self._menu,
             on_long_press=self._menu,
@@ -87,6 +93,8 @@ class MapView(View):
             on_pointer_up=self._gesture_end,
             on_tap=self._tap,
         )
+        if self.base.retro:
+            self.map.bgcolor = "#000000"
         self._picked: tuple[float, float] | None = None
         self.menu = ft.ContextMenu(
             self.map, primary_trigger=None, secondary_trigger=None, tertiary_trigger=None,
@@ -160,8 +168,24 @@ class MapView(View):
             shadow=ft.BoxShadow(blur_radius=6, color=ft.Colors.with_opacity(0.35, ft.Colors.BLACK)),
             left=8, bottom=40, visible=False, tooltip=self.t("follow_back_tip"), on_click=self._centre_me,  # above the scale
         )
-        return ft.Stack([self.menu, self.overlay, self.wx_corner, self.controls.control, self.scale.control, self.base.credit,
+        # a tag measured where nobody sees it: how big the text really is here (a phone with larger text set in its
+        # settings makes every tag wider and taller than the spreading reckons)
+        self.text_scale = 1.0
+        self.probe = ft.Row([map_label(PROBE_TEXT)], tight=True, on_size_change=self._probed,
+                            size_change_interval=0)  # under the map, out of sight (positioned ones report no size)
+        return ft.Stack([self.probe, self.menu, self.overlay, self.wx_corner, self.controls.control, self.scale.control, self.base.credit,
                          self.measure_box, self.back_btn], expand=True, on_size_change=self._sized)
+
+    def _probed(self, e) -> None:
+        scale = round(max(0.8, min(2.5, e.width / PROBE_WIDTH)), 2) if e.width else 1.0
+        _LOGGER.info("Map tag: %.1f px wide (scale %.2f)", e.width, scale)
+        if abs(scale - self.text_scale) >= 0.05:
+            self.text_scale = scale
+            self._cache.clear()  # the markers again, wider
+            self._signature = None
+            self._last_build = 0
+            self.refresh()
+            self.app.page.update()
 
     def _sized(self, e) -> None:
         self._map_size = (e.width, e.height)
@@ -463,7 +487,9 @@ class MapView(View):
     def base_map_changed(self) -> None:
         """Called by the app when the internet goes away or returns."""
         if hasattr(self, "map"):
-            self.map.layers = self.base.layers(self.app.offline_map(), self.app.imported_shown(), self.engine.config.map_online)
+            self.map.layers = self.base.layers(self.app.offline_map(), self.app.imported_shown(), self.engine.config.map_online,
+                                          self.engine.config.map_dos_retro)
+            self.map.bgcolor = "#000000" if self.base.retro else LAND  # the APRSdos look: black like the DOS screen
             self.muted.disabled = self.app.offline_map()
             self.source_btn.refresh()
 
@@ -566,10 +592,11 @@ class MapView(View):
 
     def _marker(self, lat: float, lon: float, label: str, icon: str, color, on_click=None, bold=False,
                 freq: str | None = None) -> fm.Marker:
-        extra = 14 if freq else 0  # a repeater's frequency line: the box grows both ways, the symbol stays put
+        k = max(1.0, self.text_scale)  # larger text set on the phone: a larger box, or the tag is cut off
+        extra = round(14 * k) if freq else 0  # a repeater's frequency line: the box grows both ways, the symbol stays put
         return fm.Marker(
             coordinates=fm.MapLatitudeLongitude(lat, lon),
-            width=110 if not freq else 130, height=56 + 2 * extra,
+            width=round((110 if not freq else 130) * k), height=round(31 + 25 * k) + 2 * extra,
             content=ft.Container(
                 padding=ft.Padding.only(top=extra),
                 content=ft.Column(
@@ -664,7 +691,7 @@ class MapView(View):
         self._layout_zoom = self._zoom
         me = len(wanted) - 1 if here else None  # our own station stays where it is
         shown = spread([(k[1], k[2]) for k in wanted], self._zoom, fixed=me,
-                       sizes=[label_size(k[0], k[6]) for k in wanted])
+                       sizes=[label_size(k[0], k[6], self.text_scale) for k in wanted])
         cache, markers, leaders, dots = {}, [], [], []
         for key, (slat, slon) in zip(wanted, shown):
             moved = (slat, slon) != (key[1], key[2])
@@ -672,7 +699,8 @@ class MapView(View):
             marker = self._cache.get(ckey)
             if marker is None:
                 call, _lat, _lon, icon, color, bold, freq = key[:7]
-                click = None if len(key) > 7 else (lambda _e, c=call: self.app.show_station(c))
+                click = ((lambda _e: open_hearing(self.app)) if len(key) > 7  # our own: who hears us
+                         else (lambda _e, c=call: self.app.show_station(c)))
                 marker = self._marker(slat, slon, call, icon, color, on_click=click, bold=bold, freq=freq)
             if ckey in cache:
                 continue  # the same station twice (cannot happen, but one marker twice breaks the map)

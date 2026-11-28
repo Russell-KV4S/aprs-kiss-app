@@ -34,6 +34,7 @@ from . import thursday
 from . import bulletins as bln
 from . import objects as objects_mod
 from . import objects_api
+from .hearing import Hearing
 from .aprsis import AprsIsClient, gate_to_is, passcode, third_party
 from .ax25 import PF, U_DM, Address, Frame, frequency_command
 from .bbs import BbsConfigError, BbsServer
@@ -132,7 +133,8 @@ class Engine:
         self.board = bln.Board()  # bulletins heard and our own still going out
         self._bulletin_task: asyncio.Task | None = None
         self.objects = objects_mod.Objects()  # our APRS objects, repeated with the bulletins' loop
-        self.api: objects_api.ObjectsApi | None = None  # the objects' REST API (Settings › API)
+        self.api: objects_api.ObjectsApi | None = None
+        self.hearing = Hearing()  # who hears us: digipeaters and iGates that passed our packets on  # the objects' REST API (Settings › API)
         self._chat_recent: dict[str, float] = {}
         self.sessions: dict[str, Session] = {}
         # file transfers (YAPP over a connected link): the newest last; who is sending or receiving now
@@ -231,6 +233,8 @@ class Engine:
             self.send_frame, parse, self._on_packet, self._on_message, self._on_update, self._next_msg_number,
         )
         self.station.tx_enabled = tx_enabled
+        self.station.on_own_sent = self.hearing.sent_packet
+        self.station.on_own_heard = self._own_heard
         self._build_bbs()
         self._build_gps()
         self.vara = None
@@ -815,8 +819,15 @@ class Engine:
     def _on_is_state(self, connected: bool) -> None:
         self._on_update()
 
+    def _own_heard(self, info: str, path: list[str]) -> None:
+        if self.hearing.heard_by_radio(info, path):
+            self._emit("hearing", {})
+
     def _on_is_line(self, line: str, garbled: bool = False) -> None:
         self._monitor(f"[IS] {line}")
+        head, _, info = line.partition(":")
+        if head.split(">", 1)[0].upper() == str(self.me) and self.hearing.heard_on_internet(info, head.split(",")[1:]):
+            self._emit("hearing", {})  # ours, taken to the internet by an iGate
         packet = parse(line)
         packet["raw"] = line
         if garbled:

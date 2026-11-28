@@ -276,8 +276,8 @@ def out(name, lang, theme) -> Path:
 # ─── what to photograph (desktop 1300×820) ────────────────────────────────
 
 # the rail has a gap above each section (packet radio, settings)
-RAIL = {"map": 41, "messages": 105, "bulletins": 169, "thursday": 233, "stations": 297, "terminal": 383,
-        "chat": 447, "files": 511, "winlink": 575, "monitor": 639, "bbs": 703, "tak": 767}  # under the APRS and PACKET RADIO headings
+RAIL = {"map": 52, "messages": 116, "bulletins": 181, "thursday": 246, "stations": 311, "terminal": 409,
+        "chat": 474, "files": 539, "winlink": 604, "monitor": 669, "bbs": 734, "tak": 767}  # under the APRS and PACKET RADIO headings
 # the map's menu and the new object's dialog (desktop)
 OBJECT_ITEM = (545, 716)
 OBJECT_MHZ = (470, 245)
@@ -405,6 +405,11 @@ async def desktop(lang, theme, only):
             await b.type("Ahoj, je dnes večer někdo na packetu?" if cs else "Hello, anyone on packet tonight?")
             await b.key("Enter", 5)
             await b.shot(out("chat", lang, theme))
+        if want("hearing"):  # who hears us: our position, repeated by the simulated digipeaters
+            await b.click(52, RAIL["monitor"], 2)
+            await b.click(1148, 84, 3)  # the ear in the monitor's header
+            await b.shot(out("hearing", lang, theme))
+            await b.key("Escape", 2)
         if want("monitor"):
             await b.click(52, RAIL["monitor"], 2)
             await b.shot(out("monitor", lang, theme))
@@ -416,6 +421,14 @@ async def desktop(lang, theme, only):
                 await b.click(500, 250, 3)  # the newest, unread
                 await b.shot(out("winlink-message", lang, theme))
                 await b.key("Escape", 2)
+        if want("settings-data2g"):  # TCP: the Data2G button by the address; the VARA · Data2G section
+            await open_settings(b)
+            await b.click(700, SECTION["tnc"], 2)
+            await b.shot(out("settings-data2g", lang, theme))
+            await b.click(700, SECTION["tnc"], 2)
+            await b.click(700, SECTION["vara"], 2)
+            await b.shot(out("settings-data2g-vara", lang, theme))
+            await b.click(700, SECTION["vara"], 2)
         if (want("settings") or want("settings-tracker") or want("settings-more") or want("settings-privacy")
                 or want("settings-telemetry")):
             await open_settings(b)
@@ -465,6 +478,19 @@ async def desktop(lang, theme, only):
             await b.click(777, 457, 25)  # accept, and let a part of it come in
             if want("files"):
                 await b.shot(out("files", lang, theme))
+    for name, retro in (("map-aprsdos", True), ("map-aprsdos-light", False)):
+        if want(name):  # an APRSdos map of the area (made from the bundled map), as APRSdos drew it or over the map
+            sys.path.insert(0, str(ROOT / "tools"))
+            import aprsdos_sample  # noqa: PLC0415
+
+            folder = Path(tempfile.mkdtemp(prefix="aprsdos-"))
+            (folder / "PILSEN.MAP").write_text(aprsdos_sample.make(49.3, 12.6, 50.1, 14.1), encoding="cp437",
+                                               errors="replace")
+            async with Run(lang, theme, map_offline=True, map_imported=True, map_dos_retro=retro,
+                           map_files=str(folder / "PILSEN.MAP")) as b:
+                await b.wait(12)
+                await b.shot(out(name, lang, theme))
+            shutil.rmtree(folder, ignore_errors=True)
     if want("tak"):
         async with Run(lang, theme, tak=True, tak_enabled=True) as b:
             await b.wait(25)  # the team reports in

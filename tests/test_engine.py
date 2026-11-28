@@ -207,6 +207,22 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(await wait_for(lambda: self.engine.station.stats.get("sent", 0) >= before + 1))
         self.assertGreaterEqual(self.engine.digipeated, 1)  # the simulated TNC's own traffic may be repeated too
 
+    async def test_who_hears_us(self):
+        from aprs_kiss_core.ax25 import Address, Frame
+
+        sent = await self._capture()
+        self.assertTrue(await self.engine.beacon())
+        mine = Frame.decode(sent[-1])
+        info = mine.info.decode("latin-1")
+        back = Frame(mine.destination, mine.source, [Address("OK0BR", 1, True), Address("WIDE2", 1, False)],
+                     mine.info)
+        self.engine._on_frame(back.encode())  # repeated by OK0BR-1
+        self.engine._on_is_line(f"{MYCALL}>APZHAK,WIDE1-1,qAR,OK1KPL-10:{info}")  # gated by OK1KPL-10
+        s = self.engine.hearing.summary()
+        self.assertEqual(list(s["digis"]), ["OK0BR-1"])
+        self.assertEqual(list(s["igates"]), ["OK1KPL-10"])
+        self.assertIn("hearing", self.kinds())
+
     async def test_object_through_engine(self):
         from aprs_kiss_core.ax25 import Frame
         from aprs_kiss_core.config import load_state

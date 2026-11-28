@@ -15,7 +15,7 @@ from dataclasses import dataclass
 import flet as ft
 import flet_map as fm
 
-from aprs_kiss_core import tilemaps, units
+from aprs_kiss_core import aprsdos, tilemaps, units
 
 DATA = pathlib.Path(__file__).with_name("offline") / "world.json"
 ATTRIBUTION = "Natural Earth, GeoNames"
@@ -239,18 +239,69 @@ class OfflineLayers:
 
 _server: tilemaps.TileServer | None = None
 _custom: list[tuple[str, tilemaps.TileSource]] = []
+_dos: list[aprsdos.DosMap] = []  # APRSdos vector maps (*.MAP): drawn as lines and labels, not served as tiles
 
 
 def set_custom_maps(paths: list[str]) -> list[tuple[str, tilemaps.MapError]]:
     """Open the imported maps (slow for big folders: call from a thread); the ones that failed."""
     global _server
+    failed: list[tuple[str, tilemaps.MapError]] = []
+    dos = []
+    for path in [p for p in paths if aprsdos.is_dos_map(p)]:
+        try:
+            dos.append(aprsdos.load(path))
+        except aprsdos.DosMapError as err:
+            failed.append((path, tilemaps.MapError("read", str(err))))
+    _dos[:] = dos
+    tiles = [p for p in paths if not aprsdos.is_dos_map(p)]
     if _server is None:
-        if not paths:
-            return []
+        if not tiles:
+            _custom[:] = []
+            return failed
         _server = tilemaps.TileServer()
-    opened, failed = _server.set_maps(paths)
+    opened, tile_failed = _server.set_maps(tiles)
     _custom[:] = opened
-    return failed
+    return failed + tile_failed
+
+
+def dos_maps() -> list[aprsdos.DosMap]:
+    return list(_dos)
+
+
+class DosLayers:
+    """The APRSdos maps: their lines in APRSdos colours (EGA; darker ones on a light map), their labels from the
+    zoom their range asks for. retro: as APRSdos drew them, on black."""
+
+    def __init__(self, maps: list[aprsdos.DosMap], retro: bool) -> None:
+        palette = aprsdos.EGA if retro else aprsdos.ON_LIGHT
+        self.lines = fm.PolylineLayer(polylines=[
+            fm.PolylineMarker(coordinates=[fm.MapLatitudeLongitude(lat, lon) for lat, lon in f.points],
+                              color=palette[f.color], stroke_width=aprsdos.WIDTH.get(f.color, 1.0))
+            for m in maps for f in m.features])
+        self.labels = fm.MarkerLayer(markers=[])
+        self._all = [(aprsdos.min_zoom(lb.range_mi), lb) for m in maps for lb in m.labels]
+        self._palette, self._retro, self._step = palette, retro, None
+
+    @property
+    def layers(self) -> list:
+        return [self.lines, self.labels]
+
+    def zoomed(self, zoom: float) -> bool:
+        step = int(zoom * 2)
+        if step == self._step:
+            return False
+        self._step = step
+        self.labels.markers = [self._label(lb) for z, lb in self._all if z <= zoom]
+        return True
+
+    def _label(self, lb: aprsdos.Label) -> fm.Marker:
+        # APRSdos printed labels to the left of their point
+        colour = self._palette[lb.color if lb.symbol else 15]
+        return fm.Marker(
+            coordinates=fm.MapLatitudeLongitude(lb.lat, lb.lon), width=110, height=16,
+            alignment=ft.Alignment.CENTER_LEFT,
+            content=ft.Text(("• " if lb.symbol else "") + lb.text, size=11, weight=ft.FontWeight.BOLD, no_wrap=True,
+                            color=colour, font_family="monospace" if self._retro else None))
 
 
 def custom_maps() -> list[tuple[str, tilemaps.TileSource]]:
@@ -299,14 +350,18 @@ class BaseMap:
                                   opacity=tile_opacity)
         self.offline: OfflineLayers | None = None
         self._custom: dict[str, fm.TileLayer] = {}
+        self.dos: DosLayers | None = None
+        self._dos_key: tuple | None = None
+        self.retro = False  # the APRSdos look is on: a black map with nothing but the APRSdos maps
         self.credit_text = ft.Text(size=8, color=ft.Colors.ON_SURFACE_VARIANT)
         # Small and see-through, in the corner: the credit OpenStreetMap asks for, without covering the map.
         self.credit = ft.Container(self.credit_text, right=0, bottom=0, padding=ft.Padding.symmetric(horizontal=3),
                                    bgcolor=ft.Colors.with_opacity(0.55, ft.Colors.SURFACE),
                                    border_radius=ft.BorderRadius.only(top_left=4))
 
-    def layers(self, offline: bool, imported: bool = False, online: str = "osm") -> list:
-        """online: "osm" OpenStreetMap, "otm" OpenTopoMap (when not offline)."""
+    def layers(self, offline: bool, imported: bool = False, online: str = "osm", retro: bool = False) -> list:
+        """online: "osm" OpenStreetMap, "otm" OpenTopoMap (when not offline). retro: the APRSdos look (black, only
+        the APRSdos maps) when they are shown."""
         topo = online == "otm"
         self.tiles.url_template = TOPO_TILES if topo else TILES
         self.tiles.max_zoom = 17 if topo else 19
@@ -318,15 +373,31 @@ class BaseMap:
         extra = (self.offline.layers if self.offline else []) + list(self._custom.values())
         for layer in extra:
             layer.visible = offline
+        dos = dos_maps() if offline and imported else []
+        self.retro = bool(dos) and retro
+        key = (tuple(id(m) for m in dos), self.retro)
+        if key != self._dos_key:
+            self._dos_key = key
+            self.dos = DosLayers(dos, self.retro) if dos else None
+            if self.dos:
+                self.dos.zoomed(self.zoom)
+        if self.retro:  # nothing of the bundled map under them: APRSdos drew on black
+            for layer in extra:
+                layer.visible = False
+        dos_layers = self.dos.layers if self.dos else []
         credits = list(dict.fromkeys(source.attribution or source.name for _, source in custom))  # once each
-        self.credit_text.value = ((" · ".join([*credits, ATTRIBUTION]) + " (offline)") if offline
-                                  else TOPO_CREDIT if topo else OSM_CREDIT)
-        return [self.tiles, *extra, *([self.trails] if self.trails else []), self.markers, *self.overlays]
+        if dos:
+            credits.append("APRSdos")
+        self.credit_text.value = ((" · ".join([*credits, *([] if self.retro else [ATTRIBUTION])]) + " (offline)")
+                                  if offline else TOPO_CREDIT if topo else OSM_CREDIT)
+        return [self.tiles, *extra, *dos_layers, *([self.trails] if self.trails else []), self.markers,
+                *self.overlays]
 
     def moved(self, lat: float, lon: float, zoom: float, offline: bool) -> bool:
         """Remember where the map is; True when the offline layers were refilled and need an update."""
         self.center, self.zoom = (lat, lon), zoom
-        return bool(self.offline and offline and self.offline.moved(lat, lon, zoom))
+        labels = bool(self.dos and offline and self.dos.zoomed(zoom))
+        return bool(self.offline and offline and self.offline.moved(lat, lon, zoom)) or labels
 
 
 class ScaleBar:

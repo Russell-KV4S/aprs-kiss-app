@@ -61,6 +61,7 @@ def serial_ports() -> list[tuple[str, str]]:
 TEXT = 14
 
 
+DATA2G_DOCS = "https://github.com/michalsiman/aprs-kiss-app/blob/main/docs/DATA2G.md"
 API_DOCS = "https://github.com/michalsiman/aprs-kiss-app/blob/main/docs/API.md"
 
 def _section(title: str, icon: str, *controls: ft.Control, expanded: bool = False) -> ft.Control:
@@ -140,7 +141,11 @@ class SettingsView(View):
         self.baudrate = ft.Dropdown(label=t("baudrate"), value=str(c.baudrate), width=120 if self.app.compact else 150,
                                     editable=True,
                                     options=[ft.DropdownOption(key=b, text=b) for b in BAUDRATES])
-        self.tcp_row = ft.Row([self.host, self.port], wrap=True)
+        # Data2G (a free HF modem, its KISS port 8100): one tap fills it in
+        self.tcp_row = ft.Row([self.host, self.port,
+                               ft.TextButton(t("d2g_tnc"), icon=ft.Icons.SETTINGS_INPUT_ANTENNA,
+                                             tooltip=t("d2g_hint"), on_click=lambda _e: self._data2g("tnc"))],
+                              wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)
         # Direwolf: the sound card and the PTT; the app writes direwolf.conf and starts it
         cards = direwolf.sound_cards()
         self.dw_card = ft.Dropdown(label=t("dw_card"), value=c.direwolf_adevice, editable=True, width=420,
@@ -464,8 +469,14 @@ class SettingsView(View):
                 _section(t("aprsis"), ft.Icons.PUBLIC, self.aprsis, self.licence_box, self.is_fields, self.is_state),
                 _section(t("tel_section"), ft.Icons.QUERY_STATS, ft.Row([self.tel_via, self.tel_minutes], wrap=True),
                          ft.Text(t("tel_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), self.tel_last, self.tel_graphs),
-                _section("VARA FM", walkie_talkie(ft.Colors.PRIMARY), ft.Row([self.vara_host, self.vara_port], wrap=True),
-                         ft.Text(t("vara_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
+                _section("VARA · Data2G", walkie_talkie(ft.Colors.PRIMARY), ft.Row([self.vara_host, self.vara_port], wrap=True),
+                         ft.Text(t("vara_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                         ft.Row([ft.OutlinedButton(t("d2g_vara"), icon=ft.Icons.SETTINGS_INPUT_ANTENNA,
+                                                   on_click=lambda _e: self._data2g("vara")),
+                                 ft.TextButton(t("d2g_docs"), icon=ft.Icons.OPEN_IN_NEW,
+                                               on_click=lambda _e: self.app.page.run_task(
+                                                   ft.UrlLauncher().launch_url, DATA2G_DOCS))], wrap=True),
+                         ft.Text(t("d2g_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
                 _section(t("tak"), ft.Icons.RADAR, ft.Row([self.tak_callsign, self.tak_team, self.tak_role], wrap=True),
                          self.tak_interval),
                 *([] if self.app.mobile else [_section(t("bbs"), ft.Icons.DNS, ft.Row([self.bbs_ssid, self.bbs_sessions], wrap=True),
@@ -620,6 +631,16 @@ class SettingsView(View):
             self.device.value = found[0]  # the nearest one offering KISS (or the first one seen)
         self.app.page.update()
 
+    def _data2g(self, what: str) -> None:
+        """Data2G on this computer, its default ports: KISS 8100 (APRS, broadcasts), VARA-compatible 8300 (sessions)."""
+        if what == "tnc":
+            self.connection.value, self.host.value, self.port.value = "tcp", "127.0.0.1", "8100"
+            self._connection_changed(update=False)
+        else:
+            self.vara_host.value, self.vara_port.value = "127.0.0.1", "8300"
+        self.app.toast(self.t("d2g_set"))
+        self.app.page.update()
+
     def _connection_changed(self, update: bool = True) -> None:
         kind = self.connection.value
         serial = kind in ("serial", "usb", "bt", "ble")
@@ -710,14 +731,19 @@ class SettingsView(View):
         self.maps_busy = ft.Row([ft.ProgressRing(width=16, height=16, stroke_width=2), ft.Text(t("maps_importing"))],
                                 visible=False)
         self._list_maps()
+        # APRSdos maps drawn as APRSdos did: on black, with nothing else under them (applies at once)
+        self.dos_retro = ft.Checkbox(label=t("maps_dos_retro"), value=self.engine.config.map_dos_retro,
+                                     on_change=self._dos_retro_changed)
         return _section(t("maps_section"), ft.Icons.TERRAIN,
                         ft.Text(t("maps_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-                        self.maps_list, self.maps_busy,
+                        ft.Text(t("maps_dos_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                        self.maps_list, self.maps_busy, self.dos_retro,
                         ft.Row([ft.OutlinedButton(t("maps_import"), icon=ft.Icons.FILE_OPEN, on_click=self._import_maps)],
                                wrap=True))
 
     def _list_maps(self) -> None:
         opened = {str(source.path): source for _, source in offline_map.custom_maps()}
+        opened.update({str(m.path): m for m in offline_map.dos_maps()})  # APRSdos maps: describe() too
         rows = []
         for path in self.engine.config.map_paths:
             source = opened.get(path)
@@ -767,6 +793,12 @@ class SettingsView(View):
             self.app.toast("\n".join(errors), seconds=12)
         elif added:
             self.app.toast(self.t("maps_added"), seconds=8)
+        self.app.page.update()
+
+    def _dos_retro_changed(self, e) -> None:
+        self.engine.config.map_dos_retro = bool(e.control.value)
+        self.app.save_config_soon()
+        self.app.base_maps_changed()
         self.app.page.update()
 
     async def _remove_map(self, path: str) -> None:
