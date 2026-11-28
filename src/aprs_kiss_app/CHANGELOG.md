@@ -4,6 +4,24 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.10.1 beta – 2026-11-28
+
+- **APRS objects of your own**: long-press (or right-click) the map › *Place an APRS object here* – a repeater,
+  an event, a meeting point under a name of its own (up to 9 characters), with a symbol, a comment and, for a
+  repeater, the frequency, tone and offset in the standard form (`145.600MHz T088 -060`) that maps and radios
+  read. It goes out at once by radio, over the internet or both, again after 1 and 5 minutes, then every
+  10 minutes to 2 hours (each object its own; every 5 minutes over the internet only), and comes back after a
+  restart. *Move … here* in the same menu moves it; its card (a tap on the map) changes or deletes it – a
+  deleted one is sent as killed a few times, so it leaves other maps and aprs.fi too. **My APRS objects** (a
+  button on the map's bar, and in Settings › Station) lists them, up to 20, each with a **switch**: prepare
+  several and send only those needed now – one switched off leaves the maps but keeps all it says. Accents are
+  dropped from the name and the comment (APRS objects are plain ASCII).
+- **Winlink e-mail over the internet (telnet), ready but not shown yet**: inbox, outbox, sent and archive,
+  new message, reply, forward and attachments, B2F with compression and secure login. Tried with the Winlink
+  test server (login, sending); the main servers turn programs they do not know away, so the screen stays
+  hidden until APRS & Packet is registered with the Winlink Development Team.
+- **The rail scrolls** on a low window instead of cutting off Settings.
+
 ## 1.10.0 – 2026-11-28
 
 - **Station telemetry for a digipeater or an iGate** (Settings › Station telemetry): every 10–60 minutes five

@@ -1,0 +1,98 @@
+"""Our APRS objects: the packet, the repeats, a kill (through the engine: test_engine)."""
+
+import time
+import unittest
+
+import aprslib
+
+from aprs_kiss_core import objects
+from aprs_kiss_core.objects import Objects
+
+NOON = 1795867200  # 2026-11-28 12:00 UTC
+
+
+class PacketTest(unittest.TestCase):
+    def test_info_reads_back(self):
+        line = "OK1SIM>APZHAK:" + objects.info("OK0BBA", 49.7686, 13.4123, "/r", "145.600MHz T088 -060 Plzen",
+                                               now=NOON)
+        self.assertTrue(line.endswith(";OK0BBA   *281200z4946.12N/01324.74Er145.600MHz T088 -060 Plzen"))
+        p = aprslib.parse(line)
+        self.assertEqual((p["format"], p["object_name"].strip(), p["alive"]), ("object", "OK0BBA", True))
+        self.assertAlmostEqual(p["latitude"], 49.7686, places=3)
+        self.assertEqual(p["symbol"], "r")
+        killed = aprslib.parse("OK1SIM>APZHAK:" + objects.info("OK0BBA", 49.7686, 13.4123, alive=False, now=NOON))
+        self.assertFalse(killed["alive"])
+
+    def test_names(self):
+        self.assertEqual(objects.clean_name("  Field Day "), "Field Day")
+        self.assertEqual(objects.clean_name("Plzeň"), "Plzen")
+        self.assertEqual(objects.comment_text({"comment": "Krkavec – Plzeň"}), "Krkavec - Plzen")
+        for bad in ("", "TOOLONGNAME", "A|B", "日本"):
+            with self.assertRaises(ValueError):
+                objects.clean_name(bad)
+
+    def test_frequency(self):
+        self.assertEqual(objects.frequency_text(145.6, 88.5, -600), "145.600MHz T088 -060")
+        self.assertEqual(objects.frequency_text(438.725, None, -7600), "438.725MHz Toff -760")
+        self.assertEqual(objects.frequency_text(144.8), "144.800MHz")
+        self.assertEqual(objects.frequency_text(None), "")
+        self.assertEqual(objects.comment_text({"mhz": 145.6, "tone": 88.5, "offset_khz": -600, "comment": "x" * 60}),
+                         "145.600MHz T088 -060 " + "x" * 22)
+        with self.assertRaises(ValueError):
+            objects.frequency_text(145.6, 20)
+
+    def test_schedule(self):
+        o = Objects()
+        e = o.put("ZAVOD", 49.7, 13.4, "/E", "Field day", minutes=10, now=0)
+        self.assertEqual(o.due(0), [e])
+        o.sent(e, 0)
+        self.assertEqual(e["next"], 60)  # soon again, for those who missed it
+        o.sent(e, 60)
+        o.sent(e, 360)
+        self.assertEqual(e["next"], 960)  # then steady
+        o.kill("ZAVOD", 400)
+        self.assertEqual(o.live(), [])
+        for t in (400, 460, 760):
+            self.assertEqual(o.due(t), [e])
+            o.sent(e, t)
+        self.assertEqual(o.items, [])  # the last kill copy: forgotten
+        with self.assertRaises(ValueError):
+            o.put("X", 49.7, 13.4, minutes=7)
+
+    def test_switch_off_and_on(self):
+        o = Objects()
+        e = o.put("PARK", 49.7, 13.4, "/E", minutes=30, now=0)
+        o.sent(e, 0)
+        o.switch("PARK", False, 100)
+        self.assertIn(";PARK     _", objects.entry_info(e))  # goes out as killed
+        for t in (100, 160, 460):
+            self.assertEqual(o.due(t), [e])
+            o.sent(e, t)
+        self.assertEqual(o.due(10 ** 9), [])  # then quiet
+        self.assertEqual([x["name"] for x in o.live()], ["PARK"])  # but kept
+        self.assertEqual(o.on(), [])
+        o.switch("PARK", True, 1000)
+        self.assertEqual(o.due(1000), [e])
+        self.assertIn(";PARK     *", objects.entry_info(e))
+        o.switch("PARK", False, 2000)
+        o.sent(e, 2000), o.sent(e, 2060), o.sent(e, 2360)
+        o.kill("PARK", 3000)  # switched off and quiet: deleting it sends nothing more
+        self.assertEqual(o.items, [])
+
+    def test_five_minutes_only_internet(self):
+        o = Objects()
+        with self.assertRaises(ValueError):
+            o.put("WX", 49.7, 13.4, minutes=5, via="both")
+        self.assertEqual(o.put("WX", 49.7, 13.4, minutes=5, via="internet")["minutes"], 5)
+        self.assertEqual(o.put("FAR", 49.7, 13.4, minutes=120, via="radio")["minutes"], 120)
+
+    def test_rename_kills_old(self):
+        o = Objects()
+        o.put("OLD", 49.7, 13.4, now=0)
+        o.put("NEW", 49.7, 13.4, now=10, replaces="OLD")
+        self.assertEqual([e["name"] for e in o.live()], ["NEW"])
+        self.assertTrue(next(e for e in o.items if e["name"] == "OLD")["killed"])
+
+
+if __name__ == "__main__":
+    unittest.main()

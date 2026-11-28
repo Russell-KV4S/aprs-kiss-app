@@ -165,6 +165,11 @@ class Station:
         self._on_update()
         return True
 
+    def remember_own(self, packet: dict[str, Any], via: str = "rf") -> None:
+        """One of our own packets (an object we sent) noted like a heard one: it shows on the map and in the list."""
+        self._remember_station(packet, time.time(), via=via)
+        self._on_update()
+
     def _for_me(self, addressee: str | None) -> bool:
         return bool(addressee) and addressee.strip().upper() == str(self.me)
 

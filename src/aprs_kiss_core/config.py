@@ -20,7 +20,7 @@ from .ax25 import Address
 _LOGGER = logging.getLogger(__name__)
 
 APP_NAME = "aprs-kiss"
-VERSION = "1.10.0"
+VERSION = "1.10.1"
 # A beta (a pre-release on GitHub, tag vX.Y.Z-beta): betas take the next patch numbers (1.0.1, 1.0.2 …),
 # the next stable release a higher minor one (1.1.0), so updating always goes up.
 BETA = False
@@ -134,6 +134,11 @@ class Config:
     sound_tx: bool = False  # a short beep whenever the radio transmits
     sound_messages: bool = True  # a sound for a new APRS message
     thursday_via: str = ""
+    # Winlink over the internet (telnet): its screen hidden until the Winlink servers accept our client type
+    # (they turn unknown ones away; the test server cms-z.winlink.org takes them)
+    winlink_telnet: bool = False
+    winlink_host: str = ""  # "" = server.winlink.org
+    object_via: str = ""  # how our APRS objects go (as message_via)
     bulletin_via: str = ""  # the same for our bulletins  # the same for APRS Thursday; "" = internet
     message_via: str = ""  # how messages go: "radio", "internet", "both"; "" = by the APRS-IS switch (beacon_is)
     sound_chat: bool = True  # … for a new packet chat line

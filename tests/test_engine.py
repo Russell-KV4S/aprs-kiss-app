@@ -188,6 +188,51 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
         from aprs_kiss_core.config import load_state
         self.assertEqual(len(load_state(self.folder)["bulletins"]["heard"]), 2)
 
+    async def test_object_through_engine(self):
+        from aprs_kiss_core.ax25 import Frame
+        from aprs_kiss_core.config import load_state
+
+        from unittest import mock
+
+        for name, value in (("MIN_TX_GAP", 0), ("MAX_TX_PER_10_MIN", 100)):  # several frames in a row
+            patch = mock.patch(f"aprs_kiss_core.station.{name}", value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        sent = await self._capture()
+
+        def last_object():  # the newest object frame (an ack to the fake TNC's messages may come between)
+            return next(i for i in (Frame.decode(r).info.decode() for r in reversed(sent)) if i.startswith(";"))
+        await self.engine.send_object("OK0BBA", 49.75, 13.37, "/r", "Plzen", mhz=145.6, tone=88.5, offset_khz=-600,
+                                      via="radio", minutes=30)
+        info = last_object()
+        self.assertTrue(info.startswith(";OK0BBA   *"))
+        self.assertTrue(info.endswith("/01322.20Er145.600MHz T088 -060 Plzen"))
+        mine = self.engine.station.heard["OK0BBA"]  # on our own map, as others see it
+        self.assertEqual(mine["object_of"], "OK1SIM-7")
+        self.assertAlmostEqual(mine["latitude"], 49.75, places=3)
+        self.assertEqual(await self.engine.object_tick(time.time() + 30), 0)
+        self.assertEqual(await self.engine.object_tick(time.time() + 61), 1)
+        await self.engine.save()
+        self.assertEqual([e["name"] for e in load_state(self.folder)["objects"]], ["OK0BBA"])
+        await self.engine.switch_object("OK0BBA", False)
+        self.assertIn(";OK0BBA   _", last_object())
+        self.assertNotIn("OK0BBA", self.engine.station.heard)  # off our map, still in our list
+        self.assertEqual([e["name"] for e in self.engine.objects.live()], ["OK0BBA"])
+        await self.engine.switch_object("OK0BBA", True)
+        self.assertIn(";OK0BBA   *", last_object())
+        self.assertIn("OK0BBA", self.engine.station.heard)
+        await self.engine.delete_object("OK0BBA")
+        self.assertIn(";OK0BBA   _", last_object())
+        self.assertNotIn("OK0BBA", self.engine.station.heard)
+        self.assertEqual(self.engine.objects.live(), [])
+
+    async def test_not_sent_changes_nothing(self):
+        from aprs_kiss_core.engine import TransmitRefused
+
+        with self.assertRaises(TransmitRefused):  # transmitting off, no internet
+            await self.engine.send_object("ZAVOD", 49.7, 13.4, via="radio")
+        self.assertEqual(self.engine.objects.items, [])
+
     async def test_telemetry(self):
         """The interval's numbers go out as T#, with PARM/UNIT/EQNS/BITS the first time; the farthest
         station heard directly counts, one heard through a digipeater does not."""

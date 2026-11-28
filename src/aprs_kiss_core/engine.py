@@ -32,6 +32,7 @@ from . import aprs as aprs_build
 from . import direwolf
 from . import thursday
 from . import bulletins as bln
+from . import objects as objects_mod
 from .aprsis import AprsIsClient, gate_to_is, passcode, third_party
 from .ax25 import PF, U_DM, Address, Frame, frequency_command
 from .bbs import BbsConfigError, BbsServer
@@ -46,6 +47,9 @@ from .parser import parse
 from .session import CONNECT_ATTEMPTS, CONNECTED, DISCONNECTED, Session
 from .station import VIA as STATION_VIA
 from . import telemetry
+from . import wl2k
+from .wl2k import telnet as wl2k_telnet
+from .geotext import position_to_locator
 from .station import Station, StationConfig, TransmitRefused
 
 _LOGGER = logging.getLogger(__name__)
@@ -126,6 +130,7 @@ class Engine:
         self.recent_rf: deque[dict[str, Any]] = deque(maxlen=RECENT_RF)  # the last packets heard by radio
         self.board = bln.Board()  # bulletins heard and our own still going out
         self._bulletin_task: asyncio.Task | None = None
+        self.objects = objects_mod.Objects()  # our APRS objects, repeated with the bulletins' loop
         self._chat_recent: dict[str, float] = {}
         self.sessions: dict[str, Session] = {}
         # file transfers (YAPP over a connected link): the newest last; who is sending or receiving now
@@ -137,6 +142,10 @@ class Engine:
         self.digipeated = 0
         self.telemetry = telemetry.Counter()
         self._telemetry_task: asyncio.Task | None = None
+        self.winlink_busy = False  # an exchange with the CMS is running
+        self.winlink_log: list[str] = []  # the last exchange's protocol lines
+        self._winlink_box: wl2k.Mailbox | None = None
+        self.winlink_server = (config.winlink_host.strip() or wl2k_telnet.CMS_HOST, wl2k_telnet.CMS_PORT)
         self._tasks: set[asyncio.Task] = set()
         self._beacon_task: asyncio.Task | None = None
         self._tracker_task: asyncio.Task | None = None
@@ -521,6 +530,10 @@ class Engine:
             self.thursday_joined = float(stored.get("thursday_joined", 0) or 0)
             self.thursday_cq = float(stored.get("thursday_cq", 0) or 0)
             self.board.load(stored.get("bulletins"))
+            self.objects.load(stored.get("objects"))
+            self.objects.resume(time.time())
+            for e in self.objects.live():
+                self._note_object(e, "is")
             self._loaded = True
         self.running = True
         if not self.config.configured:
@@ -617,7 +630,7 @@ class Engine:
 
     def _state(self) -> dict[str, Any]:
         return {"msg_counter": self._msg_counter, "messages": list(self.messages), "thursday": list(self.thursday),
-                "thursday_joined": self.thursday_joined, "thursday_cq": self.thursday_cq, "bulletins": self.board.state(),
+                "thursday_joined": self.thursday_joined, "thursday_cq": self.thursday_cq, "bulletins": self.board.state(), "objects": self.objects.state(),
                 "telemetry_seq": self.telemetry.seq}
 
     def _schedule_save(self) -> None:
@@ -1059,8 +1072,90 @@ class Engine:
             await asyncio.sleep(15)
             try:
                 await self.bulletin_tick()
+                await self.object_tick()
             except Exception:  # noqa: BLE001 - the loop keeps going
                 _LOGGER.exception("Bulletins")
+
+    # ─── our APRS objects ────────────────────────────────────────────────
+
+    def _note_object(self, entry: dict[str, Any], via: str) -> None:
+        """Ours on our own map and list too (as others see it: "object of OUR-CALL"); a killed one off them."""
+        if not self.config.configured:
+            return
+        line = f"{self.me}>{aprs_build.TOCALL}:{objects_mod.entry_info(entry)}"
+        packet = parse(line)
+        packet.update(raw=line, path=[] if via == "rf" else ["TCPIP"])
+        self.station.remember_own(packet, via)
+
+    async def _send_object(self, entry: dict[str, Any]) -> None:
+        via = entry.get("via") if entry.get("via") in STATION_VIA else "both"
+        await self.station.send_info(objects_mod.entry_info(entry), **STATION_VIA[via])
+        self._note_object(entry, "rf" if via != "internet" and self.station.tx_enabled else "is")
+
+    async def send_object(self, name: str, lat: float, lon: float, symbol: str = "/r", comment: str = "", *,
+                          mhz: float | None = None, tone: float | None = None, offset_khz: float | None = None,
+                          via: str = "both", minutes: int = objects_mod.DEFAULT_MINUTES,
+                          replaces: str | None = None) -> dict[str, Any]:
+        """Our object (new, changed or moved): sent now, then repeated until it is deleted. Not sent (transmitting
+        off and no internet): nothing changes and the error goes up."""
+        self._not_in_bbs_mode()
+        if self.exclusive_mode:
+            raise TransmitRefused("Not in this mode")
+        before = self.objects.state()
+        now = time.time()
+        entry = self.objects.put(name, lat, lon, symbol, comment, mhz=mhz, tone=tone, offset_khz=offset_khz,
+                                 via=via, minutes=minutes, now=now, replaces=replaces)
+        try:
+            await self._send_object(entry)
+        except Exception:
+            self.objects.load(before)
+            raise
+        self.objects.sent(entry, now)
+        if replaces and replaces.strip() != entry["name"]:
+            await self.object_tick(now)  # the old name's kill right away
+        self._schedule_save()
+        self._emit("objects", {"entry": entry})
+        self._on_update()
+        return entry
+
+    async def switch_object(self, name: str, on: bool) -> None:
+        """Ours switched on (out again at once) or off (out as killed, off the maps; kept in the list)."""
+        if self.objects.switch(name, on) is None:
+            return
+        await self.object_tick()
+        self._schedule_save()
+        self._emit("objects", {})
+        self._on_update()
+
+    async def delete_object(self, name: str) -> None:
+        """Ours off the maps: sent as killed (now and twice more), off our own map at once."""
+        entry = self.objects.kill(name)
+        if entry is None:
+            return
+        await self.object_tick()
+        self._schedule_save()
+        self._emit("objects", {})
+        self._on_update()
+
+    async def object_tick(self, now: float | None = None) -> int:
+        """Our objects that are due go out. Returns how many were sent."""
+        now = time.time() if now is None else now
+        sent = 0
+        for entry in self.objects.due(now):
+            try:
+                await self._send_object(entry)
+            except (TransmitRefused, ConnectionError) as err:
+                _LOGGER.debug("Object %s not sent: %s", entry["name"], err)
+                self.objects.failed(entry, now)
+                if entry.get("killed") or entry.get("off"):  # off our map anyway: deleting it must not wait for the radio
+                    self._note_object(entry, "is")
+                continue
+            self.objects.sent(entry, now)
+            sent += 1
+        if sent:
+            self._schedule_save()
+            self._emit("objects", {})
+        return sent
 
     # ─── station telemetry ───────────────────────────────────────────────
 
@@ -1449,6 +1544,71 @@ class Engine:
     def _vara_text(self, text: str) -> None:
         if self.vara and self.vara.remote:
             self._terminal(self.vara.remote, "rx", text)
+
+    # ─── Winlink e-mail (B2F; over telnet to the CMS for now) ──────────────
+
+    def winlink_call(self) -> str:
+        """The Winlink account: the callsign without an SSID."""
+        return self.me.call
+
+    def winlink_mailbox(self) -> wl2k.Mailbox:
+        call = self.winlink_call()
+        if self._winlink_box is None or self._winlink_box.dir.name != call:
+            self._winlink_box = wl2k.Mailbox((self._folder or data_dir()) / "winlink", call)
+        return self._winlink_box
+
+    def winlink_compose(self, to: list[str], subject: str, body: str, cc: list[str] | None = None,
+                        files: list[wl2k.Attachment] | None = None) -> wl2k.Message:
+        """A new message into the outbox; it goes out with the next exchange. ValueError when it is not valid."""
+        msg = wl2k.Message.new(self.winlink_call(), to, subject, body, cc=cc, files=files)
+        problem = msg.validate()
+        if problem:
+            raise ValueError(problem)
+        self.winlink_mailbox().add(wl2k.OUTBOX, msg)
+        self._emit("winlink", {"state": "outbox"})
+        return msg
+
+    async def winlink_exchange(self) -> wl2k.Stats:
+        """Connect to the CMS over the internet, send the outbox and fetch what waits.
+
+        Emits "winlink" events: state connecting / exchanging / done / error (with text)."""
+        if self.winlink_busy:
+            raise ConnectionError("Winlink is already connected")
+        if not self.config.configured:
+            raise ValueError("no callsign")
+        box = self.winlink_mailbox()
+        pos = self.my_position()
+        session = wl2k.Session(self.winlink_call(), self.config.winlink_password,
+                               locator=position_to_locator(*pos) if pos else "", version=VERSION)
+        self.winlink_busy, self.winlink_log = True, session.log
+        self._emit("winlink", {"state": "connecting"})
+
+        def received(msg: wl2k.Message) -> None:
+            box.add(wl2k.INBOX, msg)
+            self._emit("winlink", {"state": "received", "mid": msg.mid, "from": msg.sender, "subject": msg.subject})
+
+        def sent(mid: str, _rejected: bool) -> None:
+            box.move(mid, wl2k.OUTBOX, wl2k.SENT)
+            self._emit("winlink", {"state": "sent", "mid": mid})
+
+        def status(text: str) -> None:
+            self._emit("winlink", {"state": "exchanging", "text": text})
+
+        try:
+            host, port = self.winlink_server
+            stats = await wl2k_telnet.connect_cms(session, box.messages(wl2k.OUTBOX), host=host, port=port,
+                                                  on_received=received,
+                                                  on_sent=sent, have=box.has, on_status=status)
+        except wl2k.LoginFailed as err:
+            self._emit("winlink", {"state": "error", "text": str(err), "login": True})
+            raise
+        except (wl2k.B2FError, OSError) as err:
+            self._emit("winlink", {"state": "error", "text": str(err) or type(err).__name__})
+            raise ConnectionError(str(err) or type(err).__name__) from err
+        finally:
+            self.winlink_busy = False
+        self._emit("winlink", {"state": "done", "received": len(stats.received), "sent": len(stats.sent)})
+        return stats
 
     # ─── chat (plain text in UI frames) ───────────────────────────────────
 

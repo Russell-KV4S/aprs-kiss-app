@@ -29,6 +29,7 @@ from aprs_kiss_core.config import Config
 from .. import distribution, i18n, offline_map
 from ..i18n import LANGUAGES, TEXTS, ssid_labels
 from ..symbols import SYMBOLS
+from . import objects as objects_ui
 from .base import View, short_path, walkie_talkie
 
 _LOGGER = logging.getLogger(__name__)
@@ -410,7 +411,10 @@ class SettingsView(View):
                          ft.Row([self.comment]), self.path,
                          ft.Row([self.lat, self.lon], wrap=True), self.gps_now,
                          ft.Text(t("position_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-                         self.beacon, self.mic_e, self.mic_e_status,
+                         self.beacon,
+                         ft.OutlinedButton(t("obj_mine"), icon=ft.Icons.PLACE_OUTLINED,
+                                           on_click=lambda _e: objects_ui.open_list(self.app)),
+                         self.mic_e, self.mic_e_status,
                          ft.Text(t("mice_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          self.tracked, self.incoming, self.wl_password, expanded=first),
                 _section(t("priv_section"), ft.Icons.PRIVACY_TIP_OUTLINED, self.ambiguity, self.send_motion,

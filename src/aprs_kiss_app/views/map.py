@@ -15,6 +15,7 @@ from ..offline_map import LAND, MIN_ZOOM, BaseMap, Region, ScaleBar, gestures
 from ..symbols import emoji
 from ..declutter import label_size, from_px, spread, to_px
 from .map_source import MapSourceButton, _label
+from . import objects as objects_ui
 from .base import (STAY_WIDTH, View, bearing, bearing_deg, check_item, distance_km, distance_text, menu_line, stay_item, toggle,
                    walkie_talkie)
 
@@ -102,6 +103,8 @@ class MapView(View):
         self.tools = [
             self.me_btn,
             self.internet, self.only_recent, self._filter_btn(), self.trails_btn, self._offline_btn(),
+            ft.IconButton(ft.Icons.PLACE_OUTLINED, tooltip=self.t("obj_mine"),  # our APRS objects
+                          on_click=lambda _e: objects_ui.open_list(self.app, *self._view_at[:2])),
         ]  # the muted map and the legend are in the map menu: the bar fits on a phone
         # The bar folds into one gear button (and stays folded next time) for those who want the whole map.
         self.fold_btn = ft.IconButton(on_click=self._toggle_tools)
@@ -551,6 +554,10 @@ class MapView(View):
             self._gps_centred = True
             self.app.page.run_task(self.centre, here.latitude, here.longitude, 11)
 
+    def on_event(self, kind, data) -> None:
+        if kind == "objects":  # ours made, moved or deleted: on the map at once, not with the next packet heard
+            self.force()
+
     def force(self) -> None:
         self.internet.selected = self.engine.config.show_internet
         self._signature = None
@@ -712,6 +719,7 @@ class MapView(View):
         from aprs_kiss_core.geotext import position_to_locator  # noqa: PLC0415
 
         loc = position_to_locator(lat, lon)
+        mine = self.engine.objects.live()
         self.menu.items = [
             ft.PopupMenuItem(content=ft.Text(self.t("locator_is", loc=loc), weight=ft.FontWeight.BOLD),
                              icon=ft.Icons.GRID_ON, data="copy_loc"),
@@ -727,6 +735,13 @@ class MapView(View):
             ft.PopupMenuItem(content=self.t("loc_to_chat", loc=loc), icon=ft.Icons.FORUM_OUTLINED, data="loc_chat"),
             ft.PopupMenuItem(content=self.t("loc_to_message", loc=loc), icon=ft.Icons.MAIL_OUTLINE, data="loc_message"),
             ft.PopupMenuItem(content=self.t("set_my_position"), icon=ft.Icons.MY_LOCATION, data="me"),
+            ft.PopupMenuItem(),
+            ft.PopupMenuItem(content=self.t("obj_place_here"), icon=ft.Icons.ADD_LOCATION_ALT, data="object"),
+            *[ft.PopupMenuItem(content=self.t("obj_move_here", name=o["name"]), icon=ft.Icons.OPEN_WITH,
+                               data=("move", o["name"])) for o in sorted(mine, key=lambda o: o["name"])[:5]],
+            *([ft.PopupMenuItem(content=self.t("obj_mine_n", n=len(mine)), icon=ft.Icons.PLACE_OUTLINED,
+                                data="objects")] if mine else []),
+            ft.PopupMenuItem(),
             ft.PopupMenuItem(content=self.t("copy_coordinates", lat=f"{lat:.5f}", lon=f"{lon:.5f}"),
                              icon=ft.Icons.CONTENT_COPY, data="copy"),
         ]
@@ -747,6 +762,16 @@ class MapView(View):
                 self._draw_measure()
         elif e.item.data == "me":
             await self.app.set_position(lat, lon)
+        elif e.item.data == "object":
+            objects_ui.open_editor(self.app, lat, lon)
+        elif e.item.data == "objects":
+            objects_ui.open_list(self.app, lat, lon)
+        elif isinstance(e.item.data, tuple) and e.item.data[0] == "move":
+            o = self.engine.objects.get(e.item.data[1])
+            if o and await self.app.guard(self.engine.send_object(
+                    o["name"], lat, lon, o["symbol"], o["comment"], mhz=o["mhz"], tone=o["tone"],
+                    offset_khz=o["offset_khz"], via=o["via"], minutes=o["minutes"])):
+                self.app.toast(self.t("obj_moved", name=o["name"]))
         elif e.item.data == "navigate":
             await self.app.navigate_to(lat, lon)
         elif e.item.data == "share":

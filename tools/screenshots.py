@@ -53,7 +53,7 @@ def config(lang: str, theme: str, **extra) -> dict:
         "aprsis_radius_km": 50, "tracked_callsigns": "OK1CAR-9", "bbs_sentence_ok": True, "tak_sentence_ok": True,
         "position_ambiguity": 2, "telemetry_via": "internet",  # Settings › Position privacy shows it in use
         "seen_version": "9.9.9",  # no "what is new" after an update over the screens
-        "tak_callsign": "OK1SIM", "tak_team": "Cyan", "vara_host": "", "beacon_minutes": 30,
+        "winlink_telnet": True, "tak_callsign": "OK1SIM", "tak_team": "Cyan", "vara_host": "", "beacon_minutes": 30,
         **extra, "_now": now,
     }
 
@@ -109,6 +109,40 @@ def state(lang: str) -> dict:
     }
 
 
+def winlink_mail(root: Path, lang: str) -> None:
+    """Winlink › the mailbox: a few received (one unread, one with a picture), one waiting, one sent."""
+    sys.path.insert(0, str(ROOT / "src"))
+    from aprs_kiss_core.wl2k import INBOX, OUTBOX, SENT, Attachment, Mailbox, Message  # noqa: PLC0415
+
+    cs = lang == "cs"
+    box = Mailbox(root, "OK1SIM")
+    now = time.time()
+    photo = (ASSETS / "icon.png").read_bytes() if (ASSETS / "icon.png").exists() else b"x" * 4000
+    mail = [
+        (INBOX, "OK1ABC", ["OK1SIM"], "Polní den – sraz v sobotu" if cs else "Field Day – meeting on Saturday",
+         ("Ahoj Michale,\n\nv sobotu v 8:00 na Krkavci, stavíme dipól na 80 m a VARA HF stanici.\n"
+          "Vezmi prosím IC-705 a baterku.\n\n73, Jirka" if cs else
+          "Hi Michal,\n\nSaturday 8:00 on Krkavec, we put up the 80 m dipole and a VARA HF station.\n"
+          "Please bring the IC-705 and a battery.\n\n73, George"), 1800, None),
+        (INBOX, "SMTP:jana.novakova@example.com", ["OK1SIM"], "Fotka z výletu" if cs else "A photo from the trip",
+         "Posílám slíbenou fotku. Jana" if cs else "Here is the photo I promised. Jane", 7200, ("trip.png", photo)),
+        (INBOX, "SERVICE", ["OK1SIM"], "Winlink: welcome", "Welcome to Winlink! Your address is OK1SIM@winlink.org.",
+         86400 * 3, None),
+        (OUTBOX, "OK1SIM", ["SMTP:family@example.com"], "Jsme v cíli" if cs else "We have arrived",
+         "Dorazili jsme v pořádku, ozvu se večer." if cs else "We arrived safely, I'll call tonight.", 300, None),
+        (SENT, "OK1SIM", ["OK1ABC"], "Re: Polní den" if cs else "Re: Field Day",
+         "Beru i anténu na 2 m." if cs else "I'll bring the 2 m antenna as well.", 1500, None),
+    ]
+    import datetime as dt  # noqa: PLC0415
+    for folder, sender, to, subject, body, ago, file in mail:
+        m = Message.new("OK1SIM", to, subject, body, files=[Attachment(*file)] if file else None)
+        m.sender = sender
+        m.date = dt.datetime.fromtimestamp(now - ago, dt.timezone.utc)
+        box.add(folder, m)
+        if folder == INBOX and ago > 3600:
+            box.mark_read(m.mid)
+
+
 class Browser:
     def __init__(self, size):
         self.w, self.h, self.scale = size
@@ -154,6 +188,11 @@ class Browser:
             await self.call("Input.dispatchMouseEvent", type=kind, x=x, y=y, button="left", clickCount=1)
         await asyncio.sleep(pause)
 
+    async def rclick(self, x, y, pause=1.2):
+        for kind in ("mouseMoved", "mousePressed", "mouseReleased"):
+            await self.call("Input.dispatchMouseEvent", type=kind, x=x, y=y, button="right", buttons=2, clickCount=1)
+        await asyncio.sleep(pause)
+
     async def type(self, text, pause=0.6):
         await self.call("Input.insertText", text=text)
         await asyncio.sleep(pause)
@@ -192,6 +231,7 @@ class Run:
         c.pop("_now")
         (self.data / "config.json").write_text(json.dumps(c))
         (self.data / "state.json").write_text(json.dumps(state(self.lang)))
+        winlink_mail(self.data / "winlink", self.lang)
         # unread conversations, with how many messages each: the counts on the circles, filters and menu
         (self.data / "unread.json").write_text(json.dumps({"OK1ABC-9": 2, "OK1MNO-7": 1, "OK2XYZ-7": 1,
                                                            **self.unread}))
@@ -237,9 +277,23 @@ def out(name, lang, theme) -> Path:
 
 # the rail has a gap above each section (packet radio, settings)
 RAIL = {"map": 35, "messages": 100, "bulletins": 165, "thursday": 228, "stations": 292, "terminal": 370,
-        "chat": 434, "files": 498, "monitor": 562, "bbs": 626, "tak": 690, "settings": 768}
+        "chat": 434, "files": 498, "winlink": 562, "monitor": 626, "bbs": 690, "tak": 754}
+# the map's menu and the new object's dialog (desktop)
+OBJECT_ITEM = (545, 716)
+OBJECT_MHZ = (470, 245)
+OBJECT_TONE = (625, 245)
+OBJECT_OFFSET = (765, 245)
+OBJECT_COMMENT = (650, 303)
+OBJECT_SEND = (852, 756)
+SETTINGS_SCROLLED = 771  # Settings, at the bottom of the rail once it is scrolled down
 SECTION = {"tnc": 92, "station": 154, "privacy": 219, "gps": 283, "tracker": 347, "digi": 411, "aprsis": 475,
            "telemetry": 540, "vara": 604, "tak": 668, "bbs": 732, "maps": 796}
+
+
+async def open_settings(b) -> None:
+    """The rail is taller than the window: scrolled down, Settings is at its bottom."""
+    await b.scroll(52, 600, 400, 1)
+    await b.click(52, SETTINGS_SCROLLED, 2)
 
 
 async def desktop(lang, theme, only):
@@ -278,6 +332,30 @@ async def desktop(lang, theme, only):
             await b.shot(out("tracker-menu", lang, theme))
             await b.key("Escape", 2)
         await b.click(1210, 26, 5)  # transmit on (the message bar goes away)
+        if want("object-menu") or want("object-new") or want("object-map") or want("objects"):
+            await b.rclick(760, 520, 2)  # the map's menu: Place an APRS object here
+            if want("object-menu"):
+                await b.shot(out("object-menu", lang, theme))
+            if want("object-new") or want("object-map") or want("objects"):
+                await b.click(*OBJECT_ITEM, 2)
+                await b.type("OK0BBA", 1)
+                await b.click(*OBJECT_MHZ, 1)
+                await b.type("145.6", 0.5)
+                await b.click(*OBJECT_TONE, 1)
+                await b.type("88.5", 0.5)
+                await b.click(*OBJECT_OFFSET, 1)
+                await b.type("-600", 0.5)
+                await b.click(*OBJECT_COMMENT, 1)
+                await b.type("Plzeň-Krkavec" if cs else "Pilsen repeater", 1.5)
+                if want("object-new"):
+                    await b.shot(out("object-new", lang, theme))
+                await b.click(*OBJECT_SEND, 3)
+                if want("object-map"):
+                    await b.shot(out("object-map", lang, theme))
+                if want("objects"):
+                    await b.click(416, 80, 2)  # the map bar's button: our objects, each with its switch
+                    await b.shot(out("objects", lang, theme))
+                    await b.key("Escape", 2)
         if want("messages"):
             await b.click(52, RAIL["messages"], 2)
             await b.click(250, 192, 2)  # OK1ABC-9: the newest, with a position in its message
@@ -326,9 +404,17 @@ async def desktop(lang, theme, only):
         if want("monitor"):
             await b.click(52, RAIL["monitor"], 2)
             await b.shot(out("monitor", lang, theme))
+        if want("winlink") or want("winlink-message"):
+            await b.click(52, RAIL["winlink"], 2)
+            if want("winlink"):
+                await b.shot(out("winlink", lang, theme))
+            if want("winlink-message"):
+                await b.click(500, 250, 3)  # the newest, unread
+                await b.shot(out("winlink-message", lang, theme))
+                await b.key("Escape", 2)
         if (want("settings") or want("settings-tracker") or want("settings-more") or want("settings-privacy")
                 or want("settings-telemetry")):
-            await b.click(52, RAIL["settings"], 2)
+            await open_settings(b)
             if want("settings"):
                 await b.click(700, SECTION["station"], 2)
                 await b.shot(out("settings", lang, theme))
@@ -358,7 +444,7 @@ async def desktop(lang, theme, only):
     if want("settings-tnc"):
         # a radio with a built-in KISS TNC over Bluetooth LE: the device and its frequency
         async with Run(lang, theme, connection="ble") as b:
-            await b.click(52, RAIL["settings"], 2)
+            await open_settings(b)
             await b.click(700, SECTION["tnc"], 2)
             await b.shot(out("settings-tnc", lang, theme))
     if want("bbs"):
@@ -386,7 +472,7 @@ async def desktop(lang, theme, only):
 
 # the menu has headings (APRS, Packet radio) and a line above the settings
 DRAWER = {"messages": 186, "bulletins": 234, "thursday": 282, "stations": 330, "terminal": 418, "chat": 466,
-          "files": 514, "monitor": 562, "tak": 610, "settings": 675}
+          "files": 514, "winlink": 562, "monitor": 610, "tak": 658, "settings": 723}
 
 
 async def phone(lang, theme, only):
@@ -445,8 +531,10 @@ async def phone(lang, theme, only):
 
 
 async def main(only):
-    for lang in ("cs", "en"):
-        for theme in ("dark", "light"):
+    langs = os.environ.get("SHOTS_LANG", "cs,en").split(",")  # e.g. SHOTS_LANG=cs SHOTS_THEME=dark: only those
+    themes = os.environ.get("SHOTS_THEME", "dark,light").split(",")
+    for lang in langs:
+        for theme in themes:
             print(lang, theme)
             await desktop(lang, theme, only)
             await phone(lang, theme, only)

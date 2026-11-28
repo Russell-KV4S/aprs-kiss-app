@@ -49,17 +49,18 @@ from .views.settings import SettingsView
 from .views.stations import StationsView, describe
 from .views.terminal import TerminalView
 from .views.thursday import ThursdayView
+from .views.winlink import WinlinkView
 
 _LOGGER = logging.getLogger(__name__)
 
-VIEWS = [MapView, MessagesView, BulletinsView, ThursdayView, StationsView, TerminalView, ChatView, FilesView, MonitorView, BbsView,
+VIEWS = [MapView, MessagesView, BulletinsView, ThursdayView, StationsView, TerminalView, ChatView, FilesView, WinlinkView, MonitorView, BbsView,
          TakView, SettingsView]
 # With BBS SERVER on the app is only the BBS; the monitor stays to see what the radio hears.
 BBS_VIEWS = [BbsView, MonitorView, SettingsView]
 TAK_VIEWS = [TakView, MonitorView, SettingsView]
 # The menu in sections: APRS, packet radio, then the settings (a heading each on a phone, a gap on a computer).
 SECTIONS = {"map": "aprs", "messages": "aprs", "bulletins": "aprs", "thursday": "aprs", "stations": "aprs",
-            "terminal": "packet", "chat": "packet", "files": "packet", "monitor": "packet", "bbs": "packet",
+            "terminal": "packet", "chat": "packet", "files": "packet", "winlink": "packet", "monitor": "packet", "bbs": "packet",
             "tak": "packet", "settings": "app"}
 FLUSH_DELAY = 0.25
 TICK_SECONDS = 5.0
@@ -607,6 +608,8 @@ class App:
         classes = BBS_VIEWS if mode == "bbs" else TAK_VIEWS if mode == "tak" else VIEWS
         if self.mobile:  # BBS SERVER is for computers only
             classes = [c for c in classes if c is not BbsView]
+        if not self.engine.config.winlink_telnet:  # hidden until the Winlink servers let the app in
+            classes = [c for c in classes if c is not WinlinkView]
         self.views = [cls(self) for cls in classes]
         self.menu_views = [v for v in self.views if v.in_menu]  # the screens in the menu (rail, drawer)
         if key not in {v.key for v in self.views}:
@@ -615,6 +618,7 @@ class App:
             selected_index=0,
             label_type=ft.NavigationRailLabelType.ALL,
             min_width=88,
+            scrollable=True,  # a low window: the menu scrolls instead of cutting Settings off
             destinations=[ft.NavigationRailDestination(
                 icon=ft.Icon(v.icon, color=drawer.color(v.key)),
                 selected_icon=ft.Icon(v.selected_icon or v.icon, color=drawer.color(v.key)), label=self.t(v.key),
@@ -1596,6 +1600,18 @@ class App:
             self.select("messages")
 
         actions = [ft.TextButton(self.t("send_message"), icon=ft.Icons.MAIL, on_click=message)]
+        own = self.engine.objects.get(call) if entry.get("object_of") == str(self.engine.me) else None
+        if own:  # one of our objects: change it or take it off the maps (no message to a place)
+            from .views import objects as objects_ui  # noqa: PLC0415
+
+            def edit(_e) -> None:
+                self.page.pop_dialog()
+                objects_ui.open_editor(self, own["lat"], own["lon"], own)
+
+            actions = [ft.TextButton(self.t("obj_edit"), icon=ft.Icons.EDIT_LOCATION_ALT, on_click=edit),
+                       ft.TextButton(self.t("obj_delete"), icon=ft.Icons.DELETE_OUTLINE,
+                                     on_click=lambda _e: (self.page.pop_dialog(),
+                                                          objects_ui.confirm_delete(self, call)))]
         if entry.get("latitude") is not None:
             actions.insert(0, ft.TextButton(self.t("show_on_map"), icon=ft.Icons.MAP, on_click=on_map))
         books = callbook_links(call)
