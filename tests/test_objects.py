@@ -79,6 +79,64 @@ class PacketTest(unittest.TestCase):
         o.kill("PARK", 3000)  # switched off and quiet: deleting it sends nothing more
         self.assertEqual(o.items, [])
 
+    def test_dates(self):
+        o = Objects()
+        e = o.put("HAMFEST", 49.7, 13.4, "/E", minutes=60, now=0, start=1000, until=5000)
+        self.assertTrue(o.waiting(e, 0))
+        self.assertEqual(o.due(999), [])  # nothing before its start
+        self.assertEqual(o.due(1000), [e])
+        self.assertIn(";HAMFEST  *", objects.entry_info(e))
+        o.sent(e, 1000)
+        self.assertEqual(o.expire(4999), [])
+        self.assertEqual(o.expire(5000), [e])  # its end: switched off by itself, out as killed
+        self.assertTrue(e["off"] and e["ended"])
+        self.assertIn(";HAMFEST  _", objects.entry_info(e))
+        self.assertEqual(o.due(5000), [e])
+        with self.assertRaises(ValueError):
+            o.switch("HAMFEST", True, 6000)  # past its end: change the dates first
+        with self.assertRaises(ValueError):
+            o.put("X", 49.7, 13.4, now=100, until=50)
+        with self.assertRaises(ValueError):
+            o.put("X", 49.7, 13.4, now=0, start=500, until=400)
+
+    def test_ended_before_start_never_on_air(self):
+        o = Objects()
+        e = o.put("LATER", 49.7, 13.4, now=0, start=100, until=200)
+        o.switch("LATER", False, 10)
+        self.assertIsNone(e["next"])  # never went out: nothing to send
+        o.switch("LATER", True, 20)
+        self.assertEqual(e["next"], 100)
+
+    def test_moved_to_later_start_leaves_the_maps(self):
+        o = Objects()
+        e = o.put("NET", 49.7, 13.4, now=0)
+        o.sent(e, 0)
+        e = o.put("NET", 49.7, 13.4, now=10, start=10000)
+        self.assertEqual(o.due(10), [e])
+        self.assertIn(";NET      _", objects.entry_info(e))
+        for t in (10, 70, 370):
+            o.sent(e, t)
+        self.assertEqual(e["next"], 10000)
+        self.assertIn(";NET      *", objects.entry_info(e))
+
+    def test_days(self):
+        import datetime as dt
+
+        start = objects.parse_day("10.5.2027")
+        self.assertEqual(dt.datetime.fromtimestamp(start), dt.datetime(2027, 5, 10))
+        self.assertEqual(objects.parse_day("2027-05-10"), start)
+        self.assertEqual(objects.parse_day("10. 5. 27"), start)
+        end = objects.parse_day("12.10.2027", end=True)
+        self.assertEqual(dt.datetime.fromtimestamp(end), dt.datetime(2027, 10, 13))  # the whole 12th
+        self.assertEqual(objects.day_text(end, end=True), "12.10.2027")
+        self.assertEqual(objects.day_text(start, iso=True), "2027-05-10")
+        noon = dt.datetime(2027, 3, 1, 12).timestamp()
+        self.assertEqual(objects.parse_day("10.5.", today=noon), start)
+        self.assertIsNone(objects.parse_day(" "))
+        for bad in ("31.2.2027", "zitra", "5/10/2027"):
+            with self.assertRaises(ValueError):
+                objects.parse_day(bad)
+
     def test_five_minutes_only_internet(self):
         o = Objects()
         with self.assertRaises(ValueError):

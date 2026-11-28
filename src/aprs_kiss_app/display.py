@@ -45,7 +45,9 @@ class Display:
         conf = engine.config
         self.t = i18n.Translator(conf.language)
         units.current = units.Units.choose(conf.units_distance, conf.units_temperature, i18n.system_country(),
-                                           comma=self.t.language != "en", pressure=conf.units_pressure)
+                                           comma=self.t.language != "en", pressure=conf.units_pressure,
+                                           date_format=conf.date_format, clock=conf.clock_format,
+                                           language=self.t.language)
         self.tab = "frames"
         self.dirty = True
         self.closed = False
@@ -140,7 +142,7 @@ class Display:
         conf = eng.config
         now = time.time()
         self.title.value = f"{st['callsign'] or '—'} · APRS & Packet"
-        self.clock.value = time.strftime("%H:%M:%S")
+        self.clock.value = units.current.time_text(seconds=True)
         self._light(self.tnc_dot, self.tnc_state, st["tnc_connected"],
                     t("connected") if st["tnc_connected"] else t("disconnected"))
         where = {"tcp": f"{conf.host}:{conf.port}", "serial": conf.device, "direwolf": "Direwolf"}.get(conf.connection, "")
@@ -159,7 +161,7 @@ class Display:
         for text, value in zip(self.counts, values):
             text.value = str(value)
         last = eng.recent_rf[-1]["received_at"] if eng.recent_rf else None
-        self.last_rf.value = t("disp_last_rf", t=time.strftime("%H:%M:%S", time.localtime(last))) if last else ""
+        self.last_rf.value = t("disp_last_rf", t=units.current.time_text(last, seconds=True)) if last else ""
         url = shared.STATE.get("url") or f"http://{local_address()}:{shared.STATE.get('port', 8080)}"
         self.footer.value = t("disp_web", url=url)
         if getattr(self, "_note_until", 0) and time.monotonic() > self._note_until:
@@ -177,7 +179,7 @@ class Display:
 
     def _fill(self, now: float) -> None:
         t, eng = self.t, self.engine
-        hhmm = lambda ts: time.strftime("%H:%M:%S", time.localtime(ts)) if ts else ""  # noqa: E731
+        hhmm = lambda ts: units.current.time_text(ts, seconds=True) if ts else ""  # noqa: E731
         weather = self._weather
         if self.tab == "frames":
             head = [(t("disp_time"), 70), (t("disp_call"), 100), (t("disp_type"), 80), (t("disp_path"), 120),

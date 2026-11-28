@@ -4,6 +4,27 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.11.0 – 2026-11-28
+
+Everything from the 1.10.1 beta (APRS objects of your own, each with its rate and a switch) and:
+
+- **APRS objects with dates**: *Send from* and *Send until* (both optional, typed as 10.5.2027 or picked from a
+  calendar) – an object waits for its first day, goes out from the start of it, and switches itself off after
+  the last one (sent as killed a few times, so it leaves the maps; it stays in the list to be used again). The
+  list shows "from …", "until …" and "ended".
+- **An API for other programs** (Settings › API for other programs): a REST API (JSON, described by OpenAPI
+  3.1) through which another program – on the same computer, a Raspberry Pi or a server – makes, changes,
+  switches on and off and deletes the APRS objects, with their dates too. Off by default; this computer only
+  unless the network is allowed; every call needs the key shown there. How to use it: docs/API.md.
+- **The menu on a computer in sections**: small APRS and PACKET RADIO headings over the icons, as in the phone's
+  menu; **Settings pinned at the bottom**, always in sight – on a low window it was below the edge, reachable
+  only by scrolling the menu.
+- **Transmitting on after every start** (Settings › TNC, off by default): for a digipeater or an iGate nobody
+  switches on by hand – after a power cut or a restart it transmits again by itself.
+- **Date and time format** (Settings › App): as the system has it, or chosen – 28.11.2026, 28/11/2026,
+  11/28/2026 or 2026-11-28, and a 24- or 12-hour clock (2:30 PM). Times across the app follow it; the calendar
+  speaks the app's language and starts its week on Monday, or on Sunday with the US format.
+
 ## 1.10.1 beta – 2026-11-28
 
 - **APRS objects of your own**: long-press (or right-click) the map › *Place an APRS object here* – a repeater,

@@ -155,7 +155,7 @@ class BulletinsView(View):
         info = self.t("bln_sent_times", n=m["sent"])
         if m.get("next") and m["next"] > now:
             info += " · " + self.t("bln_next_in", t=f"{max(1, round((m['next'] - now) / 60))} min")
-        info += " · " + self.t("bln_until", when=time.strftime("%H:%M", time.localtime(m["until"])))
+        info += " · " + self.t("bln_until", when=units.current.time_text(m["until"]))
         return ft.Container(
             ft.Column([
                 ft.Row([self._chip(m["addressee"], m.get("kind", "")), ft.Container(expand=True),

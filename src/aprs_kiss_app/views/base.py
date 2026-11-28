@@ -85,8 +85,8 @@ def clock(ts: float | None) -> str:
     if not ts:
         return ""
     if time.time() - ts > 20 * 3600:
-        return time.strftime("%d.%m. %H:%M", time.localtime(ts))
-    return time.strftime("%H:%M:%S", time.localtime(ts))
+        return units.current.date_time_text(ts)
+    return units.current.time_text(ts, seconds=True)
 
 
 def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:

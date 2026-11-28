@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.11.0" date="2026-11-28">
+      <description>
+        <p>APRS objects of your own (a repeater, an event, a meeting point) placed from the map, each with its own rate, a switch and dates from–until; a REST API for other programs to manage them; date and time formats as the country writes them; transmitting on after every start for an unattended digipeater or iGate; the menu on a computer in sections with Settings always in sight.</p>
+      </description>
+    </release>
     <release version="1.10.1" date="2026-11-28" type="development">
       <description>
         <p>Beta: APRS objects of your own (a repeater, an event, a meeting point) placed from the map, each with its own rate and a switch, repeated by themselves.</p>

@@ -162,7 +162,7 @@ async def serve(host: str, port: int) -> None:
     config = await asyncio.to_thread(load_config, folder)
     engine = Engine(config, folder)
     await engine.start()
-    if load_state(folder).get("tx") and config.configured:
+    if (load_state(folder).get("tx") or config.tx_on_start) and config.configured:
         engine.set_tx(True)
     # the address the display shows for the web (APRS_KISS_WEB_URL: e.g. http://aprs-pi.local:8080); else this
     # computer's address in the network

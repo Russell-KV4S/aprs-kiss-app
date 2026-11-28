@@ -6,7 +6,7 @@ import time
 
 import flet as ft
 
-from aprs_kiss_core import thursday
+from aprs_kiss_core import thursday, units
 
 from .base import View, ViaPicker, clock, message_text
 from .messages import STATE_ICONS
@@ -24,7 +24,7 @@ def duration(seconds: float) -> str:
 
 
 def local_time(ts: float) -> str:
-    return time.strftime("%d.%m. %H:%M", time.localtime(ts))
+    return units.current.date_time_text(ts)
 
 
 class ThursdayView(View):

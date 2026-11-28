@@ -10,7 +10,7 @@ from pathlib import Path
 
 import flet as ft
 
-from aprs_kiss_core import wl2k
+from aprs_kiss_core import units, wl2k
 
 from .base import View
 
@@ -112,7 +112,7 @@ class WinlinkView(View):
             return t("wm_error", error=s.get("text", ""))
         if state == "done":
             return t("wm_done", received=s.get("received", 0), sent=s.get("sent", 0),
-                     when=time.strftime("%H:%M", time.localtime(s["when"])))
+                     when=units.current.time_text(s["when"]))
         return t("wm_hint")
 
     def _tab(self, folder: str, count: int, unread: int) -> ft.Control:
@@ -132,7 +132,7 @@ class WinlinkView(View):
         incoming = self.folder in (wl2k.INBOX, wl2k.ARCHIVE)
         unread = self.folder == wl2k.INBOX and not box.is_read(m.mid)
         who = wl2k.display_address(m.sender) if incoming else ", ".join(wl2k.display_address(a) for a in m.to + m.cc)
-        when = m.date.astimezone().strftime("%d.%m. %H:%M")
+        when = units.current.date_time_text(m.date.timestamp())
         weight = ft.FontWeight.BOLD if unread else ft.FontWeight.NORMAL
         head = [ft.Text(who, size=13, weight=weight, expand=True, no_wrap=True, overflow=ft.TextOverflow.ELLIPSIS)]
         if m.files:
@@ -173,7 +173,7 @@ class WinlinkView(View):
             if stats.received:
                 self.folder = wl2k.INBOX
             self.app.toast(self.t("wm_done", received=len(stats.received), sent=len(stats.sent),
-                                  when=time.strftime("%H:%M")))
+                                  when=units.current.time_text()))
         self._signature = None
         self.refresh()
         self.app.page.update()
@@ -199,7 +199,7 @@ class WinlinkView(View):
                 f"{t('to')}: {', '.join(wl2k.display_address(a) for a in m.to)}"]
         if m.cc:
             meta.append(f"Cc: {', '.join(wl2k.display_address(a) for a in m.cc)}")
-        meta.append(m.date.astimezone().strftime("%d.%m.%Y %H:%M"))
+        meta.append(units.current.date_time_text(m.date.timestamp(), year=True))
         files = [ft.OutlinedButton(f"{f.name} ({_size(len(f.data))})", icon=ft.Icons.DOWNLOAD,
                                    on_click=lambda _e, f=f: self.app.page.run_task(self._save, f)) for f in m.files]
         actions: list[ft.Control] = []
@@ -258,7 +258,7 @@ class WinlinkView(View):
         self.app.page.pop_dialog()
         subject = m.subject if m.subject.lower().startswith("fw:") else f"Fw: {m.subject}"
         head = (f"\n\n----- {self.t('wm_forwarded')} -----\n{self.t('wm_from')}: {wl2k.display_address(m.sender)}\n"
-                f"{m.date.astimezone().strftime('%d.%m.%Y %H:%M')}\n\n")
+                f"{units.current.date_time_text(m.date.timestamp(), year=True)}\n\n")
         self._compose([], subject, head + m.body, files=list(m.files))
 
     # ── writing ──

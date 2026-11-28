@@ -8,6 +8,7 @@ import time
 import flet as ft
 
 from aprs_kiss_core import objects as obj
+from aprs_kiss_core import units
 
 from ..symbols import SYMBOLS, emoji
 from .base import ViaPicker
@@ -58,6 +59,39 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None) -> None:
     every = ft.Dropdown(label=t("obj_every"), value=str(e.get("minutes", obj.DEFAULT_MINUTES)), width=200,
                         options=[ft.DropdownOption(key=str(m), text=every_text(t, m)) for m in obj.MINUTES])
     via = ViaPicker(app, "object_via", lambda: "both" if engine.config.beacon_is else "radio")
+    u = units.current  # the date as the user writes it (Settings › App: date format)
+    hint = u.date_hint
+    start_f = ft.TextField(label=t("obj_from"), value=u.date_text(e.get("start")), width=170, hint_text=hint)
+    until_f = ft.TextField(label=t("obj_until"), value=u.date_text(e["until"] - 1) if e.get("until") else "",
+                           width=170, hint_text=hint)
+
+    def calendar(field: ft.TextField, end: bool) -> ft.IconButton:
+        """A calendar to pick the day from, for those who would rather not type it."""
+        import datetime as dt  # noqa: PLC0415
+
+        def picked(ev) -> None:
+            day = ev.control.value
+            if day and day.tzinfo:  # the picker gives the local midnight in UTC (the 29th as the 28th, 23:00 UTC)
+                day = day.astimezone()
+            if day:
+                field.value = u.date_text(dt.datetime(day.year, day.month, day.day).timestamp())
+                update_preview()
+
+        def open_it(_e) -> None:
+            try:
+                ts = u.parse_date(field.value)
+            except ValueError:
+                ts = None
+            now = dt.datetime.now()
+            lang, country = u.calendar_locale(t.language)
+            app.page.show_dialog(ft.DatePicker(
+                locale=ft.Locale(lang, country),  # month names, and the week from Monday or Sunday as there
+                value=dt.datetime.fromtimestamp(ts) if ts else now, first_date=now - dt.timedelta(days=1),
+                last_date=now + dt.timedelta(days=3 * 365), on_change=picked, help_text=field.label,
+                cancel_text=t("cancel"), confirm_text="OK"))
+
+        return ft.IconButton(ft.Icons.CALENDAR_MONTH, tooltip=t("obj_pick_date"), on_click=open_it)
+
     preview = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT, font_family="monospace", selectable=True)
     error = ft.Text(color=ft.Colors.ERROR, visible=False)
 
@@ -74,9 +108,17 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None) -> None:
             clean = obj.clean_name(name.value or "")
         except ValueError:
             raise ValueError(t("obj_bad_name")) from None
+        try:
+            start, until = u.parse_date(start_f.value), u.parse_date(until_f.value, end=True)
+        except ValueError:
+            raise ValueError(t("obj_bad_date", hint=hint)) from None
+        if until and until <= time.time():
+            raise ValueError(t("obj_until_past"))
+        if start and until and until <= start:
+            raise ValueError(t("obj_until_before"))
         return {"name": clean, "lat": la, "lon": lo, "symbol": symbol.value or DEFAULT_SYMBOL,
                 "comment": comment.value or "", "mhz": f, "tone": tn, "offset_khz": off,
-                "minutes": int(every.value or obj.DEFAULT_MINUTES)}
+                "minutes": int(every.value or obj.DEFAULT_MINUTES), "start": start, "until": until}
 
     def update_preview(_e=None) -> None:
         try:
@@ -88,7 +130,7 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None) -> None:
             error.value, error.visible = str(err), bool((name.value or "").strip())
         app.page.update()
 
-    for c in (name, mhz, tone, offset, comment, lat_f, lon_f):
+    for c in (name, mhz, tone, offset, comment, lat_f, lon_f, start_f, until_f):
         c.on_change = update_preview
     for c in (symbol, every):
         c.on_select = update_preview
@@ -112,10 +154,12 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None) -> None:
         ok = await app.guard(engine.send_object(
             v["name"], v["lat"], v["lon"], v["symbol"], v["comment"], mhz=v["mhz"], tone=v["tone"],
             offset_khz=v["offset_khz"], via=via.value(), minutes=v["minutes"],
-            replaces=entry["name"] if renamed else None))
+            replaces=entry["name"] if renamed else None, start=v["start"], until=v["until"]))
         if ok:
             app.page.pop_dialog()
-            app.toast(t("obj_sent", name=v["name"]))
+            later = v["start"] and v["start"] > time.time()
+            app.toast(t("obj_scheduled", name=v["name"], when=u.date_text(v["start"])) if later
+                      else t("obj_sent", name=v["name"]))
             app.page.update()
 
     actions = [ft.TextButton(t("cancel"), on_click=lambda _e: app.page.pop_dialog())]
@@ -132,6 +176,9 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None) -> None:
             ft.Row([mhz, tone, offset], wrap=True),
             comment,
             ft.Row([lat_f, lon_f], wrap=True),
+            ft.Row([ft.Row([start_f, calendar(start_f, False)], spacing=0, tight=True),
+                    ft.Row([until_f, calendar(until_f, True)], spacing=0, tight=True)], wrap=True),
+            ft.Text(t("obj_dates_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
             ft.Row([every, ft.Text(t("via"), size=13, visible=via.control.visible), via.control], wrap=True,
                    vertical_alignment=ft.CrossAxisAlignment.CENTER),
             preview, error,
@@ -164,8 +211,15 @@ def describe(app, e: dict, now: float | None = None) -> str:
     t = app.t
     now = time.time() if now is None else now
     parts = [obj.comment_text(e)] if obj.comment_text(e) else []
+    u = units.current
     if e.get("off"):
-        return " · ".join([*parts, t("obj_off")])
+        return " · ".join([*parts, t("obj_ended") if e.get("ended") else t("obj_off")])
+    if e.get("start") and e["start"] > now:
+        parts.append(t("obj_starts", when=u.date_text(e["start"])))
+    if e.get("until"):
+        parts.append(t("obj_ends", when=u.date_text(e["until"] - 1)))
+    if e.get("start") and e["start"] > now:
+        return " · ".join(parts)
     parts.append(every_text(t, e.get("minutes", obj.DEFAULT_MINUTES)))
     parts.append(t("obj_sent_times", n=e.get("sent", 0)))
     if (e.get("next") or 0) > now:
@@ -193,7 +247,10 @@ def open_list(app, lat: float | None = None, lon: float | None = None) -> None:
 
     def flip(e: dict):
         async def go(ev) -> None:
-            await app.engine.switch_object(e["name"], bool(ev.control.value))
+            try:
+                await app.engine.switch_object(e["name"], bool(ev.control.value))
+            except ValueError:  # past its end: the dates have to change first
+                app.toast(t("obj_ended_switch"), error=True)
             app.page.pop_dialog()
             open_list(app, lat, lon)  # drawn again: the state and the times
         return go

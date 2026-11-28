@@ -146,6 +146,8 @@ class App:
         self._remove_listener = self.engine.add_listener(self._on_event)
         if not shared.engine():
             await self.engine.start()
+            if config.tx_on_start and config.configured and config.disclaimer_accepted:
+                self.engine.set_tx(True)  # Settings › TNC: after every start (a station nobody switches on)
         self.phone_gps = PhoneGps(self)
         await language.detect(page)  # phones say their language only this way
         await self.apply_theme()
@@ -600,7 +602,9 @@ class App:
         self.t = Translator(self.engine.config.language)
         conf = self.engine.config
         units.current = units.Units.choose(conf.units_distance, conf.units_temperature, i18n.system_country(),
-                                           comma=self.t.language != "en", pressure=conf.units_pressure)
+                                           comma=self.t.language != "en", pressure=conf.units_pressure,
+                                           date_format=conf.date_format, clock=conf.clock_format,
+                                           language=self.t.language)
         self.compact = self._is_compact()
         # a new session after Android restarted the screen part: back on the screen the user had open
         key = self.current_key if self.views else (_LAST_SCREEN[0] if self.mobile and _LAST_SCREEN else "map")
@@ -614,20 +618,35 @@ class App:
         self.menu_views = [v for v in self.views if v.in_menu]  # the screens in the menu (rail, drawer)
         if key not in {v.key for v in self.views}:
             key = self.views[0].key
+        # a computer: Settings pinned under the rail, always in sight; the rest scrolls when the window is low
+        self.rail_views = [v for v in self.menu_views if v.key != "settings"]
         self.rail = ft.NavigationRail(
-            selected_index=0,
+            selected_index=0, expand=True,
             label_type=ft.NavigationRailLabelType.ALL,
             min_width=88,
             scrollable=True,  # a low window: the menu scrolls instead of cutting Settings off
             destinations=[ft.NavigationRailDestination(
-                icon=ft.Icon(v.icon, color=drawer.color(v.key)),
-                selected_icon=ft.Icon(v.selected_icon or v.icon, color=drawer.color(v.key)), label=self.t(v.key),
-                # a new section: a gap above it
-                padding=ft.Padding.only(top=14) if i and SECTIONS.get(v.key) != SECTIONS.get(self.menu_views[i - 1].key)
-                else None)
-                for i, v in enumerate(self.menu_views)],
-            on_change=lambda e: self.select(self.menu_views[e.control.selected_index].key),
+                icon=self._rail_icon(v.icon, v.key, heading),
+                selected_icon=self._rail_icon(v.selected_icon or v.icon, v.key, heading), label=self.t(v.key),
+                # a new section: a gap above it, with the section's name in it (APRS, PACKET RADIO)
+                padding=ft.Padding.only(top=(22 if i else 18) if heading else 14) if heading or (
+                    i and SECTIONS.get(v.key) != SECTIONS.get(self.rail_views[i - 1].key)) else None)
+                for i, v in enumerate(self.rail_views)
+                for heading in [self._rail_heading(i)]],
+            on_change=lambda e: self.select(self.rail_views[e.control.selected_index].key),
         )
+        settings = next((v for v in self.menu_views if v.key == "settings"), None)
+        self.settings_pill = ft.Container(ft.Icon(settings.icon if settings else ft.Icons.SETTINGS,
+                                                  color=drawer.color("settings")),
+                                          width=56, height=32, border_radius=16, alignment=ft.Alignment.CENTER)
+        self.settings_pin = ft.Container(
+            ft.Column([self.settings_pill, ft.Text(self.t("settings"), size=12, weight=ft.FontWeight.W_500)],
+                      spacing=4, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+            padding=ft.Padding.only(top=8, bottom=12), alignment=ft.Alignment.CENTER, visible=settings is not None,
+            on_click=lambda _e: self.select("settings"), tooltip=self.t("settings"))
+        self.rail_box = ft.Column([self.rail, ft.Container(height=1, width=64, bgcolor=ft.Colors.OUTLINE_VARIANT),
+                                   self.settings_pin], spacing=0,
+                                  horizontal_alignment=ft.CrossAxisAlignment.CENTER)
         # a phone: About is at the end of the menu (no room for its button in the top bar)
         about = drawer.MenuRow(ft.Icons.INFO_OUTLINE, None, self.t("about"),
                                lambda _e: self.page.run_task(self._menu_about), drawer.color("about"))
@@ -756,7 +775,7 @@ class App:
         self.page.add(
             ft.SafeArea(
                 ft.Row(
-                    ([] if self.side_menu else [self.rail, ft.VerticalDivider(width=1)])
+                    ([] if self.side_menu else [self.rail_box, ft.VerticalDivider(width=1)])
                     + [ft.Column([status, ft.Stack([self.holders[i] for i in stacked], expand=True)],
                                  expand=True, spacing=0)],
                     expand=True,
@@ -787,6 +806,30 @@ class App:
             view = next((v for v in self.menu_views if v.key == parent), None)
         return self.menu_views.index(view) if view in self.menu_views else None
 
+    def _rail_heading(self, i: int) -> str:
+        """The section's name above the first screen of APRS and of packet radio (not above Settings; none in the
+        BBS or TAK modes, which have one section)."""
+        key = self.rail_views[i].key
+        section = SECTIONS.get(key)
+        if section not in ("aprs", "packet") or len({SECTIONS.get(v.key) for v in self.rail_views} - {"app"}) < 2:
+            return ""
+        if i and SECTIONS.get(self.rail_views[i - 1].key) == section:
+            return ""
+        return self.t(f"menu_{section}")
+
+    @staticmethod
+    def _rail_icon(icon, key: str, heading: str) -> ft.Control:
+        """The screen's icon; the first of a section has the section's name in small capitals just above it (out
+        of the icon's box, so the selection pill stays on the icon)."""
+        pic = ft.Icon(icon, color=drawer.color(key))
+        if not heading:
+            return pic
+        label = ft.Container(
+            ft.Text(heading.upper(), size=9, weight=ft.FontWeight.W_600, color=ft.Colors.ON_SURFACE_VARIANT,
+                    style=ft.TextStyle(letter_spacing=0.8), no_wrap=True, max_lines=1),
+            width=84, left=-30, top=-25, alignment=ft.Alignment.CENTER)
+        return ft.Stack([pic, label], width=24, height=24, clip_behavior=ft.ClipBehavior.NONE)
+
     def has_view(self, key: str) -> bool:
         """In BBS SERVER mode only some of the views exist."""
         return any(v.key == key for v in self.views)
@@ -811,7 +854,10 @@ class App:
         index = next(i for i, v in enumerate(self.views) if v.key == key)
         _LAST_SCREEN[:] = [key]
         self.current = index
-        self.rail.selected_index = chosen = self._menu_index(self.views[index])
+        chosen = self._menu_index(self.views[index])
+        on_rail = self.menu_views[chosen] if chosen is not None else None
+        self.rail.selected_index = self.rail_views.index(on_rail) if on_rail in self.rail_views else None
+        self.settings_pill.bgcolor = ft.Colors.SECONDARY_CONTAINER if self.views[index].key == "settings" else None
         for i, v in enumerate(self.menu_views):
             self.drawer_rows[v.key].set_selected(i == chosen)
         if self.holders[index].content is not self.views[index].control:
@@ -868,6 +914,8 @@ class App:
     def _schedule_flush(self) -> None:
         if self._flush_pending or self._closing:
             return
+        if getattr(getattr(self.page, "session", None), "connection", True) is None:
+            return  # the browser went away (web): a task for it would never run (and warn)
         self._flush_pending = True
         try:
             self.page.run_task(self._flush)
@@ -985,7 +1033,7 @@ class App:
             messages = self.view("messages")
             badge = str(messages.unread_total) if messages.unread else None
             # on the plain and the selected icon: the count stays while Messages is open, until they are read
-            dest = self.rail.destinations[self.menu_views.index(messages)]
+            dest = self.rail.destinations[self.rail_views.index(messages)]
             dest.icon.badge = dest.selected_icon.badge = badge
             self.drawer_rows["messages"].set_badge(badge)  # a pill at the right of the row
             self.menu_btn.badge = badge  # the menu is closed on a phone: unread messages show on ☰
@@ -993,7 +1041,7 @@ class App:
             board = self.view("bulletins")
             new = 0 if self.current_key == "bulletins" else self.engine.bulletins_unread()
             badge = str(new) if new else None
-            dest = self.rail.destinations[self.menu_views.index(board)]
+            dest = self.rail.destinations[self.rail_views.index(board)]
             dest.icon.badge = dest.selected_icon.badge = badge
             self.drawer_rows["bulletins"].set_badge(badge)
 

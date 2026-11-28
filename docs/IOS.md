@@ -12,7 +12,7 @@ it went in the [issues](https://github.com/michalsiman/aprs-kiss-app/issues), es
 ## What you need
 
 - **An iPhone or iPad** with iOS 15 or later, and a USB cable
-- **A Windows or macOS computer** (there is no official way from Linux)
+- **A Windows or macOS computer** (from Linux only with [xtool](#another-way-xtool-macos-linux), see below)
 - **An Apple ID**: a normal free one is enough. Consider a spare Apple ID for this, since its password goes
   into a third-party app.
 - **A TNC on the network or over Bluetooth LE**: iOS lets apps use no USB serial port and no classic
@@ -53,6 +53,39 @@ With a free Apple ID the app stops starting after 7 days (its data stays). Conne
 **Start** in Sideloadly again with the same file. Or switch on *automatic refresh* in Sideloadly and it does
 this by itself while the computer is on and the phone is on the same Wi-Fi. A new version goes on the same
 way. With a paid Apple developer account (99 USD a year) the app lasts a year.
+
+## Another way: xtool (macOS, Linux)
+
+[xtool](https://github.com/xtool-org/xtool) does the signing and installing from the command line, without
+Sideloadly and without opening Xcode. Steps 1, 4 and 5 stay the same; instead of steps 2 and 3:
+
+```sh
+# macOS: Xcode has to be installed (and opened once) for the iOS SDK; Linux: see xtool's guide
+brew install xtool-org/tap/xtool
+
+# once: log in with your Apple ID ("Password" works with a free one)
+xtool setup
+
+# the newest stable .ipa (for a beta, pick it on the releases page)
+curl -LO "$(curl -s https://api.github.com/repos/michalsiman/aprs-kiss-app/releases/latest \
+  | grep -o 'https://[^"]*ios-unsigned\.ipa' | head -1)"
+
+# the iPhone on USB, unlocked, "Trust This Computer" confirmed
+xtool devices
+xtool install aprs-kiss-*-ios-unsigned.ipa
+```
+
+Not tried by us yet: please check `xtool install --help` first. The `.ipa` is **unsigned** and has to be
+signed with your Apple ID on the way; if `xtool install` does not do that by itself, use Sideloadly or
+AltStore. If it works, tell us the exact commands in the
+[issues](https://github.com/michalsiman/aprs-kiss-app/issues) and we will put them here.
+
+### For an AI coding agent
+
+If you let an agent (Zed, Claude Code, Cursor…) do it, give it this file's address
+(`https://raw.githubusercontent.com/michalsiman/aprs-kiss-app/main/docs/IOS.md`) and say which tool to use.
+Things it cannot do for you: type the Apple ID password or the verification code, confirm *Trust* on the
+phone, and steps 4 and 5 there.
 
 ## When something does not work
 

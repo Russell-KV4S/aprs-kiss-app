@@ -6,6 +6,7 @@ import time
 
 import flet as ft
 
+from aprs_kiss_core import units
 from aprs_kiss_core.engine import TransmitRefused
 
 from .base import MONO, View, capped_append
@@ -144,7 +145,7 @@ class TerminalView(View):
             flags += f" · TX {info['buffer']} B" if info.get("buffer") else ""
             self.state.value = f"{self.current}: VARA FM · {self.t('vara_' + state)}{flags}"
         elif connecting and info:
-            hms = lambda ts: time.strftime("%H:%M:%S", time.localtime(ts))  # noqa: E731
+            hms = lambda ts: units.current.time_text(ts, seconds=True)  # noqa: E731
             self.state.value = f"{self.current}: " + self.t("term_attempt", n=info["attempts"], max=info["max_attempts"],
                                                             time=hms(info["last_attempt"]), start=hms(info["started"]))
         else:

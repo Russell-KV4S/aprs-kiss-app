@@ -33,6 +33,7 @@ from . import direwolf
 from . import thursday
 from . import bulletins as bln
 from . import objects as objects_mod
+from . import objects_api
 from .aprsis import AprsIsClient, gate_to_is, passcode, third_party
 from .ax25 import PF, U_DM, Address, Frame, frequency_command
 from .bbs import BbsConfigError, BbsServer
@@ -131,6 +132,7 @@ class Engine:
         self.board = bln.Board()  # bulletins heard and our own still going out
         self._bulletin_task: asyncio.Task | None = None
         self.objects = objects_mod.Objects()  # our APRS objects, repeated with the bulletins' loop
+        self.api: objects_api.ObjectsApi | None = None  # the objects' REST API (Settings › API)
         self._chat_recent: dict[str, float] = {}
         self.sessions: dict[str, Session] = {}
         # file transfers (YAPP over a connected link): the newest last; who is sending or receiving now
@@ -547,6 +549,11 @@ class Engine:
         if not self.exclusive_mode:
             self._tracker_task = asyncio.create_task(self._tracker_loop(), name="aprs_kiss_tracker")
             self._bulletin_task = asyncio.create_task(self._bulletin_loop(), name="aprs_kiss_bulletins")
+            if self.config.api_enabled and self.config.api_key:
+                self.api = objects_api.ObjectsApi(self, self.config.api_key,
+                                                  "0.0.0.0" if self.config.api_lan else "127.0.0.1",
+                                                  int(self.config.api_port or objects_api.DEFAULT_PORT))
+                await self.api.start()
             if self.config.telemetry_via:
                 self._telemetry_task = asyncio.create_task(self._telemetry_loop(), name="aprs_kiss_telemetry")
         if self.bbs:
@@ -561,6 +568,9 @@ class Engine:
 
     async def stop(self) -> None:
         self.running = False
+        if self.api:
+            await self.api.stop()
+            self.api = None
         for s in self.sessions.values():
             s.close()
         self.sessions.clear()
@@ -1095,16 +1105,26 @@ class Engine:
     async def send_object(self, name: str, lat: float, lon: float, symbol: str = "/r", comment: str = "", *,
                           mhz: float | None = None, tone: float | None = None, offset_khz: float | None = None,
                           via: str = "both", minutes: int = objects_mod.DEFAULT_MINUTES,
-                          replaces: str | None = None) -> dict[str, Any]:
-        """Our object (new, changed or moved): sent now, then repeated until it is deleted. Not sent (transmitting
-        off and no internet): nothing changes and the error goes up."""
+                          replaces: str | None = None, start: float | None = None,
+                          until: float | None = None, enabled: bool = True) -> dict[str, Any]:
+        """Our object (new, changed or moved): sent now – or from `start` – then repeated until it is deleted,
+        switched off or `until` comes. Not sent (transmitting off and no internet): nothing changes and the error
+        goes up."""
         self._not_in_bbs_mode()
         if self.exclusive_mode:
             raise TransmitRefused("Not in this mode")
         before = self.objects.state()
         now = time.time()
         entry = self.objects.put(name, lat, lon, symbol, comment, mhz=mhz, tone=tone, offset_khz=offset_khz,
-                                 via=via, minutes=minutes, now=now, replaces=replaces)
+                                 via=via, minutes=minutes, now=now, replaces=replaces, start=start, until=until,
+                                 off=not enabled)
+        if entry["next"] is None or entry["next"] > now:  # it starts later (or is kept off): nothing on the air now
+            if replaces and replaces.strip() != entry["name"]:
+                await self.object_tick(now)
+            self._schedule_save()
+            self._emit("objects", {"entry": entry})
+            self._on_update()
+            return entry
         try:
             await self._send_object(entry)
         except Exception:
@@ -1141,6 +1161,9 @@ class Engine:
         """Our objects that are due go out. Returns how many were sent."""
         now = time.time() if now is None else now
         sent = 0
+        for entry in self.objects.expire(now):
+            if entry.get("next") is None:
+                self._note_object(entry, "is")  # never went out: only off our own map
         for entry in self.objects.due(now):
             try:
                 await self._send_object(entry)

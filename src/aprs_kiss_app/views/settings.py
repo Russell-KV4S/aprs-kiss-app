@@ -12,6 +12,7 @@ from pathlib import Path
 
 import flet as ft
 
+from aprs_kiss_core import objects_api
 from aprs_kiss_core import android_bt, android_usb, ble, direwolf, profiles, roadalert, telemetry, tilemaps, tracker, units
 from aprs_kiss_core.aprs import AMBIGUITY_KM, MIC_E_STATUS
 from aprs_kiss_core.aprsis import licence_confirmed
@@ -59,6 +60,8 @@ def serial_ports() -> list[tuple[str, str]]:
 
 TEXT = 14
 
+
+API_DOCS = "https://github.com/michalsiman/aprs-kiss-app/blob/main/docs/API.md"
 
 def _section(title: str, icon: str, *controls: ft.Control, expanded: bool = False) -> ft.Control:
     """One block of settings, folded up: a tap on its title opens it (the values stay while it is closed)."""
@@ -168,6 +171,7 @@ class SettingsView(View):
         self.serial_row = ft.Row([self.device, ft.IconButton(ft.Icons.REFRESH, tooltip=t("refresh_ports"),
                                                              on_click=self._refresh_ports), self.baudrate])
         self.txdelay = ft.TextField(label=t("txdelay"), value=str(c.txdelay_ms or 0), width=320, input_filter=num)
+        self.tx_on_start = ft.Checkbox(label=t("tx_on_start"), value=c.tx_on_start)
         # A radio with a built-in KISS TNC over Bluetooth (VR-N76, UV-PRO, GA-5WB): its frequency from here.
         # Not a setting to save: sent at once, the radio keeps it until "its own" or until it is retuned.
         self.radio_freq = ft.TextField(label=t("radio_freq"), value="144.800", width=150, dense=True,
@@ -335,7 +339,7 @@ class SettingsView(View):
         self.tel_minutes = ft.Dropdown(label=t("tel_minutes"), value=str(c.telemetry_minutes), width=200,
                                        options=mins(telemetry.MINUTES))
         last = self.engine.telemetry.last
-        self.tel_last = ft.Text(t("tel_last", when=time.strftime("%H:%M", time.localtime(last["time"])), line=last["line"])
+        self.tel_last = ft.Text(t("tel_last", when=units.current.time_text(last["time"]), line=last["line"])
                                 if last else "", size=12, visible=bool(last), selectable=True)
         self.tel_graphs = ft.TextButton(t("tel_graphs"), icon=ft.Icons.QUERY_STATS, visible=c.configured,
                                         on_click=lambda _e: self.app.page.run_task(
@@ -381,6 +385,38 @@ class SettingsView(View):
             options=[ft.DropdownOption(key="", text=f"{t('units_system')} ({sys_p})"),
                      ft.DropdownOption(key="hPa", text="hPa (mbar)"), ft.DropdownOption(key="inHg", text="inHg")])
 
+        # dates and the clock: as the system (what that gives, in brackets), or chosen; shown with today's date
+        now = time.time()
+        sys_u = units.Units.choose("", "", country, language=t.language)
+        samples = {f: units.Units(date_format=f).date_text(now) for f in units.DATE_FORMATS}
+        self.date_format = ft.Dropdown(
+            label=t("units_date"), value=c.date_format, width=290,
+            options=[ft.DropdownOption(key="", text=f"{t('units_system')} ({samples[sys_u.date_format]})"),
+                     *[ft.DropdownOption(key=f, text=samples[f]) for f in units.DATE_FORMATS]])
+        clock_sample = {k: units.Units(clock=k).time_text(now) for k in ("24", "12")}
+        self.clock_format = ft.Dropdown(
+            label=t("units_clock"), value=c.clock_format, width=240,
+            options=[ft.DropdownOption(key="", text=f"{t('units_system')} ({clock_sample[sys_u.clock]})"),
+                     ft.DropdownOption(key="24", text=t("clock_24", t=clock_sample["24"])),
+                     ft.DropdownOption(key="12", text=t("clock_12", t=clock_sample["12"]))])
+
+        # the objects' API for other programs: off, this computer only, or the network too; a key to copy
+        self.api_on = ft.Checkbox(label=t("api_on"), value=c.api_enabled, on_change=lambda _e: self._api_changed())
+        self.api_lan = ft.Checkbox(label=t("api_lan"), value=c.api_lan, on_change=lambda _e: self._api_changed())
+        self.api_port = ft.TextField(label=t("port"), value=str(c.api_port), width=120, input_filter=num,
+                                     on_change=lambda _e: self._api_changed())
+        self.api_key = ft.Text(c.api_key or "", font_family="monospace", selectable=True, size=13)
+        self.api_url = ft.Text(size=13, selectable=True, color=ft.Colors.PRIMARY)
+        self.api_state = ft.Text(size=12)
+        self.api_box = ft.Column([
+            ft.Row([self.api_lan, self.api_port], wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            ft.Row([ft.Text(t("api_key"), size=13), self.api_key], wrap=True),
+            ft.Row([ft.OutlinedButton(t("api_copy"), icon=ft.Icons.CONTENT_COPY, on_click=self._api_copy),
+                    ft.OutlinedButton(t("api_new"), icon=ft.Icons.KEY, on_click=self._api_new_key)], wrap=True),
+            self.api_url, self.api_state,
+        ], spacing=8, tight=True)
+        self._api_changed(update=False)
+
         # Mic-E: the position shorter on air, with a status; EMERGENCY asks first (and always goes as Mic-E)
         self.mic_e = ft.Checkbox(label=t("mice_on"), value=c.mic_e)
         self.mic_e_status = ft.Dropdown(label=t("mice_status"), value=c.mic_e_status, width=300,
@@ -406,7 +442,7 @@ class SettingsView(View):
         form = ft.Column(
             [
                 self.intro,
-                _section(t("tnc_section"), ft.Icons.CABLE, self.connection, self.tcp_row, self.serial_row, self.dw_box, self.txdelay, self.radio_freq_row, expanded=first),
+                _section(t("tnc_section"), ft.Icons.CABLE, self.connection, self.tcp_row, self.serial_row, self.dw_box, self.txdelay, self.tx_on_start, self.radio_freq_row, expanded=first),
                 station := _section(t("station"), ft.Icons.PERSON_PIN_CIRCLE, ft.Row([self.call]), self.profile_rows,
                          ft.Row([self.comment]), self.path,
                          ft.Row([self.lat, self.lon], wrap=True), self.gps_now,
@@ -447,9 +483,14 @@ class SettingsView(View):
                                                    on_click=self._test_sounds)])),
                 _section(t("app_section"), ft.Icons.TUNE, ft.Row([self.language, self.theme], wrap=True), self.menu_hidden,
                          ft.Row([self.units_distance, self.units_temperature, self.units_pressure], wrap=True),
+                         ft.Row([self.date_format, self.clock_format], wrap=True),
                          self.check_updates, self.update_beta,
                          ft.Row([ft.OutlinedButton(t("about"), icon=ft.Icons.INFO_OUTLINE,
                                                    on_click=lambda _e: self._about())])),
+                _section(t("api_section"), ft.Icons.API, ft.Text(t("api_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                         self.api_on, self.api_box,
+                         ft.TextButton(t("api_docs"), icon=ft.Icons.OPEN_IN_NEW,
+                                       on_click=lambda _e: self.app.page.run_task(ft.UrlLauncher().launch_url, API_DOCS))),
                 self.error,
                 ft.Row([ft.FilledButton(t("save"), icon=ft.Icons.SAVE, on_click=self._save)]),
                 ft.Container(height=24),
@@ -494,6 +535,39 @@ class SettingsView(View):
 
     def show_position(self, lat: float, lon: float) -> None:
         self.lat.value, self.lon.value = str(lat), str(lon)
+
+    # ─── the objects' API ───────────────────────────────────────────────
+
+    def _api_changed(self, update: bool = True) -> None:
+        """The key made when the API is first switched on; where it is reached; whether it runs (after Save)."""
+        t = self.t
+        on = bool(self.api_on.value)
+        if on and not self.api_key.value:
+            self.api_key.value = objects_api.new_key()
+        self.api_box.visible = on
+        from ..display import local_address  # noqa: PLC0415
+
+        host = local_address() if self.api_lan.value else "127.0.0.1"
+        self.api_url.value = f"http://{host}:{self.api_port.value or 8765}{objects_api.PREFIX}/objects"
+        api = self.engine.api
+        if api and api.server:
+            self.api_state.value, self.api_state.color = t("api_running"), ft.Colors.GREEN
+        elif api and api.error:
+            self.api_state.value, self.api_state.color = t("api_error", error=api.error), ft.Colors.ERROR
+        else:
+            self.api_state.value, self.api_state.color = (t("api_after_save") if on else ""), ft.Colors.ON_SURFACE_VARIANT
+        if update:
+            self.app.page.update()
+
+    async def _api_copy(self, _e) -> None:
+        await ft.Clipboard().set(self.api_key.value or "")
+        self.app.toast(self.t("copied"))
+
+    def _api_new_key(self, _e) -> None:
+        """A new key: the old one stops working after Save (the programs that use it need the new one)."""
+        self.api_key.value = objects_api.new_key()
+        self.api_state.value, self.api_state.color = self.t("api_after_save"), ft.Colors.ON_SURFACE_VARIANT
+        self.app.page.update()
 
     def _about(self) -> None:
         from ..about import show_about  # noqa: PLC0415
@@ -782,7 +856,7 @@ class SettingsView(View):
             "connection": self.connection.value, "host": (self.host.value or "").strip(), "port": self.port.value,
             "device": (self.device.value or "").strip(), "baudrate": self.baudrate.value,
             "direwolf_adevice": (self.dw_card.value or "").strip(), "direwolf_ptt": self.dw_ptt.value or "",
-            "txdelay_ms": self.txdelay.value,
+            "txdelay_ms": self.txdelay.value, "tx_on_start": bool(self.tx_on_start.value),
             "callsign": profiles.full_call(call, items[active]["ssid"]),
             "symbol": items[active]["symbol"], "profiles": "" if one else profiles.dump(items),
             "profile": 0 if one else active, "comment": items[active]["comment"], "path": self.path.value,
@@ -802,6 +876,9 @@ class SettingsView(View):
             "language": self.language.value or "",
             "units_distance": self.units_distance.value or "", "units_temperature": self.units_temperature.value or "",
             "units_pressure": self.units_pressure.value or "",
+            "date_format": self.date_format.value or "", "clock_format": self.clock_format.value or "",
+            "api_enabled": bool(self.api_on.value), "api_lan": bool(self.api_lan.value),
+            "api_port": self.api_port.value or "8765", "api_key": self.api_key.value or "",
             "winlink_password": (self.wl_password.value or "").strip(),
             "position_ambiguity": int(self.ambiguity.value or 0), "send_motion": bool(self.send_motion.value),
             "send_altitude": bool(self.send_altitude.value),
@@ -913,5 +990,6 @@ class SettingsView(View):
         await self.app.apply_config(conf)
         self._mark_call()
         self._aprsis_changed()  # the licence sentence, once typed, goes away
+        self._api_changed(update=False)  # running now (or why not)
         await asyncio.sleep(0)
         return True

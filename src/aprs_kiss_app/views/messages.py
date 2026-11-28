@@ -11,7 +11,7 @@ import flet as ft
 
 from aprs_kiss_core.aprs import MAX_MESSAGE_PARTS, message_parts
 from aprs_kiss_core.geotext import find_callsigns, find_positions, resolve_callsign, write_position
-from aprs_kiss_core import winlink
+from aprs_kiss_core import units, winlink
 from aprs_kiss_core.services import SERVICES
 from aprs_kiss_core.spotting import CAMILLA, GATEWAY_NAMES, MODES, PROGRAMS, Spot, SpotError, build as build_spot, default_gateway, gateways_for
 
@@ -670,7 +670,7 @@ class MessagesView(View):
         now = time.time()
         session = self.app.winlink_session
         if session.logged_in(now):
-            self.wl_state.value = self.t("wl_logged", until=time.strftime("%H:%M", time.localtime(session.logged_until)))
+            self.wl_state.value = self.t("wl_logged", until=units.current.time_text(session.logged_until))
         elif session.waiting(now):
             self.wl_state.value = self.t("wl_waiting")
         else:

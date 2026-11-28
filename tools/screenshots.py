@@ -53,7 +53,7 @@ def config(lang: str, theme: str, **extra) -> dict:
         "aprsis_radius_km": 50, "tracked_callsigns": "OK1CAR-9", "bbs_sentence_ok": True, "tak_sentence_ok": True,
         "position_ambiguity": 2, "telemetry_via": "internet",  # Settings › Position privacy shows it in use
         "seen_version": "9.9.9",  # no "what is new" after an update over the screens
-        "winlink_telnet": True, "tak_callsign": "OK1SIM", "tak_team": "Cyan", "vara_host": "", "beacon_minutes": 30,
+        "winlink_telnet": True, "date_format": "mdy" if lang == "en" else "", "tak_callsign": "OK1SIM", "tak_team": "Cyan", "vara_host": "", "beacon_minutes": 30,
         **extra, "_now": now,
     }
 
@@ -276,8 +276,8 @@ def out(name, lang, theme) -> Path:
 # ─── what to photograph (desktop 1300×820) ────────────────────────────────
 
 # the rail has a gap above each section (packet radio, settings)
-RAIL = {"map": 35, "messages": 100, "bulletins": 165, "thursday": 228, "stations": 292, "terminal": 370,
-        "chat": 434, "files": 498, "winlink": 562, "monitor": 626, "bbs": 690, "tak": 754}
+RAIL = {"map": 41, "messages": 105, "bulletins": 169, "thursday": 233, "stations": 297, "terminal": 383,
+        "chat": 447, "files": 511, "winlink": 575, "monitor": 639, "bbs": 703, "tak": 767}  # under the APRS and PACKET RADIO headings
 # the map's menu and the new object's dialog (desktop)
 OBJECT_ITEM = (545, 716)
 OBJECT_MHZ = (470, 245)
@@ -285,15 +285,14 @@ OBJECT_TONE = (625, 245)
 OBJECT_OFFSET = (765, 245)
 OBJECT_COMMENT = (650, 303)
 OBJECT_SEND = (852, 756)
-SETTINGS_SCROLLED = 771  # Settings, at the bottom of the rail once it is scrolled down
+SETTINGS_PIN = 775  # Settings, pinned under the rail
 SECTION = {"tnc": 92, "station": 154, "privacy": 219, "gps": 283, "tracker": 347, "digi": 411, "aprsis": 475,
            "telemetry": 540, "vara": 604, "tak": 668, "bbs": 732, "maps": 796}
 
 
 async def open_settings(b) -> None:
-    """The rail is taller than the window: scrolled down, Settings is at its bottom."""
-    await b.scroll(52, 600, 400, 1)
-    await b.click(52, SETTINGS_SCROLLED, 2)
+    """Settings: pinned under the rail, always in sight."""
+    await b.click(52, SETTINGS_PIN, 2)
 
 
 async def desktop(lang, theme, only):
@@ -332,11 +331,11 @@ async def desktop(lang, theme, only):
             await b.shot(out("tracker-menu", lang, theme))
             await b.key("Escape", 2)
         await b.click(1210, 26, 5)  # transmit on (the message bar goes away)
-        if want("object-menu") or want("object-new") or want("object-map") or want("objects"):
+        if want("object-menu") or want("object-new") or want("object-map") or want("objects") or want("object-calendar"):
             await b.rclick(760, 520, 2)  # the map's menu: Place an APRS object here
             if want("object-menu"):
                 await b.shot(out("object-menu", lang, theme))
-            if want("object-new") or want("object-map") or want("objects"):
+            if want("object-new") or want("object-map") or want("objects") or want("object-calendar"):
                 await b.click(*OBJECT_ITEM, 2)
                 await b.type("OK0BBA", 1)
                 await b.click(*OBJECT_MHZ, 1)
@@ -347,6 +346,11 @@ async def desktop(lang, theme, only):
                 await b.type("-600", 0.5)
                 await b.click(*OBJECT_COMMENT, 1)
                 await b.type("Plzeň-Krkavec" if cs else "Pilsen repeater", 1.5)
+                if want("object-calendar"):
+                    await b.click(580, 440, 2.5)  # Send from: the calendar over the dialog
+                    await b.shot(out("object-calendar", lang, theme))
+                    await b.click(585, 478, 1)  # the 29th
+                    await b.click(861, 556, 2)  # OK: the day goes into the field
                 if want("object-new"):
                     await b.shot(out("object-new", lang, theme))
                 await b.click(*OBJECT_SEND, 3)
@@ -464,7 +468,7 @@ async def desktop(lang, theme, only):
     if want("tak"):
         async with Run(lang, theme, tak=True, tak_enabled=True) as b:
             await b.wait(25)  # the team reports in
-            await b.click(52, RAIL["tak"], 4)
+            await b.click(52, RAIL["map"], 4)  # TAK mode: TAK is the first in the rail
             await b.shot(out("tak", lang, theme))
 
 
