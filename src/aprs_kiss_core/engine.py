@@ -713,6 +713,16 @@ class Engine:
         except (TransmitRefused, ConnectionError) as err:
             _LOGGER.debug("Frame not sent: %s", err)
 
+    async def _send_digipeated(self, raw: bytes) -> None:
+        """A repeated frame: sent like ours, so it counts among the frames transmitted."""
+        try:
+            await self.send_frame(raw)
+        except (TransmitRefused, ConnectionError) as err:
+            _LOGGER.debug("Frame not digipeated: %s", err)
+            return
+        self.station.stats["sent"] = self.station.stats.get("sent", 0) + 1
+        self._on_update()
+
     # ─── receiving ────────────────────────────────────────────────────────
 
     def _on_frame(self, raw: bytes) -> None:
@@ -763,7 +773,7 @@ class Engine:
         out = digipeater.repeat(frame, self.me, conf.digi_mode, aliases, int(conf.digi_max_hops or 2))
         if out is not None and self.digi_dedupe.fresh(frame):
             self.digipeated += 1
-            self._spawn(self._send_quietly(out.encode()))
+            self._spawn(self._send_digipeated(out.encode()))
 
     def _monitor(self, line: str, outgoing: bool = False) -> None:
         entry = f"{time.strftime('%H:%M:%S')} {'>>' if outgoing else '<<'} {line}"

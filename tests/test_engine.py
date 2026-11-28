@@ -188,6 +188,25 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
         from aprs_kiss_core.config import load_state
         self.assertEqual(len(load_state(self.folder)["bulletins"]["heard"]), 2)
 
+    async def test_digipeated_frames_count_as_sent(self):
+        from aprs_kiss_core.ax25 import Address, Frame
+
+        self.engine.set_tx(True)
+        sent = []
+        real = self.engine.connection.send
+
+        async def keep(raw):  # a digipeated frame goes straight to the TNC
+            sent.append(raw)
+            await real(raw)
+        self.engine.connection.send = keep
+        self.engine.config.digi_mode = "wide"
+        before = self.engine.station.stats.get("sent", 0)
+        frame = Frame(Address.parse("APRS"), Address.parse("OK1ABC-9"), [Address.parse("WIDE1-1")], b">digi test")
+        self.engine._digipeat(frame)
+        self.assertTrue(await wait_for(lambda: any(b"digi test" in raw for raw in sent)))
+        self.assertTrue(await wait_for(lambda: self.engine.station.stats.get("sent", 0) >= before + 1))
+        self.assertGreaterEqual(self.engine.digipeated, 1)  # the simulated TNC's own traffic may be repeated too
+
     async def test_object_through_engine(self):
         from aprs_kiss_core.ax25 import Frame
         from aprs_kiss_core.config import load_state

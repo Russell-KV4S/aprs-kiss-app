@@ -85,6 +85,12 @@ Spusť znovu instalační příkaz z kroku 4. Nastavení, zprávy i heslo zůsta
 
 ## Když něco nejde
 
+- **V prohlížeči „Internal Server Error“** (instalace před 1.11.1, 32bitový Raspberry Pi OS): piwheels dodal
+  flet-web bez webové aplikace. Spusť instalační skript znovu, nebo:
+  `PIP_CONFIG_FILE=/dev/null /opt/aprs-kiss/venv/bin/pip install --index-url https://pypi.org/simple --only-binary=:all: --force-reinstall --no-deps "flet-web==$(/opt/aprs-kiss/venv/bin/python -c 'from importlib.metadata import version; print(version("flet-web"))')" && sudo systemctl restart aprs-kiss`
+- **Displej je bílý** (Raspberry Pi 2, 3 nebo Zero): Chromium neumí aplikaci vykreslit jejich grafickým čipem.
+  Instalační skript (od 1.11.1) na těchto modelech kreslí softwarově; u starší instalace v
+  `/opt/aprs-kiss/kiosk.sh` přidej před `--kiosk` přepínače `--use-gl=angle --use-angle=swiftshader` a restartuj.
 - **Displej je černý nebo ukazuje jen plochu**: po startu počkej 1–2 minuty. Stav služby ukáže
   `systemctl status aprs-kiss`, její výpis `journalctl -u aprs-kiss -f`.
 - **Dotyk nereaguje nebo jde jinam, než ťukáš**: instalovals s `--touch-5inch`? V souboru

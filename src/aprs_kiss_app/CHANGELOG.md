@@ -4,6 +4,18 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.11.1 – 2026-11-28
+
+- **Raspberry Pi 2, 3 and Zero: no more white screen** – Chromium cannot draw the app with their graphics chip;
+  the installer now has it drawn in software on these models (thanks to the first tester with a Pi 2B).
+- **Raspberry Pi: no more "Internal Server Error"** on systems that take packages from piwheels (32-bit
+  Raspberry Pi OS): piwheels builds flet-web without its web app; the installer now checks it and takes the
+  package from PyPI when it is missing.
+- **Digipeated frames count as transmitted** (TX frames on the dashboard showed 0 next to 4 digipeated), and
+  telemetry reports (`T#…`) show as Telemetry, not Other.
+- **Number fields in Settings open the phone's number keyboard** (beacon interval, ports, TX delay, radius,
+  passcode): on the letter keyboard a digit typed by a long press or a swipe did not get in.
+
 ## 1.11.0 – 2026-11-28
 
 Everything from the 1.10.1 beta (APRS objects of your own, each with its rate and a switch) and:

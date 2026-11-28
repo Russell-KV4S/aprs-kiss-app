@@ -74,6 +74,16 @@ print(wheel(pick[0]) if pick else "")
 SRC="aprs-kiss[server] @ $WHEEL"
 echo "Installing $SRC"
 "$PREFIX/venv/bin/pip" install -q --upgrade "$SRC"
+# piwheels (Raspberry Pi OS asks it too) builds flet-web from its source package, which leaves the web app out:
+# the server then answers "Internal Server Error" (Web root path not found). The PyPI wheel has it.
+WEB_OK='from pathlib import Path; from flet_web import get_package_web_dir as d; raise SystemExit(not (Path(d()) / "index.html").is_file())'
+if ! "$PREFIX/venv/bin/python" -c "$WEB_OK" 2>/dev/null; then
+  say "The web app from PyPI (the piwheels build has none)"
+  FLET_WEB=$("$PREFIX/venv/bin/python" -c 'from importlib.metadata import version; print(version("flet-web"))')
+  PIP_CONFIG_FILE=/dev/null "$PREFIX/venv/bin/pip" install -q --index-url https://pypi.org/simple --only-binary=:all: \
+    --force-reinstall --no-deps --no-cache-dir "flet-web==$FLET_WEB"
+  "$PREFIX/venv/bin/python" -c "$WEB_OK" || { echo "flet-web has no web app: the server cannot work." >&2; exit 1; }
+fi
 
 HAS_PW=$("$PREFIX/venv/bin/python" -c "from aprs_kiss_app.server import load_password; from aprs_kiss_core.config import data_dir; print(1 if load_password(data_dir()) else 0)")
 if [ "$HAS_PW" = 0 ] && [ -r /dev/tty ]; then
@@ -130,7 +140,13 @@ if [ "$DISPLAY_ON" = 1 ]; then
 until curl -fs -o /dev/null http://127.0.0.1:$PORT/; do sleep 2; done
 IME=""
 [ -n "\$WAYLAND_DISPLAY" ] && IME="--enable-wayland-ime"  # the on-screen keyboard pops up in text fields
-exec $BROWSER --kiosk --noerrdialogs --disable-infobars --no-first-run --password-store=basic \\
+# Raspberry Pi 2, 3 and Zero (VideoCore IV): Chromium cannot draw the app with their GPU – a white screen.
+# Drawn by the CPU instead (SwiftShader): slower, but it shows.
+GL=""
+case "\$(tr -d '\\0' </proc/device-tree/model 2>/dev/null)" in
+  *"Pi 2 "*|*"Pi 3 "*|*"Zero"*) GL="--use-gl=angle --use-angle=swiftshader" ;;
+esac
+exec $BROWSER \$GL --kiosk --noerrdialogs --disable-infobars --no-first-run --password-store=basic \\
   --disable-translate --disable-pinch --overscroll-history-navigation=0 --check-for-update-interval=31536000 \\
   --ozone-platform-hint=auto \$IME http://127.0.0.1:$PORT/$PAGE
 KIOSK

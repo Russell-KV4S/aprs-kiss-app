@@ -134,7 +134,7 @@ class SettingsView(View):
                                                                                        text=t("conn_direwolf"))]),
                                       on_select=lambda _e: self._connection_changed())
         self.host = ft.TextField(label=t("host"), value=c.host, width=240)
-        self.port = ft.TextField(label=t("port"), value=str(c.port), width=110, input_filter=num)
+        self.port = ft.TextField(label=t("port"), value=str(c.port), width=110, input_filter=num, keyboard_type=ft.KeyboardType.NUMBER)
         self.device = ft.Dropdown(label=t("device"), value=c.device or None, editable=True, expand=True,
                                   options=self._port_options(c.device))
         self.baudrate = ft.Dropdown(label=t("baudrate"), value=str(c.baudrate), width=120 if self.app.compact else 150,
@@ -170,7 +170,7 @@ class SettingsView(View):
         ], spacing=10, visible=False)
         self.serial_row = ft.Row([self.device, ft.IconButton(ft.Icons.REFRESH, tooltip=t("refresh_ports"),
                                                              on_click=self._refresh_ports), self.baudrate])
-        self.txdelay = ft.TextField(label=t("txdelay"), value=str(c.txdelay_ms or 0), width=320, input_filter=num)
+        self.txdelay = ft.TextField(label=t("txdelay"), value=str(c.txdelay_ms or 0), width=320, input_filter=num, keyboard_type=ft.KeyboardType.NUMBER)
         self.tx_on_start = ft.Checkbox(label=t("tx_on_start"), value=c.tx_on_start)
         # A radio with a built-in KISS TNC over Bluetooth (VR-N76, UV-PRO, GA-5WB): its frequency from here.
         # Not a setting to save: sent at once, the radio keeps it until "its own" or until it is retuned.
@@ -281,7 +281,7 @@ class SettingsView(View):
         # with a GPS chosen: where it says we are, under the (then unused) typed-in fields
         self.gps_now = ft.Text(size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.PRIMARY, visible=False)
         self._gps_changed(update=False)
-        self.beacon = ft.TextField(label=t("beacon"), value=str(c.beacon_minutes or 0), width=420, input_filter=num)
+        self.beacon = ft.TextField(label=t("beacon"), value=str(c.beacon_minutes or 0), width=420, input_filter=num, keyboard_type=ft.KeyboardType.NUMBER)
         self.beacon_is = ft.Checkbox(label=t("beacon_is"), value=c.beacon_is)
         self.tracked = ft.TextField(label=t("tracked"), value=c.tracked_callsigns, width=420,
                                     capitalization=ft.TextCapitalization.CHARACTERS)
@@ -297,12 +297,12 @@ class SettingsView(View):
             self.licence,
         ], spacing=4)
         self.is_host = ft.TextField(label=t("server"), value=c.aprsis_host, width=240)
-        self.is_port = ft.TextField(label=t("port"), value=str(c.aprsis_port), width=110, input_filter=num)
+        self.is_port = ft.TextField(label=t("port"), value=str(c.aprsis_port), width=110, input_filter=num, keyboard_type=ft.KeyboardType.NUMBER)
         self.passcode = ft.TextField(label=t("passcode"), value=c.aprsis_passcode, width=240, password=True,
-                                     can_reveal_password=True, helper=t("pass_hint"), input_filter=num)
+                                     can_reveal_password=True, helper=t("pass_hint"), input_filter=num, keyboard_type=ft.KeyboardType.NUMBER)
         # in the user's unit (km or mi); kept in km
         self.radius = ft.TextField(label=t("radius", unit=units.current.unit),
-                                   value=f"{units.current.from_km(c.aprsis_radius_km):.0f}", width=420, input_filter=num)
+                                   value=f"{units.current.from_km(c.aprsis_radius_km):.0f}", width=420, input_filter=num, keyboard_type=ft.KeyboardType.NUMBER)
         self.igate_rx = ft.Checkbox(label=t("igate_rx"), value=c.igate_rx)
         self.igate_tx = ft.Checkbox(label=t("igate_tx"), value=c.igate_tx)
         self.is_state = ft.Text(color=ft.Colors.ON_SURFACE_VARIANT)
@@ -403,7 +403,7 @@ class SettingsView(View):
         # the objects' API for other programs: off, this computer only, or the network too; a key to copy
         self.api_on = ft.Checkbox(label=t("api_on"), value=c.api_enabled, on_change=lambda _e: self._api_changed())
         self.api_lan = ft.Checkbox(label=t("api_lan"), value=c.api_lan, on_change=lambda _e: self._api_changed())
-        self.api_port = ft.TextField(label=t("port"), value=str(c.api_port), width=120, input_filter=num,
+        self.api_port = ft.TextField(label=t("port"), value=str(c.api_port), width=120, input_filter=num, keyboard_type=ft.KeyboardType.NUMBER,
                                      on_change=lambda _e: self._api_changed())
         self.api_key = ft.Text(c.api_key or "", font_family="monospace", selectable=True, size=13)
         self.api_url = ft.Text(size=13, selectable=True, color=ft.Colors.PRIMARY)

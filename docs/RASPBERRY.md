@@ -86,6 +86,12 @@ Run the install command from step 4 again. Settings, messages and the password s
 
 ## When something does not work
 
+- **"Internal Server Error" in the browser** (an install before 1.11.1, 32-bit Raspberry Pi OS): piwheels gave
+  a flet-web without its web app. Run the installer again, or:
+  `PIP_CONFIG_FILE=/dev/null /opt/aprs-kiss/venv/bin/pip install --index-url https://pypi.org/simple --only-binary=:all: --force-reinstall --no-deps "flet-web==$(/opt/aprs-kiss/venv/bin/python -c 'from importlib.metadata import version; print(version("flet-web"))')" && sudo systemctl restart aprs-kiss`
+- **The screen is white** (a Raspberry Pi 2, 3 or Zero): Chromium cannot draw the app with their graphics chip.
+  The installer (from 1.11.1) draws it in software on these models; an older install: in
+  `/opt/aprs-kiss/kiosk.sh` add `--use-gl=angle --use-angle=swiftshader` before `--kiosk` and restart.
 - **The screen stays black or shows only the desktop**: give it 1–2 minutes after starting. `systemctl status
   aprs-kiss` shows the service, `journalctl -u aprs-kiss -f` its log.
 - **Touch does nothing or lands elsewhere**: installed with `--touch-5inch`? In `/boot/firmware/config.txt`, on

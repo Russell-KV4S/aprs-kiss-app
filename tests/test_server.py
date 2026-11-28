@@ -67,6 +67,9 @@ class PacketInfoTest(unittest.TestCase):
         third = parse("OK0MIL-1>APRS:}OK1XYZ>APRS,TCPIP,OK0MIL-1*::OK1SIM-7 :Hi{3")
         self.assertEqual(packetinfo.kind(third), "thirdparty")
         self.assertEqual(packetinfo.summary(third), "OK1XYZ: → OK1SIM-7: Hi")
+        line = "OK0BAD-2>APDW16,WIDE2-1:T#348,112,058,109,024,086,00001111"
+        tel = {**parse(line), "raw": line}  # aprslib calls it unknown
+        self.assertEqual(packetinfo.kind(tel), "telemetry")
 
     def test_path(self):
         try:

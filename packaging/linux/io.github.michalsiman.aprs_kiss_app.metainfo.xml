@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.11.1" date="2026-11-28">
+      <description>
+        <p>Fixes: Raspberry Pi 2, 3 and Zero no longer show a white screen, and no "Internal Server Error" where packages come from piwheels; digipeated frames count as transmitted; telemetry reports show as telemetry; number fields open the number keyboard.</p>
+      </description>
+    </release>
     <release version="1.11.0" date="2026-11-28">
       <description>
         <p>APRS objects of your own (a repeater, an event, a meeting point) placed from the map, each with its own rate, a switch and dates from–until; a REST API for other programs to manage them; date and time formats as the country writes them; transmitting on after every start for an unattended digipeater or iGate; the menu on a computer in sections with Settings always in sight.</p>
