@@ -49,21 +49,22 @@ from .views.settings import SettingsView
 from .views.stations import StationsView, describe
 from .views.terminal import TerminalView
 from .views.thursday import ThursdayView
+from .views.ota import OtaView
 from .views.winlink import WinlinkView
 
 _LOGGER = logging.getLogger(__name__)
 
-VIEWS = [MapView, MessagesView, BulletinsView, ThursdayView, StationsView, TerminalView, ChatView, FilesView, WinlinkView, MonitorView, BbsView,
+VIEWS = [MapView, MessagesView, BulletinsView, ThursdayView, OtaView, StationsView, TerminalView, ChatView, FilesView, WinlinkView, MonitorView, BbsView,
          TakView, SettingsView]
 # With BBS SERVER on the app is only the BBS; the monitor stays to see what the radio hears.
 BBS_VIEWS = [BbsView, MonitorView, SettingsView]
 TAK_VIEWS = [TakView, MonitorView, SettingsView]
 # The menu in sections: APRS, packet radio, then the settings (a heading each on a phone, a gap on a computer).
-SECTIONS = {"map": "aprs", "messages": "aprs", "bulletins": "aprs", "thursday": "aprs", "stations": "aprs",
+SECTIONS = {"map": "aprs", "messages": "aprs", "bulletins": "aprs", "thursday": "aprs", "ota": "aprs", "stations": "aprs",
             "terminal": "packet", "chat": "packet", "files": "packet", "winlink": "packet", "monitor": "packet", "bbs": "packet",
             "tak": "packet", "settings": "app"}
 # APRS screens used now and then: under "More" in the menu, with two dialogs (who hears me, our objects)
-MORE_KEYS = ("bulletins", "thursday")
+MORE_KEYS = ("bulletins", "thursday", "ota")
 FLUSH_DELAY = 0.25
 TICK_SECONDS = 5.0
 THEME_EVERY = 6  # ticks: the desktop theme is looked at every 30 s

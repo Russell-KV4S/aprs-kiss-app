@@ -28,7 +28,7 @@ Všechna nastavení najdeš rychle polem **Hledat v nastavení** nahoře v Nasta
 
 ## Menu
 
-Obrazovky jsou ve dvou podbarvených sekcích: **APRS** (Mapa, Zprávy, Stanice a **Ostatní**: Nástěnka, APRS Thursday,
+Obrazovky jsou ve dvou podbarvených sekcích: **APRS** (Mapa, Zprávy, Stanice a **Ostatní**: Nástěnka, APRS Thursday, APRS OTA,
 *Kdo mě slyší* a *Moje APRS objekty*) a
 **Packet Radio** (Terminál, Chat, Soubory, Monitor, BBS SERVER, TAK). Nastavení je vždy na konci. Na telefonu se menu
 vysouvá tlačítkem ☰; na počítači je to pruh vlevo (v *Nastavení › Aplikace* jde schovat za ☰ i na počítači).
@@ -106,6 +106,23 @@ bulletiny a meteovýstrahy. Z rádia vždy, z internetu od stanic do zvolené vz
 
 Čtvrteční síť #APRSThursday přes ANSRVR: zapojení jedním tlačítkem, zprávy skupiny zvlášť (mimo běžné Zprávy), kdy
 začíná další kolo, odhlášení. Rádiem, internetem nebo obojím.
+
+## APRS OTA
+
+**APRS On The Air** (aprsota.org): jedna stanice vysílá „operaci“ z kopce, parku nebo odkudkoli a ostatní ji volají
+APRS zprávami přes bota **OTA**, který každé spojení zapíše a ukáže na mapě webu. Bez účtu.
+
+- **Kdo vysílá** zeptá bota na operace na vzduchu: značka, lokátor, vzdálenost od tebe, kolik minut zbývá a popis.
+  ⓘ u operace se zeptá na podrobnosti.
+- **Volat** pošle `CHASE` s krátkým pozdravem. Bot pak chce tvoji polohu: aplikace ji pošle sama (*Poloha odeslána*).
+  Nahoře pak vidíš *Voláš … · čekáš na QSL*, dokud ti vysílající stanice nepotvrdí spojení.
+- **Vysílat operaci** pošle `HOST` s popisem a poloha jde sama, jen **rádiem** (pravidlo č. 3: kdo operaci vede,
+  vysílá i přijímá rádiem). Musí být zapnuté vysílání. Operace trvá 60 minut, každé spojení přidá čas, nejvýš 2 hodiny.
+  Během ní: **+30 min** (`STAY`), **Čekající** (kdo čeká na tvoje QSL), u každého **QSL** a **Ukončit** (`DONE`
+  s rozloučením do logu).
+- Dole je celá výměna s botem a pole pro jakýkoli příkaz (`PING`, `HELP`, `INFO`, `BLAST`, `PLAN`…), s volbou rádio /
+  internet. Bot odpovídá jedné značce jen tak často; aplikace příkaz, na který by neodpověděl, nepošle a řekne, za
+  jak dlouho to jde znovu.
 
 ## Stanice
 

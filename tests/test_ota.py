@@ -1,0 +1,139 @@
+"""APRS On The Air: reading the OTA bot's answers, its rate limits, and the engine's host and chase flow."""
+
+import asyncio
+import pathlib
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
+
+from aprs_kiss_core import ota  # noqa: E402
+from aprs_kiss_core.config import Config  # noqa: E402
+from aprs_kiss_core.engine import Engine  # noqa: E402
+
+
+class ParseTest(unittest.TestCase):
+    def test_commands(self):
+        self.assertEqual(ota.command_of("host hill op"), "HOST")
+        self.assertEqual(ota.command_of("QRV"), "HOST")
+        self.assertEqual(ota.command_of("@OK1ABC-7 hello"), "CHASE")
+        self.assertEqual(ota.command_of("CQ!"), "CQ")
+        self.assertEqual(ota.command_of("QRT? "), "TIME")
+        self.assertTrue(ota.is_bot("ota"))
+        self.assertFalse(ota.is_bot("OTA-1"))
+
+    def test_cq(self):
+        page = ota.parse_cq("CQ! 1/2 5 OK1ABC-7 JO70fc 12 OK2XYZ-9 _ 45", 100.0)
+        self.assertEqual((page.number, page.pages, page.total), (1, 2, 5))
+        self.assertEqual([(o.station, o.grid, o.minutes) for o in page.items],
+                         [("OK1ABC-7", "JO70fc", 12), ("OK2XYZ-9", None, 45)])
+        self.assertEqual(ota.parse_cq("CQ! 1/1 0", 0).items, [])
+        self.assertIsNone(ota.parse_cq("OK1ABC-7 OK2XYZ-9", 0))
+        self.assertEqual(page.items[0].minutes_left(100.0 + 5 * 60), 7)
+
+    def test_info_and_chasers(self):
+        self.assertEqual(ota.parse_info("INFO! OK1ABC-7 DESC hill op, HT", 0), ("OK1ABC-7", "desc", "hill op, HT"))
+        _s, kind, op = ota.parse_info("INFO! OK1ABC-7 JO70fc 22 5 3 5 50.0542 14.5250", 0)
+        self.assertEqual((kind, op.minutes, op.qsos, op.chasing, op.points, op.lat), ("op", 22, 5, 3, 5, 50.0542))
+        self.assertEqual(ota.parse_info("INFO! OK1DEF NIL", 0), ("OK1DEF", "nil", None))
+        self.assertEqual(ota.parse_chasers("CHASERS! 1/1 2 OK2XYZ-9 N0CALL-7").items, ["OK2XYZ-9", "N0CALL-7"])
+        self.assertEqual(ota.parse_de("DE OK2XYZ-9 JN89ab hello from Brno"), ("OK2XYZ-9", "JN89ab", "hello from Brno", False))
+        self.assertEqual(ota.parse_de("DE OK1ABC-7 QSL thx 73"), ("OK1ABC-7", None, "thx 73", True))
+
+    def test_grid(self):
+        lat, lon = ota.grid_to_latlon("JO70")
+        self.assertAlmostEqual(lat, 50.5)
+        self.assertAlmostEqual(lon, 15.0)
+        self.assertIsNone(ota.grid_to_latlon("_"))
+
+    def test_limiter(self):
+        lim = ota.Limiter()
+        self.assertEqual(lim.wait("CQ", 0), 0)
+        lim.note("CQ", 0)
+        self.assertAlmostEqual(lim.wait("CQ", 60), 120)  # one per 3 minutes
+        lim.note("CQ", 180)
+        lim.note("CQ", 360)
+        self.assertAlmostEqual(lim.wait("CQ", 540), 360)  # three per 15 minutes
+        self.assertEqual(lim.wait("QSL", 0), 0)  # no limit
+
+
+class EngineOtaTest(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.engine = Engine(Config(callsign="OK1SIM-7", latitude=49.7, longitude=13.1).validate(),
+                             pathlib.Path(self.tmp.name))
+        self.sent, self.positions = [], []
+
+        async def send_message(to, text, want_ack=True, via="both"):
+            self.sent.append((to, text, via))
+            return type("Msg", (), {"text": text, "msg_id": str(len(self.sent)), "as_dict": lambda self: {}})()
+
+        async def own_position(lat, lon, comment=None, to_is=None):
+            self.positions.append(to_is)
+
+        self.engine.station.send_message = send_message
+        self.engine._send_own_position = own_position
+        self.engine.station.tx_enabled = True
+
+    async def asyncTearDown(self):
+        self.tmp.cleanup()
+
+    def bot(self, text, via="radio"):
+        self.engine._on_message({"from": "OTA", "text": text, "received_at": 1000.0, "via": via})
+
+    async def test_host_flow(self):
+        await self.engine.send_ota("HOST hill op", via="internet")
+        self.assertEqual(self.sent[-1], ("OTA", "HOST hill op", "radio"))  # a host is on RF
+        self.bot("Send a position report within 5 mins to go on the air")
+        await asyncio.sleep(0)
+        self.assertEqual(self.positions, [False])  # our beacon, by radio only
+        self.bot("OK1SIM-7 is on the air from JN79fq. aprsota.org/OK1SIM")
+        self.assertTrue(self.engine.ota_state.hosting)
+        self.bot("DE OK2XYZ-9 JN89ab hello from Brno")
+        self.assertEqual(self.engine.ota_state.chasers, ["OK2XYZ-9"])
+        await self.engine.send_ota("QSL OK2XYZ 73")
+        self.assertEqual(self.sent[-1][2], "radio")
+        self.assertEqual(self.engine.ota_state.chasers, [])
+        self.bot("Op complete: 1 QSO, 2 pts. aprsota.org/OK1SIM")
+        self.assertFalse(self.engine.ota_state.hosting)
+        self.assertEqual(list(self.engine.messages), [])  # the inbox stays for real conversations
+
+    async def test_host_needs_transmit(self):
+        self.engine.station.tx_enabled = False
+        with self.assertRaises(Exception):
+            await self.engine.send_ota("HOST")
+        self.assertEqual(self.sent, [])
+
+    async def test_chase_and_ops(self):
+        await self.engine.send_ota("CQ!", via="internet")
+        with self.assertRaises(ValueError):  # the bot would not answer another CQ for 3 minutes
+            await self.engine.send_ota("CQ")
+        self.bot("CQ! 1/1 2 OK1ABC-7 JO70fc 12 OK2XYZ-9 JN89ab 45")
+        self.bot("CQ! 1/1 2 OK1ABC-7 JO70fc 12 OK2XYZ-9 JN89ab 45", via="internet")  # twice: kept once
+        self.assertEqual(sorted(self.engine.ota_ops), ["OK1ABC-7", "OK2XYZ-9"])
+        self.assertEqual(len(self.engine.ota), 2)
+        await self.engine.send_ota("CHASE OK1ABC-7 hello", via="internet")
+        self.bot("Send a position report within 5 mins to chase OK1ABC-7")
+        await asyncio.sleep(0)
+        self.assertEqual(self.positions, [None])  # as the settings say
+        self.bot("Now chasing OK1ABC-7 JO70fc. aprsota.org/OK1ABC/ops/3")
+        self.assertEqual(self.engine.ota_state.chasing, "OK1ABC-7")
+        self.bot("DE OK1ABC-7 QSL thx 73")
+        self.assertEqual(self.engine.ota_state.chasing, "")
+        self.bot("INFO! OK2XYZ NIL")
+        self.assertEqual(list(self.engine.ota_ops), ["OK1ABC-7"])
+
+    async def test_saved(self):
+        await self.engine.send_ota("PING hi", via="internet")
+        self.bot("OK1SIM-7 is on the air from JN79fq. aprsota.org/OK1SIM")
+        state = self.engine._state()
+        again = Engine(Config(callsign="OK1SIM-7").validate(), pathlib.Path(self.tmp.name))
+        again.ota.extend(state["ota"])
+        again.ota_state = ota.State.from_dict(state["ota_state"], 1000.0 + 60)
+        self.assertTrue(again.ota_state.hosting)
+        self.assertEqual(len(again.ota), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.14.0" date="2026-11-29">
+      <description>
+        <p>APRS OTA (APRS On The Air) under More; heard stations kept over a restart; an age filter for the map; tags coloured by how a station was heard; a pause on Back to me.</p>
+      </description>
+    </release>
     <release version="1.13.6" date="2026-11-29" type="development">
       <description>
         <p>A pause on Back to me: the map stays where it was moved to until play is tapped.</p>

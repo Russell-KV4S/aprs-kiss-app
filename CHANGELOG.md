@@ -4,6 +4,18 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.14.0 – 2026-11-29
+
+Everything from the 1.13.5 and 1.13.6 betas (heard stations kept over a restart, how old the stations shown may be,
+tags coloured by how a station was heard, a pause on *Back to me*) and:
+
+- **APRS OTA** (APRS On The Air, aprsota.org) under *More*: who is on the air (callsign, locator, distance, minutes
+  left, what the op is) with *Chase* by each; hosting your own op (*Host an op*, +30 min, who waits for your QSL with
+  *QSL* by each, *End*); the position report the bot asks for goes out by itself (by radio only for your own op);
+  the whole talk with the bot underneath and a field for any command. Commands the bot would not answer yet (its
+  rate limits) are not sent. In the help too.
+- ***Back to me*** without the seconds in words: the ring running out is the countdown.
+
 ## 1.13.6 beta – 2026-11-29
 
 - **A pause on *Back to me*** (the tracker running, the map moved by hand): the button's right end is a ring

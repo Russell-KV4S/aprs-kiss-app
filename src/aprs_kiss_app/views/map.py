@@ -166,7 +166,7 @@ class MapView(View):
             )], alignment=ft.MainAxisAlignment.CENTER),
             left=70, right=70, bottom=36, visible=False,
         )
-        # Following us, the map moved by hand: a button back to us, counting down to when it goes back by itself;
+        # Following us, the map moved by hand: a button back to us, its ring running out until it goes back by itself;
         # its right end is a ring running out with a pause in it (the map then stays put until play is tapped).
         self.back_text = ft.Text(size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_PRIMARY)
         self.back_ring = ft.ProgressRing(value=1.0, width=30, height=30, stroke_width=3, color=ft.Colors.ON_PRIMARY,
@@ -979,7 +979,7 @@ class MapView(View):
         if not following:
             self._follow_paused = paused = False  # the tracker off: the next time it starts counting again
         if back:
-            text = self.t("follow_back_paused") if paused else self.t("follow_back", s=math.ceil(left))
+            text = self.t("follow_back")  # the time left is the ring running out, not a number
             ring = 1.0 if paused else max(0.0, min(1.0, left / FOLLOW_IDLE_SECONDS))
             icon = ft.Icons.PLAY_ARROW if paused else ft.Icons.PAUSE
         else:

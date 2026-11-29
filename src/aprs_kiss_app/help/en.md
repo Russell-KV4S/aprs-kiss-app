@@ -28,7 +28,7 @@ Any setting is quickly found with **Search settings** at the top of Settings (e.
 
 ## The menu
 
-The screens are in two tinted sections: **APRS** (Map, Messages, Stations and **More**: Bulletins, APRS Thursday,
+The screens are in two tinted sections: **APRS** (Map, Messages, Stations and **More**: Bulletins, APRS Thursday, APRS OTA,
 *Who hears me* and *My APRS objects*) and **Packet
 Radio** (Terminal, Chat, Files, Monitor, BBS SERVER, TAK). Settings is always last. On a phone the menu slides in with
 ☰; on a computer it is the bar on the left (it can hide behind ☰ there too: *Settings › App*).
@@ -110,6 +110,23 @@ and repeats it by itself.
 
 The #APRSThursday net via ANSRVR: join with one button, the group's messages apart from your other Messages, when the
 next round starts, leave. By radio, over the internet or both.
+
+## APRS OTA
+
+**APRS On The Air** (aprsota.org): one station hosts an "op" from a hill, a park or anywhere, and others chase it with
+APRS messages through the **OTA** bot, which logs every contact on the website's map. No account.
+
+- **Who is on the air** asks the bot for the ops on the air: callsign, locator, distance from you, minutes left and
+  what the op is. ⓘ by an op asks for its details.
+- **Chase** sends `CHASE` with a short greeting. The bot then wants your position: the app sends it by itself
+  (*Position report sent*). The top line says *Chasing … · waiting for the QSL* until the host confirms the contact.
+- **Host an op** sends `HOST` with what the op is, and the position goes out by itself, by **radio** only (rule 3: a
+  host sends and receives by radio). Transmit must be on. The op runs 60 minutes, each QSO adds time, at most 2 hours.
+  While it runs: **+30 min** (`STAY`), **Waiting** (who waits for your QSL), **QSL** by each of them and **End**
+  (`DONE`, with a sign-off for the log).
+- Underneath is the whole talk with the bot and a field for any command (`PING`, `HELP`, `INFO`, `BLAST`, `PLAN`…),
+  with the radio / internet choice. The bot answers each callsign only so often; a command it would not answer is not
+  sent, and the app says when it can go again.
 
 ## Stations
 

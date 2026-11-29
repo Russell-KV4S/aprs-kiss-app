@@ -98,6 +98,18 @@ def state(lang: str) -> dict:
                      for i, (d, f, t, x, ago) in enumerate(msgs)],
         "thursday": [{"time": now - ago, "from": f, "text": x, "kind": k, "via": "internet"} for f, x, k, ago in th],
         "thursday_joined": now - 2400, "thursday_cq": now - 2400,
+        "ota": [{"time": now - ago, "from": f, "text": x, "kind": k, "via": "radio", **({"msg_no": "11"} if k == "out" else {}),
+                 **({"note": "ota_beacon_sent"} if k == "note" else {})}
+                for f, x, k, ago in [
+                    ("OK1SIM-7", "CQ!", "out", 400),
+                    ("OTA", "CQ! 1/1 3 OK1ABC-7 JO70fc 48 OK2XYZ-9 JN89ab 75 DL1ABC-9 JN69ux 102", "data", 390),
+                    ("OK1SIM-7", "CHASE OK1ABC-7 " + ("zdravím z Plzně" if cs else "hello from Plzen"), "out", 300),
+                    ("OTA", "Send a position report within 5 mins to chase OK1ABC-7", "in", 290),
+                    ("OK1SIM-7", "", "note", 288),
+                    ("OTA", "Now chasing OK1ABC-7 JO70fc. aprsota.org/OK1ABC/ops/3", "in", 240),
+                    ("OTA", "OK1ABC-7: " + ("Ještěd, ruční stanice a prut" if cs else "hilltop, HT and a whip"), "in", 238),
+                ]],
+        "ota_state": {"chasing": "OK1ABC-7"},
         "bulletins": {"heard": [
             {"from": f, "addressee": a, "kind": k, "line": a[3], "group": a[4:], "text": x, "time": now - ago,
              "last": now - ago + 60, "count": n, "via": "radio", "read": ago > 2000}
@@ -279,7 +291,7 @@ def out(name, lang, theme) -> Path:
 RAIL = {"map": 52, "messages": 116, "stations": 181, "more": 246, "terminal": 344,
         "chat": 409, "files": 474, "winlink": 539, "monitor": 604, "bbs": 669, "tak": 734}
 MORE_TOP, MORE_STEP = 331, 48  # the More menu's first line and the step between lines
-MORE_ITEM = {"bulletins": 0, "thursday": 1, "hearing": 2, "objects": 3}  # the rail's More menu, in its order
+MORE_ITEM = {"bulletins": 0, "thursday": 1, "ota": 2, "hearing": 3, "objects": 4}  # the rail's More menu, in its order
 
 
 async def open_more(b, key: str) -> None:
@@ -393,6 +405,9 @@ async def desktop(lang, theme, only):
         if want("thursday"):
             await open_more(b, "thursday")
             await b.shot(out("thursday", lang, theme))
+        if want("ota"):
+            await open_more(b, "ota")
+            await b.shot(out("ota", lang, theme))
         if want("stations") or want("station"):
             await b.click(52, RAIL["stations"], 2)
             if want("stations"):
@@ -532,13 +547,13 @@ async def desktop(lang, theme, only):
 # the menu has headings (APRS, Packet radio) and a line above the settings
 DRAWER = {"messages": 186, "stations": 234, "more": 282, "bulletins": 330, "terminal": 370, "chat": 418,
           "files": 466, "winlink": 514, "monitor": 562, "tak": 610, "settings": 672, "help": 720}
-MORE_OPEN = 4 * 48  # More opened (it stays open while a screen under it is chosen): the rows below move down
+MORE_OPEN = 5 * 48  # More opened (it stays open while a screen under it is chosen): the rows below move down
 
 
 async def phone(lang, theme, only):
     want = lambda name: not only or name in only  # noqa: E731
     if any(want(n) for n in ("phone-map", "phone-menu", "phone-filter", "phone-profiles", "phone-settings",
-                             "phone-messages", "phone-bulletins", "phone-help", "phone-more")):
+                             "phone-messages", "phone-bulletins", "phone-help", "phone-more", "phone-ota")):
         profiles = json.dumps([{"ssid": 7, "symbol": "/["}, {"ssid": 9, "symbol": "/>"}, {"ssid": 0, "symbol": "/-"}])
         async with Run(lang, theme, phone=True, profiles=profiles, symbol="/[") as b:
             await b.wait(4)
@@ -572,6 +587,11 @@ async def phone(lang, theme, only):
                 await b.click(24, 32, 2)
                 await b.click(100, DRAWER["messages"], 3)
                 await b.shot(out("phone-messages", lang, theme))
+            if want("phone-ota"):  # More › APRS OTA (the third line under More)
+                await b.click(24, 32, 2)
+                await b.click(100, DRAWER["more"], 2)
+                await b.click(100, DRAWER["more"] + 3 * 48, 3)
+                await b.shot(out("phone-ota", lang, theme))
             if want("phone-bulletins"):
                 await b.click(24, 32, 2)
                 await b.click(100, DRAWER["more"], 2)
