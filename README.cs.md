@@ -272,7 +272,8 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
 - **TNC na USB portu telefonu** (OTG kabel): Quansheng s KISS firmwarem F4HWN a další CDC-ACM TNC,
   kabely CP210x a FTDI; **přes Bluetooth** (spárované TNC nebo rádio se sériovým profilem SPP, např.
   Mobilinkd TNC3 nebo ručka s Bluetooth KISS TNC); **přes Bluetooth LE** (KISS over BLE: LoRa APRS tracker,
-  Mobilinkd TNC4, PicoAPRS …, najde je hledání v Nastavení); nebo po síti.
+  Mobilinkd TNC4, PicoAPRS … a nově – hledáme testery – Radtel RT-950 Pro s firmwarem
+  [Ferrite](https://ferritefw.dev); najde je hledání v Nastavení); nebo po síti.
 - **GPS telefonu** jako vaše poloha.
 - **Běh na pozadí** (Nastavení › Pozadí a obrazovka): příjem, majáky, zprávy i TAK běží dál, i když
   aplikace není na obrazovce nebo je telefon zamčený; ukazuje to notifikace.

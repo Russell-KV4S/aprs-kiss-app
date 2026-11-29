@@ -76,9 +76,16 @@ class OtaView(View):
 
     # ─── what is shown ────────────────────────────────────────────────
 
+    def shown(self) -> None:
+        """Opened: the bot's answers are read (the count in the menu goes)."""
+        self.engine.ota_read()
+        self._signature = None
+
     def refresh(self) -> None:
         now = time.time()
         eng = self.engine
+        if self.app.current_key == self.key:  # came while on screen: read at once
+            eng.ota_read()
         st = eng.ota_state
         hosting = eng.ota_hosting(now)
         states = tuple(eng.message_state(e.get("msg_no")) for e in eng.ota if e.get("msg_no"))

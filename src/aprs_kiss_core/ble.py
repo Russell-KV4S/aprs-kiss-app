@@ -2,6 +2,8 @@
 
 TNCs and radios that offer it: Mobilinkd TNC3/TNC4, PicoAPRS, the CA2RXU LoRa APRS Tracker (Bluetooth set to
 KISS), B.B. Link, Vero VR-N76, BTECH UV-Pro, Radioddity GA-5WB … The only Bluetooth an iPhone has for a TNC.
+Also a "BLE UART" module (service FFE0, characteristic FFE1), as the Radtel RT-950 Pro with the Ferrite firmware
+has: the Dart side finds which one the device offers and paces its writes for it.
 
 The radio work is done by a *backend* (in the app: a Flet extension over universal_ble, aprs_kiss_app/ble_flet.py),
 which scans, connects, writes the KISS bytes in pieces the link takes, and hands over what the TNC sends: in

@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.15.1" date="2026-11-30" type="development">
+      <description>
+        <p>APRS OTA: unread answers of the bot counted in the menu; the Radtel RT-950 Pro with the Ferrite firmware over Bluetooth LE.</p>
+      </description>
+    </release>
     <release version="1.15.0" date="2026-11-29">
       <description>
         <p>The standard aprs.fi APRS symbols on the map; APRS OTA with a log of every QSO, statistics and awards, Who is on the air in a window and ops already worked ticked; fewer overlapping tags and a clearer map legend; the TNC can be switched off or connected and disconnected from its settings; a trail colour per station; TAK works with ATAK's UV-CORE plugin; fixes for a crash when switching TAK on and for Settings on Windows with a Bluetooth COM port; sounds in the Flatpak.</p>

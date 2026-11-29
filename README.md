@@ -276,7 +276,8 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 - **The TNC on the phone's USB port** (OTG cable): the Quansheng with the F4HWN KISS firmware and other
   CDC-ACM TNCs, CP210x and FTDI cables; **over Bluetooth** (a paired TNC or radio with the serial port
   profile, e.g. Mobilinkd TNC3 or a handheld with a Bluetooth KISS TNC); **over Bluetooth LE** (KISS over
-  BLE: a LoRa APRS tracker, Mobilinkd TNC4, PicoAPRS …, found by a scan in Settings); or over the network.
+  BLE: a LoRa APRS tracker, Mobilinkd TNC4, PicoAPRS …, and – new, testers wanted – the Radtel RT-950 Pro with the
+  [Ferrite](https://ferritefw.dev) firmware; found by a scan in Settings); or over the network.
 - **The phone's GPS** as your position.
 - **Running in the background** (Settings › Background and screen): receiving, beacons, messages and TAK
   go on when the app is not on screen or the phone is locked, with a notification.

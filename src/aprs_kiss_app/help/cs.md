@@ -128,6 +128,8 @@ APRS zprávami přes bota **OTA**, který každé spojení zapíše a ukáže na
 - Dole je celá výměna s botem a pole pro jakýkoli příkaz (`PING`, `HELP`, `INFO`, `BLAST`, `PLAN`…), s volbou rádio /
   internet. Bot odpovídá jedné značce jen tak často; aplikace příkaz, na který by neodpověděl, nepošle a řekne, za
   jak dlouho to jde znovu.
+- **Nepřečtené**: co bot pošle, když nemáš APRS OTA otevřené (chaser na tvé operaci, QSL, ocenění…), se počítá
+  v menu – u APRS OTA, u *Ostatní* a na telefonu i na ☰ – dokud APRS OTA neotevřeš. Seznamy operací se nepočítají.
 
 ## Stanice
 

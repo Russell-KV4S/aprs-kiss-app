@@ -137,6 +137,7 @@ class Engine:
         self.ota_state = ota.State()
         self.ota_log: list[dict[str, Any]] = []  # every QSO, kept for good (Deník: the statistics)
         self.ota_awards: list[dict[str, Any]] = []  # what the bot said we earned
+        self.ota_seen = 0.0  # the bot's answers up to this time were read (the APRS OTA screen was open)
         self._ota_chaser_grids: dict[str, str] = {}  # chasers' locators, from the bot's relays (for the log)
         self.ota_ops: dict[str, ota.Op] = {}  # by station, from CQ! and INFO!
         self.ota_ops_heard = 0.0  # when the last CQ! answer came
@@ -651,6 +652,9 @@ class Engine:
             self.thursday_cq = float(stored.get("thursday_cq", 0) or 0)
             self.ota.extend(stored.get("ota", []))
             self.ota_state = ota.State.from_dict(stored.get("ota_state"), time.time())
+            # stored before there was a count of unread answers: what is there was read
+            answers = [x.get("time", 0) for x in self.ota if x.get("kind") == "in"]
+            self.ota_seen = float(stored.get("ota_seen") or max(answers, default=0))
             if "ota_log" in stored:
                 self.ota_log = [q for q in stored.get("ota_log") or [] if isinstance(q, dict)]
                 self.ota_awards = [a for a in stored.get("ota_awards") or [] if isinstance(a, dict)]
@@ -783,7 +787,7 @@ class Engine:
         return {"msg_counter": self._msg_counter, "messages": list(self.messages), "thursday": list(self.thursday),
                 "thursday_joined": self.thursday_joined, "thursday_cq": self.thursday_cq,
                 "ota": list(self.ota), "ota_state": self.ota_state.as_dict(), "ota_log": self.ota_log,
-                "ota_awards": self.ota_awards, "bulletins": self.board.state(), "objects": self.objects.state(),
+                "ota_awards": self.ota_awards, "ota_seen": self.ota_seen, "bulletins": self.board.state(), "objects": self.objects.state(),
                 "telemetry_seq": self.telemetry.seq}
 
     def _schedule_save(self) -> None:
@@ -1537,6 +1541,17 @@ class Engine:
         if entry["role"] == "chase":  # that host's op: worked (Who is on the air)
             self.ota_state.worked[ota.base_call(entry["station"])] = entry["time"]
         self._schedule_save()
+
+    def ota_unread(self) -> int:
+        """The bot's answers (a chaser on our op, a QSL, an award…) that came since APRS OTA was last open;
+        not its lists of ops or chasers, which the screen shows anyway."""
+        return sum(1 for x in self.ota if x.get("kind") == "in" and x.get("time", 0) > self.ota_seen)
+
+    def ota_read(self) -> None:
+        if self.ota_unread():
+            # the bot's last answer, not our own message: its time is when it came, ours the clock's
+            self.ota_seen = max(x.get("time", 0) for x in self.ota if x.get("kind") == "in")
+            self._schedule_save()
 
     def _ota_add(self, entry: dict[str, Any]) -> None:
         self.ota.append(entry)

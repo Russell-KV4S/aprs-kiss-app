@@ -1115,24 +1115,36 @@ class App:
         self.lamps["tx"].tooltip = self.t("tx_on") if st["tx_enabled"] else self.t("tx_off")
         if hasattr(self, "position_btn"):
             self.position_btn.refresh()
+        ota_new = 0
+        if self.has_view("ota"):  # the bot's answers while away (a chaser on our op, a QSL…)
+            ota_new = 0 if self.current_key == "ota" else self.engine.ota_unread()
         if self.has_view("messages"):
             messages = self.view("messages")
             badge = str(messages.unread_total) if messages.unread else None
             # on the plain and the selected icon: the count stays while Messages is open, until they are read
             self.rail_items["messages"].set_badge(badge)
             self.drawer_rows["messages"].set_badge(badge)  # a pill at the right of the row
-            self.menu_btn.badge = badge  # the menu is closed on a phone: unread messages show on ☰
-        if self.has_view("bulletins"):
-            board = self.view("bulletins")
-            new = 0 if self.current_key == "bulletins" else self.engine.bulletins_unread()
+            total = (messages.unread_total if messages.unread else 0) + ota_new
+            self.menu_btn.badge = str(total) if total else None  # the menu is closed on a phone: shown on ☰
+        more_new = ota_new
+        for key, new in (("bulletins", 0 if self.current_key == "bulletins" or not self.has_view("bulletins")
+                          else self.engine.bulletins_unread()), ("ota", ota_new)):
+            if not self.has_view(key):
+                continue
             badge = str(new) if new else None
-            self.rail_items["bulletins"].set_badge(badge)
-            self.drawer_rows["bulletins"].set_badge(badge)
-            if "more" in self.rail_items:  # Bulletins is under More: its count shows there too
-                self.rail_items["more"].set_badge(badge)
-                self.more_menu_texts["bulletins"].value = self.t("bulletins") + (f" ({badge})" if badge else "")
-            if hasattr(self, "more_row"):
-                self.more_row.set_badge(badge if not self.more_box.visible else None)
+            if key == "bulletins":
+                more_new += new
+            if key in self.rail_items:
+                self.rail_items[key].set_badge(badge)
+            if key in self.drawer_rows:
+                self.drawer_rows[key].set_badge(badge)
+            if key in getattr(self, "more_menu_texts", {}):
+                self.more_menu_texts[key].value = self.t(key) + (f" ({badge})" if badge else "")
+        more_badge = str(more_new) if more_new else None  # Bulletins and APRS OTA are under More
+        if "more" in self.rail_items:
+            self.rail_items["more"].set_badge(more_badge)
+        if hasattr(self, "more_row"):
+            self.more_row.set_badge(more_badge if not self.more_box.visible else None)
 
     # ─── new versions ─────────────────────────────────────────────────────
 

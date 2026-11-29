@@ -110,6 +110,7 @@ def state(lang: str) -> dict:
                     ("OTA", "OK1ABC-7: " + ("Ještěd, ruční stanice a prut" if cs else "hilltop, HT and a whip"), "in", 238),
                 ]],
         "ota_state": {"chasing": "OK1ABC-7", "worked": {"DL1ABC": now - 1500}},
+        "ota_seen": now - 260,  # the bot's two last answers came while away: a count in the menu
         "ota_log": [{"time": now - ago, "role": r, "station": c, "grid": g, "km": km, "text": x}
                     for ago, r, c, g, km, x in [
                         (90000, "chase", "OK2ABC-7", "JN99bm", 212.4, "73"),

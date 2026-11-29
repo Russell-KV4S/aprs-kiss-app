@@ -158,6 +158,20 @@ class EngineOtaTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(awards2), 1)
         del again
 
+    async def test_unread(self):
+        """The bot's answers that came while away count as unread until APRS OTA is open; its lists do not."""
+        self.bot("OK1SIM-7 is on the air from JN79fq. aprsota.org/OK1SIM")
+        self.bot("CQ! 1/1 1 OK1ABC-7 JO70fc 12")  # a list of ops: the screen shows it anyway
+        self.bot("DE OK2XYZ-9 JN89ab hello from Brno")
+        await self.engine.send_ota("QSL OK2XYZ-9 73")  # our own message is not unread
+        self.assertEqual(self.engine.ota_unread(), 2)
+        self.engine.ota_read()
+        self.assertEqual(self.engine.ota_unread(), 0)
+        self.engine._on_message({"from": "OTA", "text": "DE OK1DEF-7 JO60aa hi", "received_at": 2000.0})
+        self.assertEqual(self.engine.ota_unread(), 1)
+        state = self.engine._state()  # kept over a restart
+        self.assertEqual(state["ota_seen"], 1000.0)
+
     async def test_saved(self):
         await self.engine.send_ota("PING hi", via="internet")
         self.bot("OK1SIM-7 is on the air from JN79fq. aprsota.org/OK1SIM")

@@ -4,6 +4,16 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.15.1 beta – 2026-11-30
+
+- **APRS OTA: unread answers in the menu.** What the bot sends while APRS OTA is not open – a chaser on your op,
+  a QSL, an award – is counted by APRS OTA, by *More* and on the phone's ☰, so after going away from the radio you
+  see that something came. Opening APRS OTA reads them. The bot's lists of ops and chasers are not counted.
+- **Radtel RT-950 Pro with the Ferrite firmware over Bluetooth LE** ([ferritefw.dev](https://ferritefw.dev)):
+  besides the standard KISS over BLE, the app now talks to a "BLE UART" module (service FFE0, characteristic FFE1),
+  which is how Ferrite offers its KISS TNC – 20 bytes a write, paced for the module's 9600-baud line. Nobody has
+  tried it with the radio yet: **testers wanted**. Over the cable Ferrite's KISS works as any serial TNC.
+
 ## 1.15.0 – 2026-11-29
 
 Everything from the 1.14.1 – 1.14.4 betas (the standard aprs.fi APRS symbols on the map, fewer tags over each other

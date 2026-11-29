@@ -132,6 +132,8 @@ APRS messages through the **OTA** bot, which logs every contact on the website's
 - Underneath is the whole talk with the bot and a field for any command (`PING`, `HELP`, `INFO`, `BLAST`, `PLAN`…),
   with the radio / internet choice. The bot answers each callsign only so often; a command it would not answer is not
   sent, and the app says when it can go again.
+- **Unread**: what the bot sends while APRS OTA is not open (a chaser on your op, a QSL, an award…) is counted in the
+  menu – by APRS OTA, by *More* and on ☰ on a phone – until you open APRS OTA. Its lists of ops are not counted.
 
 ## Stations
 
