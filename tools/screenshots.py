@@ -247,7 +247,7 @@ class Run:
             app_env["APRS_KISS_USB"] = "1"
         self.app = subprocess.Popen([PY, "-c", "import flet as ft; from aprs_kiss_app.app import main; "
                                      f"ft.run(main, port={APP_PORT}, view=ft.AppView.WEB_BROWSER, assets_dir={str(ROOT / 'src' / 'assets')!r})"],
-                                    env=app_env, stdout=subprocess.DEVNULL, stderr=open('/tmp/claude-1000/-home-michal/6dd65c12-a269-4d96-9c57-e8ef506a9db9/scratchpad/app_err.txt','w'))
+                                    env=app_env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(100):
             try:
                 urllib.request.urlopen(f"http://127.0.0.1:{APP_PORT}/")

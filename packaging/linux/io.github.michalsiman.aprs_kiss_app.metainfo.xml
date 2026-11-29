@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.13.3" date="2026-11-29" type="development">
+      <description>
+        <p>Beta: the folded map bar is a map with a small gear.</p>
+      </description>
+    </release>
     <release version="1.13.2" date="2026-11-29">
       <description>
         <p>More in the APRS menu (Bulletins, APRS Thursday, who hears me, your objects); a help button on each block of Settings; a station's dot never under another station's symbol.</p>

@@ -42,6 +42,15 @@ DISC_ABOVE_PX = 13  # the symbol's disc is this far above the middle of its mark
 MUTED_OPACITY = 0.45  # muted map: tiles faded over a neutral background, so the colours recede
 
 
+def map_tools_icon() -> ft.Control:
+    """The map's tools, folded: a map with a small gear at its lower right corner, on a disc of the bar's colour."""
+    return ft.Stack([
+        ft.Container(ft.Icon(ft.Icons.MAP_OUTLINED, size=24), width=30, height=30, alignment=ft.Alignment.CENTER),
+        ft.Container(ft.Icon(ft.Icons.SETTINGS, size=13), bgcolor=ft.Colors.SURFACE, border_radius=9, padding=1.5,
+                     right=-3, bottom=-3),
+    ], width=30, height=30)
+
+
 class MapView(View):
     key = "map"
     lazy = True
@@ -262,7 +271,8 @@ class MapView(View):
     def _show_tools(self, shown: bool) -> None:
         for button in self.tools:
             button.visible = shown
-        self.fold_btn.icon = ft.Icons.CHEVRON_LEFT if shown else ft.Icons.SETTINGS
+        # folded: the map with a small gear in its corner (a gear alone looked like the app's Settings)
+        self.fold_btn.icon = ft.Icons.CHEVRON_LEFT if shown else map_tools_icon()
         self.fold_btn.tooltip = self.t("map_tools_hide" if shown else "map_tools_show")
         # the weather: under the open bar, in the corner when the bar is folded
         under = self.overlay.controls

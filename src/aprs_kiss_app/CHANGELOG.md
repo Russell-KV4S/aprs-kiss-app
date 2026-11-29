@@ -4,6 +4,10 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.13.3 beta – 2026-11-29
+
+- **The folded map bar is a map with a small gear** (was a gear alone, easily taken for the app's Settings).
+
 ## 1.13.2 – 2026-11-29
 
 - **More in the APRS menu**: Bulletins and APRS Thursday moved under it, with *Who hears me* and *My APRS objects*
