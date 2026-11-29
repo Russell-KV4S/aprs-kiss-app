@@ -1,0 +1,258 @@
+# Nápověda
+
+## Začínáme
+
+1. **Značka.** V *Nastavení › Stanice* vyplň svou volací značku a ulož. Bez ní aplikace nic nedělá (pole je
+   orámované červeně, dokud není uložená).
+2. **Spojení s rádiem.** V *Nastavení › Připojení k TNC* vyber, jak je TNC nebo rádio připojené: síť (KISS přes TCP),
+   USB / sériový port, Bluetooth, Bluetooth LE, zvukový modem Direwolf (na počítači) nebo Data2G. Kontrolka **TNC**
+   v horní liště zezelená, jakmile je spojení navázané.
+3. **Poloha.** Zadej ji v *Nastavení › Stanice* (stupně, např. 49.7458 a 13.3772), vezmi ji z GPS (telefon, USB GPS),
+   nebo podrž prst (pravé tlačítko myši) na mapě › *Nastavit jako moji polohu*.
+4. **Vysílání.** Je ve výchozím stavu **vypnuté** – aplikace jen poslouchá. Tlačítko **TX** v horní liště ho zapne;
+   vysílat smí jen držitel radioamatérského oprávnění.
+5. **Internet (APRS-IS)** je volitelný: *Nastavení › APRS-IS*. Bez rádia funguje aplikace i jen přes internet.
+
+Všechna nastavení najdeš rychle polem **Hledat v nastavení** nahoře v Nastavení (např. „heslo“, „zvuk“, „digipeater“).
+
+## Horní lišta
+
+- **Značka** s ikonou aktivního profilu. Klepnutím se přepne profil (až tři SSID, každé s vlastní ikonou,
+  komentářem a trackerem) – od té chvíle jde všechno pod vybraným.
+- **Kontrolky TNC, IS, GPS** svítí zeleně, když fungují. Klepnutí (na počítači najetí myší) řekne jejich stav.
+  IS na vteřinu zčervená, když něco odchází na internet.
+- **Tlačítko polohy**: *Poslat polohu teď*, spustit nebo zastavit **tracker** (▶ / ■), NOUZE (Mic-E EMERGENCY).
+- **TX**: zapíná a vypíná vysílání. Červený rámeček = vysílání zapnuté, celé červené = rámec právě odchází do éteru.
+- **ⓘ** (na počítači) *O aplikaci*: verze, novinky, zkopírování protokolu pro hledání chyb. Na telefonu je
+  *O aplikaci* i *Nápověda* na konci menu ☰.
+
+## Menu
+
+Obrazovky jsou ve dvou podbarvených sekcích: **APRS** (Mapa, Zprávy, Nástěnka, APRS Thursday, Stanice) a
+**Packet Radio** (Terminál, Chat, Soubory, Monitor, BBS SERVER, TAK). Nastavení je vždy na konci. Na telefonu se menu
+vysouvá tlačítkem ☰; na počítači je to pruh vlevo (v *Nastavení › Aplikace* jde schovat za ☰ i na počítači).
+
+## Mapa
+
+### Tlačítka mapy
+- **Vycentrovat na mě**, **přiblížit / oddálit**, **kompas** (sever nahoru), měřítko.
+- **Zdroj mapy**: OpenStreetMap, topografická OpenTopoMap, **základní offline mapa** (hranice, silnice, obce, hory –
+  funguje bez internetu) a tvoje **importované mapy**. Když vypadne internet, mapa se na offline přepne sama.
+- **Filtr** (trychtýř): jen meteostanice, jen jedoucí stanice, jen převaděče, jen výstrahy, **jen objekty** –
+  libovolně kombinovatelné. Ve stejné nabídce **jak daleko**: stanice z internetu do 20/50/100 km a z rádia do
+  20/50/100 km nebo bez omezení.
+- **Další volby**: *Ocásky* (kudy stanice jely za poslední půlhodinu), *Posledních 2 h*, *Stanice z internetu*,
+  *Tlumená mapa* (stanice víc vyniknou), *Teplota z okolí*, *Počet bodů na mapě*, *Legenda*, *Moje APRS objekty*.
+- Nabídky zůstávají otevřené, dokud v nich vybíráš; zavře je klepnutí mimo ně nebo zpět.
+
+### Na mapě
+- **Klepnutí na stanici** otevře její detail. Klepnutí na **vlastní stanici** ukáže *Kdo mě slyší*.
+- **Podržení prstu / pravé tlačítko** na libovolném místě: souřadnice a lokátor (kopírovat), *Měřit vzdálenost
+  odsud*, *Vzdálenost od mé polohy*, *Navigovat sem*, *Sdílet tuto polohu*, poslat polohu nebo lokátor do zprávy či
+  chatu, *Nastavit jako moji polohu*, *Umístit APRS objekt sem*, *Přesunout objekt sem*.
+- **Štítky se nepřekrývají**: stanice blízko sebe se rozestoupí a tenká čára ukazuje, kde opravdu jsou.
+- **Převaděče** mají ve štítku kmitočet (2 m zeleně, 70 cm purpurově), **meteostanice** teplotu, stanice
+  v **nouzi** jsou červené.
+- Řádek **Na mapě: N** pod tlačítky – klepnutím počet značek, nejbližší a nejvzdálenější stanice.
+- **Teplota z okolí**: průměr meteostanic do 20 km; klepnutím se ukáže, ze kterých stanic.
+- **Když běží tracker**, mapa tě sleduje jako navigace; po posunutí se po 15 s vrátí sama (tlačítko *Zpět na mě*).
+
+## APRS objekty
+
+Objekt je místo pod vlastním jménem – převaděč, akce, sraz, stanoviště. Na ostatních mapách i na aprs.fi se ukáže
+samostatně, ne jako tvoje stanice.
+
+- **Nový objekt**: podrž prst na mapě › *Umístit APRS objekt sem*. Jméno (nejvýš 9 znaků), ikona, komentář; u
+  převaděče kmitočet, tón (CTCSS) a posun ve standardním zápisu `145.600MHz T088 -060`.
+- **Kudy a jak často**: rádiem, internetem nebo obojím; hned po vytvoření, znovu po 1 a 5 minutách, pak každých
+  10 minut až 2 hodiny (objekt jen na internetu může jít i každých 5 minut).
+- **Platnost od – do**: objekt se může začít vysílat až v určitý den a sám skončit (kalendář se řídí zemí: týden
+  od pondělí nebo neděle, formát data podle *Nastavení › Aplikace*).
+- **Moje APRS objekty** (tlačítko na liště mapy nebo v *Nastavení › Stanice*): seznam až 20 objektů, každý
+  s **přepínačem** – připrav si jich víc a vysílej jen ty, které právě potřebuješ.
+- **Změnit / přesunout / smazat**: klepni na objekt na mapě. Smazaný objekt se několikrát vyšle jako zrušený, takže
+  zmizí i z ostatních map.
+- Jiné programy mohou objekty spravovat přes **API** (*Nastavení › API pro jiné programy*).
+
+## Zprávy
+
+- **Konverzace** s barevným kolečkem a počtem nepřečtených; filtr *Vše / Nepřečtené*, **hledání** ve značkách i
+  textu, *⋮ › Označit vše jako přečtené*.
+- **Nová zpráva**: kulaté **+**. Zpráva se opakuje, dokud ji druhá strana nepotvrdí; u zprávy je vidět stav doručení.
+  Delší text odejde jako více zpráv (1/2, 2/2…).
+- **Rádiem / internetem**: dvě ikony u pole zprávy (ručka a zeměkoule), jedna nebo obě; volba se pamatuje.
+- **Poloha ve zprávě**: vlastní poloha nebo místo vybrané na mapě, jako souřadnice nebo lokátor. Poloha napsaná ve
+  zprávě se otevře na mapě. Stanice zmíněné v textu nabídne malé tlačítko u zprávy.
+- **Spot**: ohlášení aktivace SOTA, POTA, WWFF, GMA, hradů, majáků… přes APRS2SOTA, Camillu nebo APSPOT.
+- **Služby**: FIND, REPEAT (nejbližší převaděče), WXNOW (počasí), UTC, přelety satelitů, MAILMY – klepnutím se příkaz
+  vloží do zprávy.
+- **Winlink přes APRS (WLNK-1)**: přihlášení jedním tlačítkem (heslo v *Nastavení › Stanice*; do éteru jdou jen tři
+  jeho znaky), seznam, čtení, odpověď a psaní e-mailů.
+- **Notifikace**: na Androidu i na pozadí, na počítači když okno není vepředu.
+
+## Nástěnka
+
+APRS zprávy pro všechny: bulletiny BLN0–9 (novinky na pár hodin), oznámení BLNA–Z (akce na dny), skupinové
+bulletiny a meteovýstrahy. Z rádia vždy, z internetu od stanic do zvolené vzdálenosti. **Vlastní bulletin**:
+číslo, text a jak dlouho (1–48 h) – aplikace ukáže, kolikrát půjde do éteru, a opakuje ho sama.
+
+## APRS Thursday
+
+Čtvrteční síť #APRSThursday přes ANSRVR: zapojení jedním tlačítkem, zprávy skupiny zvlášť (mimo běžné Zprávy), kdy
+začíná další kolo, odhlášení. Rádiem, internetem nebo obojím.
+
+## Stanice
+
+Seznam stanic slyšených rádiem nebo viděných na internetu: vzdálenost, směr, jak byla slyšet, **zařízení**
+(Kenwood TH-D75, APRSdroid… podle databáze APRS zařízení), ikona a komentář. Řazení podle času, vzdálenosti nebo
+značky, hledání, legenda barev. **Detail stanice**: poslední paket, cesta, počasí, rychlost a výška, *Ukázat na
+mapě*, *Poslat zprávu*, katalogy značek (QRZ.com, HamQTH, QRZCQ, aprs.fi).
+
+## Kdo mě slyší
+
+V Monitoru ikona **ucha**, nebo klepnutí na vlastní stanici na mapě. Za poslední hodinu nebo den: které
+**digipeatery** opakovaly tvé pakety a které **iGaty** je poslaly na internet, kolikrát, kdy naposledy, jak daleko a
+kterým směrem; a tvé poslední pakety, každý s tím, kdo ho předal (nebo „nikdo neslyšel“). Počítá se jen to, co
+odešlo rádiem.
+
+## Terminál
+
+Packetové spojení (AX.25) s BBS nebo nodem, i přes digipeatery. **Uložené BBS** k výběru, *Nová stanice…*,
+průběh pokusů o připojení a *Zastavit připojování*. *Připojení: VARA* vede spojení přes VARA FM nebo Data2G
+(*Nastavení › VARA · Data2G*). Příchozí spojení povolíš v *Nastavení › Stanice*.
+
+## Chat
+
+Prostý text na CQ, QST, ALL nebo na tvou značku – slyší ho všichni na kmitočtu. Poloha a lokátor jdou poslat
+z nabídky mapy.
+
+## Soubory
+
+Posílání a příjem souborů přes packet (YAPP, jako BPQ, WinPack, Paxon). Před odesláním odhad času, během přenosu
+průběh a zbývající čas; příchozí soubor se nejdřív nabídne; přerušený přenos naváže. **Fotky** se nabídnou zmenšené
+v několika velikostech (s časem přenosu každé), ostatní soubory zabalené do ZIP.
+
+## Monitor
+
+Všechny přijaté a odeslané rámce jako na TNC. *Pozastavit*, *Vymazat*, skrýt řádky z internetu; TAK rámce
+dekódované. Ikona ucha otevře *Kdo mě slyší*.
+
+## BBS SERVER
+
+Vlastní packetová BBS na tvé značce (jen na počítači): příkazy W0RLI / MBL / FBB, osobní zprávy a bulletiny, limity
+klientů a času vysílání. Dokud běží, je všechno ostatní vypnuté (rádio musí být mimo APRS kmitočet); zapnutí
+vyžaduje opsat potvrzovací větu. Podrobně v návodu BBS.md.
+
+## TAK
+
+Aplikace jako stanice TAK přes rádio: polohy a GeoChat kompatibilní s ATAK, mapa se stanicemi podle týmu, zprávy
+všem nebo jedné stanici. Tým, role a značka v *Nastavení › TAK*. Stejně jako BBS SERVER vypne vše ostatní.
+
+## Tracker a upozornění
+
+Tracker (▶ v tlačítku polohy) posílá polohu z GPS sám: v pevném intervalu, nebo **chytře** (SmartBeaconing – když
+stojíš zřídka, čím rychleji jedeš tím častěji, hned v zatáčce). V *Nastavení › Tracker* jde zapnout **upozornění
+na výstrahy** a **jiné jedoucí stanice** před tebou (bublina a zvuk) a nabídka trackeru, když to vypadá, že jedeš.
+
+## Nastavení › Připojení k TNC
+
+- **KISS přes TCP**: Direwolf, síťový most, Wi-Fi TNC – adresa a port. Tlačítko **Data2G (KV)** vyplní 127.0.0.1:8100.
+- **Sériový port (USB)**: vyber port a rychlost; *Hledat sériové porty* obnoví seznam. Na Windows smí port mít
+  otevřený jen jeden program – zavři jiné programy, které ho používají.
+- **TNC na USB (OTG kabel)** na telefonu, **Bluetooth** (spárované TNC, sériový profil) a **Bluetooth LE** (KISS přes
+  BLE, najde se hledáním).
+- **Zvukový modem (Direwolf)** na počítači: zvuková karta a PTT (VOX, CM108, sériový port); aplikace Direwolf nastaví a
+  spustí. *Log Direwolfu* ukáže jeho výstup.
+- **TX delay** pro TNC; **Po každém startu zapnout vysílání** (digipeater nebo iGate bez obsluhy).
+- **Frekvence rádia**: rádia VR-N76, UV-PRO, GA-5WB se naladí z aplikace (*Naladit*, *Vlastní*).
+
+## Nastavení › Stanice
+
+Značka, **profily** (až tři SSID, každé s ikonou, komentářem a způsobem posílání polohy), **cesta přes
+digipeatery** (např. WIDE1-1,WIDE2-1), poloha ve stupních, **maják** (každých N minut, nejméně 10), posílat i přes
+internet, **Mic-E** (kratší paket se stavem), *Moje APRS objekty*, značky zvýrazněné na mapě, příchozí packet
+spojení, heslo Winlink pro WLNK-1.
+
+## Nastavení › Soukromí polohy
+
+Jak přesně posílat polohu: přesně, nebo asi 200 m, 2 km, 20 km, 110 km (ostatní uvidí jen čtverec). Zda posílat
+rychlost a směr a nadmořskou výšku. NOUZE jde vždy přesně.
+
+## Nastavení › GPS
+
+Odkud je tvoje poloha: zadaná ručně, **GPS telefonu**, nebo **USB GPS modul** (NMEA, rychlost se zjistí sama).
+S fixem používá mapa i maják polohu z GPS.
+
+## Nastavení › Tracker
+
+Pevný interval nebo chytře (SmartBeaconing), jak často když stojíš, upozornění na výstrahy a jedoucí stanice před
+tebou (jak daleko dopředu), nabídnout tracker, když to vypadá, že jedeš.
+
+## Nastavení › Digipeater
+
+Vypnutý, **fill-in** (WIDE1-1 – správná volba pro domácí stanici) nebo **plný** (WIDEn-N, nejvýš zvolený počet hopů –
+jen po dohodě s místní sítí). Aliasy (např. RELAY). Přeposílá jen při zapnutém vysílání; stejný paket nejvýš jednou
+za 30 s.
+
+## Nastavení › APRS-IS
+
+Připojení k internetové síti APRS: zapnutí vyžaduje opsat větu o licenci. Server, passcode (prázdné = spočítá se ze
+značky), okruh příjmu kolem tebe, **iGate** z rádia na internet a zprávy z internetu do rádia. Kontrolka *IS* svítí,
+když je spojení ověřené.
+
+## Nastavení › Telemetrie stanice
+
+Pro digipeater nebo iGate: každých 10–60 minut pět čísel (přijato rádiem, přeposláno, na internet, do rádia,
+nejvzdálenější stanice) jako APRS telemetrie; aprs.fi z nich kreslí grafy (*Grafy na aprs.fi*).
+
+## Nastavení › VARA · Data2G
+
+Adresa a port modemu VARA FM nebo Data2G pro spojení v Terminálu (prázdná adresa = vypnuto). *Vyplnit pro Data2G*
+nastaví 127.0.0.1:8300. Podrobně v návodu DATA2G.md.
+
+## Nastavení › TAK
+
+Značka v TAK (prázdné = tvoje), tým (barva), role a jak často posílat polohu.
+
+## Nastavení › BBS SERVER
+
+SSID BBS, počet klientů najednou, odpojení po nečinnosti, nejdelší vysílání na spojení, nejvíc uložených zpráv,
+uvítací zpráva. Další volby v souboru bbs.toml.
+
+## Nastavení › Offline mapy
+
+Import vlastních map pro provoz bez internetu: rastrové **MBTiles, PMTiles, SQLiteDB** (OsmAnd, Locus), ZIP s dlaždicemi
+z/x/y nebo ZIP/7z s takovými soubory, a mapy **APRSdos** (*.MAP) – i se vzhledem APRSdos (černé pozadí). Vybírají se
+tlačítkem zdroje mapy.
+
+## Nastavení › Pozadí a obrazovka
+
+**Běžet na pozadí** (Android): příjem, majáky a zprávy běží i se zamčeným telefonem (s notifikací; víc vybíjí
+baterii). **Nezhasínat obrazovku**: nikdy, když běží TAK, nebo vždy.
+
+## Nastavení › Zvuky
+
+Pípnutí při vysílání, nová zpráva, chat, TAK GeoChat, výstraha a jedoucí stanice před tebou – každý zvlášť, s
+tlačítkem *Přehrát*.
+
+## Nastavení › Aplikace
+
+Jazyk (16 jazyků), vzhled (světlý / tmavý / podle systému), menu schované za ☰, jednotky (km / mi, °C / °F,
+hPa / inHg), **formát data a času** – vše podle systému nebo podle volby. Kontrola nových verzí jednou denně a
+nabídka beta verzí pro testery.
+
+## Nastavení › API pro jiné programy
+
+REST API (JSON), přes které jiný program zakládá, mění, zapíná a maže tvé APRS objekty. Potřebuje **klíč** (Kopírovat
+klíč, Nový klíč); standardně jen z tohoto počítače, volitelně i ze sítě. Popis v API.md.
+
+## Řešení potíží
+
+- **TNC nesvítí zeleně**: zkontroluj port a rychlost, kabel, zda TNC běží v režimu KISS. Na Windows smí COM port
+  mít otevřený jen jeden program (zavři např. HT Commander); u Bluetooth použij **odchozí** COM port, nebo rovnou
+  Bluetooth LE.
+- **TNC svítí, ale nic nepřichází**: rádio na správném kmitočtu (144.800 v Evropě, 144.390 v Severní Americe), otevřený squelch, hlasitost
+  a nastavení KISS v rádiu.
+- **IS „neověřeno“**: špatný passcode – nech pole prázdné, spočítá se ze značky.
+- **Antivirus hlásí instalátor**: program není podepsaný certifikátem; je to falešný poplach, zdrojový kód je veřejný.
+- **Něco se zaseklo**: *O aplikaci › Zkopírovat protokol* a pošli ho autorovi (GitHub issues).

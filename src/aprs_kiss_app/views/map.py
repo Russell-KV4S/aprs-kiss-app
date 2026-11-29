@@ -379,10 +379,11 @@ class MapView(View):
         self.force()
         self.app.page.update()
 
-    # ─── filters: only weather stations, moving stations, road incidents (any mix) ─────
+    # ─── filters: only weather stations, moving stations, repeaters, road incidents, objects (any mix) ─────
 
     FILTER_ICONS = {"weather": ft.Icons.THUNDERSTORM_OUTLINED, "moving": ft.Icons.DIRECTIONS_CAR_OUTLINED,
-                    "repeater": ft.Icons.CELL_TOWER, "road": ft.Icons.WARNING_AMBER_ROUNDED}
+                    "repeater": ft.Icons.CELL_TOWER, "road": ft.Icons.WARNING_AMBER_ROUNDED,
+                    "object": ft.Icons.PLACE_OUTLINED}
 
     def _filter_btn(self) -> ft.Control:
         # one line each (the explanation in brackets does not fit a phone's menu); a box each, the menu stays open

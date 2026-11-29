@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.12.2" date="2026-11-29" type="development">
+      <description>
+        <p>Beta: help for every screen and setting in the app, search in Settings, Settings in colours, a map filter for APRS objects.</p>
+      </description>
+    </release>
     <release version="1.12.1" date="2026-11-29" type="development">
       <description>
         <p>Beta: which device a station sends with (Kenwood TH-D75, APRSdroid, Yaesu FTM-400DR…), in the station list and its details, from the APRS device identification database.</p>

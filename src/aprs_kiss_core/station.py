@@ -214,7 +214,7 @@ class Station:
                 entry["gated_by"] = packet["gated_by"]  # heard only as relayed by this iGate
             else:
                 entry.pop("gated_by", None)
-        if not owner and packet.get("format") != "item":  # an object or item: the owner's program, not the place
+        if not owner:  # an object: the device is its owner's, not the place's
             device = deviceid.from_raw(packet.get("raw") or "")
             if device:
                 entry["device"] = device

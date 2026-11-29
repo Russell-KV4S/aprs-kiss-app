@@ -247,7 +247,7 @@ class Run:
             app_env["APRS_KISS_USB"] = "1"
         self.app = subprocess.Popen([PY, "-c", "import flet as ft; from aprs_kiss_app.app import main; "
                                      f"ft.run(main, port={APP_PORT}, view=ft.AppView.WEB_BROWSER, assets_dir={str(ROOT / 'src' / 'assets')!r})"],
-                                    env=app_env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                    env=app_env, stdout=subprocess.DEVNULL, stderr=open('/tmp/claude-1000/-home-michal/6dd65c12-a269-4d96-9c57-e8ef506a9db9/scratchpad/app_err.txt','w'))
         for _ in range(100):
             try:
                 urllib.request.urlopen(f"http://127.0.0.1:{APP_PORT}/")
@@ -286,8 +286,11 @@ OBJECT_OFFSET = (765, 245)
 OBJECT_COMMENT = (650, 303)
 OBJECT_SEND = (852, 756)
 SETTINGS_PIN = 775  # Settings, pinned under the rail
-SECTION = {"tnc": 92, "station": 154, "privacy": 219, "gps": 283, "tracker": 347, "digi": 411, "aprsis": 475,
-           "telemetry": 540, "vara": 604, "tak": 668, "bbs": 732, "maps": 796}
+SECTION = {"tnc": 152, "station": 214, "privacy": 279, "gps": 343, "tracker": 407, "digi": 471, "aprsis": 535,
+           "telemetry": 600, "vara": 664, "tak": 728, "bbs": 792, "maps": 856}
+
+
+SEARCH_Y = 90  # the search box above the blocks (its whole width)
 
 
 async def open_settings(b) -> None:
@@ -454,6 +457,16 @@ async def desktop(lang, theme, only):
                 await b.scroll(700, 500, 900, 2)
                 await b.click(700, 614, 2)  # sounds, now on screen
                 await b.shot(out("settings-more", lang, theme))
+        if want("settings-search"):  # a word found in a block: only those blocks, opened
+            await open_settings(b)
+            await b.click(700, SEARCH_Y, 1)
+            await b.type("heslo" if cs else "password", 2)
+            await b.shot(out("settings-search", lang, theme))
+        if want("help"):  # the help from Settings (its ?): chapters on the left, one on the right
+            await open_settings(b)
+            await b.click(1268, SEARCH_Y, 3)
+            await b.shot(out("help", lang, theme))
+            await b.key("Escape", 1)
         if want("bbs-confirm"):
             await b.click(52, RAIL["bbs"], 2)
             await b.click(190, 96, 2)
@@ -502,13 +515,13 @@ async def desktop(lang, theme, only):
 
 # the menu has headings (APRS, Packet radio) and a line above the settings
 DRAWER = {"messages": 186, "bulletins": 234, "thursday": 282, "stations": 330, "terminal": 418, "chat": 466,
-          "files": 514, "winlink": 562, "monitor": 610, "tak": 658, "settings": 723}
+          "files": 514, "winlink": 562, "monitor": 610, "tak": 658, "settings": 723, "help": 768}
 
 
 async def phone(lang, theme, only):
     want = lambda name: not only or name in only  # noqa: E731
     if any(want(n) for n in ("phone-map", "phone-menu", "phone-filter", "phone-profiles", "phone-settings",
-                             "phone-messages", "phone-bulletins")):
+                             "phone-messages", "phone-bulletins", "phone-help")):
         profiles = json.dumps([{"ssid": 7, "symbol": "/["}, {"ssid": 9, "symbol": "/>"}, {"ssid": 0, "symbol": "/-"}])
         async with Run(lang, theme, phone=True, profiles=profiles, symbol="/[") as b:
             await b.wait(4)
@@ -527,6 +540,11 @@ async def phone(lang, theme, only):
                 await b.click(24, 32, 2)
                 await b.shot(out("phone-menu", lang, theme))
                 await b.key("Escape", 2)
+            if want("phone-help"):  # the help from the menu: a chapter list above the text
+                await b.click(24, 32, 2)
+                await b.click(100, DRAWER["help"], 3)
+                await b.shot(out("phone-help", lang, theme))
+                await b.key("Escape", 2)
             if want("phone-messages"):
                 await b.click(24, 32, 2)
                 await b.click(100, DRAWER["messages"], 3)
@@ -538,15 +556,15 @@ async def phone(lang, theme, only):
             if want("phone-settings"):
                 await b.click(24, 32, 2)
                 await b.click(100, DRAWER["settings"], 3)
-                await b.click(200, 333, 3)  # the tracker section
+                await b.click(200, 462, 3)  # the tracker section (under the search box)
                 await b.shot(out("phone-settings", lang, theme))
     if want("phone-tnc"):
         # every way to a TNC on a phone: TCP/IP, USB (serial), Bluetooth and Bluetooth LE
         async with Run(lang, theme, phone=True, usb=True, connection="ble") as b:
             await b.click(24, 32, 2)
             await b.click(100, DRAWER["settings"], 3)
-            await b.click(200, 76, 3)  # the TNC section
-            await b.click(150, 140, 2)  # the connection list, open
+            await b.click(200, 138, 3)  # the TNC section (under the search box)
+            await b.click(150, 202, 2)  # the connection list, open
             await b.shot(out("phone-tnc", lang, theme))
     if want("phone-tak") or want("phone-tak-chat"):
         async with Run(lang, theme, phone=True, tak=True, tak_enabled=True) as b:

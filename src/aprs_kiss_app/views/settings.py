@@ -8,6 +8,7 @@ import logging
 import os
 import sys
 import time
+import unicodedata
 from pathlib import Path
 
 import flet as ft
@@ -27,7 +28,7 @@ from aprs_kiss_core.bbs.storage import (
 )
 from aprs_kiss_core.config import Config
 
-from .. import distribution, i18n, offline_map
+from .. import distribution, i18n, manual, offline_map
 from ..i18n import LANGUAGES, TEXTS, ssid_labels
 from ..symbols import SYMBOLS
 from . import objects as objects_ui
@@ -64,6 +65,25 @@ TEXT = 14
 DATA2G_DOCS = "https://github.com/michalsiman/aprs-kiss-app/blob/main/docs/DATA2G.md"
 API_DOCS = "https://github.com/michalsiman/aprs-kiss-app/blob/main/docs/API.md"
 
+# Each block of settings on a faint tint of its own, its icon in the same colour (as the menu's sections and
+# icons): the blocks are told apart at a glance. Neighbours always differ; the order repeats after the last.
+SECTION_HUES = (ft.Colors.BLUE_600, ft.Colors.TEAL_600, ft.Colors.ORANGE_700, ft.Colors.PURPLE_400,
+                ft.Colors.GREEN_600, ft.Colors.PINK_400, ft.Colors.CYAN_700, ft.Colors.AMBER_700,
+                ft.Colors.INDIGO_400, ft.Colors.RED_400, ft.Colors.LIGHT_GREEN_700, ft.Colors.BROWN_400)
+SECTION_TINT = 0.08
+
+
+def _tint_sections(controls: list[ft.Control]) -> None:
+    """The blocks (_section's cards) in the form, each in the next colour."""
+    blocks = [c for c in controls if isinstance(c, ft.Card) and isinstance(c.content, ft.ExpansionTile)]
+    for i, card in enumerate(blocks):
+        hue = SECTION_HUES[i % len(SECTION_HUES)]
+        tile = card.content
+        tile.bgcolor = tile.collapsed_bgcolor = ft.Colors.with_opacity(SECTION_TINT, hue)
+        if isinstance(tile.leading, (ft.Icon, ft.Image)):  # the Image: our walkie-talkie drawing
+            tile.leading.color = hue
+
+
 def _section(title: str, icon: str, *controls: ft.Control, expanded: bool = False) -> ft.Control:
     """One block of settings, folded up: a tap on its title opens it (the values stay while it is closed)."""
     shape = ft.RoundedRectangleBorder(radius=12)
@@ -80,6 +100,43 @@ def _section(title: str, icon: str, *controls: ft.Control, expanded: bool = Fals
                                                        # the fields stood in the middle
         ),
     )
+
+
+def _plain(text: str) -> str:
+    """Lower case without accents: 'Nezhasínat' is found by 'nezhasinat'."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(c))
+
+
+# what a block says: titles, labels, hints, the choices of its lists, its texts (not what was typed in)
+_WORDS = ("label", "hint_text", "helper", "tooltip", "text")
+_INSIDE = ("content", "controls", "title", "subtitle", "leading", "trailing", "options", "label", "helper")
+
+
+def _words(control, out: list[str], depth: int = 0) -> list[str]:
+    if control is None or depth > 40:
+        return out
+    if isinstance(control, (list, tuple)):
+        for c in control:
+            _words(c, out, depth + 1)
+        return out
+    if isinstance(control, str):
+        out.append(control)
+        return out
+    if isinstance(control, ft.Text) and isinstance(control.value, str):
+        out.append(control.value)
+    for name in _WORDS:
+        value = getattr(control, name, None)
+        if isinstance(value, str):
+            out.append(value)
+    for name in _INSIDE:
+        value = getattr(control, name, None)
+        if value is not None and not isinstance(value, str):
+            _words(value, out, depth + 1)
+    return out
+
+
+def _section_text(card: ft.Card) -> str:
+    return _plain(" ".join(_words(card.content, [])))
 
 
 def _compact(control: ft.Control) -> None:
@@ -512,9 +569,52 @@ class SettingsView(View):
             spacing=8,
         )
         _compact(form)
+        _tint_sections(form.controls)
+        self.form = form
+        self.blocks = [ctl for ctl in form.controls if isinstance(ctl, ft.Card)
+                       and isinstance(ctl.content, ft.ExpansionTile)]
+        self.opened_by_search: set[int] = set()
+        # a word anywhere in a block (its title, a field, a hint, a choice): only the blocks that say it, opened
+        self.search = ft.TextField(hint_text=t("settings_search"), prefix_icon=ft.Icons.SEARCH, dense=True, expand=True,
+                                   text_size=TEXT, content_padding=ft.Padding.symmetric(horizontal=10, vertical=10),
+                                   on_change=self._search_changed,
+                                   suffix=ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=t("close"),
+                                                        on_click=self._search_clear))
+        self.search_none = ft.Text(t("settings_search_none"), color=ft.Colors.ON_SURFACE_VARIANT, visible=False)
+        form.controls[1:1] = [self.search_none]
         self.station_tile = station.content
         self._mark_call()
-        return form
+        # the help, at the chapters about Settings (searched for what was typed here, if anything)
+        help_btn = ft.IconButton(ft.Icons.HELP_OUTLINE, tooltip=t("help"),
+                                 on_click=lambda _e: manual.open_help(self.app, manual.settings_chapter(
+                                     "cs" if t.language == "cs" else "en"), self.search.value or ""))
+        return ft.Column([ft.Row([self.search, help_btn], spacing=4), form], expand=True, spacing=8,
+                         horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+
+    def _search_changed(self, _e=None) -> None:
+        words = _plain(self.search.value or "").split()
+        found = 0
+        for i, card in enumerate(self.blocks):
+            tile = card.content
+            if not words:  # all back, folded as before the search
+                card.visible = True
+                if i in self.opened_by_search:
+                    tile.expanded = False
+                continue
+            hit = all(w in _section_text(card) for w in words)
+            card.visible = hit
+            found += hit
+            if hit and not tile.expanded:
+                tile.expanded = True
+                self.opened_by_search.add(i)
+        if not words:
+            self.opened_by_search.clear()
+        self.search_none.visible = bool(words) and not found
+        self.app.page.update()
+
+    def _search_clear(self, _e=None) -> None:
+        self.search.value = ""
+        self._search_changed()
 
     def _mark_call(self) -> None:
         """Without a callsign nothing works: the field is framed red until there is one (and it is saved)."""
@@ -530,6 +630,9 @@ class SettingsView(View):
 
     async def require_call(self) -> None:
         """Someone wants to leave Settings with no callsign saved: back to its field."""
+        if self.search.value:  # the station's block may be hidden by a search
+            self.search.value = ""
+            self._search_changed()
         self.station_tile.expanded = True
         self._mark_call()
         self.app.page.update()

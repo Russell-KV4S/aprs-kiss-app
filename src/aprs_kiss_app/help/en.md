@@ -1,0 +1,261 @@
+# Help
+
+## Getting started
+
+1. **Callsign.** Fill in your callsign in *Settings › Station* and save. Nothing works without it (the field is framed
+   red until it is saved).
+2. **The radio.** In *Settings › TNC connection* choose how the TNC or radio is connected: network (KISS over TCP),
+   USB / serial port, Bluetooth, Bluetooth LE, the Direwolf sound-card modem (on a computer) or Data2G. The **TNC** lamp
+   in the top bar turns green once it is connected.
+3. **Your position.** Type it in *Settings › Station* (degrees, e.g. 49.7458 and 13.3772), take it from a GPS (the
+   phone's, a USB GPS), or long-press (right-click) the map › *Set as my position*.
+4. **Transmitting** is **off** at first – the app only listens. The **TX** button in the top bar switches it on; only
+   licensed radio amateurs may transmit.
+5. **The internet (APRS-IS)** is optional: *Settings › APRS-IS*. Without a radio the app works over the internet alone.
+
+Any setting is quickly found with **Search settings** at the top of Settings (e.g. "password", "sound", "digipeater").
+
+## The top bar
+
+- **Your callsign** with the active profile's icon. A tap switches the profile (up to three SSIDs, each with its own
+  icon, comment and tracker) – from then on everything goes out under it.
+- **TNC, IS and GPS lamps** are green when they work. A tap (on a computer, the mouse over them) tells their state.
+  IS turns red for a second when something goes to the internet.
+- **The position button**: *Send my position now*, start or stop the **tracker** (▶ / ■), EMERGENCY (Mic-E).
+- **TX** switches transmitting on and off. A red frame = transmitting is on; all red = a frame is going on air now.
+- **ⓘ** (on a computer) *About*: the version, what is new, copying the log for a bug report. On a phone *About* and
+  *Help* are at the end of the ☰ menu.
+
+## The menu
+
+The screens are in two tinted sections: **APRS** (Map, Messages, Bulletins, APRS Thursday, Stations) and **Packet
+Radio** (Terminal, Chat, Files, Monitor, BBS SERVER, TAK). Settings is always last. On a phone the menu slides in with
+☰; on a computer it is the bar on the left (it can hide behind ☰ there too: *Settings › App*).
+
+## The map
+
+### The map's buttons
+- **Centre on me**, **zoom in / out**, the **compass** (north up), the scale.
+- **The map**: OpenStreetMap, topographic OpenTopoMap, the **basic offline map** (borders, roads, towns, peaks – works
+  without the internet) and your **imported maps**. When the internet goes, the map switches to offline by itself.
+- **Filter** (the funnel): weather stations only, moving stations only, repeaters only, warnings only, **objects
+  only** – in any mix. In the same menu, **how far**: internet stations within 20/50/100 km, radio ones within
+  20/50/100 km or any distance.
+- **More**: *Trails* (where stations went in the last half hour), *Last 2 h*, *Internet stations*, *Muted map*
+  (stations stand out more), *Nearby temperature*, *Points on the map*, *Legend*, *My APRS objects*.
+- Menus stay open while you choose; a tap outside or back closes them.
+
+### On the map
+- **A tap on a station** opens its details. A tap on **your own station** shows *Who hears me*.
+- **Long-press / right-click** anywhere: the coordinates and the locator (copy), *Measure distance from here*,
+  *Distance from my position*, *Navigate here*, *Share this place*, send the place or its locator in a message or the
+  chat, *Set as my position*, *Place an APRS object here*, *Move an object here*.
+- **Tags do not overlap**: stations close together step apart, a thin line shows where they really are.
+- **Repeaters** show their frequency in the tag (2 m green, 70 cm purple), **weather stations** the temperature,
+  stations in an **emergency** are red.
+- The **On the map: N** line under the buttons – a tap tells how many callsigns, the nearest and the farthest station.
+- **Nearby temperature**: the mean of weather stations within 20 km; a tap shows which stations.
+- **While the tracker runs** the map follows you like a navigation app; moved by hand, it comes back after 15 s
+  (*Back to me*).
+
+## APRS objects
+
+An object is a place under a name of its own – a repeater, an event, a meeting point, a checkpoint. Other maps and
+aprs.fi show it on its own, not as your station.
+
+- **A new object**: long-press the map › *Place an APRS object here*. A name (up to 9 characters), an icon, a comment;
+  for a repeater the frequency, tone (CTCSS) and offset in the standard form `145.600MHz T088 -060`.
+- **How and how often**: by radio, over the internet or both; at once, again after 1 and 5 minutes, then every
+  10 minutes to 2 hours (an internet-only object can go every 5 minutes).
+- **Valid from – until**: an object can start on a given day and end by itself (the calendar follows your country:
+  weeks from Monday or Sunday, the date format from *Settings › App*).
+- **My APRS objects** (a button on the map's bar, or in *Settings › Station*): up to 20 objects, each with a
+  **switch** – prepare several and send only those needed now.
+- **Change / move / delete**: tap the object on the map. A deleted one is sent as killed a few times, so it leaves
+  other maps too.
+- Other programs can manage the objects through the **API** (*Settings › API for other programs*).
+
+## Messages
+
+- **Conversations** with a coloured circle and the number of unread messages; *All / Unread*, **search** in
+  callsigns and text, *⋮ › Mark all as read*.
+- **A new message**: the round **+**. A message is repeated until the other side acknowledges it; its delivery state
+  shows by it. A longer text goes as several messages (1/2, 2/2…).
+- **By radio / over the internet**: two icons by the message field (a handheld and a globe), one or both; remembered.
+- **A position in a message**: yours or a place picked on the map, as coordinates or a locator. A position written in
+  a message opens on the map. Stations mentioned in the text are offered by a small button by the message.
+- **Spot**: announce a SOTA, POTA, WWFF, GMA, castle, lighthouse… activation via APRS2SOTA, Camilla or APSPOT.
+- **Services**: FIND, REPEAT (nearest repeaters), WXNOW (weather), UTC, satellite passes, MAILMY – a tap puts the
+  command in the message.
+- **Winlink over APRS (WLNK-1)**: log in with one button (the password in *Settings › Station*; only three of its
+  characters go on air), list, read, reply to and write e-mails.
+- **Notifications**: on Android also in the background, on a computer when the window is not in front.
+
+## Bulletins
+
+APRS messages for everybody: bulletins BLN0–9 (news for a few hours), announcements BLNA–Z (events, for days), group
+bulletins and weather warnings. From the radio always, from the internet from stations within the chosen distance.
+**Your own bulletin**: a number, the text and for how long (1–48 h) – the app shows how many times it will go on air
+and repeats it by itself.
+
+## APRS Thursday
+
+The #APRSThursday net via ANSRVR: join with one button, the group's messages apart from your other Messages, when the
+next round starts, leave. By radio, over the internet or both.
+
+## Stations
+
+Stations heard by radio or seen on the internet: distance, direction, how heard, **device** (Kenwood TH-D75,
+APRSdroid… from the APRS device database), icon and comment. Sort by time, distance or callsign, search, the colour
+legend. **A station's details**: its last packet, path, weather, speed and altitude, *Show on map*, *Send message*,
+callbooks (QRZ.com, HamQTH, QRZCQ, aprs.fi).
+
+## Who hears me
+
+The **ear** in Monitor, or a tap on your own station on the map. In the last hour or day: which **digipeaters**
+repeated your packets and which **iGates** took them to the internet, how many times, when last, how far and which
+way; and your last packets, each with who passed it on (or "heard by nobody"). Only what went out by radio counts.
+
+## Terminal
+
+A packet connection (AX.25) to a BBS or a node, also via digipeaters. **Saved BBSs** to pick from, *New station…*, the
+connection attempts and *Stop connecting*. *Connection: VARA* goes through VARA FM or Data2G (*Settings › VARA ·
+Data2G*). Incoming connections are allowed in *Settings › Station*.
+
+## Chat
+
+Plain text to CQ, QST, ALL or your callsign – everybody on the frequency hears it. A place or a locator can be sent
+from the map's menu.
+
+## Files
+
+Sending and receiving files over packet (YAPP, as BPQ, WinPack, Paxon). Before sending, the time it will take; while
+sending, the progress and time left; an incoming file is offered first; a broken transfer resumes. **Photos** are
+offered smaller in several sizes (each with its transfer time), other files zipped.
+
+## Monitor
+
+Every frame received and sent, as on a TNC. *Pause*, *Clear*, hide the internet lines; TAK frames decoded. The ear
+opens *Who hears me*.
+
+## BBS SERVER
+
+Your own packet BBS on your callsign (computers only): W0RLI / MBL / FBB commands, personal messages and bulletins,
+limits on clients and transmit time. While it runs everything else is off (the radio must be off the APRS frequency);
+switching it on asks for a sentence to be typed. Details in the BBS.md guide.
+
+## TAK
+
+The app as a TAK station over the radio: positions and GeoChat that ATAK understands, a map with stations by team,
+messages to all or one station. Team, role and callsign in *Settings › TAK*. Like BBS SERVER it switches everything
+else off.
+
+## Tracker and alerts
+
+The tracker (▶ in the position button) sends your GPS position by itself: at a fixed interval or **smart**
+(SmartBeaconing – rarely when standing, the faster the more often, at once in a turn). *Settings › Tracker* has
+**alerts** for warnings and **other moving stations** ahead of you (a bubble and a sound), and offering the tracker when
+it looks like you are driving.
+
+## Settings › TNC connection
+
+- **KISS over TCP**: Direwolf, a network bridge, a Wi-Fi TNC – address and port. The **Data2G (HF)** button fills in
+  127.0.0.1:8100.
+- **Serial port (USB)**: pick the port and the speed; *Look for serial ports* refreshes the list. On Windows only one
+  program at a time can have a port open – close others that use it.
+- **USB TNC (OTG cable)** on a phone, **Bluetooth** (a paired TNC, serial profile) and **Bluetooth LE** (KISS over BLE,
+  found by a scan).
+- **Sound-card modem (Direwolf)** on a computer: the sound card and PTT (VOX, CM108, serial port); the app sets
+  Direwolf up and starts it. *Direwolf log* shows its output.
+- **TX delay** for the TNC; **Switch transmitting on after every start** (an unattended digipeater or iGate).
+- **Radio frequency**: VR-N76, UV-PRO and GA-5WB radios are tuned from the app (*Tune*, *Its own*).
+
+## Settings › Station
+
+Callsign, **profiles** (up to three SSIDs, each with an icon, a comment and how the position goes), the **path via
+digipeaters** (e.g. WIDE1-1,WIDE2-1), your position in degrees, the **beacon** (every N minutes, at least 10), also
+over the internet, **Mic-E** (a shorter packet with a status), *My APRS objects*, callsigns highlighted on the map,
+incoming packet connections, the Winlink password for WLNK-1.
+
+## Settings › Position privacy
+
+How exactly your position goes out: exact, or about 200 m, 2 km, 20 km, 110 km (others see only a square). Whether to
+send speed and course and altitude. An EMERGENCY always goes exact.
+
+## Settings › GPS
+
+Where your position comes from: typed in, the **phone's GPS**, or a **USB GPS module** (NMEA, the speed is found by
+itself). With a fix the map and the beacon use the GPS position.
+
+## Settings › Tracker
+
+A fixed interval or smart (SmartBeaconing), how often when standing, alerts for warnings and moving stations ahead
+(how far ahead), offering the tracker when it looks like you are driving.
+
+## Settings › Digipeater
+
+Off, **fill-in** (WIDE1-1 – the right choice for a home station) or **full** (WIDEn-N up to the chosen hops – only as
+agreed with the local network). Aliases (e.g. RELAY). It repeats only while transmitting is on; the same packet at
+most once in 30 s.
+
+## Settings › APRS-IS
+
+The internet APRS network: switching it on asks for the licence sentence. Server, passcode (empty = worked out from
+your callsign), the area around you, **iGate** from the radio to the internet and messages from the internet to the
+radio. The *IS* lamp lights when the login is verified.
+
+## Settings › Station telemetry
+
+For a digipeater or an iGate: every 10–60 minutes five numbers (heard by radio, digipeated, to the internet, to the
+radio, the farthest station) as APRS telemetry; aprs.fi draws graphs of them (*Graphs on aprs.fi*).
+
+## Settings › VARA · Data2G
+
+The address and port of the VARA FM or Data2G modem for Terminal sessions (an empty address = off). *Fill in Data2G*
+sets 127.0.0.1:8300. Details in the DATA2G.md guide.
+
+## Settings › TAK
+
+Your TAK callsign (empty = yours), team (colour), role and how often your position goes.
+
+## Settings › BBS SERVER
+
+The BBS's SSID, clients at once, disconnect when idle, the longest transmit time per connection, the most messages
+kept, the welcome message. More options in the bbs.toml file.
+
+## Settings › Offline maps
+
+Import your own maps for use without the internet: raster **MBTiles, PMTiles, SQLiteDB** (OsmAnd, Locus), a ZIP of
+z/x/y tiles or a ZIP/7z of such files, and **APRSdos** maps (*.MAP) – also with the APRSdos look (black background).
+They are chosen with the map button.
+
+## Settings › Background and screen
+
+**Run in the background** (Android): receiving, beacons and messages go on with the phone locked (with a
+notification; more battery). **Keep the screen on**: never, while TAK runs, or always.
+
+## Settings › Sounds
+
+A beep when transmitting, a new message, the chat, TAK GeoChat, a warning and a moving station ahead – each on its
+own, with *Play*.
+
+## Settings › App
+
+Language (16), theme (light / dark / system), the menu behind ☰, units (km / mi, °C / °F, hPa / inHg), **date and time
+format** – all from the system or chosen. Checking for new versions once a day, and offering betas to testers.
+
+## Settings › API for other programs
+
+A REST API (JSON) through which another program makes, changes, switches and deletes your APRS objects. It needs the
+**key** (Copy key, New key); from this computer only by default, from the network if allowed. See API.md.
+
+## Troubleshooting
+
+- **TNC not green**: check the port and speed, the cable, that the TNC is in KISS mode. On Windows only one program can
+  have a COM port open (close e.g. HT Commander); for Bluetooth use the **outgoing** COM port, or Bluetooth LE.
+- **TNC green but nothing comes in**: the radio on the right frequency (144.800 in Europe, 144.390 in North America),
+  squelch open, the volume and the radio's KISS settings.
+- **IS "unverified"**: a wrong passcode – leave it empty, it is worked out from your callsign.
+- **An antivirus flags the installer**: the program is not signed with a certificate; it is a false alarm, the source
+  code is public.
+- **Something got stuck**: *About › Copy log* and send it to the author (GitHub issues).

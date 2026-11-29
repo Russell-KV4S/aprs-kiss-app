@@ -64,8 +64,9 @@ def header(title: str, subtitle: str) -> ft.Control:
                         padding=ft.Padding.only(left=20, top=22, bottom=6))
 
 
-def divider() -> ft.Control:
-    return ft.Container(ft.Divider(height=1), padding=ft.Padding.symmetric(vertical=8))
+def gap() -> ft.Control:
+    """Room between the tinted sections and Settings, About: no line, the tint parts them."""
+    return ft.Container(height=8)
 
 
 # ─── the sections: a faint tint each (the same on the computer's rail and in the phone's menu) ───

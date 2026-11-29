@@ -29,7 +29,7 @@ from . import theme
 from aprs_kiss_core.engine import Engine, TransmitRefused
 
 from .about import show_about
-from . import disclaimer, distribution, drawer, i18n, language, offline_map, updates, whatsnew
+from . import disclaimer, distribution, drawer, i18n, language, manual, offline_map, updates, whatsnew
 from .sounds import Sounds
 from .i18n import Translator
 from .phone_gps import PhoneGps
@@ -507,6 +507,10 @@ class App:
         self._update_back()
         self.page.update()
 
+    async def _menu_help(self, _e=None) -> None:
+        await self._close_menu()
+        manual.open_help(self)
+
     async def _menu_about(self, _e=None) -> None:
         await self._close_menu()
         show_about(self)
@@ -656,8 +660,10 @@ class App:
         about = drawer.MenuRow(ft.Icons.INFO_OUTLINE, None, self.t("about"),
                                lambda _e: self.page.run_task(self._menu_about), drawer.color("about"))
         self.about_note = ft.Text(size=12, color=ft.Colors.PRIMARY, visible=False)  # a new version, when there is one
-        self.about_item = ft.Column([about.control, ft.Container(self.about_note, padding=ft.Padding.only(left=58))],
-                                    spacing=0)
+        help_row = drawer.MenuRow(ft.Icons.HELP_OUTLINE, None, self.t("help"),
+                                  lambda _e: self.page.run_task(self._menu_help), drawer.color("about"))
+        self.about_item = ft.Column([help_row.control, about.control,
+                                     ft.Container(self.about_note, padding=ft.Padding.only(left=58))], spacing=0)
         # a phone: the screens in a menu that slides in from the left (the ☰ button) and hides again
         drawer_items: list[ft.Control] = [drawer.header("APRS & Packet", VERSION_LABEL)]
         self.drawer_rows: dict[str, drawer.MenuRow] = {}
@@ -666,7 +672,7 @@ class App:
             sec = SECTIONS.get(v.key) if v else "end"
             if group and sec != section:
                 if section == "app":
-                    drawer_items += [drawer.divider(), *group]
+                    drawer_items += [drawer.gap(), *group]
                 else:  # APRS, packet radio: on a faint tint each, as on the computer's rail
                     drawer_items.append(drawer.section_block(
                         group, section, self.t(f"menu_{section}") if section in ("aprs", "packet") else ""))
@@ -679,7 +685,7 @@ class App:
                                                      drawer.color(v.key))
             group.append(self.drawer_rows[v.key].control)
         self.drawer = ft.NavigationDrawer(
-            controls=drawer_items + [drawer.divider(), self.about_item],
+            controls=drawer_items + [self.about_item],
             on_dismiss=self._menu_dismissed,
             # very slightly see-through: the map shows faintly under the menu
             bgcolor=ft.Colors.with_opacity(0.94, ft.Colors.SURFACE_CONTAINER_LOW),
@@ -770,6 +776,8 @@ class App:
                     self.update_btn,
                     self.position_btn.control,
                     self.lamps["tx"],
+                    ft.IconButton(ft.Icons.HELP_OUTLINE, tooltip=self.t("help"),
+                                  on_click=lambda _e: manual.open_help(self), visible=not self.compact),
                     ft.IconButton(ft.Icons.INFO_OUTLINE, tooltip=self.t("about"),
                                   on_click=lambda _e: show_about(self), visible=not self.compact),
                 ],

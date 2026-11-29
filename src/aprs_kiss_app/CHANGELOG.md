@@ -4,6 +4,18 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.12.2 beta – 2026-11-29
+
+- **Help**: a manual of every screen and every block of Settings, in the app (Czech and English; the other
+  languages show the English one): the **?** in the top bar, *Help* in the phone's menu, and the **?** by the
+  search in Settings (it opens the chapters about Settings, searched for what was typed). Its own search finds the
+  chapters with all the words.
+- **Search in Settings**: a box above the blocks; a word anywhere in a block (its title, a field's name, a hint,
+  a choice in a list) leaves only the blocks that say it, opened. Accents do not matter.
+- **Settings in colours**: each block on a faint tint of its own, its icon in the same colour.
+- **Map filter: objects only** (repeaters, events, places put on the map as APRS objects), with the other kinds.
+- The phone's menu without lines above Settings and About: the tinted sections part it.
+
 ## 1.12.1 beta – 2026-11-29
 
 - **Which device a station sends with**, in the station list and the station's details ("Kenwood TH-D75",

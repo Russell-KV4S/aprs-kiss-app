@@ -60,6 +60,12 @@ class ShownTest(unittest.TestCase):
         self.assertEqual([shown(x, {"weather"}, NOW) for x in (house, wx, crash)], [False, True, False])
         self.assertEqual([shown(x, {"weather", "road"}, NOW) for x in (house, wx, crash)], [False, True, True])
 
+    def test_objects(self):
+        house = station(symbol_table="/", symbol="-")
+        event = station(symbol_table="/", symbol="E", object_of="OK1ABC")
+        self.assertEqual([shown(x, {"object"}, NOW) for x in (house, event)], [False, True])
+        self.assertEqual(mapfilter.join(mapfilter.parse("object,weather")), "weather,object")
+
     def test_config_keeps_only_known_kinds(self):
         self.assertEqual(mapfilter.join(mapfilter.parse("road, weather,bogus")), "weather,road")
         conf = Config(callsign="OK1ABC", map_filters="moving,xyz")
