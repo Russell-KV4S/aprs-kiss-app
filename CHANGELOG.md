@@ -4,6 +4,11 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.14.3 beta – 2026-11-29
+
+- APRS OTA and APRS Thursday: a long message (the bot's answers with a link) wraps in its bubble, as in Messages,
+  instead of running off the right edge of the screen.
+
 ## 1.14.2 beta – 2026-11-29
 
 - Map: in a thick crowd of stations (a city full of digipeaters, iGates and repeaters) tags no longer lie over

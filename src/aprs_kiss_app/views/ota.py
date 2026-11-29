@@ -174,8 +174,12 @@ class OtaView(View):
             ft.Column([message_text(self.app, e["text"]), ft.Row(meta, spacing=6, tight=True)], spacing=2, tight=True),
             padding=ft.Padding.symmetric(horizontal=12, vertical=6), border_radius=12,
             bgcolor=ft.Colors.PRIMARY_CONTAINER if out else ft.Colors.SURFACE_CONTAINER_HIGH,
+            # as wide as the text, at most the row: a long message wraps instead of running off the screen
+            expand=True, expand_loose=True,
         )
-        return ft.Row([bubble], alignment=ft.MainAxisAlignment.END if out else ft.MainAxisAlignment.START)
+        gap = ft.Container(width=40)  # the other side stays a little free, as in Messages
+        return ft.Row([gap, bubble] if out else [bubble, gap],
+                      alignment=ft.MainAxisAlignment.END if out else ft.MainAxisAlignment.START)
 
     # ─── sending ──────────────────────────────────────────────────────
 

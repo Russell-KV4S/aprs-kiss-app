@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.14.3" date="2026-11-29" type="development">
+      <description>
+        <p>Long messages in APRS OTA and APRS Thursday wrap instead of running off the screen.</p>
+      </description>
+    </release>
     <release version="1.14.2" date="2026-11-29" type="development">
       <description>
         <p>Fewer tags over each other in a thick crowd of stations, and a clearer map legend with the same icons as the map.</p>
