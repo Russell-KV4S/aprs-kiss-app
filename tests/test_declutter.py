@@ -179,12 +179,19 @@ class WideTagsTest(unittest.TestCase):
             pts[7] = pts[6]  # OK5TVR-11 and -5 at one place
             for zoom in (11.0, 12.0):
                 sizes = [label_size(n, sub, 1.3) for n, sub in names]
-                at = [to_px(*p, zoom) for p in spread(pts, zoom, fixed=len(pts) - 1, sizes=sizes, scale=1.3)]
+                shown = spread(pts, zoom, fixed=len(pts) - 1, sizes=sizes, scale=1.3)
+                at = [to_px(*p, zoom) for p in shown]
                 hits = sum(1 for i in range(len(at)) for j in range(i + 1, len(at))
                            if abs(at[i][0] - at[j][0]) < (sizes[i][0] + sizes[j][0]) / 2 + GAP - 0.01
                            and abs(at[i][1] - at[j][1]) < (sizes[i][1] + sizes[j][1]) / 2 + GAP - 0.01)
+                # OK1RPL-3's dot under OK1PNK-5's symbol: a moved station's line must not end under another marker
+                real = [to_px(*p, zoom) for p in pts]
+                dots = sum(1 for i in range(len(pts)) if shown[i] != pts[i] for j in range(len(at))
+                           if j not in (i, len(pts) - 1) and abs(real[i][0] - at[j][0]) < sizes[j][0] / 2
+                           and abs(real[i][1] - at[j][1]) < sizes[j][1] / 2)
                 with self.subTest(seed=seed, zoom=zoom):
                     self.assertEqual(hits, 0)
+                    self.assertEqual(dots, 0)
 
     def test_size(self):
         from aprs_kiss_app.declutter import label_size

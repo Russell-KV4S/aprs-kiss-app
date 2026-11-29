@@ -36,7 +36,10 @@ class BulletinsView(View):
     def build(self) -> ft.Control:
         self._signature = None
         self._fresh: set[tuple[str, str]] = set()  # unread when the screen was opened: marked as new
-        self.title = ft.Text(size=15, weight=ft.FontWeight.BOLD, expand=True, no_wrap=True,
+        # on a phone two lines, not cut off ("Bulletiny do 15…" next to the three buttons)
+        compact = self.app.compact
+        self.title = ft.Text(size=14 if compact else 15, weight=ft.FontWeight.BOLD, expand=True,
+                             no_wrap=not compact, max_lines=2 if compact else 1,
                              overflow=ft.TextOverflow.ELLIPSIS)
         self.reach = ft.PopupMenuButton(icon=ft.Icons.TUNE, tooltip=self.t("bln_reach"), items=[
             ft.PopupMenuItem(content=ft.Text(self._reach_text(km)), on_click=lambda _e, km=km: self._set_reach(km))

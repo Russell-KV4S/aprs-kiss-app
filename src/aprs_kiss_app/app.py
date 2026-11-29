@@ -62,6 +62,8 @@ TAK_VIEWS = [TakView, MonitorView, SettingsView]
 SECTIONS = {"map": "aprs", "messages": "aprs", "bulletins": "aprs", "thursday": "aprs", "stations": "aprs",
             "terminal": "packet", "chat": "packet", "files": "packet", "winlink": "packet", "monitor": "packet", "bbs": "packet",
             "tak": "packet", "settings": "app"}
+# APRS screens used now and then: under "More" in the menu, with two dialogs (who hears me, our objects)
+MORE_KEYS = ("bulletins", "thursday")
 FLUSH_DELAY = 0.25
 TICK_SECONDS = 5.0
 THEME_EVERY = 6  # ticks: the desktop theme is looked at every 30 s
@@ -634,6 +636,8 @@ class App:
         for v in self.rail_views + [None]:
             sec = SECTIONS.get(v.key) if v else "end"
             if group and sec != section:
+                if section == "aprs":
+                    group.append(self._rail_more())
                 blocks.append(drawer.section_block(group, section if several else None,
                                                    self.t(f"menu_{section}") if several and section in ("aprs", "packet")
                                                    else "", rail=True))
@@ -644,7 +648,8 @@ class App:
             item = drawer.RailItem(v.icon, v.selected_icon, self.t(v.key), lambda _e, k=v.key: self.select(k),
                                    drawer.color(v.key))
             self.rail_items[v.key] = item
-            group.append(item.control)
+            if v.key not in MORE_KEYS:  # those are in the More menu
+                group.append(item.control)
         self.rail = ft.Column(blocks, spacing=2, scroll=ft.ScrollMode.AUTO, expand=True,
                               horizontal_alignment=ft.CrossAxisAlignment.CENTER)
         settings = next((v for v in self.menu_views if v.key == "settings"), None)
@@ -671,6 +676,8 @@ class App:
         for v in self.menu_views + [None]:
             sec = SECTIONS.get(v.key) if v else "end"
             if group and sec != section:
+                if section == "aprs":
+                    group.append(self._drawer_more())
                 if section == "app":
                     drawer_items += [drawer.gap(), *group]
                 else:  # APRS, packet radio: on a faint tint each, as on the computer's rail
@@ -683,7 +690,8 @@ class App:
             self.drawer_rows[v.key] = drawer.MenuRow(v.icon, v.selected_icon, self.t(v.key),
                                                      lambda _e, k=v.key: self.page.run_task(self._menu_selected, k),
                                                      drawer.color(v.key))
-            group.append(self.drawer_rows[v.key].control)
+            if v.key not in MORE_KEYS:  # those are under More
+                group.append(self.drawer_rows[v.key].control)
         self.drawer = ft.NavigationDrawer(
             controls=drawer_items + [self.about_item],
             on_dismiss=self._menu_dismissed,
@@ -812,6 +820,75 @@ class App:
     def current_key(self) -> str:
         return self.views[self.current].key if self.views else ""
 
+    # ─── "More" in the APRS section: Bulletins, APRS Thursday, who hears me, our objects ─────────────
+
+    def _more_entries(self) -> list[tuple[str, Any, str, Any]]:
+        """(key, icon, label, colour) of what is under More: the screens there are, then the two dialogs."""
+        out = [(v.key, v.icon, self.t(v.key), drawer.color(v.key)) for v in self.views if v.key in MORE_KEYS]
+        out.append(("hearing", ft.Icons.HEARING, self.t("hear_title"), ft.Colors.CYAN_700))
+        out.append(("objects", ft.Icons.PLACE_OUTLINED, self.t("obj_mine"), ft.Colors.PINK_400))
+        return out
+
+    def _open_more(self, key: str) -> None:
+        if key in MORE_KEYS:
+            self.select(key)
+        elif key == "hearing":
+            from .views.hearing import open_hearing  # noqa: PLC0415
+            open_hearing(self)
+        elif key == "objects":
+            from .views import objects as objects_ui  # noqa: PLC0415
+            objects_ui.open_list(self)
+
+    def _rail_more(self) -> ft.Control:
+        """A computer: More on the rail, a menu of its entries (Bulletins with its count of new ones)."""
+        self.rail_items["more"] = item = drawer.RailItem(ft.Icons.MORE_HORIZ, ft.Icons.MORE_HORIZ,
+                                                         self.t("menu_more"), self._rail_more_open,
+                                                         ft.Colors.ON_SURFACE_VARIANT)
+        self.more_menu_texts: dict[str, ft.Text] = {}
+        items = []
+        for key, icon, label, color in self._more_entries():
+            text = self.more_menu_texts[key] = ft.Text(label)
+            items.append(ft.PopupMenuItem(content=ft.Row([ft.Icon(icon, color=color, size=20), text], spacing=12),
+                                          data=key))
+        # opened by the item's click, where it was clicked (a PopupMenuButton round the item did not open)
+        # (wrapped round the item it swallowed the item's click: it hangs beside it, a 1-pixel anchor)
+        self.more_menu = ft.ContextMenu(ft.Container(width=1, height=1), items=items, primary_trigger=None,
+                                        secondary_trigger=None, tertiary_trigger=None,
+                                        on_select=lambda e: e.item is not None and self._open_more(e.item.data))
+        return ft.Column([item.control, self.more_menu], spacing=0, tight=True,
+                         horizontal_alignment=ft.CrossAxisAlignment.CENTER)
+
+    async def _rail_more_open(self, e) -> None:
+        self.more_menu.update()
+        pos = getattr(e, "global_position", None)
+        await self.more_menu.open(local_position=(drawer.RAIL_WIDTH - 20, 10), global_position=pos)
+
+    def _drawer_more(self) -> ft.Control:
+        """A phone: More in the menu, opening its entries below it, a little indented."""
+        self.more_row = drawer.MenuRow(ft.Icons.MORE_HORIZ, ft.Icons.MORE_HORIZ, self.t("menu_more"),
+                                       lambda _e: self._toggle_more(), ft.Colors.ON_SURFACE_VARIANT)
+        self.more_chevron = ft.Icon(ft.Icons.EXPAND_MORE, size=20, color=ft.Colors.ON_SURFACE_VARIANT)
+        self.more_row.control.content.controls.insert(-1, self.more_chevron)
+        rows = []
+        for key, icon, label, color in self._more_entries():
+            if key in MORE_KEYS:
+                row = self.drawer_rows[key]  # the screen's own row: chosen and its count, as before
+            else:
+                row = drawer.MenuRow(icon, None, label, lambda _e, k=key: self.page.run_task(self._menu_more, k),
+                                     color)
+            rows.append(ft.Container(row.control, padding=ft.Padding.only(left=20)))
+        self.more_box = ft.Column(rows, spacing=0, visible=False)
+        return ft.Column([self.more_row.control, self.more_box], spacing=0)
+
+    def _toggle_more(self, show: bool | None = None) -> None:
+        self.more_box.visible = not self.more_box.visible if show is None else show
+        self.more_chevron.icon = ft.Icons.EXPAND_LESS if self.more_box.visible else ft.Icons.EXPAND_MORE
+        self.page.update()
+
+    async def _menu_more(self, key: str) -> None:
+        await self._close_menu()
+        self._open_more(key)
+
     def view(self, key: str) -> View:
         v = next(v for v in self.views if v.key == key)
         v.control  # noqa: B018 - built on first use
@@ -850,8 +927,14 @@ class App:
         self.current = index
         chosen = self._menu_index(self.views[index])
         on_rail = self.menu_views[chosen] if chosen is not None else None
+        under_more = on_rail is not None and on_rail.key in MORE_KEYS
         for k, item in self.rail_items.items():
-            item.set_selected(on_rail is not None and k == on_rail.key)
+            item.set_selected(on_rail is not None and (k == on_rail.key or (k == "more" and under_more)))
+        if hasattr(self, "more_row"):
+            self.more_row.set_selected(under_more)
+            if under_more:  # the chosen screen in sight when the menu opens
+                self.more_box.visible = True
+                self.more_chevron.icon = ft.Icons.EXPAND_LESS
         for i, v in enumerate(self.menu_views):
             self.drawer_rows[v.key].set_selected(i == chosen)
         if self.holders[index].content is not self.views[index].control:
@@ -1036,6 +1119,11 @@ class App:
             badge = str(new) if new else None
             self.rail_items["bulletins"].set_badge(badge)
             self.drawer_rows["bulletins"].set_badge(badge)
+            if "more" in self.rail_items:  # Bulletins is under More: its count shows there too
+                self.rail_items["more"].set_badge(badge)
+                self.more_menu_texts["bulletins"].value = self.t("bulletins") + (f" ({badge})" if badge else "")
+            if hasattr(self, "more_row"):
+                self.more_row.set_badge(badge if not self.more_box.visible else None)
 
     # ─── new versions ─────────────────────────────────────────────────────
 

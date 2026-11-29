@@ -31,7 +31,6 @@ from aprs_kiss_core.config import Config
 from .. import distribution, i18n, manual, offline_map
 from ..i18n import LANGUAGES, TEXTS, ssid_labels
 from ..symbols import SYMBOLS
-from . import objects as objects_ui
 from .base import View, short_path, walkie_talkie
 
 _LOGGER = logging.getLogger(__name__)
@@ -510,8 +509,6 @@ class SettingsView(View):
                          ft.Row([self.lat, self.lon], wrap=True), self.gps_now,
                          ft.Text(t("position_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          self.beacon,
-                         ft.OutlinedButton(t("obj_mine"), icon=ft.Icons.PLACE_OUTLINED,
-                                           on_click=lambda _e: objects_ui.open_list(self.app)),
                          self.mic_e, self.mic_e_status,
                          ft.Text(t("mice_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          self.tracked, self.incoming, self.wl_password, expanded=first),
@@ -574,16 +571,21 @@ class SettingsView(View):
         )
         _compact(form)
         _tint_sections(form.controls)
+        self._help_buttons(form.controls)
         self.form = form
         self.blocks = [ctl for ctl in form.controls if isinstance(ctl, ft.Card)
                        and isinstance(ctl.content, ft.ExpansionTile)]
         self.opened_by_search: set[int] = set()
         # a word anywhere in a block (its title, a field, a hint, a choice): only the blocks that say it, opened
-        self.search = ft.TextField(hint_text=t("settings_search"), prefix_icon=ft.Icons.SEARCH, dense=True, expand=True,
-                                   text_size=TEXT, content_padding=ft.Padding.symmetric(horizontal=10, vertical=10),
-                                   on_change=self._search_changed,
-                                   suffix=ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=t("close"),
-                                                        on_click=self._search_clear))
+        # a slim box (a button inside made it 48+ px high): the examples only where they fit; the clear button
+        # beside it, while something is typed
+        hint = t("settings_search")
+        self.search = ft.TextField(hint_text=hint.split(" (")[0] if self.app.compact else hint,
+                                   prefix_icon=ft.Icons.SEARCH, dense=True, expand=True, text_size=TEXT,
+                                   content_padding=ft.Padding.symmetric(horizontal=10, vertical=8),
+                                   on_change=self._search_changed)
+        self.search_clear = ft.IconButton(ft.Icons.CLOSE, tooltip=t("close"), visible=False,
+                                          on_click=self._search_clear)
         self.search_none = ft.Text(t("settings_search_none"), color=ft.Colors.ON_SURFACE_VARIANT, visible=False)
         form.controls[1:1] = [self.search_none]
         self.station_tile = station.content
@@ -592,11 +594,32 @@ class SettingsView(View):
         help_btn = ft.IconButton(ft.Icons.HELP_OUTLINE, tooltip=t("help"),
                                  on_click=lambda _e: manual.open_help(self.app, manual.settings_chapter(
                                      "cs" if t.language == "cs" else "en"), self.search.value or ""))
-        return ft.Column([ft.Row([self.search, help_btn], spacing=4), form], expand=True, spacing=8,
+        return ft.Column([ft.Row([self.search, self.search_clear, help_btn], spacing=0,
+                                 vertical_alignment=ft.CrossAxisAlignment.CENTER), form], expand=True, spacing=8,
                          horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+
+    def _help_buttons(self, controls: list[ft.Control]) -> None:
+        """A small ? after each block's title: the help opened at that block's chapter."""
+        lang = self.t.language
+        for card in controls:
+            if not (isinstance(card, ft.Card) and isinstance(card.content, ft.ExpansionTile)):
+                continue
+            tile = card.content
+            if not isinstance(tile.title, ft.Text):
+                continue
+            chapter = manual.section_chapter(lang, tile.title.value or "")
+            if chapter is None:
+                continue
+            tile.title = ft.Row([tile.title, ft.IconButton(
+                ft.Icons.HELP_OUTLINE, icon_size=18, tooltip=self.t("help"),
+                style=ft.ButtonStyle(padding=4), visual_density=ft.VisualDensity.COMPACT,
+                icon_color=ft.Colors.ON_SURFACE_VARIANT,
+                on_click=lambda _e, c=chapter: manual.open_help(self.app, c))],
+                spacing=2, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)
 
     def _search_changed(self, _e=None) -> None:
         words = _plain(self.search.value or "").split()
+        self.search_clear.visible = bool(self.search.value)
         found = 0
         for i, card in enumerate(self.blocks):
             tile = card.content

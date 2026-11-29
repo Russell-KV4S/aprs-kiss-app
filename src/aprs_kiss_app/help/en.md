@@ -28,7 +28,8 @@ Any setting is quickly found with **Search settings** at the top of Settings (e.
 
 ## The menu
 
-The screens are in two tinted sections: **APRS** (Map, Messages, Bulletins, APRS Thursday, Stations) and **Packet
+The screens are in two tinted sections: **APRS** (Map, Messages, Stations and **More**: Bulletins, APRS Thursday,
+*Who hears me* and *My APRS objects*) and **Packet
 Radio** (Terminal, Chat, Files, Monitor, BBS SERVER, TAK). Settings is always last. On a phone the menu slides in with
 ☰; on a computer it is the bar on the left (it can hide behind ☰ there too: *Settings › App*).
 
@@ -70,7 +71,7 @@ aprs.fi show it on its own, not as your station.
   10 minutes to 2 hours (an internet-only object can go every 5 minutes).
 - **Valid from – until**: an object can start on a given day and end by itself (the calendar follows your country:
   weeks from Monday or Sunday, the date format from *Settings › App*).
-- **My APRS objects** (in the long-press menu on the map, or in *Settings › Station*): up to 20 objects, each with a
+- **My APRS objects** (Menu › More, or the long-press menu on the map): up to 20 objects, each with a
   **switch** – prepare several and send only those needed now.
 - **Change / move / delete**: tap the object on the map. A deleted one is sent as killed a few times, so it leaves
   other maps too.
@@ -113,7 +114,7 @@ callbooks (QRZ.com, HamQTH, QRZCQ, aprs.fi).
 
 ## Who hears me
 
-The **ear** in Monitor, or a tap on your own station on the map. In the last hour or day: which **digipeaters**
+Menu › More › *Who hears me*, or a tap on your own station on the map. In the last hour or day: which **digipeaters**
 repeated your packets and which **iGates** took them to the internet, how many times, when last, how far and which
 way; and your last packets, each with who passed it on (or "heard by nobody"). Only what went out by radio counts.
 
@@ -136,8 +137,7 @@ offered smaller in several sizes (each with its transfer time), other files zipp
 
 ## Monitor
 
-Every frame received and sent, as on a TNC. *Pause*, *Clear*, hide the internet lines; TAK frames decoded. The ear
-opens *Who hears me*.
+Every frame received and sent, as on a TNC. *Pause*, *Clear*, hide the internet lines; TAK frames decoded.
 
 ## BBS SERVER
 
@@ -175,7 +175,7 @@ it looks like you are driving.
 
 Callsign, **profiles** (up to three SSIDs, each with an icon, a comment and how the position goes), the **path via
 digipeaters** (e.g. WIDE1-1,WIDE2-1), your position in degrees, the **beacon** (every N minutes, at least 10), also
-over the internet, **Mic-E** (a shorter packet with a status), *My APRS objects*, callsigns highlighted on the map,
+over the internet, **Mic-E** (a shorter packet with a status), callsigns highlighted on the map,
 incoming packet connections, the Winlink password for WLNK-1.
 
 ## Settings › Position privacy

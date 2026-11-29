@@ -276,8 +276,16 @@ def out(name, lang, theme) -> Path:
 # ─── what to photograph (desktop 1300×820) ────────────────────────────────
 
 # the rail has a gap above each section (packet radio, settings)
-RAIL = {"map": 52, "messages": 116, "bulletins": 181, "thursday": 246, "stations": 311, "terminal": 409,
-        "chat": 474, "files": 539, "winlink": 604, "monitor": 669, "bbs": 734, "tak": 767}  # under the APRS and PACKET RADIO headings
+RAIL = {"map": 52, "messages": 116, "stations": 181, "more": 246, "terminal": 344,
+        "chat": 409, "files": 474, "winlink": 539, "monitor": 604, "bbs": 669, "tak": 734}
+MORE_TOP, MORE_STEP = 331, 48  # the More menu's first line and the step between lines
+MORE_ITEM = {"bulletins": 0, "thursday": 1, "hearing": 2, "objects": 3}  # the rail's More menu, in its order
+
+
+async def open_more(b, key: str) -> None:
+    """A screen or dialog under More: the rail's menu, then its line."""
+    await b.click(52, RAIL["more"], 2)
+    await b.click(150, MORE_TOP + MORE_ITEM[key] * MORE_STEP, 2)  # under the APRS and PACKET RADIO headings
 # the map's menu and the new object's dialog (desktop)
 OBJECT_ITEM = (545, 716)
 OBJECT_MHZ = (470, 245)
@@ -316,7 +324,7 @@ async def desktop(lang, theme, only):
             if want("map-repeaters"):
                 await b.shot(out("map-repeaters", lang, theme))
             await b.click(295, 80)
-            await b.click(400, 300, 3)  # show all
+            await b.click(400, 518, 3)  # show all (under the objects box and the distances)
             await b.key("Escape", 2)
         if want("map-source") or want("map-offline"):
             await b.click(376, 80)
@@ -373,7 +381,7 @@ async def desktop(lang, theme, only):
             await b.shot(out("messages-unread", lang, theme))
             await b.click(150, 132, 2)  # All again
         if want("bulletins") or want("bulletin-new"):
-            await b.click(52, RAIL["bulletins"], 2)
+            await open_more(b, "bulletins")
             if want("bulletins"):
                 await b.shot(out("bulletins", lang, theme))
             if want("bulletin-new"):
@@ -383,7 +391,7 @@ async def desktop(lang, theme, only):
                 await b.shot(out("bulletin-new", lang, theme))
                 await b.key("Escape", 2)
         if want("thursday"):
-            await b.click(52, RAIL["thursday"], 2)
+            await open_more(b, "thursday")
             await b.shot(out("thursday", lang, theme))
         if want("stations") or want("station"):
             await b.click(52, RAIL["stations"], 2)
@@ -409,8 +417,7 @@ async def desktop(lang, theme, only):
             await b.key("Enter", 5)
             await b.shot(out("chat", lang, theme))
         if want("hearing"):  # who hears us: our position, repeated by the simulated digipeaters
-            await b.click(52, RAIL["monitor"], 2)
-            await b.click(1148, 84, 3)  # the ear in the monitor's header
+            await open_more(b, "hearing")  # Menu › More › Who hears me
             await b.shot(out("hearing", lang, theme))
             await b.key("Escape", 2)
         if want("monitor"):
@@ -457,6 +464,10 @@ async def desktop(lang, theme, only):
                 await b.scroll(700, 500, 900, 2)
                 await b.click(700, 614, 2)  # sounds, now on screen
                 await b.shot(out("settings-more", lang, theme))
+        if want("more-menu"):  # the rail's More: Bulletins, APRS Thursday, who hears me, our objects
+            await b.click(52, RAIL["more"], 2)
+            await b.shot(out("more-menu", lang, theme))
+            await b.key("Escape", 1)
         if want("settings-search"):  # a word found in a block: only those blocks, opened
             await open_settings(b)
             await b.click(700, SEARCH_Y, 1)
@@ -466,6 +477,11 @@ async def desktop(lang, theme, only):
             await open_settings(b)
             await b.click(1268, SEARCH_Y, 3)
             await b.shot(out("help", lang, theme))
+            await b.key("Escape", 1)
+        if want("help-section"):  # the ? after a block's title: the help at that block's chapter (Station)
+            await open_settings(b)
+            await b.click(260, SECTION["station"], 3)
+            await b.shot(out("help-section", lang, theme))
             await b.key("Escape", 1)
         if want("bbs-confirm"):
             await b.click(52, RAIL["bbs"], 2)
@@ -514,14 +530,15 @@ async def desktop(lang, theme, only):
 # ─── the phone (412×870 css px) ────────────────────────────────────────────
 
 # the menu has headings (APRS, Packet radio) and a line above the settings
-DRAWER = {"messages": 186, "bulletins": 234, "thursday": 282, "stations": 330, "terminal": 418, "chat": 466,
-          "files": 514, "winlink": 562, "monitor": 610, "tak": 658, "settings": 723, "help": 768}
+DRAWER = {"messages": 186, "stations": 234, "more": 282, "bulletins": 330, "terminal": 370, "chat": 418,
+          "files": 466, "winlink": 514, "monitor": 562, "tak": 610, "settings": 672, "help": 720}
+MORE_OPEN = 4 * 48  # More opened (it stays open while a screen under it is chosen): the rows below move down
 
 
 async def phone(lang, theme, only):
     want = lambda name: not only or name in only  # noqa: E731
     if any(want(n) for n in ("phone-map", "phone-menu", "phone-filter", "phone-profiles", "phone-settings",
-                             "phone-messages", "phone-bulletins", "phone-help")):
+                             "phone-messages", "phone-bulletins", "phone-help", "phone-more")):
         profiles = json.dumps([{"ssid": 7, "symbol": "/["}, {"ssid": 9, "symbol": "/>"}, {"ssid": 0, "symbol": "/-"}])
         async with Run(lang, theme, phone=True, profiles=profiles, symbol="/[") as b:
             await b.wait(4)
@@ -540,6 +557,12 @@ async def phone(lang, theme, only):
                 await b.click(24, 32, 2)
                 await b.shot(out("phone-menu", lang, theme))
                 await b.key("Escape", 2)
+            if want("phone-more"):  # More opened in the phone's menu
+                await b.click(24, 32, 2)
+                await b.click(100, DRAWER["more"], 2)
+                await b.shot(out("phone-more", lang, theme))
+                await b.click(100, DRAWER["more"], 1)  # closed again
+                await b.key("Escape", 2)
             if want("phone-help"):  # the help from the menu: a chapter list above the text
                 await b.click(24, 32, 2)
                 await b.click(100, DRAWER["help"], 3)
@@ -551,20 +574,21 @@ async def phone(lang, theme, only):
                 await b.shot(out("phone-messages", lang, theme))
             if want("phone-bulletins"):
                 await b.click(24, 32, 2)
+                await b.click(100, DRAWER["more"], 2)
                 await b.click(100, DRAWER["bulletins"], 3)
                 await b.shot(out("phone-bulletins", lang, theme))
             if want("phone-settings"):
                 await b.click(24, 32, 2)
-                await b.click(100, DRAWER["settings"], 3)
-                await b.click(200, 462, 3)  # the tracker section (under the search box)
+                await b.click(100, DRAWER["settings"] + (MORE_OPEN if want("phone-bulletins") else 0), 3)
+                await b.click(200, 382, 3)  # the tracker section (under the search box)
                 await b.shot(out("phone-settings", lang, theme))
     if want("phone-tnc"):
         # every way to a TNC on a phone: TCP/IP, USB (serial), Bluetooth and Bluetooth LE
         async with Run(lang, theme, phone=True, usb=True, connection="ble") as b:
             await b.click(24, 32, 2)
             await b.click(100, DRAWER["settings"], 3)
-            await b.click(200, 138, 3)  # the TNC section (under the search box)
-            await b.click(150, 202, 2)  # the connection list, open
+            await b.click(200, 126, 3)  # the TNC section (under the search box)
+            await b.click(150, 190, 2)  # the connection list, open
             await b.shot(out("phone-tnc", lang, theme))
     if want("phone-tak") or want("phone-tak-chat"):
         async with Run(lang, theme, phone=True, tak=True, tak_enabled=True) as b:

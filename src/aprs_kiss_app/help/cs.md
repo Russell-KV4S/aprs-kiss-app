@@ -28,7 +28,8 @@ Všechna nastavení najdeš rychle polem **Hledat v nastavení** nahoře v Nasta
 
 ## Menu
 
-Obrazovky jsou ve dvou podbarvených sekcích: **APRS** (Mapa, Zprávy, Nástěnka, APRS Thursday, Stanice) a
+Obrazovky jsou ve dvou podbarvených sekcích: **APRS** (Mapa, Zprávy, Stanice a **Ostatní**: Nástěnka, APRS Thursday,
+*Kdo mě slyší* a *Moje APRS objekty*) a
 **Packet Radio** (Terminál, Chat, Soubory, Monitor, BBS SERVER, TAK). Nastavení je vždy na konci. Na telefonu se menu
 vysouvá tlačítkem ☰; na počítači je to pruh vlevo (v *Nastavení › Aplikace* jde schovat za ☰ i na počítači).
 
@@ -69,7 +70,7 @@ samostatně, ne jako tvoje stanice.
   10 minut až 2 hodiny (objekt jen na internetu může jít i každých 5 minut).
 - **Platnost od – do**: objekt se může začít vysílat až v určitý den a sám skončit (kalendář se řídí zemí: týden
   od pondělí nebo neděle, formát data podle *Nastavení › Aplikace*).
-- **Moje APRS objekty** (v nabídce po podržení prstu na mapě nebo v *Nastavení › Stanice*): seznam až 20 objektů, každý
+- **Moje APRS objekty** (Menu › Ostatní, nebo v nabídce po podržení prstu na mapě): seznam až 20 objektů, každý
   s **přepínačem** – připrav si jich víc a vysílej jen ty, které právě potřebuješ.
 - **Změnit / přesunout / smazat**: klepni na objekt na mapě. Smazaný objekt se několikrát vyšle jako zrušený, takže
   zmizí i z ostatních map.
@@ -111,7 +112,7 @@ mapě*, *Poslat zprávu*, katalogy značek (QRZ.com, HamQTH, QRZCQ, aprs.fi).
 
 ## Kdo mě slyší
 
-V Monitoru ikona **ucha**, nebo klepnutí na vlastní stanici na mapě. Za poslední hodinu nebo den: které
+Menu › Ostatní › *Kdo mě slyší*, nebo klepnutí na vlastní stanici na mapě. Za poslední hodinu nebo den: které
 **digipeatery** opakovaly tvé pakety a které **iGaty** je poslaly na internet, kolikrát, kdy naposledy, jak daleko a
 kterým směrem; a tvé poslední pakety, každý s tím, kdo ho předal (nebo „nikdo neslyšel“). Počítá se jen to, co
 odešlo rádiem.
@@ -136,7 +137,7 @@ v několika velikostech (s časem přenosu každé), ostatní soubory zabalené 
 ## Monitor
 
 Všechny přijaté a odeslané rámce jako na TNC. *Pozastavit*, *Vymazat*, skrýt řádky z internetu; TAK rámce
-dekódované. Ikona ucha otevře *Kdo mě slyší*.
+dekódované.
 
 ## BBS SERVER
 
@@ -171,7 +172,7 @@ na výstrahy** a **jiné jedoucí stanice** před tebou (bublina a zvuk) a nabí
 
 Značka, **profily** (až tři SSID, každé s ikonou, komentářem a způsobem posílání polohy), **cesta přes
 digipeatery** (např. WIDE1-1,WIDE2-1), poloha ve stupních, **maják** (každých N minut, nejméně 10), posílat i přes
-internet, **Mic-E** (kratší paket se stavem), *Moje APRS objekty*, značky zvýrazněné na mapě, příchozí packet
+internet, **Mic-E** (kratší paket se stavem), značky zvýrazněné na mapě, příchozí packet
 spojení, heslo Winlink pro WLNK-1.
 
 ## Nastavení › Soukromí polohy

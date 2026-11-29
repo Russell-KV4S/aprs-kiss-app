@@ -4,6 +4,19 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.13.2 – 2026-11-29
+
+- **More in the APRS menu**: Bulletins and APRS Thursday moved under it, with *Who hears me* and *My APRS objects*
+  (on a phone it opens below itself, on a computer a menu by the rail); the count of new bulletins shows on More.
+  *My APRS objects* left Settings › Station; *Who hears me* left Monitor (a packet radio screen; it is about APRS).
+- **A station's dot is never under another station's symbol**: when tags step apart, no tag may cover the place
+  another station's line points to (OK1RPL-3's dot sat on OK1PNK-5's symbol); about ten times fewer such cases on
+  a crowded phone map, and none apart from right by your own station (which never moves; its dot shows on top).
+- The search box in Settings is slim again (its clear button is beside it, while something is typed); on a phone
+  its hint is short.
+- **A ? by each block of Settings** opens the help right at that block's chapter.
+- Bulletins: on a phone the title ("Bulletins within 150 km") wraps to a second line instead of being cut off.
+
 ## 1.13.1 – 2026-11-29
 
 - *API for other programs* is in Settings on computers only (on a phone or tablet it made no sense).

@@ -27,6 +27,7 @@ SWAP_SHIFT = MAX_SHIFT * 1.5  # untangling crossed lines may take a marker this 
 SAME_X = 34
 SAME_Y = 32
 GAP = 4  # pixels: at least this much air between two markers' boxes
+DOT = 8  # pixels: a station's own place (the dot its line points to) is kept this far out of other markers' boxes
 MIN_ZOOM = 9.0  # further out (a whole region) the markers stay where they are: spreading would be a web of lines
 
 
@@ -81,15 +82,30 @@ def spread(points: list[tuple[float, float]], zoom: float, fixed: int | None = N
     cw = max((w for w, _h in box), default=CLOSE_X) + GAP  # a grid cell: as big as the biggest box
     ch = max((h for _w, h in box), default=CLOSE_Y) + GAP
     grid: dict[tuple[int, int], list[tuple[float, float, float, float]]] = {}
+    # every station's own place: no marker may cover another station's dot (where its line ends)
+    dots: dict[tuple[int, int], list[tuple[int, float, float]]] = {}
+    for k, (dx_, dy_) in enumerate(to_px(*pt, zoom) for pt in points):
+        dots.setdefault((int(dx_ // cw), int(dy_ // ch)), []).append((k, dx_, dy_))
 
-    def free(x: float, y: float, w: float, h: float) -> bool:
+    def on_dots(i: int, x: float, y: float, w: float, h: float) -> int:
+        """How many other stations' dots the box at x, y would cover."""
+        cx, cy = int(x // cw), int(y // ch)
+        n = 0
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for k, px, py in dots.get((cx + dx, cy + dy), ()):
+                    if k != i and abs(px - x) < w / 2 + DOT and abs(py - y) < h / 2 + DOT:
+                        n += 1
+        return n
+
+    def free(x: float, y: float, w: float, h: float, i: int = -1) -> bool:
         cx, cy = int(x // cw), int(y // ch)
         for dx in (-1, 0, 1):
             for dy in (-1, 0, 1):
                 for px, py, pw, ph in grid.get((cx + dx, cy + dy), ()):
                     if abs(px - x) < (pw + w) / 2 + GAP and abs(py - y) < (ph + h) / 2 + GAP:
                         return False
-        return True
+        return not on_dots(i, x, y, w, h)
 
     def covered(x: float, y: float, w: float, h: float) -> float:
         """How much of the box at x, y others already cover (pixels²): for a crowd with no free spot left."""
@@ -139,11 +155,13 @@ def spread(points: list[tuple[float, float]], zoom: float, fixed: int | None = N
             continue
         tried = offsets[1:] if i in shared else offsets  # sharing a place: never on it
         for ox, oy in tried:
-            if free(x + ox, y + oy, w, h):
+            if free(x + ox, y + oy, w, h, i):
                 break
         else:  # no free spot near: where it covers (and is covered by) the least – not on its place under others
             # (only the nearest circle is weighed: in a really thick crowd all of them would cost seconds on a phone)
-            ox, oy = min(tried[:FALLBACK_SPOTS], key=lambda o: covered(x + o[0], y + o[1], w, h))
+            # another station's dot covered is the worst: its line would end under this marker
+            ox, oy = min(tried[:FALLBACK_SPOTS], key=lambda o: covered(x + o[0], y + o[1], w, h)
+                         + 1e6 * on_dots(i, x + o[0], y + o[1], w, h))
         if ox or oy:
             shown[i] = from_px(x + ox, y + oy, zoom)
         take(x + ox, y + oy, w, h)
@@ -184,6 +202,9 @@ def untangle(points: list[tuple[float, float]], shown: list[tuple[float, float]]
                 continue
             kw, kh = sizes[k]
             if abs(kx - spot[0]) < (kw + w) / 2 + GAP and abs(ky - spot[1]) < (kh + h) / 2 + GAP:
+                return False
+        for k, (rx, ry) in enumerate(real):  # nor on anybody's dot
+            if k != i and abs(rx - spot[0]) < w / 2 + DOT and abs(ry - spot[1]) < h / 2 + DOT:
                 return False
         return True
 
