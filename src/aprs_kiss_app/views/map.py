@@ -13,7 +13,7 @@ from aprs_kiss_core import localwx, mapfilter, repeater, units
 
 from ..legend import COLOR_ME, emergency, heard_via, map_label, show_legend, station_color, visible
 from ..offline_map import LAND, MIN_ZOOM, BaseMap, Region, ScaleBar, gestures
-from ..symbols import emoji
+from ..symbols import emoji, picture
 from ..declutter import label_size, from_px, spread, to_px
 from .map_source import MapSourceButton, _label
 from . import objects as objects_ui
@@ -280,6 +280,14 @@ class MapView(View):
         conf = self.engine.config
         conf.map_tag_colors = not conf.map_tag_colors
         self.tags_check.value = conf.map_tag_colors
+        self.app.save_config_soon()
+        self.force()
+        self.app.page.update()
+
+    def _toggle_aprs_symbols(self, _e) -> None:
+        conf = self.engine.config
+        conf.map_aprs_symbols = not conf.map_aprs_symbols
+        self.symbols_check.value = conf.map_aprs_symbols
         self.app.save_config_soon()
         self.force()
         self.app.page.update()
@@ -581,9 +589,11 @@ class MapView(View):
                                              self._toggle_count)
         tags, self.tags_check = check_item(self.t("map_tag_colors"), ft.Icons.PALETTE_OUTLINED,
                                            self.engine.config.map_tag_colors, self._toggle_tag_colors)
+        symbols, self.symbols_check = check_item(self.t("map_aprs_symbols"), ft.Icons.CATEGORY_OUTLINED,
+                                                 self.engine.config.map_aprs_symbols, self._toggle_aprs_symbols)
         legend = ft.PopupMenuItem(self.t("legend"), icon=ft.Icons.HELP_OUTLINE,
                                   on_click=lambda _e: show_legend(self.app))
-        self.source_btn = MapSourceButton(self.app, [self.muted, tags, weather, count, legend])
+        self.source_btn = MapSourceButton(self.app, [self.muted, tags, symbols, weather, count, legend])
         return self.source_btn.control
 
     def _gesture_end(self, _e=None) -> None:
@@ -670,7 +680,30 @@ class MapView(View):
         self._last_build = 0
         self.refresh()
 
-    def _marker(self, lat: float, lon: float, label: str, icon: str, color, on_click=None, bold=False,
+    def _icon(self, table: str | None, code: str | None) -> str | tuple:
+        """What a marker shows for a symbol: ("aprs", table, code) for the aprs.fi picture (Settings of the map:
+        APRS icons), else its emoji, the old look (also for a symbol the set has no picture of)."""
+        if self.engine.config.map_aprs_symbols and picture(table, code):
+            return ("aprs", table or "/", code)
+        return emoji(table, code)
+
+    @staticmethod
+    def _symbol(icon: str | tuple) -> ft.Control:
+        if isinstance(icon, tuple):  # the aprs.fi picture, as on aprs.fi: no disc under it, its own colours
+            base, overlay = picture(icon[1], icon[2])
+            images = [ft.Image(src=base, width=28, height=28, fit=ft.BoxFit.CONTAIN)]
+            if overlay:  # the overlay character (I&, L#, ...) over the symbol
+                images.append(ft.Image(src=overlay, width=28, height=28, fit=ft.BoxFit.CONTAIN))
+            return ft.Container(ft.Stack(images, width=28, height=28), width=30, height=30,
+                                alignment=ft.Alignment.CENTER)
+        # the emoji on a small light disc: it no longer melts into a green or brown map
+        return ft.Container(ft.Text(icon, size=18), width=30, height=30, alignment=ft.Alignment.CENTER,
+                            border_radius=15, bgcolor=ft.Colors.with_opacity(0.88, ft.Colors.WHITE),
+                            border=ft.Border.all(0.8, ft.Colors.with_opacity(0.18, ft.Colors.BLACK)),
+                            shadow=ft.BoxShadow(blur_radius=3, offset=ft.Offset(0, 1),
+                                                color=ft.Colors.with_opacity(0.25, ft.Colors.BLACK)))
+
+    def _marker(self, lat: float, lon: float, label: str, icon: str | tuple, color, on_click=None, bold=False,
                 freq: str | None = None, via: str | None = None) -> fm.Marker:
         k = max(1.0, self.text_scale)  # larger text set on the phone: a larger box, or the tag is cut off
         extra = round(14 * k) if freq else 0  # a repeater's frequency line: the box grows both ways, the symbol stays put
@@ -681,12 +714,7 @@ class MapView(View):
                 padding=ft.Padding.only(top=extra),
                 content=ft.Column(
                     [
-                        # the symbol on a small light disc: it no longer melts into a green or brown map
-                        ft.Container(ft.Text(icon, size=18), width=30, height=30, alignment=ft.Alignment.CENTER,
-                                     border_radius=15, bgcolor=ft.Colors.with_opacity(0.88, ft.Colors.WHITE),
-                                     border=ft.Border.all(0.8, ft.Colors.with_opacity(0.18, ft.Colors.BLACK)),
-                                     shadow=ft.BoxShadow(blur_radius=3, offset=ft.Offset(0, 1),
-                                                         color=ft.Colors.with_opacity(0.25, ft.Colors.BLACK))),
+                        self._symbol(icon),
                         map_label(label, color, bold, sub=freq, via=via,
                                   band="°C" if freq and freq.endswith(("°C", "°F"))
                                   else freq.split(" · ")[1] if freq and " · " in freq else None),
@@ -750,7 +778,7 @@ class MapView(View):
                 continue
             if not mapfilter.in_reach(e, here, conf.aprsis_radius_km, conf.map_rf_km):
                 continue
-            wanted.append((e["call"], lat, lon, emoji(e.get("symbol_table"), e.get("symbol")),
+            wanted.append((e["call"], lat, lon, self._icon(e.get("symbol_table"), e.get("symbol")),
                            station_color(self.app, e), bool(e.get("last_rf")),
                            "🆘 EMERGENCY" if emergency(e) else repeater.label(e) or self._temperature(e),
                            None if not coloured else "tr" if e["call"].upper() in tracked and not emergency(e)
@@ -770,7 +798,7 @@ class MapView(View):
                 trails.append(("\x00me", points))
         if here:
             wanted.append((self.engine.status()["callsign"] or self.t("my_position"), *here,
-                           emoji(conf.symbol[:1], conf.symbol[1:]), COLOR_ME, True, None, "me" if conf.map_tag_colors else None,
+                           self._icon(conf.symbol[:1], conf.symbol[1:]), COLOR_ME, True, None, "me" if conf.map_tag_colors else None,
                            "me"))
         # stations whose markers would cover each other are spread in a circle, at this zoom
         self._layout_zoom = self._zoom

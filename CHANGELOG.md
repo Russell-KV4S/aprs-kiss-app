@@ -4,6 +4,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.14.1 beta – 2026-11-29
+
+- Map: the stations' icons are the standard aprs.fi APRS symbols (the set most APRS programs use), overlay
+  characters included (a digipeater's or gateway's letter on its symbol). The earlier emoji stay: map menu (the
+  cloud) › *APRS icons (aprs.fi)* off. Lists and the object editor keep the emoji.
+- Radio frequency (Settings › TNC): the button that puts the radio back on its own frequency is called *Original*
+  (was *Its own*).
+
 ## 1.14.0 – 2026-11-29
 
 Everything from the 1.13.5 and 1.13.6 betas (heard stations kept over a restart, how old the stations shown may be,

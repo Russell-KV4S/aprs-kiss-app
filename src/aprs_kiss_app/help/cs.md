@@ -55,6 +55,7 @@ vysouvá tlačítkem ☰; na počítači je to pruh vlevo (v *Nastavení › Apl
   chatu, *Nastavit jako moji polohu*, *Umístit APRS objekt sem*, *Přesunout objekt sem*.
 - **Barva štítku** říká, odkud za poslední hodinu přišly pakety stanice: **zelený** jen rádiem, **světle zelený** rádiem
   i z internetu, **bílý** jen z internetu; tvoje vlastní stanice má štítek **červený** a sledované značky **modrý**, oba s bílým písmem (legenda v seznamu Stanice). Vypíná se v nabídce mapy (mráček) › *Barevné štítky*.
+- **Ikony stanic** jsou ze standardní sady aprs.fi (stejné jako na aprs.fi a ve většině APRS programů). Kdo chce zpátky dřívější emoji na bílém kolečku, vypne v nabídce mapy (mráček) *Ikony APRS (aprs.fi)*.
 - **Slyšené stanice se pamatují**: po restartu nebo aktualizaci se vrátí ty slyšené za poslední den.
 - **Štítky se nepřekrývají**: stanice blízko sebe se rozestoupí a tenká čára ukazuje, kde opravdu jsou.
 - **Převaděče** mají ve štítku kmitočet (2 m zeleně, 70 cm purpurově), **meteostanice** teplotu, stanice
@@ -187,7 +188,7 @@ na výstrahy** a **jiné jedoucí stanice** před tebou (bublina a zvuk) a nabí
 - **Zvukový modem (Direwolf)** na počítači: zvuková karta a PTT (VOX, CM108, sériový port); aplikace Direwolf nastaví a
   spustí. *Log Direwolfu* ukáže jeho výstup.
 - **TX delay** pro TNC; **Po každém startu zapnout vysílání** (digipeater nebo iGate bez obsluhy).
-- **Frekvence rádia**: rádia VR-N76, UV-PRO, GA-5WB se naladí z aplikace (*Naladit*, *Vlastní*).
+- **Frekvence rádia**: rádia VR-N76, UV-PRO, GA-5WB se naladí z aplikace (*Naladit*, *Původní*).
 
 ## Nastavení › Stanice
 

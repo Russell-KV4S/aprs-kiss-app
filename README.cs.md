@@ -538,6 +538,8 @@ Linux, Windows a Android se používají každý den; macOS a iOS se sestavují,
 - Zpracování APRS [aprslib](https://github.com/rossengeorgiev/aprs-python).
 - Rozpoznání zařízení stanic z [APRS device identification database](https://github.com/aprsorg/aprs-deviceid)
   (OH7LZB a dobrovolníci, CC BY-SA 2.0).
+- Ikony stanic na mapě ze sady [aprs.fi APRS symbols](https://github.com/hessu/aprs-symbols) od OH7LZB
+  ([náš fork](https://github.com/michalsiman/aprs-symbols)); původ a licence jednotlivých symbolů jsou v jejím COPYRIGHT.md.
 - [Firmware F4HWN](https://github.com/armel/uv-k1-k5v3-firmware-custom) pro Quansheng UV-K1/K5 V3 od **Armela F4HWN**,
   jeho [aplikace KISS TNC](https://github.com/armel/uv-k1-k5v3-firmware-custom/wiki/App-KISS-TNC) od **F4WAT**.
 

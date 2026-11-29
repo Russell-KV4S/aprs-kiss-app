@@ -1,4 +1,8 @@
-"""APRS symbols people use most (table + code) with an emoji to recognise them, and SSID conventions."""
+"""APRS symbols people use most (table + code) with an emoji to recognise them, the aprs.fi pictures of them
+for the map, and SSID conventions."""
+
+from functools import lru_cache
+from importlib import resources
 
 # (symbol, emoji, English, Czech)
 SYMBOLS: list[tuple[str, str, str, str]] = [
@@ -235,3 +239,35 @@ SSIDS = {
 def emoji(table: str | None, code: str | None) -> str:
     """An emoji for a station's symbol."""
     return symbol_info(table, code)[0]
+
+
+# The map's station icons: the aprs.fi symbol set (github.com/michalsiman/aprs-symbols, a fork of
+# hessu/aprs-symbols), cut by tools/aprs_symbols.py into aprs_symbols/p (primary table), s (alternate table)
+# and o (overlay characters). The emoji above stay for the lists and as the map's old look (a map setting).
+OVERLAYS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+
+@lru_cache(maxsize=512)
+def _png(folder: str, char: str) -> bytes | None:
+    if len(char) != 1 or not 33 <= ord(char) <= 126:
+        return None
+    try:
+        return resources.files("aprs_kiss_app").joinpath(f"aprs_symbols/{folder}/{ord(char):02x}.png").read_bytes()
+    except (FileNotFoundError, OSError):
+        return None
+
+
+def picture(table: str | None, code: str | None) -> tuple[bytes, bytes | None] | None:
+    """The aprs.fi picture of a station's symbol: (symbol PNG, overlay character PNG or None), or None when
+    the set has none (then the emoji). An overlay character (I&, L#, 3>, ...) is drawn over the alternate
+    table's symbol, as aprs.fi does."""
+    if not code:
+        return None
+    table = table or "/"
+    if table == "/":
+        base = _png("p", code)
+        return (base, None) if base else None
+    base = _png("s", code)
+    if not base:
+        return None
+    return base, (_png("o", table) if table in OVERLAYS else None)

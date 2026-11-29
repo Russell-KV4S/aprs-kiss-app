@@ -56,6 +56,7 @@ Radio** (Terminal, Chat, Files, Monitor, BBS SERVER, TAK). Settings is always la
 - **A tag's colour** tells where the station's packets came from in the last hour: **green** by radio only, **light
   green** by radio and from the internet, **white** from the internet only; your own station's is **red** and a tracked callsign's **blue**, both with white letters (the legend
   in the Stations list). *Coloured tags* in the map's menu (the cloud) switches it off.
+- **Station icons** come from the standard aprs.fi set (the same as on aprs.fi and in most APRS programs). For the earlier emoji on a white disc, switch off *APRS icons (aprs.fi)* in the map's menu (the cloud).
 - **Stations heard are remembered**: after a restart or an update those heard in the last day come back.
 - **Tags do not overlap**: stations close together step apart, a thin line shows where they really are.
 - **Repeaters** show their frequency in the tag (2 m green, 70 cm purple), **weather stations** the temperature,
@@ -192,7 +193,7 @@ it looks like you are driving.
 - **Sound-card modem (Direwolf)** on a computer: the sound card and PTT (VOX, CM108, serial port); the app sets
   Direwolf up and starts it. *Direwolf log* shows its output.
 - **TX delay** for the TNC; **Switch transmitting on after every start** (an unattended digipeater or iGate).
-- **Radio frequency**: VR-N76, UV-PRO and GA-5WB radios are tuned from the app (*Tune*, *Its own*).
+- **Radio frequency**: VR-N76, UV-PRO and GA-5WB radios are tuned from the app (*Tune*, *Original*).
 
 ## Settings › Station
 
