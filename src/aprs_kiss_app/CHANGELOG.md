@@ -4,6 +4,12 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.13.6 beta – 2026-11-29
+
+- **A pause on *Back to me*** (the tracker running, the map moved by hand): the button's right end is a ring
+  running out with the 15 s; tapped, it pauses – the map stays where it is and never goes back by itself until
+  ▶ is tapped (the countdown starts again) or *Back to me*.
+
 ## 1.13.5 beta – 2026-11-29
 
 - **Stations heard are remembered**: saved every 5 minutes and when the app stops (heard.json); after a restart

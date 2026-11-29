@@ -61,7 +61,7 @@ vysouvá tlačítkem ☰; na počítači je to pruh vlevo (v *Nastavení › Apl
   v **nouzi** jsou červené.
 - Řádek **Na mapě: N** pod tlačítky – klepnutím počet značek, nejbližší a nejvzdálenější stanice.
 - **Teplota z okolí**: průměr meteostanic do 20 km; klepnutím se ukáže, ze kterých stanic.
-- **Když běží tracker**, mapa tě sleduje jako navigace; po posunutí se po 15 s vrátí sama (tlačítko *Zpět na mě*).
+- **Když běží tracker**, mapa tě sleduje jako navigace; po posunutí se po 15 s vrátí sama (tlačítko *Zpět na mě*). Kolečko s pauzou na konci tlačítka odpočet zastaví: mapa zůstane, kde je, dokud neklepneš na ▶ (odpočet začne znovu) nebo na *Zpět na mě*.
 
 ## APRS objekty
 

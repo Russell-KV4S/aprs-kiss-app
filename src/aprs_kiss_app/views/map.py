@@ -73,6 +73,7 @@ class MapView(View):
         self._camera_again = False
         self._camera_seen: tuple | None = None
         self._touched = 0.0  # when the user last moved or zoomed the map (monotonic)
+        self._follow_paused = False  # the countdown back to us stopped by its pause: the map stays where it is
         self._followed = 0.0  # when the map last moved itself to follow us
         self.app.page.run_task(self._watch_camera)
         self.trails = fm.PolylineLayer(polylines=[])  # where moving stations went in the last hour
@@ -165,14 +166,30 @@ class MapView(View):
             )], alignment=ft.MainAxisAlignment.CENTER),
             left=70, right=70, bottom=36, visible=False,
         )
-        # Following us, the map moved by hand: a button back to us, counting down to when it goes back by itself.
+        # Following us, the map moved by hand: a button back to us, counting down to when it goes back by itself;
+        # its right end is a ring running out with a pause in it (the map then stays put until play is tapped).
         self.back_text = ft.Text(size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_PRIMARY)
+        self.back_ring = ft.ProgressRing(value=1.0, width=30, height=30, stroke_width=3, color=ft.Colors.ON_PRIMARY,
+                                         bgcolor=ft.Colors.with_opacity(0.3, ft.Colors.ON_PRIMARY))
+        self.back_pause = ft.Icon(ft.Icons.PAUSE, size=18, color=ft.Colors.ON_PRIMARY)
+        self.pause_btn = ft.Container(
+            ft.Stack([self.back_ring, ft.Container(self.back_pause, alignment=ft.Alignment.CENTER, width=30, height=30)],
+                     width=30, height=30),
+            padding=ft.Padding.only(left=4, right=6, top=6, bottom=6), border_radius=22,
+            tooltip=self.t("follow_pause_tip"), on_click=self._pause_follow,
+        )
         self.back_btn = ft.Container(
-            ft.Row([ft.Icon(ft.Icons.MY_LOCATION, size=20, color=ft.Colors.ON_PRIMARY), self.back_text],
-                   tight=True, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            bgcolor=ft.Colors.PRIMARY, border_radius=22, padding=ft.Padding.symmetric(horizontal=14, vertical=10),
+            ft.Row([ft.Container(
+                        ft.Row([ft.Icon(ft.Icons.MY_LOCATION, size=20, color=ft.Colors.ON_PRIMARY), self.back_text],
+                               tight=True, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                        padding=ft.Padding.only(left=14, right=4, top=10, bottom=10), border_radius=22,
+                        tooltip=self.t("follow_back_tip"), on_click=self._centre_me),
+                    ft.Container(width=1, height=24, bgcolor=ft.Colors.with_opacity(0.35, ft.Colors.ON_PRIMARY)),
+                    self.pause_btn],
+                   tight=True, spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            bgcolor=ft.Colors.PRIMARY, border_radius=22,
             shadow=ft.BoxShadow(blur_radius=6, color=ft.Colors.with_opacity(0.35, ft.Colors.BLACK)),
-            left=8, bottom=40, visible=False, tooltip=self.t("follow_back_tip"), on_click=self._centre_me,  # above the scale
+            left=8, bottom=40, visible=False,  # above the scale
         )
         # a tag measured where nobody sees it: how big the text really is here (a phone with larger text set in its
         # settings makes every tag wider and taller than the spreading reckons)
@@ -956,12 +973,25 @@ class MapView(View):
             self.me_btn.tooltip = self.t("map_following" if following else "centre_me")
             self.me_btn.update()
         now = time.monotonic()
+        paused = self._follow_paused
         left = FOLLOW_IDLE_SECONDS - (now - self._touched)
-        back = following and left >= 0.5 and self._camera_seen is not None
-        text = self.t("follow_back", s=math.ceil(left)) if back else self.back_text.value
-        if back != self.back_btn.visible or text != self.back_text.value:
-            self.back_btn.visible, self.back_text.value = back, text
+        back = following and (paused or left >= 0.5) and self._camera_seen is not None
+        if not following:
+            self._follow_paused = paused = False  # the tracker off: the next time it starts counting again
+        if back:
+            text = self.t("follow_back_paused") if paused else self.t("follow_back", s=math.ceil(left))
+            ring = 1.0 if paused else max(0.0, min(1.0, left / FOLLOW_IDLE_SECONDS))
+            icon = ft.Icons.PLAY_ARROW if paused else ft.Icons.PAUSE
+        else:
+            text, ring, icon = self.back_text.value, self.back_ring.value, self.back_pause.icon
+        if (back != self.back_btn.visible or text != self.back_text.value or ring != self.back_ring.value
+                or icon != self.back_pause.icon):
+            self.back_btn.visible, self.back_text.value, self.back_ring.value = back, text, ring
+            self.back_pause.icon = icon
+            self.pause_btn.tooltip = self.t("follow_resume_tip" if paused else "follow_pause_tip")
             self.back_btn.update()
+        if paused:
+            return  # paused: never back by itself, until play (or Back to me) is tapped
         if not following or self._camera_seen is None:
             return
         if left > 0 or now - self._followed < FOLLOW_OWN_MOVE_SECONDS:
@@ -975,8 +1005,17 @@ class MapView(View):
         self._followed = time.monotonic()
         await self.centre(fix.latitude, fix.longitude, FOLLOW_ZOOM)
 
+    async def _pause_follow(self, _e) -> None:
+        """The pause at the end of Back to me: the map stays where it was moved to, the countdown stopped;
+        tapped again (play), the countdown starts from the full time."""
+        self._follow_paused = not self._follow_paused
+        if not self._follow_paused:
+            self._touched = time.monotonic()
+        await self._follow()
+
     async def _centre_me(self, _e) -> None:
         here = self.engine.my_position()
+        self._follow_paused = False
         if here and self.following():
             self._touched = 0.0  # following again at once, at the usual zoom
             self._followed = 0.0
