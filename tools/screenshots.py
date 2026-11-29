@@ -82,14 +82,14 @@ def state(lang: str) -> dict:
         ("W1AW-10", "73 from Newington, CT – www.arrl.org", "in", 1500),
     ]
     bulletins = [
-        ("OK1KPL-10", "BLN1", "bulletin", "Klubový kroužek dnes ve 20:00 na OK0BPL 439.350 MHz" if cs
-         else "Club net tonight at 20:00 on OK0BPL 439.350 MHz", 1500, 4),
+        ("OK1KPL-10", "BLN1", "bulletin", "Klubový kroužek dnes ve 20:00 na OK0DEF 439.350 MHz" if cs
+         else "Club net tonight at 20:00 on OK0DEF 439.350 MHz", 1500, 4),
         ("OK1WX-13", "BLN2WX", "group", "Výstraha: silný vítr až 70 km/h, dnes 14–22 h" if cs
          else "Alert: strong wind up to 70 km/h, today 14–22 h", 1800, 3),
         ("OK1KPL-10", "BLNA", "announcement", "Setkání radioamatérů Rokycany, sobota 9:00, sokolovna" if cs
          else "Hamfest in Rokycany, Saturday 9:00, Sokol hall", 7600, 6),
-        ("OK1DOP-1", "BLN3", "bulletin", "Převáděč OK0BL mimo provoz kvůli údržbě do neděle" if cs
-         else "Repeater OK0BL off the air for maintenance until Sunday", 10800, 9),
+        ("OK1RST-1", "BLN3", "bulletin", "Převáděč OK0GH mimo provoz kvůli údržbě do neděle" if cs
+         else "Repeater OK0GH off the air for maintenance until Sunday", 10800, 9),
     ]
     return {
         "msg_counter": 12,
@@ -348,7 +348,7 @@ async def desktop(lang, theme, only):
                 await b.shot(out("object-menu", lang, theme))
             if want("object-new") or want("object-map") or want("objects") or want("object-calendar"):
                 await b.click(*OBJECT_ITEM, 2)
-                await b.type("OK0BBA", 1)
+                await b.type("OK0XYZ", 1)
                 await b.click(*OBJECT_MHZ, 1)
                 await b.type("145.6", 0.5)
                 await b.click(*OBJECT_TONE, 1)

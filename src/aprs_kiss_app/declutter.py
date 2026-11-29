@@ -1,6 +1,6 @@
 """Markers that would cover each other on screen are moved a little apart.
 
-Stations at the same place (a digipeater and an iGate on one mast, OK0BR-10 and OK0BR-1) or a few metres
+Stations at the same place (a digipeater and an iGate on one mast, OK0XY-10 and OK0XY-1) or a few metres
 apart would otherwise be one unreadable heap. At the map's zoom each station gets a screen position (Web
 Mercator pixels). The markers are placed one by one: each at its own place when that is free, otherwise at
 the nearest free spot on small rings around its own place (never further than MAX_SHIFT pixels, so a

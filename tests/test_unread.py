@@ -45,7 +45,7 @@ class UnreadTest(unittest.TestCase):
 
 class AvatarTest(unittest.TestCase):
     def test_letter_from_the_suffix(self):
-        self.assertEqual(avatar_letter("OK1TNT-14"), "T")
+        self.assertEqual(avatar_letter("OK1VWX-14"), "V")
         self.assertEqual(avatar_letter("ok1sim"), "S")
         self.assertEqual(avatar_letter("9A2XY"), "X")
         self.assertEqual(avatar_letter("REPEAT"), "R")
@@ -60,7 +60,7 @@ class SearchTest(unittest.TestCase):
     def test_fold_ignores_case_and_accents(self):
         fold = MessagesView._fold
         self.assertEqual(fold("Žluťoučký KŮŇ"), "zlutoucky kun")
-        self.assertIn(fold("zdravim"), fold("Zdravím, tady OK1TNT"))
+        self.assertIn(fold("zdravim"), fold("Zdravím, tady OK1VWX"))
 
 
 if __name__ == "__main__":

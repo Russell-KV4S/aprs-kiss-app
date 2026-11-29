@@ -122,7 +122,7 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
   přišla) s tlačítkem na mapu; zpět z konverzace vede nejdřív na seznam; konverzace jde smazat.
 - **Notifikace** nové zprávy nebo řádku chatu, když se zrovna nedíváte: na Androidu na pozadí (klepnutí
   otevře konverzaci; uvádí, kolik je celkem nepřečtených), na Linuxu, Windows a macOS, když okno není vepředu.
-- **Stanice zmíněné ve zprávě** (OK6DJ-6 v odpovědi WXNOW, „pozdravuj OK1ABC“): malé tlačítko u zprávy
+- **Stanice zmíněné ve zprávě** (OK2DE-6 v odpovědi WXNOW, „pozdravuj OK1ABC“): malé tlačítko u zprávy
   nabídne ty, které známe s polohou, i se vzdáleností a směrem; klepnutím se ukáže na mapě.
 - **Odkazy na web** ve zprávách, v APRS Thursday a v chatu jdou otevřít; klepnutí nejdřív ukáže, kam odkaz
   vede, a upozorní, že za obsah stránky nikdo neručí (může být škodlivá).

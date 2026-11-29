@@ -47,21 +47,21 @@ class ObjectTest(unittest.TestCase):
 
     def test_objects_are_their_own_places(self):
         s, parse = self.station()
-        for raw in ("DB0YC>APRS,TCPIP*:;DB0YC-R  *111111z5012.34N/01234.56ErRPT 439.000MHz",
-                    "DB0YC>APRS,TCPIP*:;DB0YC-B  *111111z4901.00N/01301.00ErRPT 145.600MHz",
-                    "DB0YC>APRS,TCPIP*:!4930.00N/01300.00E#digi"):
+        for raw in ("DB0AB>APRS,TCPIP*:;DB0AB-R  *111111z5012.34N/01234.56ErRPT 439.000MHz",
+                    "DB0AB>APRS,TCPIP*:;DB0AB-B  *111111z4901.00N/01301.00ErRPT 145.600MHz",
+                    "DB0AB>APRS,TCPIP*:!4930.00N/01300.00E#digi"):
             s.handle_is_packet({**parse(raw), "raw": raw})
-        self.assertAlmostEqual(s.heard["DB0YC-R"]["latitude"], 50.2057, places=3)
-        self.assertEqual(s.heard["DB0YC-R"]["object_of"], "DB0YC")
-        self.assertAlmostEqual(s.heard["DB0YC-B"]["latitude"], 49.0167, places=3)
-        self.assertEqual(s.heard["DB0YC"]["latitude"], 49.5)
-        self.assertEqual(len(s.heard["DB0YC"]["track"]), 1)  # the sender did not jump between its objects
+        self.assertAlmostEqual(s.heard["DB0AB-R"]["latitude"], 50.2057, places=3)
+        self.assertEqual(s.heard["DB0AB-R"]["object_of"], "DB0AB")
+        self.assertAlmostEqual(s.heard["DB0AB-B"]["latitude"], 49.0167, places=3)
+        self.assertEqual(s.heard["DB0AB"]["latitude"], 49.5)
+        self.assertEqual(len(s.heard["DB0AB"]["track"]), 1)  # the sender did not jump between its objects
 
     def test_killed_object_goes_away(self):
         s, parse = self.station()
-        s.handle_is_packet(parse("DB0YC>APRS,TCPIP*:;EVENT    *111111z5012.34N/01234.56E/x") | {"raw": ""})
+        s.handle_is_packet(parse("DB0AB>APRS,TCPIP*:;EVENT    *111111z5012.34N/01234.56E/x") | {"raw": ""})
         self.assertIn("EVENT", s.heard)
-        s.handle_is_packet(parse("DB0YC>APRS,TCPIP*:;EVENT    _111111z5012.34N/01234.56E/x") | {"raw": ""})
+        s.handle_is_packet(parse("DB0AB>APRS,TCPIP*:;EVENT    _111111z5012.34N/01234.56E/x") | {"raw": ""})
         self.assertNotIn("EVENT", s.heard)
 
 

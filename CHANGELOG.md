@@ -4,6 +4,12 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.13.4 – 2026-11-29
+
+Everything from the 1.13.3 beta (the folded map bar is a map with a small gear) and:
+
+- Examples in the texts, the help and the guides use made-up callsigns only.
+
 ## 1.13.3 beta – 2026-11-29
 
 - **The folded map bar is a map with a small gear** (was a gear alone, easily taken for the app's Settings).
@@ -14,7 +20,7 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
   (on a phone it opens below itself, on a computer a menu by the rail); the count of new bulletins shows on More.
   *My APRS objects* left Settings › Station; *Who hears me* left Monitor (a packet radio screen; it is about APRS).
 - **A station's dot is never under another station's symbol**: when tags step apart, no tag may cover the place
-  another station's line points to (OK1RPL-3's dot sat on OK1PNK-5's symbol); about ten times fewer such cases on
+  another station's line points to; about ten times fewer such cases on
   a crowded phone map, and none apart from right by your own station (which never moves; its dot shows on top).
 - The search box in Settings is slim again (its clear button is beside it, while something is typed); on a phone
   its hint is short.
@@ -142,7 +148,7 @@ Everything from the 1.10.1 beta (APRS objects of your own, each with its rate an
 
 - **Map tags no longer cover each other**: markers are spread by the real size of their tags – a repeater's
   long second line ("438.525 · 70 cm · D-Star") is two or three times a callsign's width, and was counted as
-  one (four DL6MDX repeaters on one mast covered their neighbours).
+  one (four DL2XYZ repeaters on one mast covered their neighbours).
 - **Bulletins: New bulletin at the top**, by the title (a round + on a phone) – at the bottom it sat on the
   phone's gesture bar.
 
@@ -248,13 +254,13 @@ Everything from the 1.10.1 beta (APRS objects of your own, each with its rate an
   warns that nobody vouches for the page (it may be harmful); then *Open* or *Cancel*.
 - **The menu in sections**: APRS (map, messages, APRS Thursday, stations), packet radio (terminal, chat, files,
   monitor, BBS, TAK), then the settings – headings on a phone, gaps on a computer.
-- **Stations a message mentions** (e.g. OK6DJ-6 in a WXNOW answer): a small button at the message lists those
+- **Stations a message mentions** (e.g. OK2DE-6 in a WXNOW answer): a small button at the message lists those
   heard with a position, with how far and which way; a tap shows one on the map.
 - **A tap on "On the map: 18"**: how many points, how many different callsigns (and without the SSID), the
   nearest and the furthest one (a tap opens it). *Number of points on the map* in the map menu hides the line.
 - **Map: the grey lines no longer cross** – where two would, the two markers swap places.
 - **Map: the grey dot no longer sits inside another station's symbol.** Two stations a little apart (not at
-  one place, e.g. OK1KUN-1 and OK1KUN-2) – one stayed, and the other one's dot (where it really is) fell on the
+  one place, e.g. OK1GHI-1 and OK1GHI-2) – one stayed, and the other one's dot (where it really is) fell on the
   first one's symbol. Now both move aside, as stations at one place do.
 - **A tap on the temperature around you** lists the weather stations it is the average of – nearest first, each
   with its temperature, humidity and pressure, how far and in which direction, how old; a tap on one opens it.
@@ -291,7 +297,7 @@ Everything from the 1.10.1 beta (APRS objects of your own, each with its rate an
 - **What is new**: after an update to a new stable version, the first start shows the changes since the
   version used before (once; a Close button). Betas do not; the next stable version lists their changes too.
 - **The handheld radio icon** wherever the radio is meant (map filter, VARA FM, the first-start warning, About).
-- **About**: the thanks now say what for – support in amateur radio – and include the OK1RPL radio club.
+- **About**: the thanks now say what for – support in amateur radio – and include the OK1STU radio club.
 
 ## 1.5.0 – 2026-11-26
 
@@ -363,7 +369,7 @@ The betas 1.2.1–1.2.4 as a stable version:
 ## 1.2.1 beta – 2026-11-26
 
 - **Messages look nicer**: each conversation has a coloured circle with a letter – the suffix's first
-  (OK1TNT → T; the prefix is the same for a whole country), the first one for a service (REPEAT → R); the same
+  (OK1VWX → T; the prefix is the same for a whole country), the first one for a service (REPEAT → R); the same
   letter always the same colour. An unread conversation shows how many messages are unread in a red count on
   the circle, its callsign and text in bold. On a computer the list is wider so callsigns don't break.
 - **The total in a notification**: a message notification says how many messages are unread in all
@@ -586,7 +592,7 @@ The betas 1.0.1–1.0.3 as a stable version:
   memory only).
 - **Trails** red and a pixel thicker than the grey lines to moved markers.
 - **Fix: long lines across the map**: APRS objects (repeaters, events…) are now places of their own under
-  their names ("object of DB0YC" in the details); before, they moved the sending station between all its
+  their names ("object of DB0AB" in the details); before, they moved the sending station between all its
   objects and the trail joined them across the country. A killed object goes away; a jump no vehicle can
   make starts a trail again.
 - **Fix: stray lines and lost markers**: two moved stations at one place shared one dot, which confused the

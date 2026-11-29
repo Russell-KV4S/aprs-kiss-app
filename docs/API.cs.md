@@ -69,20 +69,20 @@ KEY=…   # z Nastavení › API
 API=http://127.0.0.1:8765/api/v1
 
 # převaděč, vysílaný od 10. května do 12. října
-curl -X PUT "$API/objects/OK0BBA" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+curl -X PUT "$API/objects/OK0XYZ" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
   -d '{"lat": 49.6729, "lon": 13.4561, "frequency_mhz": 145.6, "tone_hz": 88.5, "offset_khz": -600,
-       "comment": "Plzen-Krkavec", "start": "2027-05-10", "until": "2027-10-12"}'
+       "comment": "Hill repeater", "start": "2027-05-10", "until": "2027-10-12"}'
 
 # nový komentář
-curl -X PATCH "$API/objects/OK0BBA" -H "Authorization: Bearer $KEY" -d '{"comment": "QRT - udrzba"}'
+curl -X PATCH "$API/objects/OK0XYZ" -H "Authorization: Bearer $KEY" -d '{"comment": "QRT - udrzba"}'
 
 # na chvíli vypnout, později zapnout
-curl -X PATCH "$API/objects/OK0BBA" -H "Authorization: Bearer $KEY" -d '{"enabled": false}'
-curl -X PATCH "$API/objects/OK0BBA" -H "Authorization: Bearer $KEY" -d '{"enabled": true}'
+curl -X PATCH "$API/objects/OK0XYZ" -H "Authorization: Bearer $KEY" -d '{"enabled": false}'
+curl -X PATCH "$API/objects/OK0XYZ" -H "Authorization: Bearer $KEY" -d '{"enabled": true}'
 
 # všechny, pak jeden smazat
 curl "$API/objects" -H "Authorization: Bearer $KEY"
-curl -X DELETE "$API/objects/OK0BBA" -H "Authorization: Bearer $KEY"
+curl -X DELETE "$API/objects/OK0XYZ" -H "Authorization: Bearer $KEY"
 ```
 
 Příklad v Pythonu je v [anglickém návodu](API.md#examples). Popis OpenAPI (`GET /api/v1/openapi.json`) jde

@@ -43,7 +43,7 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None) -> None:
     if not any(s[0] == sym for s in SYMBOLS):
         sym_opts.insert(0, ft.DropdownOption(key=sym, text=f"{emoji(sym[:1], sym[1:])}  {sym}"))
     name = ft.TextField(label=t("obj_name"), value=e.get("name", ""), max_length=obj.NAME_MAX, width=200,
-                        capitalization=ft.TextCapitalization.CHARACTERS, autofocus=not entry, hint_text="OK0BBA")
+                        capitalization=ft.TextCapitalization.CHARACTERS, autofocus=not entry, hint_text="OK0XYZ")
     symbol = ft.Dropdown(label=t("symbol"), value=sym, width=300, options=sym_opts)
     mhz = ft.TextField(label=t("obj_mhz"), value=_plain(e.get("mhz")), width=170, hint_text="145.600",
                        keyboard_type=ft.KeyboardType.NUMBER)

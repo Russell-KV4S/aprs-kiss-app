@@ -32,7 +32,7 @@ AVATAR_COLORS = (ft.Colors.RED_700, ft.Colors.INDIGO_500, ft.Colors.GREEN_700, f
 
 
 def avatar_letter(call: str) -> str:
-    """The letter in the circle: the suffix's first (OK1TNT → T: the prefix is the same for a whole
+    """The letter in the circle: the suffix's first (OK1VWX → V: the prefix is the same for a whole
     country), the first character for a name without a number (REPEAT → R)."""
     base = call.split("-")[0].upper()
     m = re.search(r"\d([A-Z])[A-Z]*$", base)
@@ -459,7 +459,7 @@ class MessagesView(View):
                       alignment=ft.MainAxisAlignment.END if out else ft.MainAxisAlignment.START)
 
     def _mentioned(self, m: dict) -> ft.Control | None:
-        """Stations the text speaks about (OK6DJ-6 in a WXNOW answer, "say hi to OK1ABC"), those heard with a
+        """Stations the text speaks about (OK2DE-6 in a WXNOW answer, "say hi to OK1ABC"), those heard with a
         position: a small button with a menu, each with how far and which way from us; a tap shows it on the map."""
         heard = self.engine.station.heard
         me = (self.engine.config.callsign or "").upper().split("-")[0]

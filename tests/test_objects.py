@@ -13,14 +13,14 @@ NOON = 1795867200  # 2026-11-28 12:00 UTC
 
 class PacketTest(unittest.TestCase):
     def test_info_reads_back(self):
-        line = "OK1SIM>APZHAK:" + objects.info("OK0BBA", 49.7686, 13.4123, "/r", "145.600MHz T088 -060 Plzen",
+        line = "OK1SIM>APZHAK:" + objects.info("OK0XYZ", 49.7686, 13.4123, "/r", "145.600MHz T088 -060 Plzen",
                                                now=NOON)
-        self.assertTrue(line.endswith(";OK0BBA   *281200z4946.12N/01324.74Er145.600MHz T088 -060 Plzen"))
+        self.assertTrue(line.endswith(";OK0XYZ   *281200z4946.12N/01324.74Er145.600MHz T088 -060 Plzen"))
         p = aprslib.parse(line)
-        self.assertEqual((p["format"], p["object_name"].strip(), p["alive"]), ("object", "OK0BBA", True))
+        self.assertEqual((p["format"], p["object_name"].strip(), p["alive"]), ("object", "OK0XYZ", True))
         self.assertAlmostEqual(p["latitude"], 49.7686, places=3)
         self.assertEqual(p["symbol"], "r")
-        killed = aprslib.parse("OK1SIM>APZHAK:" + objects.info("OK0BBA", 49.7686, 13.4123, alive=False, now=NOON))
+        killed = aprslib.parse("OK1SIM>APZHAK:" + objects.info("OK0XYZ", 49.7686, 13.4123, alive=False, now=NOON))
         self.assertFalse(killed["alive"])
 
     def test_names(self):

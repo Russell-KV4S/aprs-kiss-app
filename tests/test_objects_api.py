@@ -59,23 +59,23 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((status, spec["openapi"]), (200, "3.1.0"))
 
     async def test_life_of_an_object(self):
-        status, body = await self.call("PUT", "/objects/OK0BBA", {
+        status, body = await self.call("PUT", "/objects/OK0XYZ", {
             "lat": 49.75, "lon": 13.37, "comment": "Plzen", "frequency_mhz": 145.6, "tone_hz": 88.5,
             "offset_khz": -600, "via": "radio"})
         self.assertEqual(status, 201)
         self.assertEqual(body["state"], "on")
-        self.assertTrue(self.last_info().startswith(";OK0BBA   *"))
+        self.assertTrue(self.last_info().startswith(";OK0XYZ   *"))
         self.assertIn("145.600MHz T088 -060 Plzen", self.last_info())
-        status, body = await self.call("PATCH", "/objects/OK0BBA", {"comment": "Krkavec"})
+        status, body = await self.call("PATCH", "/objects/OK0XYZ", {"comment": "Krkavec"})
         self.assertEqual((status, body["comment"], body["frequency_mhz"]), (200, "Krkavec", 145.6))
-        status, body = await self.call("PATCH", "/objects/OK0BBA", {"enabled": False})
+        status, body = await self.call("PATCH", "/objects/OK0XYZ", {"enabled": False})
         self.assertEqual((body["enabled"], body["state"]), (False, "off"))
-        self.assertTrue(self.last_info().startswith(";OK0BBA   _"))
+        self.assertTrue(self.last_info().startswith(";OK0XYZ   _"))
         status, body = await self.call("GET", "/objects")
-        self.assertEqual([o["name"] for o in body], ["OK0BBA"])
-        status, _ = await self.call("DELETE", "/objects/OK0BBA")
+        self.assertEqual([o["name"] for o in body], ["OK0XYZ"])
+        status, _ = await self.call("DELETE", "/objects/OK0XYZ")
         self.assertEqual(status, 204)
-        status, _ = await self.call("GET", "/objects/OK0BBA")
+        status, _ = await self.call("GET", "/objects/OK0XYZ")
         self.assertEqual(status, 404)
 
     async def test_dates_and_rename(self):

@@ -59,7 +59,7 @@ class DeclutterTest(unittest.TestCase):
 
 
     def test_a_moved_stations_dot_is_not_under_another_symbol(self):
-        """OK1KUN-1 and OK1KUN-2 a little apart (not one place): the one that stayed covered the other's dot."""
+        """OK1GHI-1 and OK1GHI-2 a little apart (not one place): the one that stayed covered the other's dot."""
         zoom = 13
         x, y = to_px(49.6600, 13.2300, zoom)
         for dx, dy in ((0, -20), (8, -25), (15, 10), (-25, 0)):
@@ -137,18 +137,18 @@ class SharedPlaceTest(unittest.TestCase):
 
 class WideTagsTest(unittest.TestCase):
     """Repeaters with a long second line ("438.525 · 70 cm · D-Star") are much wider than a callsign: their
-    tags must not cover each other or a neighbour's (Furth im Wald: four DL6MDX objects on one mast)."""
+    tags must not cover each other or a neighbour's (Furth im Wald: four DL2XYZ objects on one mast)."""
 
     def test_no_tag_covers_another(self):
         from aprs_kiss_app.declutter import GAP, label_size
 
         stations = [
-            ("DL6MDX-R", 49.3000, 12.8800, "438.525 · 70 cm · C4FM"),
-            ("DL6MDX B", 49.3000, 12.8801, "438.525 · 70 cm · D-Star"),
-            ("DL6MDX-D", 49.3001, 12.8800, "438.525 · 70 cm · DMR"),
-            ("DL6MDX-B", 49.2999, 12.8800, "438.525 · 70 cm · D-Star"),
-            ("DB0ZMM-1", 49.2985, 12.9050, None),
-            ("DB0ZMM-3", 49.2930, 12.9050, None),
+            ("DL2XYZ-R", 49.3000, 12.8800, "438.525 · 70 cm · C4FM"),
+            ("DL2XYZ B", 49.3000, 12.8801, "438.525 · 70 cm · D-Star"),
+            ("DL2XYZ-D", 49.3001, 12.8800, "438.525 · 70 cm · DMR"),
+            ("DL2XYZ-B", 49.2999, 12.8800, "438.525 · 70 cm · D-Star"),
+            ("DB0XYZ-1", 49.2985, 12.9050, None),
+            ("DB0XYZ-3", 49.2930, 12.9050, None),
         ]
         for zoom in (11.0, 11.5, 12.0, 13.0):
             sizes = [label_size(c, f) for c, _a, _o, f in stations]
@@ -168,15 +168,15 @@ class WideTagsTest(unittest.TestCase):
         from aprs_kiss_app.declutter import GAP, label_size
 
         rnd = random.Random(7)
-        names = [("OK1VIG B", "438.800 · 70 cm · D-Star"), ("OK1VIG-B", "438.800 · 70 cm · D-Star"),
-                 ("OK1PNK B", "438.800 · 70 cm · D-Star"), ("OK1PNK-B", "438.800 · 70 cm · D-Star"),
-                 ("OK1VIG R", "438.800 · 70 cm · C4FM"), ("ER-OK0AE", "145.612 · 2 m"), ("OK5TVR-5", "-2,2 °C"),
-                 ("OK5TVR-11", "-2,2 °C"), ("OK1PNK-5", "-2,2 °C"), ("LKLN", "-2,2 °C"), ("OK1JRA-20", "-2,2 °C"),
-                 ("OK1CQC-10", None), ("OK1RPL-3", None), ("OK1RPL-1", None), ("OK1KUN-2", None),
-                 ("OK1KUN-1", None), ("OK5ASL-AS", None), ("OK1SIM-15", None)]
+        names = [("OK1UVW B", "438.800 · 70 cm · D-Star"), ("OK1UVW-B", "438.800 · 70 cm · D-Star"),
+                 ("OK1PQR B", "438.800 · 70 cm · D-Star"), ("OK1PQR-B", "438.800 · 70 cm · D-Star"),
+                 ("OK1UVW R", "438.800 · 70 cm · C4FM"), ("ER-OK0AB", "145.612 · 2 m"), ("OK5ABC-5", "-2,2 °C"),
+                 ("OK5ABC-11", "-2,2 °C"), ("OK1PQR-5", "-2,2 °C"), ("LKAB", "-2,2 °C"), ("OK1KLM-20", "-2,2 °C"),
+                 ("OK1NOP-10", None), ("OK1STU-3", None), ("OK1STU-1", None), ("OK1GHI-2", None),
+                 ("OK1GHI-1", None), ("OK5XYZ-AS", None), ("OK1SIM-15", None)]
         for seed in range(10):
             pts = [(49.72 + rnd.uniform(-0.06, 0.06), 13.30 + rnd.uniform(-0.09, 0.09)) for _ in names]
-            pts[7] = pts[6]  # OK5TVR-11 and -5 at one place
+            pts[7] = pts[6]  # OK5ABC-11 and -5 at one place
             for zoom in (11.0, 12.0):
                 sizes = [label_size(n, sub, 1.3) for n, sub in names]
                 shown = spread(pts, zoom, fixed=len(pts) - 1, sizes=sizes, scale=1.3)
@@ -184,7 +184,7 @@ class WideTagsTest(unittest.TestCase):
                 hits = sum(1 for i in range(len(at)) for j in range(i + 1, len(at))
                            if abs(at[i][0] - at[j][0]) < (sizes[i][0] + sizes[j][0]) / 2 + GAP - 0.01
                            and abs(at[i][1] - at[j][1]) < (sizes[i][1] + sizes[j][1]) / 2 + GAP - 0.01)
-                # OK1RPL-3's dot under OK1PNK-5's symbol: a moved station's line must not end under another marker
+                # OK1STU-3's dot under OK1PQR-5's symbol: a moved station's line must not end under another marker
                 real = [to_px(*p, zoom) for p in pts]
                 dots = sum(1 for i in range(len(pts)) if shown[i] != pts[i] for j in range(len(at))
                            if j not in (i, len(pts) - 1) and abs(real[i][0] - at[j][0]) < sizes[j][0] / 2
@@ -196,7 +196,7 @@ class WideTagsTest(unittest.TestCase):
     def test_size(self):
         from aprs_kiss_app.declutter import label_size
 
-        short, wide = label_size("OK1ABC"), label_size("DL6MDX B", "438.525 · 70 cm · D-Star")
+        short, wide = label_size("OK1ABC"), label_size("DL2XYZ B", "438.525 · 70 cm · D-Star")
         big = label_size("OK1ABC", scale=1.5)  # a phone set to larger text
         self.assertGreater(big[0], short[0] * 1.3)
         self.assertGreater(big[1], short[1])

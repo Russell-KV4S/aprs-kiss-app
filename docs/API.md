@@ -39,11 +39,11 @@ A name with a space goes in the address as `%20` (`/objects/FIELD%20DAY`).
 
 ```json
 {
-  "name": "OK0BBA",
+  "name": "OK0XYZ",
   "lat": 49.6729,
   "lon": 13.4561,
   "symbol": "/r",
-  "comment": "Plzen-Krkavec",
+  "comment": "Hill repeater",
   "frequency_mhz": 145.6,
   "tone_hz": 88.5,
   "offset_khz": -600,
@@ -55,7 +55,7 @@ A name with a space goes in the address as `%20` (`/objects/FIELD%20DAY`).
   "state": "waiting",
   "sent": 0,
   "last_sent": null,
-  "packet": ";OK0BBA   *101200z4940.37N/01327.37Er145.600MHz T088 -060 Plzen-Krkavec"
+  "packet": ";OK0XYZ   *101200z4940.37N/01327.37Er145.600MHz T088 -060 Hill repeater"
 }
 ```
 
@@ -89,20 +89,20 @@ KEY=…   # from Settings › API
 API=http://127.0.0.1:8765/api/v1
 
 # a repeater, on the air from 10 May to 12 October
-curl -X PUT "$API/objects/OK0BBA" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+curl -X PUT "$API/objects/OK0XYZ" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
   -d '{"lat": 49.6729, "lon": 13.4561, "frequency_mhz": 145.6, "tone_hz": 88.5, "offset_khz": -600,
-       "comment": "Plzen-Krkavec", "start": "2027-05-10", "until": "2027-10-12"}'
+       "comment": "Hill repeater", "start": "2027-05-10", "until": "2027-10-12"}'
 
 # a new comment
-curl -X PATCH "$API/objects/OK0BBA" -H "Authorization: Bearer $KEY" -d '{"comment": "QRT for maintenance"}'
+curl -X PATCH "$API/objects/OK0XYZ" -H "Authorization: Bearer $KEY" -d '{"comment": "QRT for maintenance"}'
 
 # off for now, on again later
-curl -X PATCH "$API/objects/OK0BBA" -H "Authorization: Bearer $KEY" -d '{"enabled": false}'
-curl -X PATCH "$API/objects/OK0BBA" -H "Authorization: Bearer $KEY" -d '{"enabled": true}'
+curl -X PATCH "$API/objects/OK0XYZ" -H "Authorization: Bearer $KEY" -d '{"enabled": false}'
+curl -X PATCH "$API/objects/OK0XYZ" -H "Authorization: Bearer $KEY" -d '{"enabled": true}'
 
 # all of them, then one away
 curl "$API/objects" -H "Authorization: Bearer $KEY"
-curl -X DELETE "$API/objects/OK0BBA" -H "Authorization: Bearer $KEY"
+curl -X DELETE "$API/objects/OK0XYZ" -H "Authorization: Bearer $KEY"
 ```
 
 Python, with nothing but the standard library:

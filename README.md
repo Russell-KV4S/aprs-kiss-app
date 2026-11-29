@@ -126,7 +126,7 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 - **Notifications** of a new message or chat line while you are not looking: on Android in the background (a
   tap opens the conversation; it says how many messages are unread in all), on Linux, Windows and macOS while
   the window is not in front.
-- **Stations a message mentions** (OK6DJ-6 in a WXNOW answer, "say hi to OK1ABC"): a small button at the
+- **Stations a message mentions** (OK2DE-6 in a WXNOW answer, "say hi to OK1ABC"): a small button at the
   message lists those heard with a position, how far and which way they are; a tap shows one on the map.
 - **Web links** in messages, APRS Thursday and the chat are clickable; a tap first shows where the link leads
   and warns that nobody vouches for the page (it may be harmful).

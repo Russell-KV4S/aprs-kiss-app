@@ -5,7 +5,7 @@ from aprs_kiss_core.geotext import find_callsigns, resolve_callsign
 
 class MentionsTest(unittest.TestCase):
     def test_callsigns_in_a_text(self):
-        self.assertEqual(find_callsigns("OK6DJ-6 11/25 08:37 7.52km WSW 24F 89% 1020.1mbar"), ["OK6DJ-6"])
+        self.assertEqual(find_callsigns("OK2DE-6 11/25 08:37 7.52km WSW 24F 89% 1020.1mbar"), ["OK2DE-6"])
         self.assertEqual(find_callsigns("OK1FRN-12 Wind 275@0 Rain1h 0.0"), ["OK1FRN-12"])
         self.assertEqual(find_callsigns("ahoj ok1abc, pozdrav od G4XYZ a 2E0ABC, i OK1ABC"),
                          ["OK1ABC", "G4XYZ", "2E0ABC"])

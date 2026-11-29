@@ -60,12 +60,12 @@ def _obj(name: str, lat: float, lon: float, table: str, code: str, comment: str)
 # --scene: a busy afternoon around Plzeň for the screenshots (repeaters with their frequency, road
 # incidents, weather, a car with a trail), sent at once when the app connects
 SCENE = [
-    ("OK1KPL-10", "APRS", [], _obj("439.350MO", 49.7712, 13.4630, "/", "r", "439.350MHz T088 -760 OK0BPL Rokycany, FM + DMR CC1")),
-    ("OK1KPL-10", "APRS", [], _obj("145.775PL", 49.6930, 13.2950, "/", "r", "145.775MHz T088 -600 OK0BL Plzen")),
+    ("OK1KPL-10", "APRS", [], _obj("439.350MO", 49.7712, 13.4630, "/", "r", "439.350MHz T088 -760 OK0DEF Rokycany, FM + DMR CC1")),
+    ("OK1KPL-10", "APRS", [], _obj("145.775PL", 49.6930, 13.2950, "/", "r", "145.775MHz T088 -600 OK0GH Plzen")),
     ("OK1KPL-10", "APRS", [], _obj("ER-OK0EB", 49.8400, 13.5600, "E", "0", "438.725MHz T077 R18k SvxLink, EchoLink")),
     ("OK1KPL-10", "APRS", [], _obj("OK0DSK B", 49.6600, 13.5300, "D", "a", "RNG0001 70cm Voice (D-Star) 438.600MHz -7.6000MHz")),
-    ("OK1DOP-1", "APRS", [], _obj("D5 km 107", 49.7280, 13.2150, "\\", "'", "Nehoda, uzavren levy pruh / crash, left lane closed")),
-    ("OK1DOP-1", "APRS", [], _obj("I26 prace", 49.7900, 13.4000, "\\", "j", "Prace na silnici, kyvadlovy provoz / road works")),
+    ("OK1RST-1", "APRS", [], _obj("D5 km 107", 49.7280, 13.2150, "\\", "'", "Nehoda, uzavren levy pruh / crash, left lane closed")),
+    ("OK1RST-1", "APRS", [], _obj("I26 prace", 49.7900, 13.4000, "\\", "j", "Prace na silnici, kyvadlovy provoz / road works")),
     ("OK1WX-13", "APRS", [], "@111111z" + _pos(49.7020, 13.4410, "/", "_") + "270/004g009t041r000p000P000h85b10142Rokycany WX"),
     ("OK1LOR-7", "APRS", ["WIDE1-1"], "=" + _pos(49.7600, 13.3100, "/", "[") + "Walking the dog"),
     ("OK1TRK-14", "APRS", ["OK0DIG*", "WIDE2-1"], "=" + _pos(49.6800, 13.4600, "/", "u") + "180/052Truck to Nepomuk"),
@@ -174,7 +174,7 @@ class FakeTnc:
             return
         if frame.is_ui and frame.info[:1] in (b"=", b"!", b"@", b";", b"`", b"'", b">"):
             # our position or object, repeated by the digipeaters around (who hears us)
-            dig, br = ax25.Address("OK0DIG", 0, True), ax25.Address("OK0BR", 1, True)
+            dig, br = ax25.Address("OK0DIG", 0, True), ax25.Address("OK0XY", 1, True)
             for delay, path in ((1.0, [dig, A("WIDE2-1")]), (2.0, [dig, br])):
                 await asyncio.sleep(delay)
                 await self.send_to_client(ax25.Frame(frame.destination, frame.source, path, frame.info))

@@ -214,12 +214,12 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(await self.engine.beacon())
         mine = Frame.decode(sent[-1])
         info = mine.info.decode("latin-1")
-        back = Frame(mine.destination, mine.source, [Address("OK0BR", 1, True), Address("WIDE2", 1, False)],
+        back = Frame(mine.destination, mine.source, [Address("OK0XY", 1, True), Address("WIDE2", 1, False)],
                      mine.info)
-        self.engine._on_frame(back.encode())  # repeated by OK0BR-1
+        self.engine._on_frame(back.encode())  # repeated by OK0XY-1
         self.engine._on_is_line(f"{MYCALL}>APZHAK,WIDE1-1,qAR,OK1KPL-10:{info}")  # gated by OK1KPL-10
         s = self.engine.hearing.summary()
-        self.assertEqual(list(s["digis"]), ["OK0BR-1"])
+        self.assertEqual(list(s["digis"]), ["OK0XY-1"])
         self.assertEqual(list(s["igates"]), ["OK1KPL-10"])
         self.assertIn("hearing", self.kinds())
 
@@ -237,28 +237,28 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
 
         def last_object():  # the newest object frame (an ack to the fake TNC's messages may come between)
             return next(i for i in (Frame.decode(r).info.decode() for r in reversed(sent)) if i.startswith(";"))
-        await self.engine.send_object("OK0BBA", 49.75, 13.37, "/r", "Plzen", mhz=145.6, tone=88.5, offset_khz=-600,
+        await self.engine.send_object("OK0XYZ", 49.75, 13.37, "/r", "Plzen", mhz=145.6, tone=88.5, offset_khz=-600,
                                       via="radio", minutes=30)
         info = last_object()
-        self.assertTrue(info.startswith(";OK0BBA   *"))
+        self.assertTrue(info.startswith(";OK0XYZ   *"))
         self.assertTrue(info.endswith("/01322.20Er145.600MHz T088 -060 Plzen"))
-        mine = self.engine.station.heard["OK0BBA"]  # on our own map, as others see it
+        mine = self.engine.station.heard["OK0XYZ"]  # on our own map, as others see it
         self.assertEqual(mine["object_of"], "OK1SIM-7")
         self.assertAlmostEqual(mine["latitude"], 49.75, places=3)
         self.assertEqual(await self.engine.object_tick(time.time() + 30), 0)
         self.assertEqual(await self.engine.object_tick(time.time() + 61), 1)
         await self.engine.save()
-        self.assertEqual([e["name"] for e in load_state(self.folder)["objects"]], ["OK0BBA"])
-        await self.engine.switch_object("OK0BBA", False)
-        self.assertIn(";OK0BBA   _", last_object())
-        self.assertNotIn("OK0BBA", self.engine.station.heard)  # off our map, still in our list
-        self.assertEqual([e["name"] for e in self.engine.objects.live()], ["OK0BBA"])
-        await self.engine.switch_object("OK0BBA", True)
-        self.assertIn(";OK0BBA   *", last_object())
-        self.assertIn("OK0BBA", self.engine.station.heard)
-        await self.engine.delete_object("OK0BBA")
-        self.assertIn(";OK0BBA   _", last_object())
-        self.assertNotIn("OK0BBA", self.engine.station.heard)
+        self.assertEqual([e["name"] for e in load_state(self.folder)["objects"]], ["OK0XYZ"])
+        await self.engine.switch_object("OK0XYZ", False)
+        self.assertIn(";OK0XYZ   _", last_object())
+        self.assertNotIn("OK0XYZ", self.engine.station.heard)  # off our map, still in our list
+        self.assertEqual([e["name"] for e in self.engine.objects.live()], ["OK0XYZ"])
+        await self.engine.switch_object("OK0XYZ", True)
+        self.assertIn(";OK0XYZ   *", last_object())
+        self.assertIn("OK0XYZ", self.engine.station.heard)
+        await self.engine.delete_object("OK0XYZ")
+        self.assertIn(";OK0XYZ   _", last_object())
+        self.assertNotIn("OK0XYZ", self.engine.station.heard)
         self.assertEqual(self.engine.objects.live(), [])
 
     async def test_not_sent_changes_nothing(self):
