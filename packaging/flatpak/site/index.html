@@ -60,7 +60,16 @@
   .dl .card a.btn { margin-top: 12px; }
   footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: 14px; }
   footer a { color: var(--muted); }
+  .spot { display: grid; grid-template-columns: 1.15fr .85fr; gap: 32px; align-items: center; background: var(--soft);
+          border: 1px solid var(--line); border-radius: 24px; padding: 32px; }
+  .spot h2 { margin-top: 8px; }
+  .spot p { color: var(--muted); font-size: 17px; margin: 0 0 14px; }
+  .spot ul { margin: 0 0 20px; padding-left: 20px; }
+  .spot li { margin: 4px 0; }
+  .badge { display: inline-block; background: var(--accent); color: var(--accent-fg); border-radius: 999px; padding: 2px 12px;
+           font-size: 13px; font-weight: 700; letter-spacing: .02em; }
   @media (max-width: 860px) {
+    .spot { grid-template-columns: 1fr; padding: 22px; }
     .hero { grid-template-columns: 1fr; padding-top: 16px; }
     .grid { grid-template-columns: repeat(2, 1fr); }
     .dl { grid-template-columns: repeat(2, 1fr); }
@@ -78,6 +87,7 @@
   <nav>
     <a class="brand" href="./"><img src="icon.png" width="32" height="32" alt="">APRS &amp; Packet</a>
     <span class="spacer"></span>
+    <a class="link" href="#ota">APRS OTA</a>
     <a class="link" href="#features" data-t="nav_features">Features</a>
     <a class="link" href="#screens" data-t="nav_screens">Screenshots</a>
     <a class="link" href="#download" data-t="nav_download">Download</a>
@@ -88,7 +98,7 @@
   <header class="hero">
     <div>
       <h1 data-t="title">APRS and packet radio in one app</h1>
-      <p class="lead" data-t="lead">A full APRS station and a packet radio terminal for a radio with a KISS TNC – on your computer and your phone. Map, messages, tracker, Winlink e-mail, BBS, TAK, and it even tunes your radio.</p>
+      <p class="lead" data-t="lead">A full APRS station and a packet radio terminal for a radio with a KISS TNC – on your computer and your phone. Map with the standard APRS symbols, messages, tracker, APRS OTA, Winlink e-mail, BBS, TAK, and it even tunes your radio.</p>
       <div class="btns">
         <a class="btn primary" href="#download" data-t="get">Download – it's free</a>
         <a class="btn" href="https://github.com/michalsiman/aprs-kiss-app" data-t="source">Source code</a>
@@ -100,6 +110,28 @@
       <picture><source media="(prefers-color-scheme: light)" srcset="RAW/phone-messages-light.png"><img src="RAW/phone-messages.png" alt=""></picture>
     </div>
   </header>
+
+  <section id="ota">
+    <div class="spot">
+      <div>
+        <span class="badge" data-t="new_badge">New</span>
+        <h2 data-t="ota_h">APRS OTA – APRS On The Air, made easy</h2>
+        <p data-t="ota_p"></p>
+        <ul id="ota-list"></ul>
+        <a class="btn" href="https://aprsota.org">aprsota.org</a>
+      </div>
+      <div class="shots-hero">
+        <picture><source media="(prefers-color-scheme: light)" srcset="RAW/phone-ota-ops-light.png"><img src="RAW/phone-ota-ops.png" alt=""></picture>
+        <picture><source media="(prefers-color-scheme: light)" srcset="RAW/phone-ota-log-light.png"><img src="RAW/phone-ota-log.png" alt=""></picture>
+      </div>
+    </div>
+  </section>
+
+  <section id="news">
+    <h2 data-t="news">New lately</h2>
+    <p class="sub" data-t="news_sub">What came in the last versions.</p>
+    <div class="grid" id="news-cards"></div>
+  </section>
 
   <section id="features">
     <h2 data-t="features">Features</h2>
@@ -148,7 +180,6 @@ const T = {
   en: {
     nav_features: "Features", nav_screens: "Screenshots", nav_download: "Download",
     title: "APRS and packet radio in one app",
-    lead: "A full APRS station and a packet radio terminal for a radio with a KISS TNC – on your computer and your phone. Map, messages, tracker, Winlink e-mail, BBS, TAK, and it even tunes your radio.",
     get: "Download – it's free", source: "Source code",
     features: "Features", features_sub: "Everything a radio amateur needs for APRS and packet radio – and a few things nobody else has.",
     screens: "Screenshots", screens_sub: "On a phone and on a computer, light or dark as your system is set.",
@@ -159,11 +190,14 @@ const T = {
     dl_ios: "Try it for 7 days with your own Apple ID – testers wanted.", dl_ios_btn: "How to",
     all: "All releases and betas", changes: "What's new", ha: "Home Assistant version", privacy: "Privacy",
     licence: "MIT licence · map data © OpenStreetMap contributors", version: "Latest version: {v}", lang: "Česky",
+    lead: "A full APRS station and a packet radio terminal for a radio with a KISS TNC – on your computer and your phone. Map with the standard APRS symbols, messages, tracker, APRS OTA, Winlink e-mail, BBS, TAK, and it even tunes your radio.",
+    new_badge: "New", ota_h: "APRS OTA – APRS On The Air, made easy",
+    ota_p: "aprsota.org turns APRS into a game of activations: an operator goes on the air from a hill, a park or a car park, the others chase the op, and both collect points and awards – all over plain APRS messages to the OTA bot. The app does the typing for you.",
+    news: "New lately", news_sub: "What came in the last versions.",
   },
   cs: {
     nav_features: "Funkce", nav_screens: "Snímky", nav_download: "Stažení",
     title: "APRS a packet rádio v jedné aplikaci",
-    lead: "Plnohodnotná APRS stanice a packet terminál pro rádio s KISS TNC – na počítači i v telefonu. Mapa, zprávy, tracker, Winlink e-mail, BBS, TAK, a rádio dokonce i naladí.",
     get: "Stáhnout – zdarma", source: "Zdrojový kód",
     features: "Funkce", features_sub: "Všechno, co radioamatér pro APRS a packet potřebuje – a pár věcí, které nikdo jiný nemá.",
     screens: "Snímky obrazovky", screens_sub: "Na telefonu i na počítači, světlé nebo tmavé podle systému.",
@@ -174,12 +208,17 @@ const T = {
     dl_ios: "Vyzkoušej na 7 dní s vlastním Apple ID – hledáme testery.", dl_ios_btn: "Návod",
     all: "Všechna vydání a bety", changes: "Co je nového", ha: "Verze pro Home Assistant", privacy: "Soukromí",
     licence: "Licence MIT · mapová data © přispěvatelé OpenStreetMap", version: "Poslední verze: {v}", lang: "English",
+    lead: "Plnohodnotná APRS stanice a packet terminál pro rádio s KISS TNC – na počítači i v telefonu. Mapa se standardními APRS symboly, zprávy, tracker, APRS OTA, Winlink e-mail, BBS, TAK, a rádio dokonce i naladí.",
+    new_badge: "Novinka", ota_h: "APRS OTA – APRS On The Air pohodlně",
+    ota_p: "aprsota.org dělá z APRS hru na aktivace: operátor vysílá operaci z kopce, z parku nebo z parkoviště, ostatní operaci loví a oba sbírají body a ocenění – všechno obyčejnými APRS zprávami botovi OTA. Psaní příkazů za tebe vyřeší aplikace.",
+    news: "Novinky", news_sub: "Co přibylo v posledních verzích.",
   },
 };
 
 const CARDS = {
   en: [
-    ["🗺️","Live map","Stations with APRS symbols, trails, repeaters with their frequency; OpenStreetMap, OpenTopoMap or offline."],
+    ["🏔️","APRS OTA","Chase and host APRS On The Air ops – the bot's commands as buttons, a log with statistics and awards."],
+    ["🗺️","Live map","Stations with the standard aprs.fi APRS symbols, trails, repeaters with their frequency; OpenStreetMap, OpenTopoMap or offline."],
     ["✉️","Messages","Conversations with unread counts and search; positions, links and mentioned stations open on the map."],
     ["📧","Winlink e-mail","Read and send e-mail over APRS through WLNK-1 – the login answered by itself."],
     ["🚗","Tracker","Fixed rate or SmartBeaconing-like; the map follows you like a navigation."],
@@ -191,7 +230,7 @@ const CARDS = {
     ["💻","Packet terminal","AX.25 connected mode to BBSes and nodes, also over VARA FM."],
     ["📁","Files","Send and receive files over packet radio (YAPP), with progress and time left."],
     ["🗄️","BBS SERVER","Your own packet BBS – W0RLI / MBL / FBB style commands."],
-    ["🎯","TAK","ATAK-compatible positions and GeoChat over the radio."],
+    ["🎯","TAK","ATAK-compatible positions and GeoChat over the radio, also with ATAK's UV-CORE plugin (BTECH UV-PRO)."],
     ["🏔️","Spot & services","SOTA, POTA, WWFF … self-spots; FIND, REPEAT, WXNOW and more."],
     ["📅","#APRSThursday","The weekly HOTG net on its own screen."],
     ["📢","Bulletins","Bulletins and announcements from the stations around you; yours repeat by themselves."],
@@ -202,7 +241,8 @@ const CARDS = {
     ["🖥️","Everywhere","Linux, Windows, macOS, Android, iOS – one app, light and dark."],
   ],
   cs: [
-    ["🗺️","Živá mapa","Stanice s APRS symboly, ocásky, převaděče s kmitočtem; OpenStreetMap, OpenTopoMap i offline."],
+    ["🏔️","APRS OTA","Lov i vysílání operací APRS On The Air – příkazy bota jako tlačítka, deník se statistikou a oceněními."],
+    ["🗺️","Živá mapa","Stanice se standardními APRS symboly aprs.fi, ocásky, převaděče s kmitočtem; OpenStreetMap, OpenTopoMap i offline."],
     ["✉️","Zprávy","Konverzace s počty nepřečtených a hledáním; polohy, odkazy a zmíněné stanice se otevřou na mapě."],
     ["📧","Winlink e-mail","Čtení a posílání e-mailů přes APRS a bránu WLNK-1 – přihlášení vyřeší aplikace sama."],
     ["🚗","Tracker","Pevný interval nebo jako SmartBeaconing; mapa tě sleduje jako navigace."],
@@ -214,7 +254,7 @@ const CARDS = {
     ["💻","Packet terminál","Spojení AX.25 na BBS a nody, i přes VARA FM."],
     ["📁","Soubory","Posílání a příjem souborů přes packet rádio (YAPP), s průběhem a zbývajícím časem."],
     ["🗄️","BBS SERVER","Vlastní packet BBS – příkazy ve stylu W0RLI / MBL / FBB."],
-    ["🎯","TAK","Polohy a GeoChat kompatibilní s ATAK přes rádio."],
+    ["🎯","TAK","Polohy a GeoChat kompatibilní s ATAK přes rádio, i s pluginem UV-CORE (BTECH UV-PRO)."],
     ["🏔️","Spot a služby","Ohlášení SOTA, POTA, WWFF …; FIND, REPEAT, WXNOW a další."],
     ["📅","#APRSThursday","Týdenní síť HOTG na vlastní obrazovce."],
     ["📢","Nástěnka","Bulletiny a oznámení stanic z okolí; vlastní se opakují samy."],
@@ -226,25 +266,67 @@ const CARDS = {
   ],
 };
 
+const OTA = {
+  en: ["<b>Who is on the air</b> – the ops with locator, distance and minutes left, in one window",
+       "<b>Chase</b> in one tap – the position report the bot asks for goes out by itself",
+       "<b>Host an op</b> by radio, as the rules say: +30 min, the chasers waiting, QSL in one tap",
+       "<b>A log of every QSO</b>, kept for good, with statistics and the bot's <b>awards</b>",
+       "Ops you already worked are <b>ticked</b>, the list starts with those still to call"],
+  cs: ["<b>Kdo vysílá</b> – operace s lokátorem, vzdáleností a zbývajícími minutami v jednom okně",
+       "<b>Volat</b> jedním klepnutím – poloha, kterou bot chce, odejde sama",
+       "<b>Vysílat operaci</b> rádiem, jak chtějí pravidla: +30 min, čekající, QSL jedním klepnutím",
+       "<b>Deník všech spojení</b>, který se nemaže, se statistikou a <b>oceněními</b> od bota",
+       "Spojené operace mají <b>fajfku</b>, seznam začíná těmi, které zbývá zavolat"],
+};
+
+const NEWS = {
+  en: [
+    ["📻","TNC under your hand","Connect and disconnect right in Settings › TNC, with its state; Tune waits for the link; or no TNC at all."],
+    ["🎨","A trail colour per station","Eight colours; a coloured station keeps its trail even with the trails off – follow a few among many."],
+    ["🎯","TAK with UV-CORE","ATAK's UV-CORE plugin (BTECH UV-PRO): its stations on the map, GeoChat both ways with delivery ticks."],
+    ["📍","aprs.fi symbols","The standard APRS symbol set on the map – the same pictures as aprs.fi, overlay letters included."],
+    ["💾","Stations remembered","Stations heard stay over a restart; choose how old the ones shown may be (30 min … all)."],
+    ["🏷️","Tags tell how heard","Green by radio, light green by radio and internet, white internet only; yours red, tracked blue."],
+    ["👂","Who hears me","The digipeaters and iGates that carried your packets, on the map."],
+    ["📟","Which device","Kenwood TH-D75, APRSdroid, LoRa iGate … what each station sends with."],
+    ["❓","Help and search","A manual of every screen in the app, and search in Settings."],
+  ],
+  cs: [
+    ["📻","TNC pod kontrolou","Připojit a odpojit přímo v Nastavení › TNC i se stavem; Naladit čeká na spojení; nebo bez TNC."],
+    ["🎨","Barva trasy stanice","Osm barev; obarvená stanice má trasu i s vypnutými ocásky – sleduj pár stanic mezi mnoha."],
+    ["🎯","TAK s UV-CORE","Plugin UV-CORE pro ATAK (BTECH UV-PRO): jeho stanice na mapě, GeoChat oběma směry s potvrzením."],
+    ["📍","Symboly aprs.fi","Standardní sada APRS symbolů na mapě – stejné obrázky jako na aprs.fi, i s písmeny překryvů."],
+    ["💾","Stanice se pamatují","Slyšené stanice zůstanou i po restartu; vyber, jak staré ukazovat (30 min … všechny)."],
+    ["🏷️","Štítek řekne jak","Zelený rádiem, světle zelený rádiem i z internetu, bílý jen internet; tvůj červený, sledované modré."],
+    ["👂","Kdo mě slyší","Digipeatery a iGaty, které nesly tvoje pakety, na mapě."],
+    ["📟","Čím vysílá","Kenwood TH-D75, APRSdroid, LoRa iGate … čím která stanice vysílá."],
+    ["❓","Nápověda a hledání","Návod ke každé obrazovce přímo v aplikaci a hledání v Nastavení."],
+  ],
+};
+
 const PHONES = {
   en: [["phone-map","The map"],["phone-filter","Filters and how far"],["phone-menu","The menu in sections"],
        ["phone-messages","Messages"],["phone-profiles","Profiles (SSIDs)"],["phone-tnc","TNC connection"],
-       ["phone-settings","Settings"],["phone-tak","TAK map"],["phone-bulletins","Bulletins"]],
+       ["phone-settings","Settings"],["phone-tak","TAK map"],["phone-bulletins","Bulletins"],
+       ["phone-ota","APRS OTA"],["phone-ota-ops","Who is on the air"],["phone-ota-log","OTA log and statistics"]],
   cs: [["phone-map","Mapa"],["phone-filter","Filtry a dosah"],["phone-menu","Menu v sekcích"],
        ["phone-messages","Zprávy"],["phone-profiles","Profily (SSID)"],["phone-tnc","Připojení k TNC"],
-       ["phone-settings","Nastavení"],["phone-tak","Mapa TAK"],["phone-bulletins","Nástěnka"]],
+       ["phone-settings","Nastavení"],["phone-tak","Mapa TAK"],["phone-bulletins","Nástěnka"],
+       ["phone-ota","APRS OTA"],["phone-ota-ops","Kdo vysílá"],["phone-ota-log","Deník OTA a statistika"]],
 };
 const DESKS = {
   en: [["map","Map: symbols, repeaters, warnings, trails"],["messages","Messages with filters and search"],
        ["station","A station's details: navigate, share, callbooks"],["terminal","Packet terminal to a BBS"],
        ["bulletins","Bulletins: mine going out and those heard around"],["settings-privacy","Position privacy"],
        ["tak","TAK: stations by team and GeoChat"],["settings-tnc","TNC connection"],
-       ["settings-telemetry","Station telemetry for a digipeater or an iGate"],["monitor","Monitor: every frame on the air"]],
+       ["settings-telemetry","Station telemetry for a digipeater or an iGate"],["monitor","Monitor: every frame on the air"],
+       ["ota","APRS OTA: who is on the air, a chase, the talk with the bot"],["legend","Map legend: tags and the aprs.fi symbols shown"]],
   cs: [["map","Mapa: symboly, převaděče, výstrahy, ocásky"],["messages","Zprávy s filtry a hledáním"],
        ["station","Detail stanice: navigace, sdílení, katalogy"],["terminal","Packet terminál na BBS"],
        ["bulletins","Nástěnka: moje bulletiny a zachycené z okolí"],["settings-privacy","Soukromí polohy"],
        ["tak","TAK: stanice podle týmů a GeoChat"],["settings-tnc","Připojení k TNC"],
-       ["settings-telemetry","Telemetrie stanice pro digipeater nebo iGate"],["monitor","Monitor: každý rámec z éteru"]],
+       ["settings-telemetry","Telemetrie stanice pro digipeater nebo iGate"],["monitor","Monitor: každý rámec z éteru"],
+       ["ota","APRS OTA: kdo vysílá, volání, rozhovor s botem"],["legend","Legenda mapy: štítky a zobrazené symboly aprs.fi"]],
 };
 
 function pic(name, lang, alt) {
@@ -264,6 +346,9 @@ function render() {
   }
   document.getElementById("lang").textContent = T[lang].lang;
   document.getElementById("cards").innerHTML = CARDS[lang].map(([i, t, d]) =>
+    `<div class="card"><div class="ico">${i}</div><h3>${t}</h3><p>${d}</p></div>`).join("");
+  document.getElementById("ota-list").innerHTML = OTA[lang].map(x => `<li>${x}</li>`).join("");
+  document.getElementById("news-cards").innerHTML = NEWS[lang].map(([i, t, d]) =>
     `<div class="card"><div class="ico">${i}</div><h3>${t}</h3><p>${d}</p></div>`).join("");
   document.getElementById("phones").innerHTML = PHONES[lang].map(([n, c]) =>
     `<figure><a href="${RAW}${lang === "cs" ? "cs/" : ""}${n}.png">${pic(n, lang, c)}</a><figcaption>${c}</figcaption></figure>`).join("");

@@ -120,7 +120,12 @@ class TakView(View):
         send_row = ft.Row([self.to, self.text, ft.IconButton(ft.Icons.SEND, tooltip=self.t("send"), on_click=self._send)])
         if compact:
             # a phone: map and GeoChat are two screens; the map stays loaded under the chat (no rebuild)
-            self.chat_layer = ft.Container(ft.Column([chat_box, send_row], expand=True, spacing=6),
+            # its own way back to the map, always there: the header with the tabs hides while typing, and on
+            # Android it did not always come back after sending (issue #11: stuck in GeoChat)
+            back = ft.Row([ft.IconButton(ft.Icons.ARROW_BACK, tooltip=self.t("map"), on_click=lambda _e: self._show("map")),
+                           ft.Text(self.t("tak_chat"), weight=ft.FontWeight.BOLD)], spacing=4,
+                          vertical_alignment=ft.CrossAxisAlignment.CENTER)
+            self.chat_layer = ft.Container(ft.Column([back, chat_box, send_row], expand=True, spacing=6),
                                            bgcolor=ft.Colors.SURFACE, visible=False, left=0, top=0, right=0, bottom=0)
             self._typing_hides = [header]
             self.text.on_focus = lambda _e: self._typing(True)
@@ -139,6 +144,8 @@ class TakView(View):
     def _show(self, tab: str) -> None:
         """A phone: the map or GeoChat; opening GeoChat reads the new messages."""
         self.tab = tab
+        if tab == "map":
+            self._typing(False, update=False)  # the header with the tabs back, whatever the keyboard did
         self.map_tab.selected, self.chat_tab.selected = tab == "map", tab == "chat"
         self.chat_layer.visible = tab == "chat"
         if tab == "chat":
@@ -146,10 +153,11 @@ class TakView(View):
         self.chat_tab.badge = str(self.unread) if self.unread else None
         self.app.page.update()
 
-    def _typing(self, on: bool) -> None:
-        for control in self._typing_hides:
+    def _typing(self, on: bool, update: bool = True) -> None:
+        for control in getattr(self, "_typing_hides", ()):
             control.visible = not on
-        self.app.page.update()
+        if update:
+            self.app.page.update()
 
     def base_map_changed(self) -> None:
         """Called by the app when the internet goes away or returns."""
@@ -192,7 +200,8 @@ class TakView(View):
         stations = eng.tak_stations
         here = eng.my_position()
         signature = (eng.tak_mode, eng.station.tx_enabled, len(stations), max((s["received"] for s in stations.values()),
-                     default=0), len(eng.tak_chat), int(now // 30), here)
+                     default=0), len(eng.tak_chat), int(now // 30), here,
+                     sum(1 for c in eng.tak_chat if c.get("delivered")))
         if signature == self._signature:
             return
         self._signature = signature
@@ -294,7 +303,10 @@ class TakView(View):
         box = ft.Container(
             ft.Column([ft.Text(who, size=11, weight=ft.FontWeight.BOLD, color=ft.Colors.PRIMARY),
                        ft.Text(c["text"], selectable=True),
-                       ft.Text(clock(c["time"]), size=10, color=ft.Colors.ON_SURFACE_VARIANT)], spacing=1, tight=True),
+                       ft.Row([ft.Text(clock(c["time"]), size=10, color=ft.Colors.ON_SURFACE_VARIANT),
+                               *([ft.Icon(ft.Icons.DONE_ALL, size=14, color=ft.Colors.GREEN,
+                                          tooltip=self.t("tak_delivered"))] if c.get("delivered") else [])],
+                              spacing=4, tight=True)], spacing=1, tight=True),
             padding=ft.Padding.symmetric(horizontal=10, vertical=6), border_radius=10,
             bgcolor=ft.Colors.PRIMARY_CONTAINER if out else ft.Colors.SURFACE_CONTAINER_HIGH,
         )
@@ -314,6 +326,7 @@ class TakView(View):
         name = next((s["callsign"] for s in self.engine.tak_stations.values() if s["uid"] == to), "")
         if await self.app.guard(self.engine.send_tak_chat(text, to, name)):
             self.text.value = ""
+            self._typing(False, update=False)  # sent: the header back (the keyboard may stay up on Android)
             self._signature = None
             self.refresh()
             self.app.page.update()

@@ -392,6 +392,9 @@ class App:
     def _tnc_info(self, _e=None) -> None:
         """A phone has no hover: a tap on "TNC" tells what is going on with it."""
         st = self.engine.status()
+        if st.get("tnc_off"):
+            self.toast(self.t("tnc_off_state"))
+            return
         self.toast(self.tnc_text.value if st["tnc_connected"] else (self.t.error(st.get("tnc_error")) or self.tnc_text.value or ""),
                    error=not st["tnc_connected"])
 
@@ -626,6 +629,9 @@ class App:
         self.menu_views = [v for v in self.views if v.in_menu]  # the screens in the menu (rail, drawer)
         if key not in {v.key for v in self.views}:
             key = self.views[0].key
+        # the index of the screen open, in the new list: the old one may point past its end (TAK and BBS SERVER
+        # have fewer screens: switching TAK on crashed with an IndexError) or at another screen
+        self.current = next(i for i, v in enumerate(self.views) if v.key == key)
         # a computer: the screens in sections, each on a faint tint of its own (APRS, packet radio); Settings pinned
         # under them, always in sight; the rest scrolls when the window is low
         self.rail_views = [v for v in self.menu_views if v.key != "settings"]
@@ -819,7 +825,7 @@ class App:
 
     @property
     def current_key(self) -> str:
-        return self.views[self.current].key if self.views else ""
+        return self.views[self.current].key if self.views and 0 <= self.current < len(self.views) else ""
 
     # ─── "More" in the APRS section: Bulletins, APRS Thursday, who hears me, our objects ─────────────
 
@@ -1066,9 +1072,11 @@ class App:
         pic, name, _known = symbol_info(sym[:1], sym[1:], self.t.language) if len(sym) == 2 else ("", "", False)
         self.symbol_pic.value, self.symbol_pic.tooltip = pic, name or None
         self.symbol_pic.visible = bool(pic) and self.engine.config.configured
-        self.tnc_dot.color = ft.Colors.GREEN if st["tnc_connected"] else ft.Colors.RED
-        self.tnc_text.value = self.t("connected") if st["tnc_connected"] else self.t("disconnected")
-        self.tnc_text.tooltip = None if st["tnc_connected"] else self.t.error(st.get("tnc_error")) or None
+        off = st.get("tnc_off")  # no TNC wanted (Settings › TNC: Use a TNC off): grey, not an error
+        self.tnc_dot.color = ft.Colors.GREEN if st["tnc_connected"] else ft.Colors.OUTLINE if off else ft.Colors.RED
+        self.tnc_text.value = (self.t("connected") if st["tnc_connected"] else self.t("tnc_off_state") if off
+                               else self.t("disconnected"))
+        self.tnc_text.tooltip = None if st["tnc_connected"] or off else self.t.error(st.get("tnc_error")) or None
         aprsis = st.get("aprsis")
         self.is_box.visible = aprsis is not None
         if aprsis:
@@ -1345,6 +1353,27 @@ class App:
             if self.has_view(key):
                 self.view(key).force()
         self.refresh_now()
+
+    def trail_colors(self) -> dict[str, str]:
+        """The trail colour chosen for a station (its details: Trail colour), by callsign."""
+        out = {}
+        for item in self.engine.config.trail_colors.split(","):
+            call, _sep, color = item.partition("=")
+            if call.strip() and color.strip().startswith("#"):
+                out[call.strip().upper()] = color.strip()
+        return out
+
+    def set_trail_color(self, call: str, color: str | None) -> None:
+        colors = self.trail_colors()
+        if color:
+            colors[call.upper()] = color
+        else:
+            colors.pop(call.upper(), None)
+        self.engine.config.trail_colors = ",".join(f"{c}={v}" for c, v in sorted(colors.items()))
+        self.save_config_soon()
+        if self.has_view("map"):
+            self.view("map").force()
+        self.page.update()
 
     def tracked(self) -> set[str]:
         return {c.strip().upper() for c in self.engine.config.tracked_callsigns.replace(" ", ",").split(",")
@@ -1682,6 +1711,27 @@ class App:
         if await self.guard(self.engine.send_position()):
             self.toast(self.t("position_sent"))
 
+    def _trail_color_row(self, call: str) -> ft.Control:
+        """Trail colour (issue #3): the default red, or one of a palette; a station with its own colour has its
+        trail on the map even with the trails off (to follow a few stations among many)."""
+        from .views.map import TRAIL_COLOR  # noqa: PLC0415
+
+        box = ft.Row(spacing=6, wrap=True, run_spacing=6)
+
+        def fill() -> None:
+            mine = self.trail_colors().get(call.upper())
+            box.controls = [_trail_dot(TRAIL_COLOR, mine is None, lambda _e: pick(None), self.t("trail_default"))] + [
+                _trail_dot(c, c == mine, lambda _e, c=c: pick(c), c) for c in TRAIL_PALETTE]
+
+        def pick(color: str | None) -> None:
+            self.set_trail_color(call, color)
+            fill()
+            self.page.update()
+
+        fill()
+        return ft.Column([ft.Text(self.t("trail_color"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), box],
+                         spacing=4, tight=True)
+
     def show_station(self, call: str) -> None:
         entry = self.engine.station.heard.get(call)
         if not entry:
@@ -1725,6 +1775,8 @@ class App:
                 rows.append(ft.Text(f"{self.t('st_' + key)}: {show(value)}"))
         if entry.get("latitude") is not None and entry.get("longitude") is not None:
             rows.append(self.place_buttons(entry["latitude"], entry["longitude"], call))
+        if entry.get("latitude") is not None:
+            rows.append(self._trail_color_row(call))
         if entry.get("path"):
             rows.append(ft.Text(", ".join(entry["path"]), size=12, color=ft.Colors.ON_SURFACE_VARIANT))
         if entry.get("last_raw"):
@@ -1771,6 +1823,17 @@ class App:
             content=ft.Column(rows, tight=True, spacing=6, width=420),
             actions=actions,
         ))
+
+
+TRAIL_PALETTE = ("#1E88E5", "#43A047", "#FB8C00", "#8E24AA", "#00ACC1", "#D81B60", "#FDD835", "#6D4C41")
+
+
+def _trail_dot(color: str, chosen: bool, on_click, tooltip: str) -> ft.Container:
+    return ft.Container(
+        ft.Icon(ft.Icons.CHECK, size=14, color=ft.Colors.WHITE) if chosen else None,
+        width=24, height=24, border_radius=12, bgcolor=color, alignment=ft.Alignment.CENTER, tooltip=tooltip,
+        border=ft.Border.all(2.5 if chosen else 1, ft.Colors.ON_SURFACE if chosen else ft.Colors.OUTLINE_VARIANT),
+        on_click=on_click)
 
 
 _CALLSIGN = re.compile(r"^(?:[A-Z]{1,2}[0-9]|[0-9][A-Z])[A-Z0-9]?[0-9]?[A-Z]{1,4}$")  # OK1SIM, 9A2XY, S57AB, DL1ABC

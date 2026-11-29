@@ -766,6 +766,7 @@ class MapView(View):
         limit = MAX_MARKERS_PHONE if self.app.mobile else MAX_MARKERS
         wanted = []
         trails = []
+        colors = self.app.trail_colors()
         tracked = self.app.tracked()  # callsigns highlighted on the map (Settings): a blue tag
         coloured = conf.map_tag_colors  # off: every tag white, as before
         for e in reversed(heard.values()):
@@ -783,10 +784,11 @@ class MapView(View):
                            "🆘 EMERGENCY" if emergency(e) else repeater.label(e) or self._temperature(e),
                            None if not coloured else "tr" if e["call"].upper() in tracked and not emergency(e)
                            else heard_via(e, now)))
-            if conf.map_trails:
+            own_color = colors.get(e["call"].upper())  # its own colour: its trail even with the trails off
+            if conf.map_trails or own_color:
                 points = tuple((p[1], p[2]) for p in e.get("track", ()) if now - p[0] <= TRAIL_SECONDS)
                 if len(points) >= 2:
-                    trails.append((e["call"], points))
+                    trails.append((e["call"], points, own_color or TRAIL_COLOR))
             if len(wanted) >= limit:
                 break
         wanted.sort()  # a steady order: the list changes only where stations come, go or move
@@ -795,7 +797,7 @@ class MapView(View):
         if conf.map_trails:  # our own trail too, from the GPS
             points = tuple((p[1], p[2]) for p in self.engine.my_track.get("track", ()) if now - p[0] <= TRAIL_SECONDS)
             if len(points) >= 2:
-                trails.append(("\x00me", points))
+                trails.append(("\x00me", points, TRAIL_COLOR))
         if here:
             wanted.append((self.engine.status()["callsign"] or self.t("my_position"), *here,
                            self._icon(conf.symbol[:1], conf.symbol[1:]), COLOR_ME, True, None, "me" if conf.map_tag_colors else None,
@@ -841,10 +843,10 @@ class MapView(View):
         for key in sorted(set(trails)):  # one line object only once
             line = self._trail_cache.get(key)
             if line is None:
-                kind, points = key
+                kind, points = key[:2]
                 leader = kind == "leader"
                 line = fm.PolylineMarker(coordinates=[fm.MapLatitudeLongitude(lat, lon) for lat, lon in points],
-                                         color=LEADER_COLOR if leader else TRAIL_COLOR,
+                                         color=LEADER_COLOR if leader else key[2] if len(key) > 2 else TRAIL_COLOR,
                                          stroke_width=1.5 if leader else 2.5)
             cache[key] = line
             lines.append(line)

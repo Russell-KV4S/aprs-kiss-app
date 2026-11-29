@@ -29,7 +29,7 @@ Ověřená funkčnost i s ručkami **VGC VR-N76** a **AnyTone UV890**.
 > s vestavěným KISS TNC rádia – bez kabelu a bez dalšího TNC. **Nově od verze 1.4 aplikace rádio i naladí** –
 > stačí zadat frekvenci v *Nastavení › Připojení k TNC* a klepnout na *Naladit* (firmware 0.7.11 a novější).
 
-**Stav: verze 1.5, aktivní vývoj.** Ostré verze (1.0, 1.1 … 1.5) jednou za čas, mezi nimi **beta verze** pro
+**Stav: verze 1.15, aktivní vývoj.** Ostré verze (1.0, 1.1 … 1.15) jednou za čas, mezi nimi **beta verze** pro
 testery – zaškrtněte v Nastavení *Nabízet i beta verze* (viz [CHANGELOG](CHANGELOG.md), anglicky).
 Připravená pro **Linux**, **Windows** a **Android**; sestavení pro **macOS** a **iOS** existují, ale na
 skutečném Macu, iPhonu ani iPadu je zatím nikdo nevyzkoušel – **hledáme testery** (viz [Platformy](#platformy)).
@@ -39,16 +39,44 @@ a **AnyTone 890** přes Bluetooth; **Direwolf** přes TCP/IP z jiného počíta�
 s Quanshengem na USB kabelu i samostatně přes internet (APRS-IS). **Budu moc rád za nové testery a zpětnou
 vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.com/michalsiman/aprs-kiss-app/issues).
 
+## Novinky
+
+> **🏔️ APRS OTA – APRS On The Air pohodlně** (APRS › Další › APRS OTA). [aprsota.org](https://aprsota.org) dělá z APRS
+> hru na aktivace: operátor vysílá *operaci* z kopce, z parku nebo z parkoviště, ostatní operaci loví a oba sbírají body
+> a ocenění – všechno obyčejnými APRS zprávami botovi OTA. Aplikace za tebe vyřeší psaní příkazů:
+> **Kdo vysílá** ukáže operace s lokátorem, vzdáleností a zbývajícími minutami, **Volat** pošle volání s pozdravem
+> a **polohu, kterou bot chce, odešle sama**; **Vysílat operaci** tě pustí do éteru (rádiem, jak chtějí pravidla),
+> s *+30 min*, seznamem čekajících na tvoje QSL a **QSL** na jedno klepnutí. Každé spojení se zapíše do **deníku,
+> který se nemaže**, se statistikou (spojení, kolikrát jsi volal, na tvých operacích, různých stanic, dnes,
+> nejdál) a **oceněními** od bota. Operace, které už máš spojené, mají fajfku.
+
+- **Nové v 1.15: TNC pod kontrolou** – připojení a odpojení přímo v *Nastavení › TNC* i se stavem (připojeno,
+  připojuji… a proč ne, vypnuto); *Naladit* čeká, až je TNC připojené; *Používat TNC* jde vypnout (jen APRS-IS).
+- **Nové v 1.15: barva trasy pro každou stanici** (v jejím detailu) – osm barev a obarvená stanice má trasu na mapě
+  i s vypnutými ocásky: snadno sleduješ pár stanic mezi mnoha.
+- **Nové v 1.15: TAK s pluginem UV-CORE pro ATAK** (BTECH UV-PRO) – jeho stanice na mapě TAK i v seznamu, GeoChat
+  oběma směry s potvrzením doručení; na telefonu se z GeoChatu vždy dostaneš zpátky na mapu.
+- **Standardní APRS symboly aprs.fi na mapě** – stejné obrázky jako na aprs.fi a ve většině APRS programů, včetně
+  překryvných znaků (dřívější emoji jsou o jeden přepínač dál).
+- **Slyšené stanice se pamatují** i po restartu; **jak staré** stanice ukazovat (30 min … všechny).
+- **Štítek řekne, jak byla stanice slyšet**: zelený rádiem, světle zelený rádiem i z internetu, bílý jen
+  z internetu; tvoje červený, sledované modrý. V hloučku se štítky rozestoupí, aby žádný nezakryl jiný.
+- **Kdo mě slyší** – digipeatery a iGaty, které nesly tvoje poslední pakety, na mapě.
+- **Čím stanice vysílá** (Kenwood TH-D75, APRSdroid, LoRa iGate…) podle databáze APRS zařízení.
+- **Vlastní APRS objekty** s datem, HF modem **Data2G** jedním klepnutím, **nápověda** ke každé obrazovce přímo
+  v aplikaci, **hledání v Nastavení**, **pauza** u *Zpět na mě*, když mapa jede s tebou.
+
 ## Funkce v kostce
 
 <table>
-<tr><td width="33%" valign="top"><h3>🗺️ Živá mapa</h3>Stanice s APRS symboly, ocásky, převaděče s kmitočtem; OpenStreetMap, OpenTopoMap i offline.</td><td width="33%" valign="top"><h3>✉️ Zprávy</h3>Konverzace s počty nepřečtených a hledáním; polohy, odkazy a zmíněné stanice se otevřou na mapě.</td><td width="33%" valign="top"><h3>📧 Winlink e-mail</h3>Čtení a posílání e-mailů přes APRS a bránu WLNK-1 – přihlášení vyřeší aplikace sama.</td></tr>
+<tr><td width="33%" valign="top"><h3>🗺️ Živá mapa</h3>Stanice se standardními APRS symboly aprs.fi, ocásky, převaděče s kmitočtem; OpenStreetMap, OpenTopoMap i offline.</td><td width="33%" valign="top"><h3>✉️ Zprávy</h3>Konverzace s počty nepřečtených a hledáním; polohy, odkazy a zmíněné stanice se otevřou na mapě.</td><td width="33%" valign="top"><h3>📧 Winlink e-mail</h3>Čtení a posílání e-mailů přes APRS a bránu WLNK-1 – přihlášení vyřeší aplikace sama.</td></tr>
 <tr><td width="33%" valign="top"><h3>🚗 Tracker</h3>Pevný interval nebo jako SmartBeaconing; mapa tě sleduje jako navigace.</td><td width="33%" valign="top"><h3>⚠️ Výstrahy před tebou</h3>Nehody, práce na silnici, požáry, povodně a protijedoucí stanice v laloku před tebou.</td><td width="33%" valign="top"><h3>🆘 Mic-E a NOUZE</h3>Kratší polohy se stavem; NOUZE s potvrzením a červeně na mapě.</td></tr>
 <tr><td width="33%" valign="top"><h3>🌡️ Počasí z okolí</h3>Průměr meteostanic do 20 km v rohu mapy.</td><td width="33%" valign="top"><h3>📻 Jakékoli KISS TNC</h3>TCP/IP, USB, Bluetooth i Bluetooth LE; ladí rádia VR-N76 / UV-PRO.</td><td width="33%" valign="top"><h3>🔁 Digipeater a iGate</h3>Fill-in nebo wide digipeater; RX i TX iGate do APRS-IS; grafy telemetrie na aprs.fi.</td></tr>
 <tr><td width="33%" valign="top"><h3>💻 Packet terminál</h3>Spojení AX.25 na BBS a nody, i přes VARA FM.</td><td width="33%" valign="top"><h3>📁 Soubory</h3>Posílání a příjem souborů přes packet rádio (YAPP), s průběhem a zbývajícím časem.</td><td width="33%" valign="top"><h3>🗄️ BBS SERVER</h3>Vlastní packet BBS – příkazy ve stylu W0RLI / MBL / FBB.</td></tr>
-<tr><td width="33%" valign="top"><h3>🎯 TAK</h3>Polohy a GeoChat kompatibilní s ATAK přes rádio.</td><td width="33%" valign="top"><h3>🏔️ Spot a služby</h3>Ohlášení SOTA, POTA, WWFF …; FIND, REPEAT, WXNOW a další.</td><td width="33%" valign="top"><h3>📅 #APRSThursday</h3>Týdenní síť HOTG na vlastní obrazovce.</td></tr>
+<tr><td width="33%" valign="top"><h3>🎯 TAK</h3>Polohy a GeoChat kompatibilní s ATAK přes rádio, i s pluginem UV-CORE (BTECH UV-PRO).</td><td width="33%" valign="top"><h3>🏔️ Spot a služby</h3>Ohlášení SOTA, POTA, WWFF …; FIND, REPEAT, WXNOW a další.</td><td width="33%" valign="top"><h3>📅 #APRSThursday</h3>Týdenní síť HOTG na vlastní obrazovce.</td></tr>
 <tr><td width="33%" valign="top"><h3>🧭 Navigace a sdílení</h3>Otevři stanici nebo bod v navigaci, nebo ho pošli dál.</td><td width="33%" valign="top"><h3>🌍 16 jazyků</h3>km nebo míle, °C nebo °F, hPa nebo inHg – podle telefonu či počítače.</td><td width="33%" valign="top"><h3>🖥️ Všude</h3>Linux, Windows, macOS, Android, iOS – jedna aplikace, světlá i tmavá.</td></tr>
 <tr><td width="33%" valign="top"><h3>📢 Nástěnka</h3>Bulletiny a oznámení stanic z okolí; vlastní se opakují samy.</td><td width="33%" valign="top"><h3>🔒 Soukromí polohy</h3>Poloha méně přesně (200 m – 110 km), bez rychlosti či výšky; NOUZE vždy přesně.</td><td width="33%" valign="top"><h3>🔊 Zvukový modem</h3>Direwolf místo TNC: rádio na zvukové kartě (AIOC, DigiRig), aplikace ho nastaví a spustí.</td></tr>
+<tr><td width="33%" valign="top"><h3>🏔️ APRS OTA</h3>Lov i vysílání operací APRS On The Air: příkazy bota jako tlačítka, deník se statistikou a oceněními.</td><td width="33%" valign="top"><h3>👂 Kdo mě slyší</h3>Digipeatery a iGaty, které nesly tvoje pakety, na mapě.</td><td width="33%" valign="top"><h3>📍 APRS objekty</h3>Vlastní převaděče, akce a místa na mapě, i s datem.</td></tr>
 </table>
 
 ## Co umí
@@ -131,6 +159,10 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
 - **Poloha ve zprávách a v chatu**: pošlete svoji, nebo libovolné místo vybrané na mapě – jako souřadnice
   nebo jako lokátor (nabídka mapy ukazuje lokátor každého místa); poloha napsaná ve zprávě nebo v chatu
   (desetinné stupně, stupně a minuty, APRS zápis, lokátor) se otevře na mapě se špendlíkem.
+- **APRS OTA** (APRS › Další › APRS OTA): APRS On The Air ([aprsota.org](https://aprsota.org)) pohodlně –
+  kdo vysílá se vzdáleností a zbývajícími minutami, volání jedním klepnutím a poloha, kterou bot chce, odejde sama,
+  vlastní operace (rádiem) se seznamem čekajících na tvoje QSL a deník všech spojení, který se nemaže, se
+  statistikou a oceněními od bota.
 - **Ohlášení aktivace** (Zprávy › Spot): SOTA, POTA, WWFF, SIOTA, GMA, hrady WCA, IOTA a majáky –
   self-spot jde rádiem jako APRS zpráva na APRS2SOTA, Camillu (GMA) nebo APSPOT, zkontrolovaný a zkrácený,
   aby se vešel, s odpovědí brány v její konverzaci.
@@ -259,6 +291,7 @@ zvětší. Řídí se motivem GitHubu, stejně jako aplikace: používá světl�
 <tr><td width="33%" align="center"><a href="assets/cs/phone-map.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-map-light.png"><img src="assets/cs/phone-map.png" width="200" alt="Mapa"></picture></a><br><b>Mapa</b></td><td width="33%" align="center"><a href="assets/cs/phone-filter.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-filter-light.png"><img src="assets/cs/phone-filter.png" width="200" alt="Filtry a dosah"></picture></a><br><b>Filtry a dosah</b></td><td width="33%" align="center"><a href="assets/cs/phone-menu.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-menu-light.png"><img src="assets/cs/phone-menu.png" width="200" alt="Menu v sekcích"></picture></a><br><b>Menu v sekcích</b></td></tr>
 <tr><td width="33%" align="center"><a href="assets/cs/phone-messages.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-messages-light.png"><img src="assets/cs/phone-messages.png" width="200" alt="Zprávy"></picture></a><br><b>Zprávy</b></td><td width="33%" align="center"><a href="assets/cs/phone-profiles.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-profiles-light.png"><img src="assets/cs/phone-profiles.png" width="200" alt="Profily (SSID)"></picture></a><br><b>Profily (SSID)</b></td><td width="33%" align="center"><a href="assets/cs/phone-tnc.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-tnc-light.png"><img src="assets/cs/phone-tnc.png" width="200" alt="TNC: TCP/IP, USB, Bluetooth, BLE"></picture></a><br><b>TNC: TCP/IP, USB, Bluetooth, BLE</b></td></tr>
 <tr><td width="33%" align="center"><a href="assets/cs/phone-settings.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-settings-light.png"><img src="assets/cs/phone-settings.png" width="200" alt="Nastavení"></picture></a><br><b>Nastavení</b></td><td width="33%" align="center"><a href="assets/cs/phone-tak.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-tak-light.png"><img src="assets/cs/phone-tak.png" width="200" alt="Mapa TAK"></picture></a><br><b>Mapa TAK</b></td><td width="33%" align="center"><a href="assets/cs/phone-bulletins.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-bulletins-light.png"><img src="assets/cs/phone-bulletins.png" width="200" alt="Nástěnka"></picture></a><br><b>Nástěnka</b></td></tr>
+<tr><td width="33%" align="center"><a href="assets/cs/phone-ota.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-ota-light.png"><img src="assets/cs/phone-ota.png" width="200" alt="APRS OTA"></picture></a><br><b>APRS OTA</b></td><td width="33%" align="center"><a href="assets/cs/phone-ota-ops.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-ota-ops-light.png"><img src="assets/cs/phone-ota-ops.png" width="200" alt="Kdo vysílá"></picture></a><br><b>Kdo vysílá</b></td><td width="33%" align="center"><a href="assets/cs/phone-ota-log.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-ota-log-light.png"><img src="assets/cs/phone-ota-log.png" width="200" alt="Deník OTA a statistika"></picture></a><br><b>Deník OTA a statistika</b></td></tr>
 </table>
 
 ### Na počítači
@@ -312,7 +345,7 @@ zvětší. Řídí se motivem GitHubu, stejně jako aplikace: používá světl�
 </tr>
 <tr>
 <td width="50%"><a href="assets/cs/settings.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/settings-light.png"><img src="assets/cs/settings.png" alt="Nastavení: stanice a profily"></picture></a><br><sub>Nastavení: stanice a profily</sub></td>
-<td width="50%"><a href="assets/cs/settings-tnc.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/settings-tnc-light.png"><img src="assets/cs/settings-tnc.png" alt="TNC přes Bluetooth LE a frekvence rádia (VR-N76, UV-PRO, GA-5WB)"></picture></a><br><sub>TNC přes Bluetooth LE a frekvence rádia (VR-N76, UV-PRO, GA-5WB)</sub></td>
+<td width="50%"><a href="assets/cs/settings-tnc.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/settings-tnc-light.png"><img src="assets/cs/settings-tnc.png" alt="TNC: připojení a odpojení přímo tady i se stavem spojení"></picture></a><br><sub>TNC: připojení a odpojení přímo tady i se stavem spojení</sub></td>
 </tr>
 <tr>
 <td width="50%"><a href="assets/cs/settings-privacy.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/settings-privacy-light.png"><img src="assets/cs/settings-privacy.png" alt="Soukromí polohy: méně přesná poloha, bez rychlosti a výšky"></picture></a><br><sub>Soukromí polohy: méně přesná poloha, bez rychlosti a výšky</sub></td>
@@ -320,7 +353,11 @@ zvětší. Řídí se motivem GitHubu, stejně jako aplikace: používá světl�
 </tr>
 <tr>
 <td width="50%"><a href="assets/cs/settings-telemetry.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/settings-telemetry-light.png"><img src="assets/cs/settings-telemetry.png" alt="Telemetrie stanice pro digipeater nebo iGate"></picture></a><br><sub>Telemetrie stanice pro digipeater nebo iGate</sub></td>
-<td width="50%"></td>
+<td width="50%"><a href="assets/cs/ota.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/ota-light.png"><img src="assets/cs/ota.png" alt="APRS OTA: kdo vysílá, volání, rozhovor s botem"></picture></a><br><sub>APRS OTA: kdo vysílá, volání, rozhovor s botem</sub></td>
+</tr>
+<tr>
+<td width="50%"><a href="assets/cs/legend.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/legend-light.png"><img src="assets/cs/legend.png" alt="Legenda mapy: štítky a zobrazené symboly aprs.fi"></picture></a><br><sub>Legenda mapy: štítky a zobrazené symboly aprs.fi</sub></td>
+<td width="50%"><a href="assets/cs/hearing.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/hearing-light.png"><img src="assets/cs/hearing.png" alt="Kdo mě slyší: digipeatery a iGaty, které nesly tvoje pakety"></picture></a><br><sub>Kdo mě slyší: digipeatery a iGaty, které nesly tvoje pakety</sub></td>
 </tr>
 </table>
 

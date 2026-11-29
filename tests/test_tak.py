@@ -97,14 +97,84 @@ class EngineTakTest(unittest.IsolatedAsyncioTestCase):
             # sending
             await eng.send_tak_position()
             await eng.send_tak_chat("rozumím", "OK1PEP-9", "PEPA")
-            self.assertEqual([str(f.destination) for f in sent], ["TAK", "TAK"])
+            # our position also as UV-CORE's packet; a message to a TAK station only as TAK
+            self.assertEqual([str(f.destination) for f in sent], ["TAK", "OPENRL", "TAK"])
             me = tak.decode(sent[0].info)
             self.assertEqual((me.uid, me.team, me.callsign), ("OK1SIM-14", "Red", "OK1SIM-14"))
-            self.assertEqual(tak.decode(sent[1].info).extra["to"], "OK1PEP-9")
+            self.assertEqual(tak.decode(sent[2].info).extra["to"], "OK1PEP-9")
             self.assertTrue(eng.tak_chat[-1]["out"])
             self.assertTrue(any("TAK PLI PEPA (Blue, Team Member) 49.70000 13.40000" in line for line in eng.monitor))
             self.assertTrue(any("TAK GeoChat PEPA → All: jsem na místě" in line for line in eng.monitor))
 
+
+    async def test_uvcore(self):
+        """ATAK with the UV-CORE plugin (BTECH UV-PRO): its own packets to OPENRL, heard and answered."""
+        import asyncio
+        import gzip
+        from aprs_kiss_core import uvcore
+
+        self.assertEqual(uvcore.wire_callsign("Alpha Lead"), "ALPHLD")
+        self.assertEqual(uvcore.wire_callsign("OK1SIM-14"), "OK1SM1")
+        packet = uvcore.decode(uvcore.gps_packet("ALPHLD", "Alpha Lead", 49.7, 13.4, 350, 2.5, 90.0, 80, "Blue"))
+        g = uvcore.read_gps(packet.value)
+        self.assertEqual((g["wire"], g["callsign"], g["team"], g["alt"], g["battery"]),
+                         ("ALPHLD", "Alpha Lead", "Blue", 350, 80))
+        self.assertAlmostEqual(g["lat"], 49.7, places=6)
+        self.assertEqual(len(packet.value) >= 22, True)
+        with tempfile.TemporaryDirectory() as tmp:
+            eng = Engine(Config(callsign="OK1SIM-14", latitude=49.62, longitude=13.16, tak_enabled=True).validate(),
+                         pathlib.Path(tmp))
+            eng.station.tx_enabled = True
+            sent = []
+
+            async def send_frame(raw):
+                sent.append(Frame.decode(raw))
+
+            eng.send_frame = send_frame
+
+            def hear(info: bytes) -> None:
+                eng._on_frame(Frame(Address.parse("OPENRL"), Address.parse("OK1ABC-7"), [], info).encode())
+
+            hear(uvcore.gps_packet("ALPHLD", "Alpha Lead", 49.7, 13.4, team="Blue"))
+            st = eng.tak_stations["uvcore:ALPHLD"]
+            self.assertEqual((st["callsign"], st["team"], st["uvcore"]), ("Alpha Lead", "Blue", "ALPHLD"))
+            # a message to us: in GeoChat, and its delivery acknowledged
+            hear(uvcore.chat_packet("ALPHLD", eng.uvcore_wire, 4242, "jsem na místě"))
+            await asyncio.sleep(0)
+            self.assertEqual((eng.tak_chat[-1]["from"], eng.tak_chat[-1]["text"]), ("Alpha Lead", "jsem na místě"))
+            self.assertEqual(uvcore.read_ack(uvcore.decode(sent[-1].info).value), (4242, uvcore.DELIVERED))
+            hear(uvcore.chat_packet("ALPHLD", "BRAVO", 5, "not for us"))
+            self.assertEqual(eng.tak_chat[-1]["text"], "jsem na místě")
+            # a ping: our position is the answer (TAK and UV-CORE)
+            sent.clear()
+            hear(uvcore.ping_packet("ALPHLD"))
+            for _ in range(3):
+                await asyncio.sleep(0)
+            self.assertEqual([str(f.destination) for f in sent], ["TAK", "OPENRL"])
+            # writing to a UV-CORE station: only its own packet, to its room; the ack marks it delivered
+            sent.clear()
+            await eng.send_tak_chat("rozumím", "uvcore:ALPHLD", "Alpha Lead")
+            self.assertEqual([str(f.destination) for f in sent], ["OPENRL"])
+            c = uvcore.read_chat(uvcore.decode(sent[0].info).value)
+            self.assertEqual((c["room"], c["text"]), ("ALPHLD", "rozumím"))
+            hear(uvcore.ack_packet(c["id"]))
+            self.assertTrue(eng.tak_chat[-1]["delivered"])
+            # to everybody: both formats
+            sent.clear()
+            await eng.send_tak_chat("všem")
+            self.assertEqual([str(f.destination) for f in sent], ["TAK", "OPENRL"])
+            # a CoT event in two fragments (gzipped XML)
+            xml = ('<event version="2.0" uid="ANDROID-1234" type="a-f-G-U-C" how="h-e"><point lat="49.8" lon="13.5" '
+                   'hae="9999999.0" ce="9999999.0" le="9999999.0"/><detail><contact callsign="Charlie"/>'
+                   '<__group name="Red" role="Medic"/></detail></event>')
+            data = gzip.compress(xml.encode())
+            half = len(data) // 2
+            hear(uvcore._tlv(uvcore.COT_FRAGMENT, b"\x00\x07\x00\x02" + data[:half]))
+            self.assertNotIn("ANDROID-1234", eng.tak_stations)
+            hear(uvcore._tlv(uvcore.COT_FRAGMENT, b"\x00\x07\x01\x02" + data[half:]))
+            self.assertEqual((eng.tak_stations["ANDROID-1234"]["callsign"], eng.tak_stations["ANDROID-1234"]["team"]),
+                             ("Charlie", "Red"))
+            self.assertTrue(any("UV-CORE position Alpha Lead" in line for line in eng.monitor))
 
     async def test_tak_frames_are_not_aprs_outside_tak_mode(self):
         # A TAK PLI whose protobuf bytes happen to look like an APRS position must not become a station.

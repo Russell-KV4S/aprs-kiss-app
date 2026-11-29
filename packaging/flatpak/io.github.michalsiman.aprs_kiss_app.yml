@@ -10,6 +10,8 @@ finish-args:
   - --socket=fallback-x11
   - --socket=wayland
   - --device=dri
+  # the app's sounds (a message, a transmission) and the sound-card modem (Direwolf): PulseAudio or PipeWire
+  - --socket=pulseaudio
   # TNC over the network (KISS TCP) and APRS-IS, map tiles
   - --share=network
   # TNC on a USB serial port (/dev/ttyUSB*, /dev/ttyACM*)

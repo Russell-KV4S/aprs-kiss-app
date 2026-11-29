@@ -134,7 +134,8 @@ APRS zprávami přes bota **OTA**, který každé spojení zapíše a ukáže na
 Seznam stanic slyšených rádiem nebo viděných na internetu: vzdálenost, směr, jak byla slyšet, **zařízení**
 (Kenwood TH-D75, APRSdroid… podle databáze APRS zařízení), ikona a komentář. Řazení podle času, vzdálenosti nebo
 značky, hledání, legenda barev. **Detail stanice**: poslední paket, cesta, počasí, rychlost a výška, *Ukázat na
-mapě*, *Poslat zprávu*, katalogy značek (QRZ.com, HamQTH, QRZCQ, aprs.fi).
+mapě*, *Poslat zprávu*, katalogy značek (QRZ.com, HamQTH, QRZCQ, aprs.fi). **Barva trasy**: červená, nebo jiná z palety;
+stanice s vlastní barvou má trasu na mapě vždy, i když jsou trasy vypnuté – snadno tak sleduješ jen pár stanic.
 
 ## Kdo mě slyší
 
@@ -176,6 +177,12 @@ vyžaduje opsat potvrzovací větu. Podrobně v návodu BBS.md.
 Aplikace jako stanice TAK přes rádio: polohy a GeoChat kompatibilní s ATAK, mapa se stanicemi podle týmu, zprávy
 všem nebo jedné stanici. Tým, role a značka v *Nastavení › TAK*. Stejně jako BBS SERVER vypne vše ostatní.
 
+**ATAK s pluginem UV-CORE** (rádia BTECH UV-PRO) posílá vlastní pakety místo protokolu TAK; aplikace jim rozumí
+(*Nastavení › TAK*, zapnuté): jeho stanice jsou na mapě a v seznamu, jeho zprávy v GeoChatu, soukromá zpráva se
+potvrdí (✓✓ u tvé zprávy = doručeno). Tvoje poloha a zprávy všem jdou v obou formátech, zpráva stanici UV-CORE jen
+v jejím. Po zapnutí TAK se aplikace zeptá, kdo je v dosahu. Šifrované pakety pluginu nepřečte (na amatérských
+pásmech se nešifruje). Na telefonu vede z GeoChatu zpět na mapu šipka nahoře.
+
 ## Tracker a upozornění
 
 Tracker (▶ v tlačítku polohy) posílá polohu z GPS sám: v pevném intervalu, nebo **chytře** (SmartBeaconing – když
@@ -184,6 +191,9 @@ na výstrahy** a **jiné jedoucí stanice** před tebou (bublina a zvuk) a nabí
 
 ## Nastavení › Připojení k TNC
 
+- **Používat TNC**: vypnuté = žádné TNC (třeba jen APRS-IS), nastavení se přitom neztratí. Pod přepínačem je **stav**
+  (připojeno, připojuji… s důvodem, vypnuto) a tlačítka **Uložit a připojit** (uloží nastavení a hned se připojí) a
+  **Odpojit**. *Naladit* jde jen s připojeným TNC.
 - **KISS přes TCP**: Direwolf, síťový most, Wi-Fi TNC – adresa a port. Tlačítko **Data2G (KV)** vyplní 127.0.0.1:8100.
 - **Sériový port (USB)**: vyber port a rychlost; *Hledat sériové porty* obnoví seznam. Na Windows smí port mít
   otevřený jen jeden program – zavři jiné programy, které ho používají.

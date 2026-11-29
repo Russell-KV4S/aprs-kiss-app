@@ -29,7 +29,7 @@ Verified also with the **VGC VR-N76** and **AnyTone UV890** handhelds.
 > radio's built-in KISS TNC – no cable, no extra TNC. **New in 1.4: the app tunes the radio** – type a
 > frequency in *Settings › TNC connection* and tap *Tune* (firmware 0.7.11 or newer).
 
-**Status: version 1.5, actively developed.** Stable versions (1.0, 1.1 … 1.5) now and then; between them
+**Status: version 1.15, actively developed.** Stable versions (1.0, 1.1 … 1.15) now and then; between them
 **beta versions** for testers – tick *Also offer beta versions* in Settings (see [CHANGELOG](CHANGELOG.md)).
 Ready for **Linux**, **Windows** and **Android**; **macOS** and **iOS** builds exist but nobody has tried
 them on a real Mac, iPhone or iPad yet – **testers wanted** (see [Platforms](#platforms)).
@@ -40,16 +40,44 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 **New testers and feedback are very welcome** – any radio, any TNC, any platform: write an
 [issue](https://github.com/michalsiman/aprs-kiss-app/issues).
 
+## New lately
+
+> **🏔️ APRS OTA – APRS On The Air, made easy** (APRS › More › APRS OTA). [aprsota.org](https://aprsota.org) turns APRS
+> into a game of activations: an operator goes *on the air* from a hill, a park or a car park, the others chase the op
+> and both get points and awards – all over plain APRS messages to the OTA bot. The app does the typing for you:
+> **Who is on the air** lists the ops with locator, distance and minutes left, **Chase** sends the call with a
+> greeting and the **position report the bot asks for goes out by itself**; **Host an op** puts you on the air
+> (by radio, as the rules say), with *+30 min*, the chasers waiting on your QSL and one-tap **QSL**. Every QSO goes
+> into a **log kept for good**, with statistics (QSOs, chased, on your ops, different stations, today, the
+> furthest) and the **awards** the bot gave you. Ops you already worked are ticked.
+
+- **New in 1.15: the TNC under your hand** – connect and disconnect it right in *Settings › TNC*, with its state
+  (connected, connecting… and why, off); *Tune* waits until it is connected; *Use a TNC* off for APRS-IS only.
+- **New in 1.15: a trail colour per station** (its details) – eight colours, and a coloured station's trail stays on
+  the map even with the trails off: an easy way to follow a few stations among many.
+- **New in 1.15: TAK with ATAK's UV-CORE plugin** (BTECH UV-PRO) – its stations on the TAK map and in the list, GeoChat
+  both ways with delivery ticks; on a phone GeoChat always has a way back to the map.
+- **The standard aprs.fi APRS symbols on the map** – the same pictures as aprs.fi and most APRS programs, overlay
+  characters included (the earlier emoji are one switch away).
+- **Stations heard are remembered** over a restart; **how old** the stations shown may be (30 min … all).
+- **The tag says how a station was heard**: green by radio, light green by radio and internet, white internet only;
+  yours red, tracked callsigns blue. Tags step apart in a crowd so that none hides another.
+- **Who hears me** – the digipeaters and iGates that carried your last packets, on the map.
+- **Which device a station sends with** (Kenwood TH-D75, APRSdroid, LoRa iGate…) from the APRS device database.
+- **APRS objects of your own** with dates, **Data2G** HF modem in one tap, **Help** for every screen in the app,
+  **search in Settings**, a **pause** on *Back to me* when the map follows you.
+
 ## Features at a glance
 
 <table>
-<tr><td width="33%" valign="top"><h3>🗺️ Live map</h3>Stations with APRS symbols, trails, repeaters with their frequency; OpenStreetMap, OpenTopoMap or offline.</td><td width="33%" valign="top"><h3>✉️ Messages</h3>Conversations with unread counts and search; positions, links and mentioned stations open on the map.</td><td width="33%" valign="top"><h3>📧 Winlink e-mail</h3>Read and send e-mail over APRS through WLNK-1 – the login answered by itself.</td></tr>
+<tr><td width="33%" valign="top"><h3>🗺️ Live map</h3>Stations with the standard aprs.fi APRS symbols, trails, repeaters with their frequency; OpenStreetMap, OpenTopoMap or offline.</td><td width="33%" valign="top"><h3>✉️ Messages</h3>Conversations with unread counts and search; positions, links and mentioned stations open on the map.</td><td width="33%" valign="top"><h3>📧 Winlink e-mail</h3>Read and send e-mail over APRS through WLNK-1 – the login answered by itself.</td></tr>
 <tr><td width="33%" valign="top"><h3>🚗 Tracker</h3>Fixed rate or SmartBeaconing-like; the map follows you like a navigation.</td><td width="33%" valign="top"><h3>⚠️ Warnings ahead</h3>Crashes, road works, fires, floods and oncoming stations in a lobe ahead of you.</td><td width="33%" valign="top"><h3>🆘 Mic-E & EMERGENCY</h3>Shorter positions with a status; EMERGENCY asked first and shown in red.</td></tr>
 <tr><td width="33%" valign="top"><h3>🌡️ Weather around you</h3>The average of weather stations within 20 km in the map's corner.</td><td width="33%" valign="top"><h3>📻 Any KISS TNC</h3>TCP/IP, USB serial, Bluetooth and Bluetooth LE; tunes VR-N76 / UV-PRO radios.</td><td width="33%" valign="top"><h3>🔁 Digipeater & iGate</h3>Fill-in or wide digipeater; RX and TX iGate to APRS-IS; telemetry graphs on aprs.fi.</td></tr>
 <tr><td width="33%" valign="top"><h3>💻 Packet terminal</h3>AX.25 connected mode to BBSes and nodes, also over VARA FM.</td><td width="33%" valign="top"><h3>📁 Files</h3>Send and receive files over packet radio (YAPP), with progress and time left.</td><td width="33%" valign="top"><h3>🗄️ BBS SERVER</h3>Your own packet BBS – W0RLI / MBL / FBB style commands.</td></tr>
-<tr><td width="33%" valign="top"><h3>🎯 TAK</h3>ATAK-compatible positions and GeoChat over the radio.</td><td width="33%" valign="top"><h3>🏔️ Spot & services</h3>SOTA, POTA, WWFF … self-spots; FIND, REPEAT, WXNOW and more.</td><td width="33%" valign="top"><h3>📅 #APRSThursday</h3>The weekly HOTG net on its own screen.</td></tr>
+<tr><td width="33%" valign="top"><h3>🎯 TAK</h3>ATAK-compatible positions and GeoChat over the radio, also with ATAK's UV-CORE plugin (BTECH UV-PRO).</td><td width="33%" valign="top"><h3>🏔️ Spot & services</h3>SOTA, POTA, WWFF … self-spots; FIND, REPEAT, WXNOW and more.</td><td width="33%" valign="top"><h3>📅 #APRSThursday</h3>The weekly HOTG net on its own screen.</td></tr>
 <tr><td width="33%" valign="top"><h3>🧭 Navigate & share</h3>Open any station or point in a navigation app, or share it.</td><td width="33%" valign="top"><h3>🌍 16 languages</h3>km or miles, °C or °F, hPa or inHg – as your phone or computer is set.</td><td width="33%" valign="top"><h3>🖥️ Everywhere</h3>Linux, Windows, macOS, Android, iOS – one app, light and dark.</td></tr>
 <tr><td width="33%" valign="top"><h3>📢 Bulletins</h3>Bulletins and announcements from the stations around you; yours repeat by themselves.</td><td width="33%" valign="top"><h3>🔒 Position privacy</h3>Your position less exact (200 m – 110 km), without speed or altitude; EMERGENCY always exact.</td><td width="33%" valign="top"><h3>🔊 Sound-card modem</h3>Direwolf instead of a TNC: a radio on a sound card (AIOC, DigiRig), set up and started by the app.</td></tr>
+<tr><td width="33%" valign="top"><h3>🏔️ APRS OTA</h3>Chase and host APRS On The Air ops: the bot's commands made into buttons, a log with statistics and awards.</td><td width="33%" valign="top"><h3>👂 Who hears me</h3>The digipeaters and iGates that carried your packets, on the map.</td><td width="33%" valign="top"><h3>📍 APRS objects</h3>Your own repeaters, events and places on the map, with dates.</td></tr>
 </table>
 
 ## What it does
@@ -135,6 +163,10 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 - **Positions in messages and the chat**: send yours, or any place picked on the map – as coordinates or as
   a Maidenhead locator (the map's menu shows the locator of every place); a position written in a message
   or a chat line (decimal degrees, degrees and minutes, APRS's own, a locator) opens on the map with a pin.
+- **APRS OTA** (APRS › More › APRS OTA): APRS On The Air ([aprsota.org](https://aprsota.org)) made easy –
+  who is on the air with distance and minutes left, a chase in one tap with the position report the bot asks for
+  sent by itself, your own op (by radio) with the chasers waiting on your QSL, and a log of every QSO kept for good
+  with statistics and the awards the bot gave you.
 - **Spotting an activation** (Messages › Spot): SOTA, POTA, WWFF, SIOTA, GMA, WCA castles, IOTA and
   lighthouses – a self-spot goes by radio as an APRS message to APRS2SOTA, Camilla (GMA) or APSPOT, checked
   and shortened to fit, with the gateway's answer in its conversation.
@@ -263,6 +295,7 @@ full size. They follow your GitHub theme, and so does the app: it uses the syste
 <tr><td width="33%" align="center"><a href="assets/phone-map.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-map-light.png"><img src="assets/phone-map.png" width="200" alt="The map"></picture></a><br><b>The map</b></td><td width="33%" align="center"><a href="assets/phone-filter.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-filter-light.png"><img src="assets/phone-filter.png" width="200" alt="Filters and how far"></picture></a><br><b>Filters and how far</b></td><td width="33%" align="center"><a href="assets/phone-menu.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-menu-light.png"><img src="assets/phone-menu.png" width="200" alt="The menu in sections"></picture></a><br><b>The menu in sections</b></td></tr>
 <tr><td width="33%" align="center"><a href="assets/phone-messages.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-messages-light.png"><img src="assets/phone-messages.png" width="200" alt="Messages"></picture></a><br><b>Messages</b></td><td width="33%" align="center"><a href="assets/phone-profiles.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-profiles-light.png"><img src="assets/phone-profiles.png" width="200" alt="Profiles (SSIDs)"></picture></a><br><b>Profiles (SSIDs)</b></td><td width="33%" align="center"><a href="assets/phone-tnc.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-tnc-light.png"><img src="assets/phone-tnc.png" width="200" alt="TNC: TCP/IP, USB, Bluetooth, BLE"></picture></a><br><b>TNC: TCP/IP, USB, Bluetooth, BLE</b></td></tr>
 <tr><td width="33%" align="center"><a href="assets/phone-settings.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-settings-light.png"><img src="assets/phone-settings.png" width="200" alt="Settings"></picture></a><br><b>Settings</b></td><td width="33%" align="center"><a href="assets/phone-tak.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-tak-light.png"><img src="assets/phone-tak.png" width="200" alt="TAK map"></picture></a><br><b>TAK map</b></td><td width="33%" align="center"><a href="assets/phone-bulletins.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-bulletins-light.png"><img src="assets/phone-bulletins.png" width="200" alt="Bulletins"></picture></a><br><b>Bulletins</b></td></tr>
+<tr><td width="33%" align="center"><a href="assets/phone-ota.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-ota-light.png"><img src="assets/phone-ota.png" width="200" alt="APRS OTA"></picture></a><br><b>APRS OTA</b></td><td width="33%" align="center"><a href="assets/phone-ota-ops.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-ota-ops-light.png"><img src="assets/phone-ota-ops.png" width="200" alt="Who is on the air"></picture></a><br><b>Who is on the air</b></td><td width="33%" align="center"><a href="assets/phone-ota-log.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-ota-log-light.png"><img src="assets/phone-ota-log.png" width="200" alt="OTA log and statistics"></picture></a><br><b>OTA log and statistics</b></td></tr>
 </table>
 
 ### On a computer
@@ -316,7 +349,7 @@ full size. They follow your GitHub theme, and so does the app: it uses the syste
 </tr>
 <tr>
 <td width="50%"><a href="assets/settings.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/settings-light.png"><img src="assets/settings.png" alt="Settings: station and profiles"></picture></a><br><sub>Settings: station and profiles</sub></td>
-<td width="50%"><a href="assets/settings-tnc.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/settings-tnc-light.png"><img src="assets/settings-tnc.png" alt="TNC over Bluetooth LE, and the radio's frequency (VR-N76, UV-PRO, GA-5WB)"></picture></a><br><sub>TNC over Bluetooth LE, and the radio's frequency (VR-N76, UV-PRO, GA-5WB)</sub></td>
+<td width="50%"><a href="assets/settings-tnc.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/settings-tnc-light.png"><img src="assets/settings-tnc.png" alt="TNC: connect and disconnect right here, with the state of the link"></picture></a><br><sub>TNC: connect and disconnect right here, with the state of the link</sub></td>
 </tr>
 <tr>
 <td width="50%"><a href="assets/settings-privacy.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/settings-privacy-light.png"><img src="assets/settings-privacy.png" alt="Position privacy: a less exact position, no speed or altitude"></picture></a><br><sub>Position privacy: a less exact position, no speed or altitude</sub></td>
@@ -324,7 +357,11 @@ full size. They follow your GitHub theme, and so does the app: it uses the syste
 </tr>
 <tr>
 <td width="50%"><a href="assets/settings-telemetry.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/settings-telemetry-light.png"><img src="assets/settings-telemetry.png" alt="Station telemetry for a digipeater or an iGate"></picture></a><br><sub>Station telemetry for a digipeater or an iGate</sub></td>
-<td width="50%"></td>
+<td width="50%"><a href="assets/ota.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/ota-light.png"><img src="assets/ota.png" alt="APRS OTA: who is on the air, a chase, the talk with the bot"></picture></a><br><sub>APRS OTA: who is on the air, a chase, the talk with the bot</sub></td>
+</tr>
+<tr>
+<td width="50%"><a href="assets/legend.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/legend-light.png"><img src="assets/legend.png" alt="Map legend: tags and the aprs.fi symbols shown"></picture></a><br><sub>Map legend: tags and the aprs.fi symbols shown</sub></td>
+<td width="50%"><a href="assets/hearing.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/hearing-light.png"><img src="assets/hearing.png" alt="Who hears me: the digipeaters and iGates that carried your packets"></picture></a><br><sub>Who hears me: the digipeaters and iGates that carried your packets</sub></td>
 </tr>
 </table>
 

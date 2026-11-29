@@ -138,7 +138,8 @@ APRS messages through the **OTA** bot, which logs every contact on the website's
 Stations heard by radio or seen on the internet: distance, direction, how heard, **device** (Kenwood TH-D75,
 APRSdroid… from the APRS device database), icon and comment. Sort by time, distance or callsign, search, the colour
 legend. **A station's details**: its last packet, path, weather, speed and altitude, *Show on map*, *Send message*,
-callbooks (QRZ.com, HamQTH, QRZCQ, aprs.fi).
+callbooks (QRZ.com, HamQTH, QRZCQ, aprs.fi). **Trail colour**: red, or another from the palette; a station with its
+own colour has its trail on the map always, even with the trails off – an easy way to follow a few stations.
 
 ## Who hears me
 
@@ -179,6 +180,13 @@ The app as a TAK station over the radio: positions and GeoChat that ATAK underst
 messages to all or one station. Team, role and callsign in *Settings › TAK*. Like BBS SERVER it switches everything
 else off.
 
+**ATAK with the UV-CORE plugin** (BTECH UV-PRO radios) sends packets of its own instead of TAK Protocol; the app
+understands them (*Settings › TAK*, on): its stations are on the map and in the list, its messages in GeoChat, a
+private one is acknowledged (✓✓ by your message = delivered). Your position and messages to all go in both formats,
+a message to a UV-CORE station only in its own. When TAK starts, the app asks who is in range. The plugin's
+encrypted packets cannot be read (amateur radio is not encrypted). On a phone the arrow at the top of GeoChat
+leads back to the map.
+
 ## Tracker and alerts
 
 The tracker (▶ in the position button) sends your GPS position by itself: at a fixed interval or **smart**
@@ -188,6 +196,9 @@ it looks like you are driving.
 
 ## Settings › TNC connection
 
+- **Use a TNC**: off = no TNC (APRS-IS only, say), its settings kept. Under it the **state** (connected,
+  connecting… with the reason, off) and **Save and connect** (saves the settings and connects at once) and
+  **Disconnect**. *Tune* works only with the TNC connected.
 - **KISS over TCP**: Direwolf, a network bridge, a Wi-Fi TNC – address and port. The **Data2G (HF)** button fills in
   127.0.0.1:8100.
 - **Serial port (USB)**: pick the port and the speed; *Look for serial ports* refreshes the list. On Windows only one

@@ -38,7 +38,7 @@ from .hearing import Hearing
 from .aprsis import AprsIsClient, gate_to_is, passcode, third_party
 from .ax25 import PF, U_DM, Address, Frame, frequency_command
 from .bbs import BbsConfigError, BbsServer
-from . import digipeater, tak, yapp
+from . import digipeater, tak, uvcore, yapp
 from .tracker import Tracker, course_speed, distance_m
 from .station import _track as station_track
 from . import vara as vara_mod
@@ -177,6 +177,8 @@ class Engine:
         # TAK: the stations heard (uid -> event), the GeoChat messages and the position loop
         self.tak_stations: dict[str, dict[str, Any]] = {}
         self.tak_chat: deque[dict[str, Any]] = deque(maxlen=CHAT_LINES)
+        self._uvcore_parts = uvcore.Reassembler()  # CoT in fragments from UV-CORE
+        self._uvcore_pinged = 0.0  # when we last answered a UV-CORE ping (one answer a minute at most)
         self._tak_task: asyncio.Task | None = None
         self.gps_error = ""
         self._gps_shown: tuple | None = None
@@ -360,8 +362,8 @@ class Engine:
     @staticmethod
     def _monitor_line(frame: Frame) -> str:
         """TNC-style line; TAK frames (binary protobuf) are shown decoded."""
-        if frame.is_ui and frame.destination.call == tak.DESTINATION:
-            text = tak.monitor_text(frame.info)
+        if frame.is_ui and frame.destination.call in (tak.DESTINATION, uvcore.DESTINATION):
+            text = (tak.monitor_text if frame.destination.call == tak.DESTINATION else uvcore.monitor_text)(frame.info)
             if text:
                 return f"{frame.source}>{frame.destination} <UI>: {text}"
         return frame.monitor()
@@ -402,6 +404,91 @@ class Engine:
         self._emit("tak", {"uid": ev.uid})
         self._on_update()
 
+    # ─── UV-CORE (ATAK with a BTECH UV-PRO: its own packets, to OPENRL) ─────────
+
+    @property
+    def uvcore_wire(self) -> str:
+        """Our name in UV-CORE's packets (6 characters, as the plugin shortens names)."""
+        return uvcore.wire_callsign(self.tak_callsign)
+
+    def _uvcore_station(self, uid: str, callsign: str, lat: float, lon: float, now: float, via: str, wire: str,
+                        **more: Any) -> None:
+        if lat == 0.0 and lon == 0.0:
+            return
+        self.tak_stations[uid] = {"uid": uid, "callsign": callsign or wire, "type": more.get("type") or tak.TYPE_PLI,
+                                  "team": more.get("team") or "", "role": more.get("role") or "",
+                                  "lat": lat, "lon": lon, "hae": more.get("hae"), "speed": more.get("speed") or 0.0,
+                                  "course": more.get("course") or 0.0, "battery": more.get("battery"),
+                                  "stale": now + 15 * 60, "received": now, "via": via, "uvcore": wire}
+        self._emit("tak", {"uid": uid})
+        self._on_update()
+
+    def _uvcore_frame(self, frame: Frame) -> None:
+        packet = uvcore.decode(frame.info)
+        if packet is None:
+            self._monitor("? UV-CORE frame not understood (encrypted, or not a UV-CORE packet)")
+            return
+        now, via, me = time.time(), str(frame.source), self.uvcore_wire
+        if packet.kind == uvcore.GPS and (g := uvcore.read_gps(packet.value)):
+            if g["wire"] == me:
+                return  # our own, back from a digipeater
+            self._uvcore_station(f"uvcore:{g['wire']}", g["callsign"], g["lat"], g["lon"], now, via, g["wire"],
+                                 hae=g["alt"], speed=g["speed"], course=g["course"], battery=g["battery"],
+                                 team=g["team"])
+        elif packet.kind == uvcore.CHAT and (c := uvcore.read_chat(packet.value)):
+            if c["sender"] == me:
+                return
+            direct = not uvcore.is_broadcast(c["room"])
+            if direct and c["room"].upper() != me:
+                return  # a private message for someone else
+            uid = f"uvcore:{c['sender']}"
+            name = self.tak_stations.get(uid, {}).get("callsign") or c["sender"]
+            self._tak_chat_add({"time": now, "from": name, "uid": uid, "to": self.tak_uid if direct else "All",
+                                "text": c["text"], "out": False})
+            if direct:  # the plugin waits for this; without it, it sends the message again
+                self._spawn(self._uvcore_send(uvcore.ack_packet(c["id"], uvcore.DELIVERED)))
+        elif packet.kind == uvcore.ACK and (a := uvcore.read_ack(packet.value)):
+            for entry in self.tak_chat:
+                if entry.get("out") and entry.get("uvcore_id") == a[0]:
+                    entry["delivered"] = True
+                    self._emit("tak", {"chat": entry})
+        elif packet.kind == uvcore.PING and (p := uvcore.read_ping(packet.value)):
+            if p[0] != me and (not p[1] or p[1].upper() == me) and now - self._uvcore_pinged > 60:
+                self._uvcore_pinged = now  # who is there: our position is the answer
+                self._spawn(self._uvcore_answer())
+        elif packet.kind in (uvcore.COT, uvcore.COT_FRAGMENT):
+            data = packet.value if packet.kind == uvcore.COT else self._uvcore_parts.add(packet.value, now)
+            event = uvcore.read_cot(data) if data else None
+            if not event:
+                return
+            chat = event.get("chat")
+            if chat:
+                if chat["sender"] and uvcore.wire_callsign(chat["sender"]) == me:
+                    return
+                room = chat["room"]
+                if not uvcore.is_broadcast(room) and room not in (self.tak_callsign, self.tak_uid, me):
+                    return
+                self._tak_chat_add({"time": now, "from": chat["sender"] or via, "uid": event["uid"].split(".")[1]
+                                    if event["uid"].count(".") >= 3 else via,
+                                    "to": "All" if uvcore.is_broadcast(room) else self.tak_uid,
+                                    "text": chat["text"], "out": False})
+            elif "lat" in event and event["uid"] and not event["type"].startswith("b-"):
+                wire = uvcore.wire_callsign(event.get("callsign") or "")
+                if wire == me:
+                    return
+                self._uvcore_station(event["uid"], event.get("callsign") or event["uid"], event["lat"], event["lon"],
+                                     now, via, wire, type=event["type"], team=event.get("team"),
+                                     role=event.get("role"), hae=event.get("hae"), speed=event.get("speed"),
+                                     course=event.get("course"))
+
+    async def _uvcore_send(self, packet: bytes) -> None:
+        with contextlib.suppress(TransmitRefused, ConnectionError, ValueError):
+            await self.send_frame(Frame(Address.parse(uvcore.DESTINATION), self.me, [], packet).encode())
+
+    async def _uvcore_answer(self) -> None:
+        with contextlib.suppress(TransmitRefused, ConnectionError, ValueError):
+            await self.send_tak_position()
+
     def _tak_chat_add(self, entry: dict[str, Any]) -> None:
         self.tak_chat.append(entry)
         self._emit("tak", {"chat": entry})
@@ -419,11 +506,16 @@ class Engine:
             raise ValueError("No position set")
         fix = self.gps_fix()
         interval = max(1, int(self.config.tak_interval_min or 0) or 5)
+        hae = fix.altitude_m if fix and fix.altitude_m is not None else None
+        speed = (fix.speed_kmh or 0) / 3.6 if fix else 0.0
+        course = (fix.course or 0) if fix else 0.0
         await self._tak_send(tak.pli(self.tak_uid, self.tak_callsign, *here, team=self.config.tak_team,
-                                     role=self.config.tak_role,
-                                     hae=fix.altitude_m if fix and fix.altitude_m is not None else None,
-                                     speed=(fix.speed_kmh or 0) / 3.6 if fix else 0.0,
-                                     course=(fix.course or 0) if fix else 0.0, stale_s=interval * 60 * 3))
+                                     role=self.config.tak_role, hae=hae, speed=speed, course=course,
+                                     stale_s=interval * 60 * 3))
+        if self.config.tak_uvcore:  # the same for ATAK with UV-CORE, in its own packet
+            await self.send_frame(Frame(Address.parse(uvcore.DESTINATION), self.me, [], uvcore.gps_packet(
+                self.uvcore_wire, self.tak_callsign, *here, hae, speed, course,
+                team=self.config.tak_team)).encode())
 
     async def send_tak_chat(self, text: str, to_uid: str = "", to_callsign: str = "") -> None:
         """GeoChat to everybody, or to one station (its uid)."""
@@ -432,13 +524,22 @@ class Engine:
         text = text.strip()
         if not text:
             return
-        for event in tak.geochat_events(self.tak_uid, self.tak_callsign, text, to_uid, to_callsign):
-            await self._tak_send(event)
+        wire = self.tak_stations.get(to_uid, {}).get("uvcore") if to_uid else None
+        mid = uvcore.new_message_id()
+        if not wire:  # TAK Protocol: everybody, or a TAK station (a UV-CORE one gets only its own format)
+            for event in tak.geochat_events(self.tak_uid, self.tak_callsign, text, to_uid, to_callsign):
+                await self._tak_send(event)
+        if wire or (not to_uid and self.config.tak_uvcore):
+            await self.send_frame(Frame(Address.parse(uvcore.DESTINATION), self.me, [], uvcore.chat_packet(
+                self.uvcore_wire, wire or uvcore.ALL, mid, text)).encode())
         self._tak_chat_add({"time": time.time(), "from": self.tak_callsign, "uid": self.tak_uid,
-                            "to": to_uid or "All", "to_callsign": to_callsign, "text": text, "out": True})
+                            "to": to_uid or "All", "to_callsign": to_callsign, "text": text, "out": True,
+                            **({"uvcore_id": mid} if wire else {})})
 
     async def _tak_loop(self) -> None:
         await asyncio.sleep(5)  # let the TNC connect first
+        if self.config.tak_uvcore and self.station.tx_enabled:  # UV-CORE stations: who is there (they answer)
+            await self._uvcore_send(uvcore.ping_packet(self.uvcore_wire))
         while True:
             minutes = int(self.config.tak_interval_min or 0)
             if minutes > 0 and self.station.tx_enabled:
@@ -571,7 +672,8 @@ class Engine:
         if not self.config.configured:
             self._on_update()
             return  # nothing to connect to before the callsign is set
-        await self.connection.start()
+        if self.config.tnc_enabled:  # off: no TNC wanted (its settings kept); APRS-IS and the rest go on
+            await self.connection.start()
         if self.aprsis:
             await self.aprsis.start()
         if self.config.beacon_minutes and not self.exclusive_mode:
@@ -714,6 +816,7 @@ class Engine:
         return {
             "callsign": str(self.me) if self.config.configured else "",
             "tnc_connected": self.connection.connected,
+            "tnc_off": not self.config.tnc_enabled,
             "tnc_error": self.connection.last_error,
             "tx_enabled": self.station.tx_enabled,
             "aprsis": {
@@ -780,11 +883,13 @@ class Engine:
         if self.tak_mode:
             if frame.is_ui and frame.destination.call == tak.DESTINATION:
                 self._tak_frame(frame)
+            elif frame.is_ui and frame.destination.call == uvcore.DESTINATION and self.config.tak_uvcore:
+                self._uvcore_frame(frame)
             return  # only TAK listens
         self._digipeat(frame)
         if frame.is_ui:
-            if frame.destination.call == tak.DESTINATION:
-                return  # TAK (binary protobuf), only in TAK mode; never an APRS station or chat
+            if frame.destination.call in (tak.DESTINATION, uvcore.DESTINATION):
+                return  # TAK (binary: protobuf, UV-CORE), only in TAK mode; never an APRS station or chat
             self._chat_frame(frame)
             self.station.handle_frame(raw)
             return

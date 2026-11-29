@@ -4,6 +4,38 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.15.0 – 2026-11-29
+
+Everything from the 1.14.1 – 1.14.4 betas (the standard aprs.fi APRS symbols on the map, fewer tags over each other
+in a crowd, a clearer map legend, long OTA and Thursday messages wrapping, the APRS OTA log with statistics and
+awards, *Who is on the air* in a window, ops already worked ticked, the radio frequency button called *Original*)
+and:
+
+- **No TNC, or disconnect it** (Settings › TNC, issue #10): *Use a TNC* off means no TNC at all (APRS-IS only, say),
+  its settings kept; the top bar's TNC lamp is grey then, not an error.
+- **Connect from the TNC block** (issue #9): the link's state right there (connected, connecting… with the reason,
+  off), **Save and connect** and **Disconnect**; *Tune* is greyed until the TNC is connected (it failed with
+  "not connected" before).
+- **A trail colour per station** (its details, issue #3): red, or one of eight colours; a station with its own colour
+  has its trail on the map even with the trails off – a way to follow a few stations among many. Kept over a restart.
+- **TAK talks to ATAK with the UV-CORE plugin** (BTECH UV-PRO radios, issue #11): the plugin sends packets of its
+  own (to OPENRL) instead of TAK Protocol, so its stations never showed up. Now its positions (also CoT events, in
+  fragments too) put them on the TAK map and in the station list, its chat comes into GeoChat and a private message
+  is acknowledged as the plugin expects; a ping is answered with our position. Our position and messages to all go
+  in both formats, a message to a UV-CORE station in its own; TAK asks who is in range when it starts. Encrypted
+  packets of the plugin are not read (amateur radio). *Settings › TAK*: on by default.
+- **GeoChat on a phone: always a way back** (issue #11): an arrow at its top leads to the map, and the header with
+  the tabs comes back after sending (it stayed hidden when Android kept the keyboard up, so there was no way out).
+  A message to a UV-CORE station shows ✓✓ when it was delivered.
+- **Switching TAK on no longer crashes** (IndexError in current_key, issue #12): the screen open is looked up again
+  in the new, shorter list of screens.
+- **Settings open on Windows with a Bluetooth COM port** (WinError 121, issue #7): the list of serial ports no
+  longer asks Windows for the port's real path, which hung and failed on such a port.
+- **Sounds in the Flatpak**: the Flatpak had no access to the sound system, so its sounds (*Play* in Settings, a
+  message coming in, a transmission) were silent; it now asks for PulseAudio / PipeWire.
+- README and the web page: what came lately, with APRS OTA up front; new screenshots (APRS OTA, *Who is on the air*,
+  the OTA log, the map legend) and all the others taken anew with the aprs.fi symbols.
+
 ## 1.14.4 beta – 2026-11-29
 
 - APRS OTA: *Who is on the air* is a button next to *Host an op* that opens the list in a window (it took half of

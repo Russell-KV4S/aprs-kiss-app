@@ -204,7 +204,9 @@ class Browser:
 
     async def click(self, x, y, pause=1.2):
         for kind in ("mouseMoved", "mousePressed", "mouseReleased"):
-            await self.call("Input.dispatchMouseEvent", type=kind, x=x, y=y, button="left", clickCount=1)
+            # buttons: which are down (Flutter's web engine dropped a press without it: "the first click is lost")
+            await self.call("Input.dispatchMouseEvent", type=kind, x=x, y=y, button="left",
+                            buttons=0 if kind == "mouseReleased" else 1, clickCount=1)
         await asyncio.sleep(pause)
 
     async def rclick(self, x, y, pause=1.2):
@@ -515,8 +517,9 @@ async def desktop(lang, theme, only):
             await b.click(190, 96, 2)
             await b.shot(out("bbs-confirm", lang, theme))
     if want("settings-tnc"):
-        # a radio with a built-in KISS TNC over Bluetooth LE: the device and its frequency
-        async with Run(lang, theme, connection="ble") as b:
+        # the TNC block: the link's state with Save and connect / Disconnect, the radio's frequency (Tune enabled)
+        async with Run(lang, theme) as b:
+            await b.wait(3)
             await open_settings(b)
             await b.click(700, SECTION["tnc"], 2)
             await b.shot(out("settings-tnc", lang, theme))

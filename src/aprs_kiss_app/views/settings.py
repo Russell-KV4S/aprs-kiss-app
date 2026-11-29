@@ -38,6 +38,17 @@ _LOGGER = logging.getLogger(__name__)
 BAUDRATES = ["1200", "4800", "9600", "19200", "38400", "57600", "115200"]
 
 
+def _same_port(path: str, device: str) -> bool:
+    """A /dev/serial/by-id link pointing at this port (Linux). Elsewhere no such links, and realpath of a Windows
+    port ("COM9", a Bluetooth one) can hang and fail (WinError 121): the Settings screen did not open then."""
+    if not path.startswith("/dev/serial/by-id/"):
+        return path == device
+    try:
+        return os.path.realpath(path) == device
+    except OSError:
+        return False
+
+
 def serial_ports() -> list[tuple[str, str]]:
     """(device, description) of serial ports; on Linux the stable /dev/serial/by-id names first."""
     ports: list[tuple[str, str]] = []
@@ -49,7 +60,7 @@ def serial_ports() -> list[tuple[str, str]]:
         for p in list_ports.comports():
             if sys.platform.startswith("linux") and p.device.startswith("/dev/ttyS") and p.hwid in ("n/a", "", None):
                 continue  # ttyS0…ttyS31: names the kernel keeps, with no port behind (the radio is ttyUSB/ttyACM)
-            if not any(os.path.realpath(d) == p.device for d, _ in ports):
+            if not any(_same_port(d, p.device) for d, _ in ports):
                 # Windows repeats the port in the description: "USB-SERIAL CH340 (COM5)"
                 desc = (p.description or "").replace(f"({p.device})", "").strip()
                 ports.append((p.device, f"{p.device} – {desc}" if desc and desc != "n/a" else p.device))
@@ -238,9 +249,21 @@ class SettingsView(View):
         self.radio_freq = ft.TextField(label=t("radio_freq"), value="144.800", width=150, dense=True,
                                        keyboard_type=ft.KeyboardType.NUMBER, suffix=ft.Text("MHz"),
                                        input_filter=ft.InputFilter(r"^[0-9]*[.,]?[0-9]*$"))
+        # Use a TNC (off: "None", issue #10), how the link is now, and connect / disconnect from here (issue #9)
+        self.tnc_enabled = ft.Switch(label=t("tnc_enabled"), value=c.tnc_enabled, on_change=self._tnc_enabled_changed)
+        self.tnc_state = ft.Text(size=13)
+        self.tnc_state_icon = ft.Icon(ft.Icons.CIRCLE, size=12)
+        self.tnc_connect_btn = ft.FilledButton(t("tnc_connect"), icon=ft.Icons.LINK, on_click=self._tnc_connect)
+        self.tnc_disconnect_btn = ft.OutlinedButton(t("tnc_disconnect"), icon=ft.Icons.LINK_OFF,
+                                                    on_click=self._tnc_disconnect)
+        self.tnc_box = ft.Column([
+            ft.Row([self.tnc_state_icon, self.tnc_state], spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            ft.Row([self.tnc_connect_btn, self.tnc_disconnect_btn], wrap=True, spacing=8, run_spacing=6),
+        ], spacing=6, tight=True)
+        self.tune_btn = ft.FilledTonalButton(t("radio_freq_set"), icon=ft.Icons.TUNE, on_click=self._radio_freq_set)
         self.radio_freq_row = ft.Column([
             ft.Row([self.radio_freq,
-                    ft.FilledTonalButton(t("radio_freq_set"), icon=ft.Icons.TUNE, on_click=self._radio_freq_set),
+                    self.tune_btn,
                     ft.TextButton(t("radio_freq_own"), icon=ft.Icons.UNDO, on_click=self._radio_freq_own)],
                    wrap=True, spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             ft.Text(t("radio_freq_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
@@ -280,6 +303,7 @@ class SettingsView(View):
                                     width=200, options=[ft.DropdownOption(key=x, text=x) for x in tak.TEAMS])
         self.tak_role = ft.Dropdown(label=t("tak_role"), value=c.tak_role if c.tak_role in tak.ROLES else "Team Member",
                                     width=220, options=[ft.DropdownOption(key=x, text=x) for x in tak.ROLES])
+        self.tak_uvcore = ft.Checkbox(label=t("tak_uvcore"), value=c.tak_uvcore)
         self.tak_interval = ft.TextField(label=t("tak_interval"), value=str(c.tak_interval_min), width=440,
                                          keyboard_type=ft.KeyboardType.NUMBER, input_filter=ft.NumbersOnlyInputFilter())
         lang_index = 3 if t.language == "cs" else 2
@@ -498,12 +522,14 @@ class SettingsView(View):
         self.error = ft.Text(color=ft.Colors.ERROR)
         self.intro = ft.Text(t("first_run"), color=ft.Colors.PRIMARY, visible=not c.configured)
         self._connection_changed(update=False)
+        self._tnc_enabled_changed(update=False)
+        self._show_tnc()
         self._aprsis_changed(update=False)
         first = not c.configured  # the very first time: the blocks that must be filled in are open
         form = ft.Column(
             [
                 self.intro,
-                _section(t("tnc_section"), ft.Icons.CABLE, self.connection, self.tcp_row, self.serial_row, self.dw_box, self.txdelay, self.tx_on_start, self.radio_freq_row, expanded=first),
+                _section(t("tnc_section"), ft.Icons.CABLE, self.tnc_enabled, self.tnc_box, self.connection, self.tcp_row, self.serial_row, self.dw_box, self.txdelay, self.tx_on_start, self.radio_freq_row, expanded=first),
                 station := _section(t("station"), ft.Icons.PERSON_PIN_CIRCLE, ft.Row([self.call]), self.profile_rows,
                          ft.Row([self.comment]), self.path,
                          ft.Row([self.lat, self.lon], wrap=True), self.gps_now,
@@ -532,7 +558,7 @@ class SettingsView(View):
                                                    ft.UrlLauncher().launch_url, DATA2G_DOCS))], wrap=True),
                          ft.Text(t("d2g_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
                 _section(t("tak"), ft.Icons.RADAR, ft.Row([self.tak_callsign, self.tak_team, self.tak_role], wrap=True),
-                         self.tak_interval),
+                         self.tak_interval, self.tak_uvcore),
                 *([] if self.app.mobile else [_section(t("bbs"), ft.Icons.DNS, ft.Row([self.bbs_ssid, self.bbs_sessions], wrap=True),
                          ft.Row([self.bbs_idle, self.bbs_tx, self.bbs_max], wrap=True),
                          ft.Text(t("bbs_welcome"), size=12), ft.Row([self.bbs_welcome]),
@@ -788,6 +814,49 @@ class SettingsView(View):
                 self.app.page.run_task(self._scan_ble)
             self.app.page.update()
 
+    def _show_tnc(self) -> None:
+        """How the TNC link is now (as saved, not as the form is), and what the buttons can do about it."""
+        st = self.engine.status()
+        off = st.get("tnc_off")
+        connected = st["tnc_connected"]
+        if off:
+            text, color = self.t("tnc_off_state"), ft.Colors.OUTLINE
+        elif connected:
+            text, color = self.t("connected"), ft.Colors.GREEN
+        else:
+            err = self.t.error(st.get("tnc_error")) if st.get("tnc_error") else ""
+            text, color = self.t("tnc_connecting") + (f" – {err}" if err else ""), ft.Colors.ORANGE
+        self.tnc_state.value = f"{self.t('tnc_state')}: {text}"
+        self.tnc_state_icon.color = color
+        self.tnc_disconnect_btn.visible = not off
+        self.tnc_connect_btn.content = self.t("tnc_connect" if off or not connected else "tnc_reconnect")
+        # tuning needs the radio there: only with the TNC connected (it failed with "not connected" before)
+        self.tune_btn.disabled = not connected
+        self.tune_btn.tooltip = None if connected else self.t("radio_freq_need_tnc")
+
+    def _tnc_enabled_changed(self, _e=None, update: bool = True) -> None:
+        on = bool(self.tnc_enabled.value)
+        for control in (self.connection, self.tcp_row, self.serial_row, self.dw_box, self.txdelay):
+            control.disabled = not on  # kept, not lost: greyed while no TNC is wanted
+        if update:
+            self.app.page.update()
+
+    async def _tnc_connect(self, _e=None) -> None:
+        """Save (the whole form, as Save does) with the TNC on, and connect at once."""
+        self.tnc_enabled.value = True
+        self._tnc_enabled_changed()
+        if await self._save(None):
+            self._show_tnc()
+            self.app.page.update()
+
+    async def _tnc_disconnect(self, _e=None) -> None:
+        """No TNC from now on (until Connect), its settings kept."""
+        self.tnc_enabled.value = False
+        self._tnc_enabled_changed()
+        if await self._save(None):
+            self._show_tnc()
+            self.app.page.update()
+
     async def _radio_freq_set(self, _e) -> None:
         try:
             mhz = float((self.radio_freq.value or "").replace(",", "."))
@@ -828,6 +897,7 @@ class SettingsView(View):
 
     def refresh(self) -> None:
         self._show_gps_now()
+        self._show_tnc()
         s = self.engine.status().get("aprsis")
         if not s:
             self.is_state.value = ""
@@ -1015,6 +1085,7 @@ class SettingsView(View):
         one = len(items) == 1 and not old.profiles  # never had profiles: stays so
         data = {
             **old.to_dict(),
+            "tnc_enabled": bool(self.tnc_enabled.value),
             "connection": self.connection.value, "host": (self.host.value or "").strip(), "port": self.port.value,
             "device": (self.device.value or "").strip(), "baudrate": self.baudrate.value,
             "direwolf_adevice": (self.dw_card.value or "").strip(), "direwolf_ptt": self.dw_ptt.value or "",
@@ -1032,6 +1103,7 @@ class SettingsView(View):
             "vara_host": (self.vara_host.value or "").strip(), "vara_port": self.vara_port.value or "8300",
             "tak_callsign": (self.tak_callsign.value or "").strip().upper(), "tak_team": self.tak_team.value or "Cyan",
             "tak_role": self.tak_role.value or "Team Member", "tak_interval_min": self.tak_interval.value or "0",
+            "tak_uvcore": bool(self.tak_uvcore.value),
             "aprsis_enabled": self.aprsis.value, "aprsis_host": self.is_host.value, "aprsis_port": self.is_port.value,
             "aprsis_passcode": self.passcode.value, "aprsis_radius_km": self._radius_km(),
             "igate_rx": self.igate_rx.value, "igate_tx": self.igate_tx.value,
