@@ -109,7 +109,14 @@ def state(lang: str) -> dict:
                     ("OTA", "Now chasing OK1ABC-7 JO70fc. aprsota.org/OK1ABC/ops/3", "in", 240),
                     ("OTA", "OK1ABC-7: " + ("Ještěd, ruční stanice a prut" if cs else "hilltop, HT and a whip"), "in", 238),
                 ]],
-        "ota_state": {"chasing": "OK1ABC-7"},
+        "ota_state": {"chasing": "OK1ABC-7", "worked": {"DL1ABC": now - 1500}},
+        "ota_log": [{"time": now - ago, "role": r, "station": c, "grid": g, "km": km, "text": x}
+                    for ago, r, c, g, km, x in [
+                        (90000, "chase", "OK2ABC-7", "JN99bm", 212.4, "73"),
+                        (86000, "host", "DL2XYZ-9", "JO50aa", 268.0, "73 tnx"),
+                        (85000, "host", "OK1DEF-7", "JO70ab", 64.2, "73"),
+                        (1500, "chase", "DL1ABC-9", "JN69ux", 35.1, "tnx QSO 73")]],
+        "ota_awards": [{"time": now - 90000, "name": "First QSO"}, {"time": now - 85000, "name": "First Op"}],
         "bulletins": {"heard": [
             {"from": f, "addressee": a, "kind": k, "line": a[3], "group": a[4:], "text": x, "time": now - ago,
              "last": now - ago + 60, "count": n, "via": "radio", "read": ago > 2000}
@@ -558,7 +565,7 @@ MORE_OPEN = 5 * 48  # More opened (it stays open while a screen under it is chos
 async def phone(lang, theme, only):
     want = lambda name: not only or name in only  # noqa: E731
     if any(want(n) for n in ("phone-map", "phone-menu", "phone-filter", "phone-profiles", "phone-settings",
-                             "phone-messages", "phone-bulletins", "phone-help", "phone-more", "phone-ota")):
+                             "phone-messages", "phone-bulletins", "phone-help", "phone-more", "phone-ota", "phone-ota-ops", "phone-ota-log")):
         profiles = json.dumps([{"ssid": 7, "symbol": "/["}, {"ssid": 9, "symbol": "/>"}, {"ssid": 0, "symbol": "/-"}])
         async with Run(lang, theme, phone=True, profiles=profiles, symbol="/[") as b:
             await b.wait(4)
@@ -592,11 +599,19 @@ async def phone(lang, theme, only):
                 await b.click(24, 32, 2)
                 await b.click(100, DRAWER["messages"], 3)
                 await b.shot(out("phone-messages", lang, theme))
-            if want("phone-ota"):  # More › APRS OTA (the third line under More)
+            if want("phone-ota") or want("phone-ota-ops") or want("phone-ota-log"):  # More › APRS OTA (the third line under More)
                 await b.click(24, 32, 2)
                 await b.click(100, DRAWER["more"], 2)
                 await b.click(100, DRAWER["more"] + 3 * 48, 3)
                 await b.shot(out("phone-ota", lang, theme))
+                if want("phone-ota-log"):  # the log (the book up in the header)
+                    await b.click(334, 74, 3)
+                    await b.shot(out("phone-ota-log", lang, theme))
+                    await b.key("Escape", 2)
+                if want("phone-ota-ops"):  # Who is on the air: the window
+                    await b.click(240, 122, 3)
+                    await b.shot(out("phone-ota-ops", lang, theme))
+                    await b.key("Escape", 2)
             if want("phone-bulletins"):
                 await b.click(24, 32, 2)
                 await b.click(100, DRAWER["more"], 2)

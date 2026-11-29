@@ -113,8 +113,12 @@ začíná další kolo, odhlášení. Rádiem, internetem nebo obojím.
 **APRS On The Air** (aprsota.org): jedna stanice vysílá „operaci“ z kopce, parku nebo odkudkoli a ostatní ji volají
 APRS zprávami přes bota **OTA**, který každé spojení zapíše a ukáže na mapě webu. Bez účtu.
 
-- **Kdo vysílá** zeptá bota na operace na vzduchu: značka, lokátor, vzdálenost od tebe, kolik minut zbývá a popis.
-  ⓘ u operace se zeptá na podrobnosti.
+- **Kdo vysílá** otevře okno s operacemi na vzduchu: značka, lokátor, vzdálenost od tebe, kolik minut zbývá a popis.
+  Starší seznam (víc než 5 minut) se při otevření sám obnoví, jinak tlačítkem *Obnovit*. ⓘ u operace se zeptá na
+  podrobnosti. Operace, se kterými už máš QSL, jsou na konci se zelenou fajfkou *Spojeno*. *Volat* okno zavře.
+- **Deník** (kniha nahoře vedle ⓘ) si pamatuje každé spojení natrvalo: QSL od operace, kterou jsi volal, i QSL, které
+  jsi poslal na své operaci, s časem, lokátorem a vzdáleností. Nahoře je statistika (spojení, kolikrát jsi volal, na
+  svých operacích, různých stanic, dnes, nejdelší spojení) a ocenění, která ti bot udělil.
 - **Volat** pošle `CHASE` s krátkým pozdravem. Bot pak chce tvoji polohu: aplikace ji pošle sama (*Poloha odeslána*).
   Nahoře pak vidíš *Voláš … · čekáš na QSL*, dokud ti vysílající stanice nepotvrdí spojení.
 - **Vysílat operaci** pošle `HOST` s popisem a poloha jde sama, jen **rádiem** (pravidlo č. 3: kdo operaci vede,

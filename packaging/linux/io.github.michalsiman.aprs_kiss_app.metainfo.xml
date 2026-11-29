@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.14.4" date="2026-11-29" type="development">
+      <description>
+        <p>APRS OTA: a log of every QSO with statistics and awards, Who is on the air in a window, and ops already worked marked.</p>
+      </description>
+    </release>
     <release version="1.14.3" date="2026-11-29" type="development">
       <description>
         <p>Long messages in APRS OTA and APRS Thursday wrap instead of running off the screen.</p>

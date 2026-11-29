@@ -121,8 +121,42 @@ class EngineOtaTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.engine.ota_state.chasing, "OK1ABC-7")
         self.bot("DE OK1ABC-7 QSL thx 73")
         self.assertEqual(self.engine.ota_state.chasing, "")
+        now = 1000.0  # the message's time
+        self.assertTrue(self.engine.ota_state.has_worked("OK1ABC-9", now + 60))  # any SSID of that host
+        self.assertFalse(self.engine.ota_state.has_worked("OK2XYZ-9", now))
+        self.assertFalse(self.engine.ota_state.has_worked("OK1ABC-7", now + 3 * 3600))  # its op is long over
+        self.assertTrue(ota.State.from_dict(self.engine.ota_state.as_dict(), now + 600).has_worked("OK1ABC-7", now + 600))
+        self.assertEqual(ota.State.from_dict(self.engine.ota_state.as_dict(), now + 3 * 3600).worked, {})
         self.bot("INFO! OK2XYZ NIL")
         self.assertEqual(list(self.engine.ota_ops), ["OK1ABC-7"])
+
+    async def test_log(self):
+        self.engine.config.latitude, self.engine.config.longitude = 49.7, 13.1
+        self.bot("CQ! 1/1 1 OK1ABC-7 JO70fc 12")
+        self.bot("DE OK1ABC-7 QSL thx 73")
+        self.bot("You earned First APRS-IS QSO! aprsota.org/OK1SIM")
+        await self.engine.send_ota("HOST hill")
+        self.bot("OK1SIM-7 is on the air from JN79fq. aprsota.org/OK1SIM")
+        self.bot("DE OK2XYZ-9 JN89ab hello from Brno")
+        await self.engine.send_ota("QSL OK2XYZ-9 73")
+        log = self.engine.ota_log
+        self.assertEqual([(q["role"], q["station"], q["grid"], q["text"]) for q in log],
+                         [("chase", "OK1ABC-7", "JO70fc", "thx 73"), ("host", "OK2XYZ-9", "JN89ab", "73")])
+        self.assertTrue(all(q["km"] and q["km"] > 50 for q in log))
+        self.assertEqual([a["name"] for a in self.engine.ota_awards], ["First APRS-IS QSO"])
+        st = ota.stats(log, 2000.0, 0.0)
+        self.assertEqual((st["total"], st["chased"], st["hosted"], st["stations"], st["today"]), (2, 1, 1, 2, 2))
+        self.assertEqual(st["far"]["station"], "OK2XYZ-9")
+        # kept: saved and loaded again
+        again = Engine(Config(callsign="OK1SIM-7").validate(), pathlib.Path(self.tmp.name))
+        state = self.engine._state()
+        self.assertEqual(len(state["ota_log"]), 2)
+        # an old feed without a log: its QSOs come in
+        log2, awards2 = ota.log_from_feed(list(self.engine.ota))
+        self.assertEqual([(q["role"], q["station"], q["grid"]) for q in log2],
+                         [("chase", "OK1ABC-7", "JO70fc"), ("host", "OK2XYZ-9", "JN89ab")])
+        self.assertEqual(len(awards2), 1)
+        del again
 
     async def test_saved(self):
         await self.engine.send_ota("PING hi", via="internet")

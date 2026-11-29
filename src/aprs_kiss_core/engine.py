@@ -135,6 +135,9 @@ class Engine:
         # APRS On The Air: our talk with the OTA bot, what we are doing there, the ops it told us about
         self.ota: deque[dict[str, Any]] = deque(maxlen=OTA_LINES)
         self.ota_state = ota.State()
+        self.ota_log: list[dict[str, Any]] = []  # every QSO, kept for good (Deník: the statistics)
+        self.ota_awards: list[dict[str, Any]] = []  # what the bot said we earned
+        self._ota_chaser_grids: dict[str, str] = {}  # chasers' locators, from the bot's relays (for the log)
         self.ota_ops: dict[str, ota.Op] = {}  # by station, from CQ! and INFO!
         self.ota_ops_heard = 0.0  # when the last CQ! answer came
         self.ota_limiter = ota.Limiter()
@@ -547,6 +550,11 @@ class Engine:
             self.thursday_cq = float(stored.get("thursday_cq", 0) or 0)
             self.ota.extend(stored.get("ota", []))
             self.ota_state = ota.State.from_dict(stored.get("ota_state"), time.time())
+            if "ota_log" in stored:
+                self.ota_log = [q for q in stored.get("ota_log") or [] if isinstance(q, dict)]
+                self.ota_awards = [a for a in stored.get("ota_awards") or [] if isinstance(a, dict)]
+            else:  # the log is new: the QSOs still in the talk with the bot come in
+                self.ota_log, self.ota_awards = ota.log_from_feed(self.ota, self.my_position())
             for e in self.ota:  # the ops the bot told about lately, back in the list
                 if e.get("kind") in ("data", "in") and time.time() - e.get("time", 0) < ota.MAX_OP_MINUTES * 60:
                     self._ota_read(e.get("text", ""), e.get("time", 0))
@@ -672,7 +680,8 @@ class Engine:
     def _state(self) -> dict[str, Any]:
         return {"msg_counter": self._msg_counter, "messages": list(self.messages), "thursday": list(self.thursday),
                 "thursday_joined": self.thursday_joined, "thursday_cq": self.thursday_cq,
-                "ota": list(self.ota), "ota_state": self.ota_state.as_dict(), "bulletins": self.board.state(), "objects": self.objects.state(),
+                "ota": list(self.ota), "ota_state": self.ota_state.as_dict(), "ota_log": self.ota_log,
+                "ota_awards": self.ota_awards, "bulletins": self.board.state(), "objects": self.objects.state(),
                 "telemetry_seq": self.telemetry.seq}
 
     def _schedule_save(self) -> None:
@@ -1363,6 +1372,17 @@ class Engine:
         machine = text.split(" ", 1)[0].upper() in ("CQ!", "INFO!", "CHASERS!", "TIME!")
         self._ota_add({"time": now, "from": message["from"], "text": text, "kind": "data" if machine else "in",
                        "via": message.get("via")})
+        de = ota.parse_de(text)
+        if happened == "qsl" and de:  # a host's QSL: one more QSO in the log
+            op = next((o for k, o in self.ota_ops.items() if ota.base_call(k) == ota.base_call(de[0])), None)
+            where = (op.lat, op.lon) if op and op.lat is not None and op.lon is not None else None
+            self._ota_log_qso(ota.qso(now, "chase", de[0], de[2], op.grid if op else None, where,
+                                      self.my_position()))
+        elif de and de[1]:  # a chaser's relay with its locator: for the log when we send it our QSL
+            self._ota_chaser_grids[ota.base_call(de[0])] = de[1]
+        award = ota.award_of(text)
+        if award:
+            self.ota_awards.append({"time": now, "name": award})
         if happened == "beacon":
             self._spawn(self._ota_beacon(self.ota_state.awaiting_beacon))
 
@@ -1407,6 +1427,12 @@ class Engine:
                 note = "ota_beacon_failed"
         self._ota_add({"time": time.time(), "from": str(self.me), "text": "", "kind": "note", "note": note})
 
+    def _ota_log_qso(self, entry: dict[str, Any]) -> None:
+        self.ota_log.append(entry)
+        if entry["role"] == "chase":  # that host's op: worked (Who is on the air)
+            self.ota_state.worked[ota.base_call(entry["station"])] = entry["time"]
+        self._schedule_save()
+
     def _ota_add(self, entry: dict[str, Any]) -> None:
         self.ota.append(entry)
         self._schedule_save()
@@ -1439,11 +1465,15 @@ class Engine:
         self.ota_limiter.note(command, now)
         state = self.ota_state
         words = text.split()
+        target, said = "", ""
         if command == "QSL" and len(words) > 1:
-            target = words[1].lstrip("@")
-            state.chasers = [c for c in state.chasers if ota.base_call(c) != ota.base_call(target)]
+            target, said = words[1].lstrip("@"), " ".join(words[2:])
         elif text.startswith("@") and state.hosting and len(words) > 1 and words[1].upper() == "QSL":
-            state.chasers = [c for c in state.chasers if ota.base_call(c) != ota.base_call(words[0][1:])]
+            target, said = words[0][1:], " ".join(words[2:])
+        if target:  # our QSL to a chaser on our op: a QSO in the log
+            state.chasers = [c for c in state.chasers if ota.base_call(c) != ota.base_call(target)]
+            self._ota_log_qso(ota.qso(now, "host", target, said, self._ota_chaser_grids.get(ota.base_call(target)),
+                                      here=self.my_position()))
         self._ota_add({"time": now, "from": str(self.me), "text": msg.text, "kind": "out", "msg_no": msg.msg_id,
                        "via": via})
         return msg.as_dict()

@@ -117,8 +117,12 @@ next round starts, leave. By radio, over the internet or both.
 **APRS On The Air** (aprsota.org): one station hosts an "op" from a hill, a park or anywhere, and others chase it with
 APRS messages through the **OTA** bot, which logs every contact on the website's map. No account.
 
-- **Who is on the air** asks the bot for the ops on the air: callsign, locator, distance from you, minutes left and
-  what the op is. ⓘ by an op asks for its details.
+- **Who is on the air** opens a window with the ops on the air: callsign, locator, distance from you, minutes left and
+  what the op is. A list older than 5 minutes is asked anew when it opens, else by *Refresh*. ⓘ by an op asks for
+  its details. Ops whose QSL you already have are at the end with a green tick, *Worked*. *Chase* closes the window.
+- **Log** (the book up by ⓘ) keeps every QSO for good: the QSL of an op you chased and each QSL you sent on your own
+  op, with the time, locator and distance. On top: the statistics (QSOs, chased, on your ops, different stations,
+  today, the furthest) and the awards the bot gave you.
 - **Chase** sends `CHASE` with a short greeting. The bot then wants your position: the app sends it by itself
   (*Position report sent*). The top line says *Chasing … · waiting for the QSL* until the host confirms the contact.
 - **Host an op** sends `HOST` with what the op is, and the position goes out by itself, by **radio** only (rule 3: a

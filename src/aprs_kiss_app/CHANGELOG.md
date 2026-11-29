@@ -4,6 +4,16 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.14.4 beta – 2026-11-29
+
+- APRS OTA: *Who is on the air* is a button next to *Host an op* that opens the list in a window (it took half of
+  a phone's screen); a list older than 5 minutes is asked anew when it opens, *Chase* closes the window. Ops whose
+  QSL you already have are marked *Worked* with a green tick and listed last (also after a restart).
+- APRS OTA: a **log** of every QSO, kept for good (the book in the top line): the QSL of an op you chased and each
+  QSL you sent on your own op, with the time, locator and distance, and the statistics on top (QSOs, chased, on your
+  ops, different stations, today, the furthest) with the awards the bot gave you. The QSOs still in the talk with
+  the bot come into it at once.
+
 ## 1.14.3 beta – 2026-11-29
 
 - APRS OTA and APRS Thursday: a long message (the bot's answers with a link) wraps in its bubble, as in Messages,

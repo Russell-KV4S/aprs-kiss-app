@@ -7,7 +7,7 @@ import time
 
 import flet as ft
 
-from aprs_kiss_core import ota
+from aprs_kiss_core import ota, units
 
 from .base import View, ViaPicker, clock, distance_km, distance_short, message_text
 from .messages import STATE_ICONS
@@ -23,8 +23,10 @@ class OtaView(View):
         self._signature = None
         compact = self.app.compact
         self.status = ft.Text(size=15, weight=ft.FontWeight.BOLD, expand=True)
+        # every QSO kept, with what it adds up to: up here, the buttons below fill a phone's row already
+        self.log_btn = ft.IconButton(ft.Icons.MENU_BOOK_OUTLINED, tooltip=self.t("ota_log_title"), on_click=self._show_log)
         header = ft.Container(
-            ft.Row([ft.Icon(ft.Icons.TERRAIN, color=ft.Colors.PRIMARY), self.status,
+            ft.Row([ft.Icon(ft.Icons.TERRAIN, color=ft.Colors.PRIMARY), self.status, self.log_btn,
                     ft.IconButton(ft.Icons.INFO_OUTLINE, tooltip="APRS On The Air", on_click=self._info)],
                    spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             padding=ft.Padding.only(left=12, right=4, top=4, bottom=4), border_radius=8,
@@ -39,20 +41,15 @@ class OtaView(View):
                                              on_click=lambda _e: self._send_now("CHASERS!"))
         self.done_btn = ft.OutlinedButton(self.t("ota_done"), icon=ft.Icons.STOP_CIRCLE_OUTLINED, on_click=self._done)
         self.chasers = ft.Column(spacing=4, tight=True)
-        self.host_box = ft.Column([ft.Row([self.host_btn, self.stay_btn, self.chasers_btn, self.done_btn],
+        # who is on the air: a window over the screen, opened by this button (the list took half a phone's screen)
+        self.ops_btn = ft.OutlinedButton(self.t("ota_refresh"), icon=ft.Icons.PODCASTS, on_click=self._show_ops)
+        self.host_box = ft.Column([ft.Row([self.host_btn, self.ops_btn, self.stay_btn, self.chasers_btn, self.done_btn],
                                           wrap=True, spacing=8, run_spacing=6),
                                    self.chasers], spacing=6, tight=True)
         # the ops on the air, as the bot last told them
-        self.cq_btn = ft.TextButton(self.t("ota_refresh"), icon=ft.Icons.REFRESH, on_click=lambda _e: self._send_now("CQ!"))
+        self.cq_btn = ft.TextButton(self.t("hear_refresh"), icon=ft.Icons.REFRESH, tooltip="CQ!", on_click=lambda _e: self._send_now("CQ!"))
         self.ops_title = ft.Text(weight=ft.FontWeight.BOLD, expand=True)
-        self.ops = ft.Column(spacing=2, tight=True, scroll=ft.ScrollMode.AUTO)
-        ops_box = ft.Container(
-            ft.Column([ft.Row([self.ops_title, self.cq_btn], vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                       ft.Container(self.ops, height=None)], spacing=2, tight=True),
-            padding=ft.Padding.only(left=12, right=4, top=2, bottom=6), border_radius=8,
-            bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
-        )
-        self.ops_box = ops_box
+        self.ops = ft.Column(spacing=6, tight=True)
         # the talk with the bot
         self.feed = ft.ListView(expand=True, spacing=6, auto_scroll=True, auto_scroll_animation=0,
                                 padding=ft.Padding.all(10))
@@ -66,7 +63,6 @@ class OtaView(View):
             [
                 header,
                 self.host_box,
-                ops_box,
                 ft.Container(ft.SelectionArea(self.feed), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
                 ft.Row([self.text, self.via_picker.control, send], vertical_alignment=ft.CrossAxisAlignment.START),
@@ -87,7 +83,8 @@ class OtaView(View):
         hosting = eng.ota_hosting(now)
         states = tuple(eng.message_state(e.get("msg_no")) for e in eng.ota if e.get("msg_no"))
         signature = (len(eng.ota), states, int(now // 20), hosting, st.chasing, tuple(st.chasers),
-                     st.awaiting_beacon, eng.aprsis is not None, len(eng.ota_ops), eng.ota_ops_heard)
+                     st.awaiting_beacon, eng.aprsis is not None, len(eng.ota_ops), eng.ota_ops_heard,
+                     tuple(sorted(st.worked)), len(eng.ota_log))
         if signature == self._signature:
             return
         self._signature = signature
@@ -103,7 +100,9 @@ class OtaView(View):
         for b in (self.stay_btn, self.chasers_btn, self.done_btn):
             b.visible = hosting
         self.chasers.controls = [self._chaser_row(c) for c in st.chasers] if hosting else []
-        self.ops_box.visible = not hosting
+        self.ops_btn.visible = not hosting
+        self.log_btn.badge = (ft.Badge(label=str(len(eng.ota_log)), bgcolor=ft.Colors.PRIMARY, text_color=ft.Colors.ON_PRIMARY)
+                              if eng.ota_log else None)  # not red: nothing unread, just how many
         self._fill_ops(now)
         self.via_picker.sync()
         self.feed.controls = [self._bubble(e) for e in eng.ota] or [
@@ -111,10 +110,14 @@ class OtaView(View):
 
     def _fill_ops(self, now: float) -> None:
         eng = self.engine
-        ops = sorted(eng.ota_ops.values(), key=lambda o: (o.minutes_left(now) is None, o.minutes_left(now) or 0))
+        worked = eng.ota_state.has_worked
+        # those we already have a QSL from at the end: the list starts with who is still to be called
+        ops = sorted(eng.ota_ops.values(), key=lambda o: (worked(o.station, now), o.minutes_left(now) is None,
+                                                          o.minutes_left(now) or 0))
         ops = [o for o in ops if o.minutes_left(now) != 0]
         heard = eng.ota_ops_heard
         self.ops_title.value = (self.t("ota_on_air", n=len(ops)) + (f" · {clock(heard)}" if heard else ""))
+        self.ops_btn.content = self.t("ota_refresh") + (f" ({len(ops)})" if heard else "")
         here = eng.my_position()
         rows: list[ft.Control] = []
         for op in ops:
@@ -127,21 +130,120 @@ class OtaView(View):
                 bits.append(self.t("ota_left", m=left))
             chasing = self.engine.ota_state.chasing
             me = ota.base_call(op.station) == ota.base_call(chasing) if chasing else False
+            done = worked(op.station, now)
+            name: list[ft.Control] = [ft.Text(op.station, weight=ft.FontWeight.BOLD,
+                                              color=ft.Colors.PRIMARY if me else None)]
+            if done:  # its QSL is in: worked already
+                name += [ft.Icon(ft.Icons.CHECK_CIRCLE, size=16, color=ft.Colors.GREEN),
+                         ft.Text(self.t("ota_worked"), size=12, color=ft.Colors.GREEN)]
+            chase = (ft.OutlinedButton if done else ft.FilledTonalButton)(
+                self.t("ota_chase"), icon=ft.Icons.CALL_MADE, on_click=lambda _e, s=op.station: self._chase_from_list(s))
             rows.append(ft.Row([
-                ft.Column([ft.Text(op.station, weight=ft.FontWeight.BOLD, color=ft.Colors.PRIMARY if me else None),
+                ft.Column([ft.Row(name, spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
                            ft.Text(" · ".join(b for b in bits if b) + (f" · {op.description}" if op.description else ""),
                                    size=12, color=ft.Colors.ON_SURFACE_VARIANT, max_lines=2,
                                    overflow=ft.TextOverflow.ELLIPSIS)],
                           spacing=0, tight=True, expand=True),
-                ft.IconButton(ft.Icons.INFO_OUTLINE, icon_size=20, tooltip=self.t("ota_info_tip"),
+                ft.IconButton(ft.Icons.INFO_OUTLINE, icon_size=20, tooltip=self.t("ota_info_tip"),  # answer: in the row
                               on_click=lambda _e, s=op.station: self._send_now(f"INFO! {s}")),
-                ft.FilledTonalButton(self.t("ota_chase"), icon=ft.Icons.CALL_MADE,
-                                     on_click=lambda _e, s=op.station: self._chase(s)),
+                chase,
             ], spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER))
         if not rows:
             rows = [ft.Text(self.t("ota_none"), size=13, color=ft.Colors.ON_SURFACE_VARIANT)]
         self.ops.controls = rows
-        self.ops.height = 190 if len(rows) > 3 else None
+        many = len(rows) > 5  # a scrolled list: only when long (else the window grows to the whole screen)
+        self.ops.height = 380 if many else None
+        self.ops.scroll = ft.ScrollMode.AUTO if many else None
+
+    def _show_ops(self, _e=None) -> None:
+        """Who is on the air, in a window; asked anew (CQ!) when nobody was asked yet or long ago and the bot
+        would answer now."""
+        eng = self.engine
+        if time.time() - eng.ota_ops_heard > 5 * 60 and not eng.ota_wait("CQ!"):
+            self.app.page.run_task(self._quiet_cq)
+        self._fill_ops(time.time())
+        self.app.show_dialog(ft.AlertDialog(
+            title=ft.Row([ft.Icon(ft.Icons.PODCASTS, color=ft.Colors.PRIMARY), self.ops_title],
+                         spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            content=ft.Container(self.ops, width=480),
+            actions=[self.cq_btn, ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+            actions_alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        ))
+
+    async def _quiet_cq(self) -> None:
+        """The list asked anew on its own: when it cannot go (transmitting off, no internet), the last list
+        known stays, without an error (Refresh still says why)."""
+        try:
+            await self.engine.send_ota("CQ!", self.via_picker.value())
+        except Exception:  # noqa: BLE001
+            return
+        self._signature = None
+        self.refresh()
+        self.app.page.update()
+
+    def _show_log(self, _e=None) -> None:
+        """The log: what it adds up to, the awards, then every QSO, the newest first."""
+        eng = self.engine
+        now = time.time()
+        day = time.localtime(now)
+        st = ota.stats(eng.ota_log, now, time.mktime((day.tm_year, day.tm_mon, day.tm_mday, 0, 0, 0, 0, 0, -1)))
+
+        def tile(value, label: str) -> ft.Control:
+            return ft.Container(
+                ft.Column([ft.Text(str(value), size=22, weight=ft.FontWeight.BOLD, color=ft.Colors.PRIMARY),
+                           ft.Text(label, size=12, color=ft.Colors.ON_SURFACE_VARIANT)],
+                          spacing=0, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                width=96, padding=ft.Padding.symmetric(vertical=6), border_radius=8,
+                border=ft.Border.all(1, ft.Colors.OUTLINE_VARIANT), alignment=ft.Alignment.CENTER)
+
+        rows: list[ft.Control] = []
+        if not eng.ota_log:
+            rows.append(ft.Text(self.t("ota_log_empty"), color=ft.Colors.ON_SURFACE_VARIANT))
+        else:
+            rows.append(ft.Row([tile(st["total"], self.t("ota_stat_total")), tile(st["chased"], self.t("ota_stat_chased")),
+                                tile(st["hosted"], self.t("ota_stat_hosted")),
+                                tile(st["stations"], self.t("ota_stat_stations")),
+                                tile(st["today"], self.t("ota_stat_today"))], wrap=True, spacing=6, run_spacing=6))
+            far = st["far"]
+            if far:
+                rows.append(ft.Row([ft.Icon(ft.Icons.STRAIGHTEN, size=18, color=ft.Colors.PRIMARY),
+                                    ft.Text(self.t("ota_stat_far", km=units.current.distance_text(far["km"]),
+                                                   call=far["station"]), expand=True)], spacing=8))
+        if eng.ota_awards:
+            rows.append(ft.Row([ft.Icon(ft.Icons.EMOJI_EVENTS, size=18, color=ft.Colors.AMBER),
+                                ft.Text(self.t("ota_awards"), weight=ft.FontWeight.BOLD)], spacing=8))
+            rows.append(ft.Row([ft.Container(ft.Text(a["name"], size=12), padding=ft.Padding.symmetric(horizontal=10, vertical=4),
+                                             border_radius=12, bgcolor=ft.Colors.with_opacity(0.2, ft.Colors.AMBER),
+                                             tooltip=units.current.date_time_text(a["time"]))
+                                for a in reversed(eng.ota_awards)], wrap=True, spacing=6, run_spacing=6))
+        if eng.ota_log:
+            rows.append(ft.Divider(height=8))
+        for q in reversed(eng.ota_log):
+            chase = q.get("role") == "chase"
+            bits = [units.current.date_time_text(q["time"]), q.get("grid") or ""]
+            if q.get("km") is not None:
+                bits.append(units.current.distance_short(q["km"]))
+            if q.get("text"):
+                bits.append(q["text"])
+            rows.append(ft.Row([
+                ft.Icon(ft.Icons.CALL_MADE if chase else ft.Icons.CELL_TOWER, size=18, color=ft.Colors.PRIMARY,
+                        tooltip=self.t("ota_role_chase" if chase else "ota_role_host")),
+                ft.Column([ft.Text(q["station"], weight=ft.FontWeight.BOLD),
+                           ft.Text(" · ".join(b for b in bits if b), size=12, color=ft.Colors.ON_SURFACE_VARIANT)],
+                          spacing=0, tight=True, expand=True),
+            ], spacing=10, vertical_alignment=ft.CrossAxisAlignment.START))
+        long = len(eng.ota_log) > 4
+        self.app.show_dialog(ft.AlertDialog(
+            title=ft.Row([ft.Icon(ft.Icons.MENU_BOOK_OUTLINED, color=ft.Colors.PRIMARY),
+                          ft.Text(self.t("ota_log_title"), expand=True)], spacing=8),
+            content=ft.Column(rows, spacing=8, tight=True, width=520, height=460 if long else None,
+                              scroll=ft.ScrollMode.AUTO if long else None),
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+        ))
+
+    def _chase_from_list(self, station: str) -> None:
+        self.app.page.pop_dialog()  # the list closes; the call's own dialog comes instead
+        self._chase(station)
 
     def _chaser_row(self, call: str) -> ft.Control:
         return ft.Container(
