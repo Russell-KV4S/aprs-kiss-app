@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.14.2" date="2026-11-29" type="development">
+      <description>
+        <p>Fewer tags over each other in a thick crowd of stations, and a clearer map legend with the same icons as the map.</p>
+      </description>
+    </release>
     <release version="1.14.1" date="2026-11-29" type="development">
       <description>
         <p>Station icons on the map from the standard aprs.fi APRS symbol set (the old emoji can be switched back on), and the radio frequency button is called Original.</p>

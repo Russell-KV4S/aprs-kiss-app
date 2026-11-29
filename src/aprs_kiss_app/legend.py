@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import flet as ft
 
-from .symbols import UNKNOWN, symbol_info
+from .symbols import UNKNOWN, picture, symbol_info
 
 if TYPE_CHECKING:
     from .app import App
@@ -106,16 +106,28 @@ def _swatch(color, bold=False) -> ft.Control:
     return map_label("OK1ABC", color, bold)  # just as on the map
 
 
+def symbol_icon(app: App, table: str | None, code: str | None, fallback: str, size: float = 24) -> ft.Control:
+    """A symbol as the map shows it: the aprs.fi picture (with its overlay character), or the emoji when the
+    map is set to the old look or the set has no picture of it."""
+    pics = picture(table, code) if app.engine.config.map_aprs_symbols else None
+    if not pics:
+        return ft.Text(fallback, size=size * 0.8)
+    images = [ft.Image(src=pic, width=size, height=size, fit=ft.BoxFit.CONTAIN) for pic in pics if pic]
+    return ft.Stack(images, width=size, height=size)
+
+
 def show_legend(app: App) -> None:
     t = app.t
     lang = t.language
     entries = [e for e in app.engine.station.heard.values() if visible(app, e)]
     counts: Counter[tuple[str, str]] = Counter()
+    first: dict[tuple[str, str], tuple] = {}  # which symbol each line is (for its picture)
     unknown: Counter[str] = Counter()
     for e in entries:
         pic, name, known = symbol_info(e.get("symbol_table"), e.get("symbol"), lang)
         if known:
             counts[(pic, name)] += 1
+            first.setdefault((pic, name), (e.get("symbol_table"), e.get("symbol")))
         else:
             unknown[name or "?"] += 1
 
@@ -133,7 +145,7 @@ def show_legend(app: App) -> None:
         ft.Text(t("legend_symbols_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
     ]
     for (pic, name), n in sorted(counts.items(), key=lambda kv: -kv[1]):
-        rows.append(_row(ft.Text(pic, size=20), f"{name} ({n})"))
+        rows.append(_row(symbol_icon(app, *first[(pic, name)], pic), f"{name} ({n})"))
     if unknown:
         codes = ", ".join(f"{code} ({n})" for code, n in unknown.most_common())
         rows.append(_row(ft.Text(UNKNOWN, size=20), f"{t('legend_unknown')}: {codes}"))

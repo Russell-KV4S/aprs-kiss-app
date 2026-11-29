@@ -152,7 +152,7 @@ TEXTS = {
     "unverified": "pripojené, neoverené (skontroluj passcode)",
     "invalid": "Neplatné nastavenie",
     "legend": "Legenda", "legend_colours": "Farby značiek",
-    "legend_rf": "Počuté tvojím rádiom", "legend_is": "Videné iba na internete (APRS-IS)",
+    "legend_rf": "Modré písmo: tvoje rádio ju počulo", "legend_is": "Sivé písmo: iba z internetu, rádiom nikdy",
     "legend_tracked": "Sledovaná značka (Nastavenia)", "legend_me": "Tvoja vlastná stanica",
     "legend_symbols": "Práve zobrazené symboly",
     "legend_symbols_hint": "Každá stanica si volí vlastný APRS symbol: auto, dom, meteostanicu…",

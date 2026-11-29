@@ -152,7 +152,7 @@ TEXTS = {
     "unverified": "verbunden, nicht verifiziert (Passcode prüfen)",
     "invalid": "Ungültige Einstellung",
     "legend": "Legende", "legend_colours": "Farben der Rufzeichen",
-    "legend_rf": "Von deinem Funkgerät gehört", "legend_is": "Nur im Internet gesehen (APRS-IS)",
+    "legend_rf": "Blaue Schrift: dein Funkgerät hat sie gehört", "legend_is": "Graue Schrift: nur aus dem Internet, nie per Funk",
     "legend_tracked": "Hervorgehobenes Rufzeichen (Einstellungen)", "legend_me": "Deine eigene Station",
     "legend_symbols": "Gerade angezeigte Symbole",
     "legend_symbols_hint": "Jede Station wählt ihr eigenes APRS-Symbol: ein Auto, ein Haus, eine Wetterstation…",

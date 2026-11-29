@@ -152,7 +152,7 @@ TEXTS = {
     "unverified": "tilkoblet, ikke verifisert (sjekk passcode)",
     "invalid": "Ugyldig innstilling",
     "legend": "Tegnforklaring", "legend_colours": "Farger på kallesignaler",
-    "legend_rf": "Hørt av radioen din", "legend_is": "Bare sett på internett (APRS-IS)",
+    "legend_rf": "Blå skrift: radioen din har hørt den", "legend_is": "Grå skrift: bare fra internett, aldri via radio",
     "legend_tracked": "Fremhevet kallesignal (Innstillinger)", "legend_me": "Din egen stasjon",
     "legend_symbols": "Symboler som vises nå",
     "legend_symbols_hint": "Hver stasjon velger sitt eget APRS-symbol: en bil, et hus, en værstasjon…",

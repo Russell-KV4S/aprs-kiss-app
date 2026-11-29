@@ -152,7 +152,7 @@ TEXTS = {
     "unverified": "ansluten, inte verifierad (kontrollera passcode)",
     "invalid": "Ogiltig inställning",
     "legend": "Teckenförklaring", "legend_colours": "Färger på anropssignaler",
-    "legend_rf": "Hörd av din radio", "legend_is": "Sedd bara på internet (APRS-IS)",
+    "legend_rf": "Blå text: din radio har hört den", "legend_is": "Grå text: bara från internet, aldrig via radio",
     "legend_tracked": "Markerad anropssignal (Inställningar)", "legend_me": "Din egen station",
     "legend_symbols": "Symboler som visas nu",
     "legend_symbols_hint": "Varje station väljer sin egen APRS-symbol: en bil, ett hus, en väderstation…",

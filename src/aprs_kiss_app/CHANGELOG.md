@@ -4,6 +4,15 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.14.2 beta – 2026-11-29
+
+- Map: in a thick crowd of stations (a city full of digipeaters, iGates and repeaters) tags no longer lie over
+  each other where a free spot further out exists: a tag may rather cover the end of another station's line, and
+  with no free spot at all the least covered one of every circle is taken, not only of the nearest.
+- Map legend: the first two lines say what they are about, the colour of the letters (*Blue letters: your radio
+  heard it*, *Grey letters: from the internet only, never by radio*); they read as if about the tag's colour, which
+  the lines under them explain. The symbols shown are drawn as on the map (the aprs.fi pictures).
+
 ## 1.14.1 beta – 2026-11-29
 
 - Map: the stations' icons are the standard aprs.fi APRS symbols (the set most APRS programs use), overlay

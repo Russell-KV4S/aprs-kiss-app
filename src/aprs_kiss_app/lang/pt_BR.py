@@ -152,7 +152,7 @@ TEXTS = {
     "unverified": "conectado, não verificado (confira o passcode)",
     "invalid": "Configuração inválida",
     "legend": "Legenda", "legend_colours": "Cores dos indicativos",
-    "legend_rf": "Ouvida pelo seu rádio", "legend_is": "Vista só na internet (APRS-IS)",
+    "legend_rf": "Letras azuis: seu rádio a ouviu", "legend_is": "Letras cinza: só da internet, nunca por rádio",
     "legend_tracked": "Indicativo destacado (Configurações)", "legend_me": "Sua própria estação",
     "legend_symbols": "Símbolos exibidos agora",
     "legend_symbols_hint": "Cada estação escolhe seu próprio símbolo APRS: um carro, uma casa, uma estação meteorológica…",

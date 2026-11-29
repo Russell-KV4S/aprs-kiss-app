@@ -152,7 +152,7 @@ TEXTS = {
     "unverified": "povezano, ni preverjeno (preverite passcode)",
     "invalid": "Neveljavna nastavitev",
     "legend": "Legenda", "legend_colours": "Barve klicnih znakov",
-    "legend_rf": "Slišano z vašim radiem", "legend_is": "Videno samo na internetu (APRS-IS)",
+    "legend_rf": "Modre črke: vaš radio jo je slišal", "legend_is": "Sive črke: samo z interneta, nikoli po radiu",
     "legend_tracked": "Spremljani klicni znak (Nastavitve)", "legend_me": "Vaša lastna postaja",
     "legend_symbols": "Trenutno prikazani simboli",
     "legend_symbols_hint": "Vsaka postaja si izbere svoj simbol APRS: avto, hišo, vremensko postajo…",

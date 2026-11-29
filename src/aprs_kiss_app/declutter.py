@@ -18,7 +18,6 @@ CLOSE_Y = 48  # …and this one above the other cover each other's label
 # pixels: the circles tried around a station's own place (with the normal text size; larger text, larger circles)
 RINGS = (54, 78, 104, 132, 160, 190, 220)
 DIRECTIONS = 16
-FALLBACK_SPOTS = 1 + DIRECTIONS  # no free spot: the least covered of these (its place and the first circle)
 MAX_SHIFT = RINGS[-1]
 SWAP_SHIFT = MAX_SHIFT * 1.5  # untangling crossed lines may take a marker this far (else crowds stay crossed)
 # Closer than this on screen (side by side, one above the other): as good as one place. One of them staying
@@ -98,14 +97,14 @@ def spread(points: list[tuple[float, float]], zoom: float, fixed: int | None = N
                         n += 1
         return n
 
-    def free(x: float, y: float, w: float, h: float, i: int = -1) -> bool:
+    def free(x: float, y: float, w: float, h: float, i: int = -1, dots_too: bool = True) -> bool:
         cx, cy = int(x // cw), int(y // ch)
         for dx in (-1, 0, 1):
             for dy in (-1, 0, 1):
                 for px, py, pw, ph in grid.get((cx + dx, cy + dy), ()):
                     if abs(px - x) < (pw + w) / 2 + GAP and abs(py - y) < (ph + h) / 2 + GAP:
                         return False
-        return not on_dots(i, x, y, w, h)
+        return not dots_too or not on_dots(i, x, y, w, h)
 
     def covered(x: float, y: float, w: float, h: float) -> float:
         """How much of the box at x, y others already cover (pixels²): for a crowd with no free spot left."""
@@ -157,11 +156,16 @@ def spread(points: list[tuple[float, float]], zoom: float, fixed: int | None = N
         for ox, oy in tried:
             if free(x + ox, y + oy, w, h, i):
                 break
-        else:  # no free spot near: where it covers (and is covered by) the least – not on its place under others
-            # (only the nearest circle is weighed: in a really thick crowd all of them would cost seconds on a phone)
-            # another station's dot covered is the worst: its line would end under this marker
-            ox, oy = min(tried[:FALLBACK_SPOTS], key=lambda o: covered(x + o[0], y + o[1], w, h)
-                         + 1e6 * on_dots(i, x + o[0], y + o[1], w, h))
+        else:
+            # no spot free of tags and dots: one free of tags at least (a tag over a tag hides both names, a tag
+            # over somebody's dot only the end of a line)
+            for ox, oy in tried:
+                if free(x + ox, y + oy, w, h, i, dots_too=False):
+                    break
+            else:  # a crowd with no free spot at all: where it covers (and is covered by) the least
+                # (a few hundred markers at most on the map: weighing every circle takes milliseconds)
+                ox, oy = min(tried, key=lambda o: covered(x + o[0], y + o[1], w, h)
+                             + 50 * on_dots(i, x + o[0], y + o[1], w, h))
         if ox or oy:
             shown[i] = from_px(x + ox, y + oy, zoom)
         take(x + ox, y + oy, w, h)
