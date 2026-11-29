@@ -4,6 +4,17 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.13.5 beta – 2026-11-29
+
+- **Stations heard are remembered**: saved every 5 minutes and when the app stops (heard.json); after a restart
+  or an update those heard in the last day are back on the map and in the list, with their trails.
+- **How old the stations shown may be** (the clock on the map's bar, instead of *Last 2 h*): heard in the last
+  30 min, 1, 2, 6 or 24 h, or all – 2 h at first, remembered, for the Stations list too. Before, a station
+  stayed on the map until the app was closed.
+- **The tag says how a station was heard** in the last hour: green by radio only, light green by radio and from
+  the internet, white from the internet only (in the legend too); your own station's tag is red and a tracked callsign's blue, both with white letters. *Coloured tags* in
+  the map's menu (the cloud) switches it off: all tags white, as before.
+
 ## 1.13.4 – 2026-11-29
 
 Everything from the 1.13.3 beta (the folded map bar is a map with a small gear) and:

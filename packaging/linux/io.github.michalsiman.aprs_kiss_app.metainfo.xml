@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.13.5" date="2026-11-29" type="development">
+      <description>
+        <p>Heard stations kept over a restart, an age filter for the map, tags coloured by how a station was heard.</p>
+      </description>
+    </release>
     <release version="1.13.4" date="2026-11-29">
       <description>
         <p>The folded map bar is a map with a small gear; examples use made-up callsigns.</p>

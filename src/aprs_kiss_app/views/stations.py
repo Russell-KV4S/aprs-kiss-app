@@ -97,8 +97,10 @@ class StationsView(View):
             return
         self._signature = signature
         needle = (self.filter.value or "").strip().upper()
+        max_age = int(self.engine.config.map_max_age_min or 0) * 60  # as on the map (its clock button)
         entries = [e for e in reversed(heard.values())
-                   if (not needle or needle in e["call"].upper()) and visible(self.app, e)]
+                   if (not needle or needle in e["call"].upper()) and visible(self.app, e)
+                   and (not max_age or now - (e.get("last_heard") or 0) <= max_age)]
         if order == "time":
             entries.sort(key=lambda e: e.get("last_heard") or 0, reverse=True)
         elif order == "call":
@@ -116,6 +118,8 @@ class StationsView(View):
                 why = self.t("no_stations")
             elif needle:
                 why = self.t("no_stations_filter")
+            elif max_age and any(visible(self.app, e) for e in heard.values()):
+                why = self.t("no_stations_age", age=f"{max_age // 60} min" if max_age < 3600 else f"{max_age // 3600} h")
             else:
                 why = self.t("no_stations_internet", n=len(heard))
             self.list.controls = [ft.Text(why, color=ft.Colors.ON_SURFACE_VARIANT)]

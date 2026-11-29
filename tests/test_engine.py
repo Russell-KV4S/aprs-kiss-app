@@ -51,6 +51,17 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
     def kinds(self):
         return [k for k, _ in self.events]
 
+    async def test_stations_heard_come_back_after_a_restart(self):
+        self.assertTrue(await wait_for(lambda: "OK1ABC-9" in self.engine.station.heard))
+        await self.engine.stop()  # saves them (heard.json)
+        again = Engine(self.engine.config, self.folder)
+        await again.start()
+        try:
+            self.assertIn("OK1ABC-9", again.station.heard)  # before anything is heard again
+        finally:
+            await again.stop()
+        await self.engine.start()  # for the tear-down
+
     async def test_receives_stations_and_messages(self):
         self.assertTrue(await wait_for(lambda: "OK1ABC-9" in self.engine.station.heard
                                        and any(m["direction"] == "in" for m in self.engine.messages)))

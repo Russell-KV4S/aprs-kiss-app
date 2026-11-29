@@ -42,7 +42,8 @@ Radio** (Terminal, Chat, Files, Monitor, BBS SERVER, TAK). Settings is always la
 - **Filter** (the funnel): weather stations only, moving stations only, repeaters only, warnings only – in any
   mix; **Show objects** (untick it and all APRS objects leave the map). In the same menu, **how far**: internet
   stations within 20/50/100 km, radio ones within 20/50/100 km or any distance.
-- Buttons on the bar: *Internet stations*, *Last 2 h*, *Trails* (where stations went in the last half hour). The
+- Buttons on the bar: *Internet stations*, the **clock** – how old the stations shown may be (heard in the last 30 min,
+  1, 2, 6 or 24 h, or all; 2 h at first, the Stations list too), *Trails* (where stations went in the last half hour). The
   map source menu also has *Muted map* (stations stand out more), *Nearby temperature*, *Points on the map* and
   *Legend*.
 - Menus stay open while you choose; a tap outside or back closes them.
@@ -52,6 +53,10 @@ Radio** (Terminal, Chat, Files, Monitor, BBS SERVER, TAK). Settings is always la
 - **Long-press / right-click** anywhere: the coordinates and the locator (copy), *Measure distance from here*,
   *Distance from my position*, *Navigate here*, *Share this place*, send the place or its locator in a message or the
   chat, *Set as my position*, *Place an APRS object here*, *Move an object here*.
+- **A tag's colour** tells where the station's packets came from in the last hour: **green** by radio only, **light
+  green** by radio and from the internet, **white** from the internet only; your own station's is **red** and a tracked callsign's **blue**, both with white letters (the legend
+  in the Stations list). *Coloured tags* in the map's menu (the cloud) switches it off.
+- **Stations heard are remembered**: after a restart or an update those heard in the last day come back.
 - **Tags do not overlap**: stations close together step apart, a thin line shows where they really are.
 - **Repeaters** show their frequency in the tag (2 m green, 70 cm purple), **weather stations** the temperature,
   stations in an **emergency** are red.

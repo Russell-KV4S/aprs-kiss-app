@@ -28,13 +28,34 @@ BAND_TEXT = {"2 m": "#2E7D32", "70 cm": "#C2185B",  # a repeater's band at a gla
              "°C": "#0277BD"}  # a weather station's temperature
 BAND_TEXT_OTHER = "#5D4037"
 
+# The tag's background: how the station's packets came in the last hour – by radio only (green), by radio and
+# from the internet (a lighter green, still told apart), from the internet only (white, as before).
+VIA_SECONDS = 3600
+TAG_BG = {"rf": "#B9E0BB", "both": "#DBEFDC", "is": "#FFFFFF",
+          "me": "#D32F2F",  # our own station: full red with white letters, like nothing else on the map
+          "tr": "#1565C0"}  # a tracked callsign (Settings): full blue with white letters
+SOLID_TAGS = ("me", "tr")
+
+
+def heard_via(entry: dict, now: float) -> str:
+    """'rf', 'both' or 'is': where the station's packets came from in the last hour (nothing in the last hour:
+    as last heard)."""
+    rf = now - (entry.get("last_rf") or 0) <= VIA_SECONDS
+    net = now - (entry.get("last_is") or 0) <= VIA_SECONDS
+    if not rf and not net:  # quiet for an hour: as it was last heard
+        rf = (entry.get("last_rf") or 0) >= (entry.get("last_is") or 0) and bool(entry.get("last_rf"))
+        net = not rf
+    return "both" if rf and net else "rf" if rf else "is"
+
 
 def map_label(text: str, color=None, bold: bool = False, opacity: float = 1.0, sub: str | None = None,
-              band: str | None = None) -> ft.Control:
+              band: str | None = None, via: str | None = None) -> ft.Control:
     """A station's name on the map: dark text on a light, slightly see-through tag with a soft shadow.
 
-    sub: a second, smaller line (a repeater's frequency), coloured by its band."""
-    name = ft.Text(text, size=11, no_wrap=True, color=MAP_TEXT.get(color, MAP_TEXT_OTHER),
+    sub: a second, smaller line (a repeater's frequency), coloured by its band.
+    via: 'rf', 'both' or 'is' (heard_via), or 'me' (our own: red) or 'tr' (tracked: blue), both with white letters: the tag's background; None white."""
+    name = ft.Text(text, size=11, no_wrap=True,
+                   color=ft.Colors.WHITE if via in SOLID_TAGS else MAP_TEXT.get(color, MAP_TEXT_OTHER),
                    weight=ft.FontWeight.BOLD if bold else ft.FontWeight.W_600)
     if sub:
         name = ft.Column([name, ft.Text(sub, size=10, no_wrap=True, weight=ft.FontWeight.BOLD,
@@ -42,7 +63,7 @@ def map_label(text: str, color=None, bold: bool = False, opacity: float = 1.0, s
                          spacing=0, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER)
     return ft.Container(
         name,
-        bgcolor=ft.Colors.with_opacity(0.92, ft.Colors.WHITE),
+        bgcolor=ft.Colors.with_opacity(1.0 if via in SOLID_TAGS else 0.92, TAG_BG.get(via or "is", "#FFFFFF")),
         border=ft.Border.all(0.8, ft.Colors.with_opacity(0.18, ft.Colors.BLACK)),
         shadow=ft.BoxShadow(blur_radius=3, spread_radius=0, color=ft.Colors.with_opacity(0.25, ft.Colors.BLACK),
                             offset=ft.Offset(0, 1)),
@@ -102,8 +123,11 @@ def show_legend(app: App) -> None:
         ft.Text(t("legend_colours"), weight=ft.FontWeight.BOLD),
         _row(_swatch(COLOR_RF, True), t("legend_rf")),
         _row(_swatch(COLOR_IS), t("legend_is")),
-        _row(_swatch(COLOR_TRACKED, True), t("legend_tracked")),
-        _row(_swatch(COLOR_ME, True), t("legend_me")),
+        _row(map_label("OK1ABC", COLOR_TRACKED, True, via="tr"), t("legend_tracked")),
+        _row(map_label("OK1ABC", COLOR_ME, True, via="me"), t("legend_me")),
+        _row(map_label("OK1ABC", COLOR_RF, True, via="rf"), t("legend_tag_rf")),
+        _row(map_label("OK1ABC", COLOR_RF, True, via="both"), t("legend_tag_both")),
+        _row(map_label("OK1ABC", COLOR_IS, via="is"), t("legend_tag_is")),
         ft.Divider(height=8),
         ft.Text(t("legend_symbols"), weight=ft.FontWeight.BOLD),
         ft.Text(t("legend_symbols_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),

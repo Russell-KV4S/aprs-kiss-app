@@ -11,7 +11,7 @@ import flet as ft
 import flet_map as fm
 from aprs_kiss_core import localwx, mapfilter, repeater, units
 
-from ..legend import COLOR_ME, emergency, map_label, show_legend, station_color, visible
+from ..legend import COLOR_ME, emergency, heard_via, map_label, show_legend, station_color, visible
 from ..offline_map import LAND, MIN_ZOOM, BaseMap, Region, ScaleBar, gestures
 from ..symbols import emoji
 from ..declutter import label_size, from_px, spread, to_px
@@ -112,8 +112,7 @@ class MapView(View):
         # The filters are icons that light up when on, like the map buttons: they take little of the map.
         self.trails_btn = toggle(ft.Icons.TIMELINE, ft.Icons.TIMELINE, conf.map_trails, self.t("map_trails"),
                                  self._toggle_trails)
-        self.only_recent = toggle(ft.Icons.HISTORY_TOGGLE_OFF, ft.Icons.HISTORY, False, self.t("last_2h"),
-                                  self._toggle_recent)
+        self.only_recent = self._age_btn()
         self.internet = toggle(ft.Icons.PUBLIC_OFF, ft.Icons.PUBLIC, conf.show_internet, self.t("show_internet"),
                                lambda _e: self.app.set_show_internet(not self.engine.config.show_internet))
         self.me_btn = ft.IconButton(ft.Icons.MY_LOCATION, tooltip=self.t("centre_me"), on_click=self._centre_me)
@@ -260,6 +259,14 @@ class MapView(View):
             actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
         ))
 
+    def _toggle_tag_colors(self, _e) -> None:
+        conf = self.engine.config
+        conf.map_tag_colors = not conf.map_tag_colors
+        self.tags_check.value = conf.map_tag_colors
+        self.app.save_config_soon()
+        self.force()
+        self.app.page.update()
+
     def _toggle_count(self, _e) -> None:
         conf = self.engine.config
         conf.map_count = not conf.map_count
@@ -382,9 +389,39 @@ class MapView(View):
         self.force()
         self.app.page.update()
 
-    def _toggle_recent(self, _e) -> None:
-        self.only_recent.selected = not self.only_recent.selected
+    # ─── how old a station may be to be shown: heard in the last 30 min … 24 h, or all (remembered) ────
+    AGES = (30, 60, 120, 360, 1440, 0)
+
+    def _age_text(self, minutes: int) -> str:
+        return self.t("map_age_all") if not minutes else f"{minutes} min" if minutes < 60 else f"{minutes // 60} h"
+
+    def _age_btn(self) -> ft.Control:
+        self.age_items = {m: ft.PopupMenuItem(content=self._age_text(m), data=m,
+                                              on_click=lambda e: self._set_age(e.control.data)) for m in self.AGES}
+        self.age_icon = ft.Icon(ft.Icons.HISTORY)
+        self.age_face = ft.Container(self.age_icon, padding=8, shape=ft.BoxShape.CIRCLE)
+        self.age_btn = ft.PopupMenuButton(content=self.age_face, items=[
+            ft.PopupMenuItem(content=ft.Text(self.t("map_age"), weight=ft.FontWeight.BOLD), disabled=True),
+            *self.age_items.values()])
+        self._show_age()
+        return self.age_btn
+
+    def _show_age(self) -> None:
+        minutes = int(self.engine.config.map_max_age_min or 0)
+        for m, item in self.age_items.items():
+            item.checked = m == minutes
+        limited = bool(minutes)
+        self.age_icon.color = ft.Colors.PRIMARY if limited else None
+        self.age_face.bgcolor = ft.Colors.with_opacity(0.18, ft.Colors.PRIMARY) if limited else None
+        self.age_btn.tooltip = f"{self.t('map_age')}: {self._age_text(minutes)}"
+
+    def _set_age(self, minutes: int) -> None:
+        self.engine.config.map_max_age_min = minutes
+        self.app.save_config_soon()
+        self._show_age()
         self.force()
+        if self.app.has_view("stations"):
+            self.app.view("stations").force()
         self.app.page.update()
 
     # ─── filters: only weather stations, moving stations, repeaters, road incidents (any mix); objects on or off ─────
@@ -525,9 +562,11 @@ class MapView(View):
                                             self._toggle_weather)
         count, self.count_check = check_item(self.t("map_count_show"), ft.Icons.PLACE, self.engine.config.map_count,
                                              self._toggle_count)
+        tags, self.tags_check = check_item(self.t("map_tag_colors"), ft.Icons.PALETTE_OUTLINED,
+                                           self.engine.config.map_tag_colors, self._toggle_tag_colors)
         legend = ft.PopupMenuItem(self.t("legend"), icon=ft.Icons.HELP_OUTLINE,
                                   on_click=lambda _e: show_legend(self.app))
-        self.source_btn = MapSourceButton(self.app, [self.muted, weather, count, legend])
+        self.source_btn = MapSourceButton(self.app, [self.muted, tags, weather, count, legend])
         return self.source_btn.control
 
     def _gesture_end(self, _e=None) -> None:
@@ -615,7 +654,7 @@ class MapView(View):
         self.refresh()
 
     def _marker(self, lat: float, lon: float, label: str, icon: str, color, on_click=None, bold=False,
-                freq: str | None = None) -> fm.Marker:
+                freq: str | None = None, via: str | None = None) -> fm.Marker:
         k = max(1.0, self.text_scale)  # larger text set on the phone: a larger box, or the tag is cut off
         extra = round(14 * k) if freq else 0  # a repeater's frequency line: the box grows both ways, the symbol stays put
         return fm.Marker(
@@ -631,7 +670,7 @@ class MapView(View):
                                      border=ft.Border.all(0.8, ft.Colors.with_opacity(0.18, ft.Colors.BLACK)),
                                      shadow=ft.BoxShadow(blur_radius=3, offset=ft.Offset(0, 1),
                                                          color=ft.Colors.with_opacity(0.25, ft.Colors.BLACK))),
-                        map_label(label, color, bold, sub=freq,
+                        map_label(label, color, bold, sub=freq, via=via,
                                   band="°C" if freq and freq.endswith(("°C", "°F"))
                                   else freq.split(" · ")[1] if freq and " · " in freq else None),
                     ],
@@ -670,18 +709,20 @@ class MapView(View):
         conf = self.engine.config
         signature = (len(heard), next(reversed(heard), None),
                      heard[next(reversed(heard))]["count"] if heard else 0, self.engine.my_position(),
-                     int(now // 60) if "moving" in kinds else 0,  # standing stations drop out as time goes
+                     int(now // 60),  # as time goes: standing stations, old ones and the tags' colours change
                      conf.aprsis_radius_km, conf.map_rf_km)
         if signature == self._signature or now - self._last_build < REBUILD_SECONDS:
             return
         self._signature = signature
         self._last_build = now
         here = self.engine.my_position()
-        recent = 7200 if self.only_recent.selected else None
+        recent = int(conf.map_max_age_min or 0) * 60 or None
         area = self._area
         limit = MAX_MARKERS_PHONE if self.app.mobile else MAX_MARKERS
         wanted = []
         trails = []
+        tracked = self.app.tracked()  # callsigns highlighted on the map (Settings): a blue tag
+        coloured = conf.map_tag_colors  # off: every tag white, as before
         for e in reversed(heard.values()):
             lat, lon = e.get("latitude"), e.get("longitude")
             if lat is None or lon is None or not area.contains(lat, lon):
@@ -694,7 +735,9 @@ class MapView(View):
                 continue
             wanted.append((e["call"], lat, lon, emoji(e.get("symbol_table"), e.get("symbol")),
                            station_color(self.app, e), bool(e.get("last_rf")),
-                           "🆘 EMERGENCY" if emergency(e) else repeater.label(e) or self._temperature(e)))
+                           "🆘 EMERGENCY" if emergency(e) else repeater.label(e) or self._temperature(e),
+                           None if not coloured else "tr" if e["call"].upper() in tracked and not emergency(e)
+                           else heard_via(e, now)))
             if conf.map_trails:
                 points = tuple((p[1], p[2]) for p in e.get("track", ()) if now - p[0] <= TRAIL_SECONDS)
                 if len(points) >= 2:
@@ -710,7 +753,8 @@ class MapView(View):
                 trails.append(("\x00me", points))
         if here:
             wanted.append((self.engine.status()["callsign"] or self.t("my_position"), *here,
-                           emoji(conf.symbol[:1], conf.symbol[1:]), COLOR_ME, True, None, "me"))
+                           emoji(conf.symbol[:1], conf.symbol[1:]), COLOR_ME, True, None, "me" if conf.map_tag_colors else None,
+                           "me"))
         # stations whose markers would cover each other are spread in a circle, at this zoom
         self._layout_zoom = self._zoom
         me = len(wanted) - 1 if here else None  # our own station stays where it is
@@ -722,10 +766,10 @@ class MapView(View):
             ckey = (key, round(slat, 7), round(slon, 7))
             marker = self._cache.get(ckey)
             if marker is None:
-                call, _lat, _lon, icon, color, bold, freq = key[:7]
-                click = ((lambda _e: open_hearing(self.app)) if len(key) > 7  # our own: who hears us
+                call, _lat, _lon, icon, color, bold, freq, via = key[:8]
+                click = ((lambda _e: open_hearing(self.app)) if len(key) > 8  # our own: who hears us
                          else (lambda _e, c=call: self.app.show_station(c)))
-                marker = self._marker(slat, slon, call, icon, color, on_click=click, bold=bold, freq=freq)
+                marker = self._marker(slat, slon, call, icon, color, on_click=click, bold=bold, freq=freq, via=via)
             if ckey in cache:
                 continue  # the same station twice (cannot happen, but one marker twice breaks the map)
             cache[ckey] = marker
