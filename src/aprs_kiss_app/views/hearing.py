@@ -29,7 +29,9 @@ def open_hearing(app, seconds: int = PERIODS[0]) -> None:
     s = engine.hearing.summary(seconds)
     period = ft.SegmentedButton(
         selected=[str(seconds)], allow_empty_selection=False,
-        segments=[ft.Segment(value=str(p), label=ft.Text(t("hear_hour") if p == 3600 else t("hear_day")))
+        # short on the button (the full words wrapped to two lines on a phone), the words as its tooltip
+        segments=[ft.Segment(value=str(p), label=ft.Text("1 h" if p == 3600 else "24 h"),
+                             tooltip=t("hear_hour") if p == 3600 else t("hear_day"))
                   for p in PERIODS],
         on_change=lambda e: (app.page.pop_dialog(), open_hearing(app, int(e.control.selected[0]))))
 

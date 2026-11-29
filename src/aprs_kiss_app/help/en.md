@@ -38,11 +38,12 @@ Radio** (Terminal, Chat, Files, Monitor, BBS SERVER, TAK). Settings is always la
 - **Centre on me**, **zoom in / out**, the **compass** (north up), the scale.
 - **The map**: OpenStreetMap, topographic OpenTopoMap, the **basic offline map** (borders, roads, towns, peaks – works
   without the internet) and your **imported maps**. When the internet goes, the map switches to offline by itself.
-- **Filter** (the funnel): weather stations only, moving stations only, repeaters only, warnings only, **objects
-  only** – in any mix. In the same menu, **how far**: internet stations within 20/50/100 km, radio ones within
-  20/50/100 km or any distance.
-- **More**: *Trails* (where stations went in the last half hour), *Last 2 h*, *Internet stations*, *Muted map*
-  (stations stand out more), *Nearby temperature*, *Points on the map*, *Legend*, *My APRS objects*.
+- **Filter** (the funnel): weather stations only, moving stations only, repeaters only, warnings only – in any
+  mix; **Show objects** (untick it and all APRS objects leave the map). In the same menu, **how far**: internet
+  stations within 20/50/100 km, radio ones within 20/50/100 km or any distance.
+- Buttons on the bar: *Internet stations*, *Last 2 h*, *Trails* (where stations went in the last half hour). The
+  map source menu also has *Muted map* (stations stand out more), *Nearby temperature*, *Points on the map* and
+  *Legend*.
 - Menus stay open while you choose; a tap outside or back closes them.
 
 ### On the map
@@ -69,7 +70,7 @@ aprs.fi show it on its own, not as your station.
   10 minutes to 2 hours (an internet-only object can go every 5 minutes).
 - **Valid from – until**: an object can start on a given day and end by itself (the calendar follows your country:
   weeks from Monday or Sunday, the date format from *Settings › App*).
-- **My APRS objects** (a button on the map's bar, or in *Settings › Station*): up to 20 objects, each with a
+- **My APRS objects** (in the long-press menu on the map, or in *Settings › Station*): up to 20 objects, each with a
   **switch** – prepare several and send only those needed now.
 - **Change / move / delete**: tap the object on the map. A deleted one is sent as killed a few times, so it leaves
   other maps too.

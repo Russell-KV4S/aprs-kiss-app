@@ -162,6 +162,30 @@ class WideTagsTest(unittest.TestCase):
                         self.assertFalse(abs(xi - xj) < (wi + wj) / 2 + GAP - 0.01
                                          and abs(yi - yj) < (hi + hj) / 2 + GAP - 0.01)
 
+    def test_a_crowd_with_larger_text_does_not_overlap(self):
+        """The Plzeň screenshot (a phone with larger text, 2 km scale): repeaters' wide two-line tags, two
+        weather stations at one place – every tag finds room, none is left under the others."""
+        from aprs_kiss_app.declutter import GAP, label_size
+
+        rnd = random.Random(7)
+        names = [("OK1VIG B", "438.800 · 70 cm · D-Star"), ("OK1VIG-B", "438.800 · 70 cm · D-Star"),
+                 ("OK1PNK B", "438.800 · 70 cm · D-Star"), ("OK1PNK-B", "438.800 · 70 cm · D-Star"),
+                 ("OK1VIG R", "438.800 · 70 cm · C4FM"), ("ER-OK0AE", "145.612 · 2 m"), ("OK5TVR-5", "-2,2 °C"),
+                 ("OK5TVR-11", "-2,2 °C"), ("OK1PNK-5", "-2,2 °C"), ("LKLN", "-2,2 °C"), ("OK1JRA-20", "-2,2 °C"),
+                 ("OK1CQC-10", None), ("OK1RPL-3", None), ("OK1RPL-1", None), ("OK1KUN-2", None),
+                 ("OK1KUN-1", None), ("OK5ASL-AS", None), ("OK1SIM-15", None)]
+        for seed in range(10):
+            pts = [(49.72 + rnd.uniform(-0.06, 0.06), 13.30 + rnd.uniform(-0.09, 0.09)) for _ in names]
+            pts[7] = pts[6]  # OK5TVR-11 and -5 at one place
+            for zoom in (11.0, 12.0):
+                sizes = [label_size(n, sub, 1.3) for n, sub in names]
+                at = [to_px(*p, zoom) for p in spread(pts, zoom, fixed=len(pts) - 1, sizes=sizes, scale=1.3)]
+                hits = sum(1 for i in range(len(at)) for j in range(i + 1, len(at))
+                           if abs(at[i][0] - at[j][0]) < (sizes[i][0] + sizes[j][0]) / 2 + GAP - 0.01
+                           and abs(at[i][1] - at[j][1]) < (sizes[i][1] + sizes[j][1]) / 2 + GAP - 0.01)
+                with self.subTest(seed=seed, zoom=zoom):
+                    self.assertEqual(hits, 0)
+
     def test_size(self):
         from aprs_kiss_app.declutter import label_size
 

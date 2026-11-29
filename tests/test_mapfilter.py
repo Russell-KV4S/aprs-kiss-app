@@ -60,11 +60,14 @@ class ShownTest(unittest.TestCase):
         self.assertEqual([shown(x, {"weather"}, NOW) for x in (house, wx, crash)], [False, True, False])
         self.assertEqual([shown(x, {"weather", "road"}, NOW) for x in (house, wx, crash)], [False, True, True])
 
-    def test_objects(self):
+    def test_objects_shown_or_hidden(self):
         house = station(symbol_table="/", symbol="-")
         event = station(symbol_table="/", symbol="E", object_of="OK1ABC")
-        self.assertEqual([shown(x, {"object"}, NOW) for x in (house, event)], [False, True])
-        self.assertEqual(mapfilter.join(mapfilter.parse("object,weather")), "weather,object")
+        repeater_obj = station(symbol_table="/", symbol="r", object_of="OK1ABC", comment="145.600MHz T088 -060")
+        self.assertEqual([shown(x, set(), NOW) for x in (house, event)], [True, True])
+        self.assertEqual([shown(x, set(), NOW, objects=False) for x in (house, event)], [True, False])
+        self.assertFalse(shown(repeater_obj, {"repeater"}, NOW, objects=False))  # hidden whatever the kinds
+        self.assertEqual(mapfilter.join(mapfilter.parse("object,weather")), "weather")  # 1.12.2's kind: dropped
 
     def test_config_keeps_only_known_kinds(self):
         self.assertEqual(mapfilter.join(mapfilter.parse("road, weather,bogus")), "weather,road")

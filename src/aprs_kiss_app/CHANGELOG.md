@@ -4,6 +4,20 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.13.0 – 2026-11-29
+
+Everything from the 1.12.1 and 1.12.2 betas (which device a station sends with; help in the app; search and
+colours in Settings) and:
+
+- **Map filter: Show objects** (ticked at first): untick it and all APRS objects leave the map, whatever the other
+  filters. It replaces 1.12.2's "objects only".
+- **My APRS objects** is no longer a button on the map's bar: it is in the long-press menu on the map (always, also
+  before the first object) and in Settings › Station.
+- **Tags no longer pile up** in a crowd on a phone with larger text: the circles where a tag looks for room grow
+  with the text, there are more of them, and a tag with no free spot goes where it covers the least instead of
+  staying under the others. Measured on a crowd like Plzeň's: about 10 overlaps per map before, none now.
+- *Who hears me*: the period buttons say 1 h and 24 h (the words wrapped on a phone).
+
 ## 1.12.2 beta – 2026-11-29
 
 - **Help**: a manual of every screen and every block of Settings, in the app (Czech and English; the other

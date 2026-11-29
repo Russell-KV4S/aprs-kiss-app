@@ -38,11 +38,12 @@ vysouvá tlačítkem ☰; na počítači je to pruh vlevo (v *Nastavení › Apl
 - **Vycentrovat na mě**, **přiblížit / oddálit**, **kompas** (sever nahoru), měřítko.
 - **Zdroj mapy**: OpenStreetMap, topografická OpenTopoMap, **základní offline mapa** (hranice, silnice, obce, hory –
   funguje bez internetu) a tvoje **importované mapy**. Když vypadne internet, mapa se na offline přepne sama.
-- **Filtr** (trychtýř): jen meteostanice, jen jedoucí stanice, jen převaděče, jen výstrahy, **jen objekty** –
-  libovolně kombinovatelné. Ve stejné nabídce **jak daleko**: stanice z internetu do 20/50/100 km a z rádia do
-  20/50/100 km nebo bez omezení.
-- **Další volby**: *Ocásky* (kudy stanice jely za poslední půlhodinu), *Posledních 2 h*, *Stanice z internetu*,
-  *Tlumená mapa* (stanice víc vyniknou), *Teplota z okolí*, *Počet bodů na mapě*, *Legenda*, *Moje APRS objekty*.
+- **Filtr** (trychtýř): jen meteostanice, jen jedoucí stanice, jen převaděče, jen výstrahy – libovolně
+  kombinovatelné; **Zobrazovat objekty** (když ho odškrtneš, všechny APRS objekty z mapy zmizí). Ve
+  stejné nabídce **jak daleko**: stanice z internetu do 20/50/100 km a z rádia do 20/50/100 km nebo bez omezení.
+- Tlačítka na liště: *Stanice z internetu*, *Posledních 2 h*, *Ocásky* (kudy stanice jely za poslední půlhodinu).
+  V nabídce zdroje mapy navíc *Tlumená mapa* (stanice víc vyniknou), *Teplota z okolí*, *Počet bodů na mapě* a
+  *Legenda*.
 - Nabídky zůstávají otevřené, dokud v nich vybíráš; zavře je klepnutí mimo ně nebo zpět.
 
 ### Na mapě
@@ -68,7 +69,7 @@ samostatně, ne jako tvoje stanice.
   10 minut až 2 hodiny (objekt jen na internetu může jít i každých 5 minut).
 - **Platnost od – do**: objekt se může začít vysílat až v určitý den a sám skončit (kalendář se řídí zemí: týden
   od pondělí nebo neděle, formát data podle *Nastavení › Aplikace*).
-- **Moje APRS objekty** (tlačítko na liště mapy nebo v *Nastavení › Stanice*): seznam až 20 objektů, každý
+- **Moje APRS objekty** (v nabídce po podržení prstu na mapě nebo v *Nastavení › Stanice*): seznam až 20 objektů, každý
   s **přepínačem** – připrav si jich víc a vysílej jen ty, které právě potřebuješ.
 - **Změnit / přesunout / smazat**: klepni na objekt na mapě. Smazaný objekt se několikrát vyšle jako zrušený, takže
   zmizí i z ostatních map.

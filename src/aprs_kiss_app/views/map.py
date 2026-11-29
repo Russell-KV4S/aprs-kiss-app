@@ -111,8 +111,6 @@ class MapView(View):
         self.tools = [
             self.me_btn,
             self.internet, self.only_recent, self._filter_btn(), self.trails_btn, self._offline_btn(),
-            ft.IconButton(ft.Icons.PLACE_OUTLINED, tooltip=self.t("obj_mine"),  # our APRS objects
-                          on_click=lambda _e: objects_ui.open_list(self.app, *self._view_at[:2])),
         ]  # the muted map and the legend are in the map menu: the bar fits on a phone
         # The bar folds into one gear button (and stays folded next time) for those who want the whole map.
         self.fold_btn = ft.IconButton(on_click=self._toggle_tools)
@@ -379,11 +377,10 @@ class MapView(View):
         self.force()
         self.app.page.update()
 
-    # ─── filters: only weather stations, moving stations, repeaters, road incidents, objects (any mix) ─────
+    # ─── filters: only weather stations, moving stations, repeaters, road incidents (any mix); objects on or off ─────
 
     FILTER_ICONS = {"weather": ft.Icons.THUNDERSTORM_OUTLINED, "moving": ft.Icons.DIRECTIONS_CAR_OUTLINED,
-                    "repeater": ft.Icons.CELL_TOWER, "road": ft.Icons.WARNING_AMBER_ROUNDED,
-                    "object": ft.Icons.PLACE_OUTLINED}
+                    "repeater": ft.Icons.CELL_TOWER, "road": ft.Icons.WARNING_AMBER_ROUNDED}
 
     def _filter_btn(self) -> ft.Control:
         # one line each (the explanation in brackets does not fit a phone's menu); a box each, the menu stays open
@@ -391,8 +388,12 @@ class MapView(View):
         for kind, icon in self.FILTER_ICONS.items():
             self.filter_items[kind], self.filter_boxes[kind] = check_item(
                 self.t(f"filter_{kind}").split(" (")[0], icon, False, lambda _e, k=kind: self._toggle_filter(k))
+        # APRS objects shown or hidden altogether (a box ticked by default), whatever the kinds above
+        self.objects_item, self.objects_box = check_item(
+            self.t("map_objects").split(" (")[0], ft.Icons.PLACE_OUTLINED, self.engine.config.map_objects,
+            lambda _e: self._toggle_objects())
         self.filter_all, _ = stay_item(menu_line(ft.Icons.FILTER_ALT_OFF_OUTLINED, self.t("filter_all")),
-                                       lambda _e: self._set_filters(set(), rf_km=0))  # the boxes clear, the menu stays
+                                       lambda _e: self._show_all())  # the boxes clear, the menu stays
         # how far: internet stations (the APRS-IS area asked from the server) and radio ones
         self.reach_is, self.reach_is_chips = self._reach_item(
             ft.Icon(ft.Icons.PUBLIC, size=20), self.t("reach_is", unit=units.current.unit),
@@ -405,6 +406,7 @@ class MapView(View):
         self.filter_face = ft.Container(self.filter_icon, padding=8, shape=ft.BoxShape.CIRCLE)
         self.filter_btn = ft.PopupMenuButton(content=self.filter_face, tooltip=self.t("filter"),
                                              items=[*self.filter_items.values(), ft.PopupMenuItem(),
+                                                    self.objects_item, ft.PopupMenuItem(),
                                                     self.reach_is, self.reach_rf, ft.PopupMenuItem(), self.filter_all])
         self._show_filters()
         return self.filter_btn
@@ -444,17 +446,28 @@ class MapView(View):
             box.value = kind in kinds
         self._mark_chips(self.reach_is_chips, conf.aprsis_radius_km)
         self._mark_chips(self.reach_rf_chips, conf.map_rf_km)
-        active = bool(kinds) or bool(conf.map_rf_km)
+        self.objects_box.value = conf.map_objects
+        active = bool(kinds) or bool(conf.map_rf_km) or not conf.map_objects
         self.filter_icon.icon = ft.Icons.FILTER_ALT if active else ft.Icons.FILTER_ALT_OUTLINED
         self.filter_icon.color = ft.Colors.PRIMARY if active else None
         self.filter_face.bgcolor = ft.Colors.with_opacity(0.18, ft.Colors.PRIMARY) if active else None
         names = [self.t(f"filter_{k}_short") for k in mapfilter.KINDS if k in kinds]
         if conf.map_rf_km:
             names.append(f"{self.t('reach_rf', unit=units.current.unit)} {units.current.from_km(conf.map_rf_km):.0f}")
+        if not conf.map_objects:
+            names.append(self.t("map_objects_off"))
         self.filter_btn.tooltip = self.t("filter_on", what=", ".join(names)) if names else self.t("filter")
+
+    def _toggle_objects(self) -> None:
+        self.engine.config.map_objects = not self.engine.config.map_objects
+        self._set_filters(mapfilter.parse(self.engine.config.map_filters))
 
     def _toggle_filter(self, kind: str) -> None:
         self._set_filters(mapfilter.parse(self.engine.config.map_filters) ^ {kind})
+
+    def _show_all(self) -> None:
+        self.engine.config.map_objects = True
+        self._set_filters(set(), rf_km=0)
 
     def _set_is_km(self, km: int) -> None:
         """The APRS-IS area: the server is asked for it at once; the settings form shows it too."""
@@ -665,7 +678,7 @@ class MapView(View):
                 continue
             if recent and now - e["last_heard"] > recent:
                 continue
-            if not visible(self.app, e) or not mapfilter.shown(e, kinds, now):
+            if not visible(self.app, e) or not mapfilter.shown(e, kinds, now, conf.map_objects):
                 continue
             if not mapfilter.in_reach(e, here, conf.aprsis_radius_km, conf.map_rf_km):
                 continue
@@ -692,7 +705,7 @@ class MapView(View):
         self._layout_zoom = self._zoom
         me = len(wanted) - 1 if here else None  # our own station stays where it is
         shown = spread([(k[1], k[2]) for k in wanted], self._zoom, fixed=me,
-                       sizes=[label_size(k[0], k[6], self.text_scale) for k in wanted])
+                       sizes=[label_size(k[0], k[6], self.text_scale) for k in wanted], scale=self.text_scale)
         cache, markers, leaders, dots = {}, [], [], []
         for key, (slat, slon) in zip(wanted, shown):
             moved = (slat, slon) != (key[1], key[2])
@@ -768,8 +781,9 @@ class MapView(View):
             ft.PopupMenuItem(content=self.t("obj_place_here"), icon=ft.Icons.ADD_LOCATION_ALT, data="object"),
             *[ft.PopupMenuItem(content=self.t("obj_move_here", name=o["name"]), icon=ft.Icons.OPEN_WITH,
                                data=("move", o["name"])) for o in sorted(mine, key=lambda o: o["name"])[:5]],
-            *([ft.PopupMenuItem(content=self.t("obj_mine_n", n=len(mine)), icon=ft.Icons.PLACE_OUTLINED,
-                                data="objects")] if mine else []),
+            # the list of our objects (also with none yet: its button left the map's bar)
+            ft.PopupMenuItem(content=self.t("obj_mine_n", n=len(mine)) if mine else self.t("obj_mine"),
+                             icon=ft.Icons.PLACE_OUTLINED, data="objects"),
             ft.PopupMenuItem(),
             ft.PopupMenuItem(content=self.t("copy_coordinates", lat=f"{lat:.5f}", lon=f"{lon:.5f}"),
                              icon=ft.Icons.CONTENT_COPY, data="copy"),

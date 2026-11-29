@@ -15,8 +15,10 @@ import math
 TILE = 256
 CLOSE_X = 66  # pixels: markers nearer than this side by side…
 CLOSE_Y = 48  # …and this one above the other cover each other's label
-RINGS = (54, 78, 104, 132, 160)  # pixels: the circles tried around a station's own place
-DIRECTIONS = 12
+# pixels: the circles tried around a station's own place (with the normal text size; larger text, larger circles)
+RINGS = (54, 78, 104, 132, 160, 190, 220)
+DIRECTIONS = 16
+FALLBACK_SPOTS = 1 + DIRECTIONS  # no free spot: the least covered of these (its place and the first circle)
 MAX_SHIFT = RINGS[-1]
 SWAP_SHIFT = MAX_SHIFT * 1.5  # untangling crossed lines may take a marker this far (else crowds stay crossed)
 # Closer than this on screen (side by side, one above the other): as good as one place. One of them staying
@@ -43,9 +45,9 @@ def from_px(x: float, y: float, zoom: float) -> tuple[float, float]:
     return lat, lon
 
 
-def _offsets() -> list[tuple[float, float]]:
+def _offsets(scale: float = 1.0) -> list[tuple[float, float]]:
     out = [(0.0, 0.0)]
-    for ring, r in enumerate(RINGS):
+    for ring, r in enumerate(r * scale for r in RINGS):
         turn = math.pi / DIRECTIONS * (ring % 2)  # every other ring turned by half a step
         for k in range(DIRECTIONS):
             a = -math.pi / 2 + 2 * math.pi * k / DIRECTIONS + turn  # the first one straight above
@@ -65,12 +67,13 @@ def label_size(name: str, sub: str | None = None, scale: float = 1.0) -> tuple[f
 
 
 def spread(points: list[tuple[float, float]], zoom: float, fixed: int | None = None,
-           sizes: list[tuple[float, float]] | None = None) -> list[tuple[float, float]]:
+           sizes: list[tuple[float, float]] | None = None, scale: float = 1.0) -> list[tuple[float, float]]:
     """Where to draw each point: its own place, or a free spot close to it.
 
     fixed: a point placed first and never moved (our own station).
     sizes: each marker's (width, height) on screen (label_size); without them every marker counts as
-    CLOSE_X × CLOSE_Y. Two markers are free of each other when their boxes do not touch."""
+    CLOSE_X × CLOSE_Y. Two markers are free of each other when their boxes do not touch.
+    scale: the text size (a phone set to larger text): the circles tried grow with it, as the tags do."""
     shown = list(points)
     if zoom < MIN_ZOOM:
         return shown
@@ -87,6 +90,19 @@ def spread(points: list[tuple[float, float]], zoom: float, fixed: int | None = N
                     if abs(px - x) < (pw + w) / 2 + GAP and abs(py - y) < (ph + h) / 2 + GAP:
                         return False
         return True
+
+    def covered(x: float, y: float, w: float, h: float) -> float:
+        """How much of the box at x, y others already cover (pixels²): for a crowd with no free spot left."""
+        cx, cy = int(x // cw), int(y // ch)
+        area = 0.0
+        for dx in (-1, 0, 1):  # a cell is as big as the biggest box: nobody further can touch it
+            for dy in (-1, 0, 1):
+                for px, py, pw, ph in grid.get((cx + dx, cy + dy), ()):
+                    ox = (pw + w) / 2 + GAP - abs(px - x)
+                    oy = (ph + h) / 2 + GAP - abs(py - y)
+                    if ox > 0 and oy > 0:
+                        area += ox * oy
+        return area
 
     def take(x: float, y: float, w: float, h: float) -> None:
         grid.setdefault((int(x // cw), int(y // ch)), []).append((x, y, w, h))
@@ -110,6 +126,7 @@ def spread(points: list[tuple[float, float]], zoom: float, fixed: int | None = N
     for i in shared:
         take(*px[i], CLOSE_X - GAP, CLOSE_Y - GAP)  # the place is taken (by its dot), kept clear around it
 
+    offsets = OFFSETS if scale <= 1.0 else _offsets(scale)
     order = list(range(len(points)))
     if fixed is not None and 0 <= fixed < len(points):
         order.remove(fixed)
@@ -120,15 +137,17 @@ def spread(points: list[tuple[float, float]], zoom: float, fixed: int | None = N
         if i == fixed:
             take(x, y, w, h)
             continue
-        for ox, oy in OFFSETS[1:] if i in shared else OFFSETS:  # sharing a place: never on it
+        tried = offsets[1:] if i in shared else offsets  # sharing a place: never on it
+        for ox, oy in tried:
             if free(x + ox, y + oy, w, h):
-                if ox or oy:
-                    shown[i] = from_px(x + ox, y + oy, zoom)
-                take(x + ox, y + oy, w, h)
                 break
-        else:
-            take(x, y, w, h)  # no room anywhere near: it stays on its place, under the others
-    return untangle(points, shown, zoom, fixed, sizes)
+        else:  # no free spot near: where it covers (and is covered by) the least – not on its place under others
+            # (only the nearest circle is weighed: in a really thick crowd all of them would cost seconds on a phone)
+            ox, oy = min(tried[:FALLBACK_SPOTS], key=lambda o: covered(x + o[0], y + o[1], w, h))
+        if ox or oy:
+            shown[i] = from_px(x + ox, y + oy, zoom)
+        take(x + ox, y + oy, w, h)
+    return untangle(points, shown, zoom, fixed, sizes, MAX_SHIFT * max(1.0, scale) * 1.5)
 
 
 DISC_UP = 13  # pixels: a line starts at the symbol's disc, this far above the marker's point
@@ -143,7 +162,8 @@ def _crosses(a: tuple, b: tuple, c: tuple, d: tuple) -> bool:
 
 
 def untangle(points: list[tuple[float, float]], shown: list[tuple[float, float]], zoom: float,
-             fixed: int | None = None, sizes: list[tuple[float, float]] | None = None) -> list[tuple[float, float]]:
+             fixed: int | None = None, sizes: list[tuple[float, float]] | None = None,
+             swap_shift: float = SWAP_SHIFT) -> list[tuple[float, float]]:
     """No two lines (from a moved marker to where its station is) cross: when two do, the two markers swap
     their spots. Both spots were free, the lines get shorter in sum, so it ends; a swap that would take a
     marker further than SWAP_SHIFT from its station is not made."""
@@ -167,23 +187,27 @@ def untangle(points: list[tuple[float, float]], shown: list[tuple[float, float]]
                 return False
         return True
 
-    for _ in range(500):
-        moved = [i for i in range(len(points)) if i != fixed and shown[i] != points[i]]
+    def apart(i: int, j: int) -> bool:
+        """The two lines' boxes do not even touch: they cannot cross (most pairs; a quick no)."""
+        (ax, ay), (bx, by) = line(i)
+        (cx, cy), (dx, dy) = line(j)
+        return (max(ax, bx) < min(cx, dx) or max(cx, dx) < min(ax, bx)
+                or max(ay, by) < min(cy, dy) or max(cy, dy) < min(ay, by))
+
+    moved = [i for i in range(len(points)) if i != fixed and shown[i] != points[i]]
+    for _ in range(60):  # passes over all pairs; a swap shortens the lines, so it settles
         swapped = False
         for n, i in enumerate(moved):
             for j in moved[n + 1:]:
-                if not _crosses(*line(i), *line(j)):
+                if apart(i, j) or not _crosses(*line(i), *line(j)):
                     continue
-                if math.dist(at[j], real[i]) > SWAP_SHIFT or math.dist(at[i], real[j]) > SWAP_SHIFT:
+                if math.dist(at[j], real[i]) > swap_shift or math.dist(at[i], real[j]) > swap_shift:
                     continue
                 if not (fits(i, at[j], j) and fits(j, at[i], i)):
                     continue  # a wide tag in a narrow one's spot would cover a neighbour
                 at[i], at[j] = at[j], at[i]
                 shown[i], shown[j] = shown[j], shown[i]
                 swapped = True
-                break
-            if swapped:
-                break
         if not swapped:
             break
     return shown
