@@ -555,10 +555,14 @@ class SettingsView(View):
                          self.check_updates, self.update_beta,
                          ft.Row([ft.OutlinedButton(t("about"), icon=ft.Icons.INFO_OUTLINE,
                                                    on_click=lambda _e: self._about())])),
-                _section(t("api_section"), ft.Icons.API, ft.Text(t("api_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-                         self.api_on, self.api_box,
-                         ft.TextButton(t("api_docs"), icon=ft.Icons.OPEN_IN_NEW,
-                                       on_click=lambda _e: self.app.page.run_task(ft.UrlLauncher().launch_url, API_DOCS))),
+                # the API: computers only (as BBS SERVER) – other programs on a phone or tablet make no sense
+                *([] if self.app.mobile else [
+                    _section(t("api_section"), ft.Icons.API,
+                             ft.Text(t("api_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                             self.api_on, self.api_box,
+                             ft.TextButton(t("api_docs"), icon=ft.Icons.OPEN_IN_NEW,
+                                           on_click=lambda _e: self.app.page.run_task(ft.UrlLauncher().launch_url,
+                                                                                      API_DOCS)))]),
                 self.error,
                 ft.Row([ft.FilledButton(t("save"), icon=ft.Icons.SAVE, on_click=self._save)]),
                 ft.Container(height=24),

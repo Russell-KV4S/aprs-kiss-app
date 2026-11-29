@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.13.1" date="2026-11-29">
+      <description>
+        <p>The API for other programs is in Settings on computers only.</p>
+      </description>
+    </release>
     <release version="1.13.0" date="2026-11-29">
       <description>
         <p>Help for every screen and setting in the app; search and colours in Settings; which device a station sends with; objects can be hidden on the map; tags no longer pile up on a phone with larger text.</p>

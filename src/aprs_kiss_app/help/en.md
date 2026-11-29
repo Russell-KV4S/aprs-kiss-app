@@ -247,7 +247,7 @@ format** – all from the system or chosen. Checking for new versions once a day
 
 ## Settings › API for other programs
 
-A REST API (JSON) through which another program makes, changes, switches and deletes your APRS objects. It needs the
+Computers only. A REST API (JSON) through which another program makes, changes, switches and deletes your APRS objects. It needs the
 **key** (Copy key, New key); from this computer only by default, from the network if allowed. See API.md.
 
 ## Troubleshooting

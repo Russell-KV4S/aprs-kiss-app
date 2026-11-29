@@ -244,7 +244,7 @@ nabídka beta verzí pro testery.
 
 ## Nastavení › API pro jiné programy
 
-REST API (JSON), přes které jiný program zakládá, mění, zapíná a maže tvé APRS objekty. Potřebuje **klíč** (Kopírovat
+Jen na počítači. REST API (JSON), přes které jiný program zakládá, mění, zapíná a maže tvé APRS objekty. Potřebuje **klíč** (Kopírovat
 klíč, Nový klíč); standardně jen z tohoto počítače, volitelně i ze sítě. Popis v API.md.
 
 ## Řešení potíží
