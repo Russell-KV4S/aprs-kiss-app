@@ -541,6 +541,8 @@ Linux, Windows and Android are used every day; macOS and iOS are built but untes
 - Offline map from [Natural Earth](https://www.naturalearthdata.com/) (public domain) and
   [GeoNames](https://www.geonames.org/) (CC BY 4.0).
 - APRS parsing by [aprslib](https://github.com/rossengeorgiev/aprs-python).
+- Which device a station sends with, from the [APRS device identification database](https://github.com/aprsorg/aprs-deviceid)
+  (OH7LZB and volunteers, CC BY-SA 2.0).
 - [F4HWN firmware](https://github.com/armel/uv-k1-k5v3-firmware-custom) for the Quansheng UV-K1/K5 V3 by **Armel F4HWN**,
   its [KISS TNC app](https://github.com/armel/uv-k1-k5v3-firmware-custom/wiki/App-KISS-TNC) by **F4WAT**.
 

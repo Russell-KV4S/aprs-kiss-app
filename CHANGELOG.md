@@ -4,6 +4,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.12.1 beta – 2026-11-29
+
+- **Which device a station sends with**, in the station list and the station's details ("Kenwood TH-D75",
+  "APRSdroid", "Yaesu FTM-400DR"…): from its destination (tocall) or, for Mic-E, from its comment, by the APRS
+  device identification database (aprs-deviceid, CC BY-SA 2.0). A copy comes with the app; a fresh one is fetched
+  once a week (only when *Check for updates* is on).
+
 ## 1.12.0 – 2026-11-28
 
 - **Data2G, the free HF modem**: one tap fills it in – Settings › TNC *Data2G (HF)* (its KISS port 8100: APRS

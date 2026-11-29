@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.12.1" date="2026-11-29" type="development">
+      <description>
+        <p>Beta: which device a station sends with (Kenwood TH-D75, APRSdroid, Yaesu FTM-400DR…), in the station list and its details, from the APRS device identification database.</p>
+      </description>
+    </release>
     <release version="1.12.0" date="2026-11-28">
       <description>
         <p>Who hears me: the digipeaters and iGates that passed your packets on. Data2G, the free HF modem, filled in with one tap (APRS over HF, terminal sessions). Maps from APRSdos, with its look on black. The menu's sections on a faint tint each. Map tags spread right with larger text on the phone.</p>

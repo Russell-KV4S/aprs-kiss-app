@@ -1,6 +1,6 @@
 [project]
 name = "aprs-kiss"
-version = "1.12.0"
+version = "1.12.1"
 description = "APRS station and packet radio terminal for a KISS TNC, for computers and phones"
 readme = "README.md"
 license = "MIT"
@@ -43,6 +43,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 aprs_kiss_app = ["icon.png", "offline/world.json", "CHANGELOG.md", "web/*"]
+aprs_kiss_core = ["tocalls.json"]
 
 # ─── flet build (Linux now; Windows, macOS, Android, iOS from the same code) ───
 [tool.flet]

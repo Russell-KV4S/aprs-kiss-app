@@ -20,7 +20,7 @@ from typing import Any
 
 import flet as ft
 
-from aprs_kiss_core import android_bt, android_usb, ble, drivedetect, profiles, roadalert, units, winlink
+from aprs_kiss_core import android_bt, android_usb, ble, deviceid, drivedetect, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
 from . import android_notify, ble_flet, desktop_notify
 from aprs_kiss_core.config import VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
@@ -168,6 +168,7 @@ class App:
         await self.apply_screen()
         page.run_task(self._tick)
         page.run_task(self._check_updates_later)
+        page.run_task(self._device_db)
         page.run_task(self._watch_internet)
 
     async def _on_window_event(self, e: ft.WindowEvent) -> None:
@@ -1160,6 +1161,16 @@ class App:
         if self.engine.config.check_updates and not self._closing and not distribution.store_updates():
             await self.check_updates(force=False)
 
+    async def _device_db(self) -> None:
+        """The APRS device database (who sends with what): the fetched copy, a fresh one once a week."""
+        await asyncio.to_thread(deviceid.load, self.folder)
+        await asyncio.sleep(deviceid.refresh_delay())
+        if self.engine.config.check_updates and not self._closing:
+            try:
+                await asyncio.to_thread(deviceid.refresh, self.folder, f"aprs-kiss/{VERSION}")
+            except (OSError, ValueError) as err:
+                _LOGGER.debug("Device database not refreshed: %s", err)
+
     async def check_updates(self, force: bool = True) -> None:
         self.update_state = await asyncio.to_thread(updates.check, self.folder, force, None,
                                                     self.engine.config.update_beta)
@@ -1584,6 +1595,9 @@ class App:
             rows.append(ft.Text(f"{self.t('symbol')}: {symbol_name} "
                                 f"({entry.get('symbol_table') or '/'}{entry.get('symbol') or ''})",
                                 size=12, color=ft.Colors.ON_SURFACE_VARIANT))
+        if entry.get("device"):  # by its destination or Mic-E code, from the APRS device database
+            rows.append(ft.Text(f"{self.t('st_device')}: {entry['device']}", size=12,
+                                color=ft.Colors.ON_SURFACE_VARIANT))
         now = time.time()
         rows.append(ft.Text(f"{self.t('last_heard')}: {clock(entry['last_heard'])} ({self.t.age(now - entry['last_heard'])})"))
         status = {bits: key for key, bits in MIC_E_STATUS.items()}.get(entry.get("mic_e") or "")

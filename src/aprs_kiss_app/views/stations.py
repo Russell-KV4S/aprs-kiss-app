@@ -26,6 +26,8 @@ def describe(app, entry: dict) -> str:
     _, name, known = symbol_info(entry.get("symbol_table"), entry.get("symbol"), app.t.language)
     if known:
         parts.append(name)
+    if entry.get("device"):
+        parts.append(entry["device"])
     text = entry.get("comment") or entry.get("status") or ""
     if text:
         parts.append(str(text))

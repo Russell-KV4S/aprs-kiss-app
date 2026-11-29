@@ -17,7 +17,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import aprs
+from . import aprs, deviceid
 from .ax25 import Address, Frame
 
 _LOGGER = logging.getLogger(__name__)
@@ -214,6 +214,10 @@ class Station:
                 entry["gated_by"] = packet["gated_by"]  # heard only as relayed by this iGate
             else:
                 entry.pop("gated_by", None)
+        if not owner and packet.get("format") != "item":  # an object or item: the owner's program, not the place
+            device = deviceid.from_raw(packet.get("raw") or "")
+            if device:
+                entry["device"] = device
         for k in ("latitude", "longitude", "symbol", "symbol_table", "comment", "speed", "course", "altitude", "status", "weather"):
             if packet.get(k) not in (None, {}, ""):
                 entry[k] = packet[k]

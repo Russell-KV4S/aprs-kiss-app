@@ -536,6 +536,8 @@ Linux, Windows a Android se používají každý den; macOS a iOS se sestavují,
 - Offline mapa z [Natural Earth](https://www.naturalearthdata.com/) (volné dílo) a
   [GeoNames](https://www.geonames.org/) (CC BY 4.0).
 - Zpracování APRS [aprslib](https://github.com/rossengeorgiev/aprs-python).
+- Rozpoznání zařízení stanic z [APRS device identification database](https://github.com/aprsorg/aprs-deviceid)
+  (OH7LZB a dobrovolníci, CC BY-SA 2.0).
 - [Firmware F4HWN](https://github.com/armel/uv-k1-k5v3-firmware-custom) pro Quansheng UV-K1/K5 V3 od **Armela F4HWN**,
   jeho [aplikace KISS TNC](https://github.com/armel/uv-k1-k5v3-firmware-custom/wiki/App-KISS-TNC) od **F4WAT**.
 
