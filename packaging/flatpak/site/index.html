@@ -27,7 +27,7 @@
   nav a.link { color: var(--muted); text-decoration: none; font-size: 15px; }
   nav a.link:hover { color: var(--fg); }
   .lang { border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 999px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 14px; }
-  .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding: 40px 0 56px; }
+  .hero { display: grid; grid-template-columns: .95fr 1.05fr; gap: 40px; align-items: center; padding: 40px 0 56px; }
   .hero h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.08; margin: 0 0 16px; letter-spacing: -.02em; }
   .hero p.lead { font-size: 19px; color: var(--muted); margin: 0 0 24px; }
   .btns { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -40,6 +40,12 @@
   .shots-hero picture { width: 46%; max-width: 240px; display: block; }
   .shots-hero img { width: 100%; display: block; border-radius: 22px; box-shadow: var(--shadow); border: 1px solid var(--line); }
   .shots-hero picture:nth-child(2) { transform: translateY(-28px); }
+  /* the computer's window with a phone in front of it: one app on both */
+  .duo { position: relative; padding: 0 9% 12% 0; }
+  .duo picture { width: auto; max-width: none; transform: none !important; }
+  .duo .pc img { width: 100%; display: block; border-radius: 12px; box-shadow: var(--shadow); border: 1px solid var(--line); }
+  .duo .ph { position: absolute; right: 0; bottom: 0; width: 27%; }
+  .duo .ph img { width: 100%; display: block; border-radius: 18px; border: 3px solid var(--fg); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
   section { padding: 48px 0; }
   h2 { font-size: 30px; margin: 0 0 8px; letter-spacing: -.01em; }
   .sub { color: var(--muted); margin: 0 0 28px; }
@@ -105,9 +111,9 @@
       </div>
       <div class="version" id="version"></div>
     </div>
-    <div class="shots-hero">
-      <picture><source media="(prefers-color-scheme: light)" srcset="RAW/phone-map-light.png"><img src="RAW/phone-map.png" alt=""></picture>
-      <picture><source media="(prefers-color-scheme: light)" srcset="RAW/phone-messages-light.png"><img src="RAW/phone-messages.png" alt=""></picture>
+    <div class="shots-hero duo">
+      <picture class="pc"><source media="(prefers-color-scheme: light)" srcset="RAW/map-light.png"><img src="RAW/map.png" alt="APRS &amp; Packet on a computer"></picture>
+      <picture class="ph"><source media="(prefers-color-scheme: light)" srcset="RAW/phone-messages-light.png"><img src="RAW/phone-messages.png" alt="APRS &amp; Packet on a phone"></picture>
     </div>
   </header>
 
