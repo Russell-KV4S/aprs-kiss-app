@@ -247,3 +247,15 @@ class AdifTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WatchConfigTest(unittest.TestCase):
+    def test_watch_until_stays_a_number(self):
+        """1.16.4 crashed at start: a saved ota_watch_until came back as the text "0.0"."""
+        from aprs_kiss_core.config import Config
+
+        for saved in (0.0, "0.0", 1796000000.5, "1796000000.5", None, "", "x"):
+            conf = Config.from_dict({"ota_watch_until": saved})
+            self.assertIsInstance(conf.ota_watch_until, float, saved)
+        conf = Config.from_dict(Config(ota_watch_until=12.5).to_dict())
+        self.assertEqual(conf.ota_watch_until, 12.5)

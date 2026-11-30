@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.16.5" date="2026-11-30" type="development">
+      <description>
+        <p>Fixes a crash at start in 1.16.4; a station's details are simpler, with the finer points behind an info button.</p>
+      </description>
+    </release>
     <release version="1.16.4" date="2026-11-30" type="development">
       <description>
         <p>Show on map blinks a ring around the station; an optional APRSOTA watch notifies about operations you have not worked yet (asks at most every 30 minutes, off after 12 hours).</p>

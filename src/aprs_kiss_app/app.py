@@ -37,7 +37,7 @@ from .phone_gps import PhoneGps
 from .tracker_ui import PositionButton
 from .symbols import symbol_info
 from . import legend
-from .views.base import View, adapt, clock, distance_km, distance_text
+from .views.base import View, adapt, bearing, clock, distance_km, distance_short, distance_text
 from .views.bbs import BbsView
 from .views.tak import TakView
 from . import shared
@@ -48,7 +48,7 @@ from .views.map import MapView
 from .views.messages import MessagesView
 from .views.monitor import MonitorView
 from .views.settings import SettingsView
-from .views.stations import StationsView, describe
+from .views.stations import StationsView
 from .views.terminal import TerminalView
 from .views.thursday import ThursdayView
 from .views.ota import OtaView
@@ -322,9 +322,11 @@ class App:
         await ft.Clipboard().set(text)
         self.toast(self.t("place_copied"))
 
-    def place_buttons(self, lat: float, lon: float, label: str = "", station: str | None = None) -> ft.Control:
+    def place_buttons(self, lat: float, lon: float, label: str = "", station: str | None = None,
+                      before: list | None = None, after: list | None = None) -> ft.Control:
         """Navigate in the app / Navigate here (another app) / Share this place: for a station's details and the
-        like. `station`: the app's navigation follows it as it moves."""
+        like. `station`: the app's navigation follows it as it moves. `before` / `after`: more buttons in the
+        same block (a station's details keep all their actions together, in one look)."""
 
         def in_app(_e) -> None:
             self.page.pop_dialog()
@@ -333,13 +335,21 @@ class App:
             else:
                 self.nav.place(lat, lon, label)
 
-        return ft.Row([
-            ft.FilledTonalButton(self.t("nav_app"), icon=ft.Icons.EXPLORE, on_click=in_app),
+        buttons = [
+            ft.OutlinedButton(self.t("nav_app"), icon=ft.Icons.EXPLORE, on_click=in_app),
             ft.OutlinedButton(self.t("nav_here") if self.can_share else self.t("nav_web"), icon=ft.Icons.NAVIGATION,
                               on_click=lambda _e: self.page.run_task(self.navigate_to, lat, lon, label)),
             ft.OutlinedButton(self.t("share_place"), icon=ft.Icons.SHARE,
                               on_click=lambda _e: self.page.run_task(self.share_place, lat, lon, label)),
-        ], wrap=True, spacing=8, run_spacing=6)
+        ]
+        return self.button_block([*(before or ()), *buttons, *(after or ())])
+
+    def button_block(self, buttons: list) -> ft.Control:
+        """Several actions as one block: on a phone one under another, all as wide as the dialog (side by side
+        they wrapped into rows of uneven widths); on a computer side by side, wrapped."""
+        if self.compact:
+            return ft.Column(buttons, spacing=8, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+        return ft.Row(buttons, wrap=True, spacing=8, run_spacing=8)
 
     async def set_position(self, lat: float, lon: float) -> None:
         """From the map: becomes my position, saved at once and shown in Settings."""
@@ -1900,20 +1910,29 @@ class App:
                          spacing=4, tight=True)
 
     def show_station(self, call: str) -> None:
+        """A station's details: at first only what matters (its comment, how far and how long ago, the weather,
+        how fast it goes) and the three things done most (map, navigate, message); the rest is behind More, and
+        the finer points (the symbol's name, the device, the path, the raw packet, the trail colour) behind ⓘ."""
         entry = self.engine.station.heard.get(call)
         if not entry:
             return
         pic, symbol_name, _known = symbol_info(entry.get("symbol_table"), entry.get("symbol"), self.t.language)
-        rows: list[ft.Control] = [ft.Text(describe(self, entry))]
-        if symbol_name:
-            rows.append(ft.Text(f"{self.t('symbol')}: {symbol_name} "
-                                f"({entry.get('symbol_table') or '/'}{entry.get('symbol') or ''})",
-                                size=12, color=ft.Colors.ON_SURFACE_VARIANT))
-        if entry.get("device"):  # by its destination or Mic-E code, from the APRS device database
-            rows.append(ft.Text(f"{self.t('st_device')}: {entry['device']}", size=12,
-                                color=ft.Colors.ON_SURFACE_VARIANT))
         now = time.time()
-        rows.append(ft.Text(f"{self.t('last_heard')}: {clock(entry['last_heard'])} ({self.t.age(now - entry['last_heard'])})"))
+        dim = ft.Colors.ON_SURFACE_VARIANT
+        placed = entry.get("latitude") is not None and entry.get("longitude") is not None
+        rows: list[ft.Control] = []
+
+        text = entry.get("comment") or entry.get("status") or ""
+        if text:
+            rows.append(ft.Text(str(text), size=15, selectable=True))
+        line = []
+        here = self.engine.my_position()
+        if here and placed:
+            d = distance_km(*here, entry["latitude"], entry["longitude"])
+            line.append(f"{distance_short(d)} {bearing(*here, entry['latitude'], entry['longitude'])}")
+        line.append(self.t.age(now - entry["last_heard"]))
+        line.append(self.t("via_heard_rf") if entry.get("last_rf") else self.t("via_heard_is"))
+        rows.append(ft.Text(" · ".join(line), color=dim))
         status = {bits: key for key, bits in MIC_E_STATUS.items()}.get(entry.get("mic_e") or "")
         if status:  # Mic-E: the status it sends (EMERGENCY in red)
             sos = status == "emergency"
@@ -1932,38 +1951,44 @@ class App:
             if isinstance(weather.get("wind_speed"), (int, float)):
                 wx.append(u.wind(weather["wind_speed"]))
             if wx:
-                rows.append(ft.Text("🌦️ " + ", ".join(wx)))
-        # aprslib: altitude in metres, speed in km/h
-        shown = {"altitude": lambda v: units.current.length(v), "speed": lambda v: units.current.speed(v),
-                 "course": lambda v: f"{v:.0f}°"}
-        for key, show in shown.items():
-            value = entry.get(key)
-            if isinstance(value, (int, float)):
-                rows.append(ft.Text(f"{self.t('st_' + key)}: {show(value)}"))
-        if entry.get("latitude") is not None and entry.get("longitude") is not None:
-            rows.append(self.place_buttons(entry["latitude"], entry["longitude"], call, station=call))
-            if len(entry.get("track") or ()) >= 2:  # where it went: a way to follow
-                rows.append(ft.OutlinedButton(self.t("nav_trail"), icon=ft.Icons.ROUTE,
-                                              on_click=lambda _e: (self.page.pop_dialog(), self.nav.trail(call))))
-        if entry.get("latitude") is not None:
-            rows.append(self._trail_color_row(call))
-        if entry.get("path"):
-            rows.append(ft.Text(", ".join(entry["path"]), size=12, color=ft.Colors.ON_SURFACE_VARIANT))
-        if entry.get("last_raw"):
-            rows.append(ft.Text(entry["last_raw"], size=11, font_family="monospace", selectable=True,
-                                color=ft.Colors.ON_SURFACE_VARIANT))
+                rows.append(ft.Text("🌦️ " + " · ".join(wx)))
+        speed, course = entry.get("speed"), entry.get("course")
+        if isinstance(speed, (int, float)) and speed > 0:  # aprslib: km/h
+            rows.append(ft.Text(units.current.speed(speed)
+                                + (f" · {course:.0f}°" if isinstance(course, (int, float)) else "")))
 
+        # ─── the actions: three at hand, the rest under More ───
         async def on_map(_e) -> None:
             self.page.pop_dialog()
             self.select("map")
             await self.view("map").show_here(entry["latitude"], entry["longitude"])
+
+        def in_app(_e) -> None:
+            self.page.pop_dialog()
+            self.nav.station(call)
 
         def message(_e) -> None:
             self.page.pop_dialog()
             self.view("messages").compose_to(call)
             self.select("messages")
 
-        actions = [ft.TextButton(self.t("send_message"), icon=ft.Icons.MAIL, on_click=message)]
+        def launch(url: str) -> None:
+            self.page.run_task(ft.UrlLauncher().launch_url, url)
+
+        buttons: list[ft.Control] = []
+        more: list[ft.PopupMenuItem] = []
+        if placed:
+            lat, lon = entry["latitude"], entry["longitude"]
+            buttons += [ft.OutlinedButton(self.t("show_on_map"), icon=ft.Icons.MAP, on_click=on_map),
+                        ft.OutlinedButton(self.t("nav_app"), icon=ft.Icons.EXPLORE, on_click=in_app)]
+            more += [ft.PopupMenuItem(self.t("nav_here") if self.can_share else self.t("nav_web"),
+                                      icon=ft.Icons.NAVIGATION,
+                                      on_click=lambda _e: self.page.run_task(self.navigate_to, lat, lon, call)),
+                     ft.PopupMenuItem(self.t("share_place"), icon=ft.Icons.SHARE,
+                                      on_click=lambda _e: self.page.run_task(self.share_place, lat, lon, call))]
+            if len(entry.get("track") or ()) >= 2:  # where it went: a way to follow
+                more.append(ft.PopupMenuItem(self.t("nav_trail"), icon=ft.Icons.ROUTE,
+                                             on_click=lambda _e: (self.page.pop_dialog(), self.nav.trail(call))))
         own = self.engine.objects.get(call) if entry.get("object_of") == str(self.engine.me) else None
         if own:  # one of our objects: change it or take it off the maps (no message to a place)
             from .views import objects as objects_ui  # noqa: PLC0415
@@ -1972,32 +1997,74 @@ class App:
                 self.page.pop_dialog()
                 objects_ui.open_editor(self, own["lat"], own["lon"], own)
 
-            actions = [ft.TextButton(self.t("obj_edit"), icon=ft.Icons.EDIT_LOCATION_ALT, on_click=edit),
-                       ft.TextButton(self.t("obj_delete"), icon=ft.Icons.DELETE_OUTLINE,
-                                     on_click=lambda _e: (self.page.pop_dialog(),
-                                                          objects_ui.confirm_delete(self, call)))]
-        if entry.get("latitude") is not None:
-            actions.insert(0, ft.TextButton(self.t("show_on_map"), icon=ft.Icons.MAP, on_click=on_map))
+            buttons.append(ft.OutlinedButton(self.t("obj_edit"), icon=ft.Icons.EDIT_LOCATION_ALT, on_click=edit))
+            more.append(ft.PopupMenuItem(self.t("obj_delete"), icon=ft.Icons.DELETE_OUTLINE,
+                                         on_click=lambda _e: (self.page.pop_dialog(),
+                                                              objects_ui.confirm_delete(self, call))))
+        else:
+            buttons.append(ft.OutlinedButton(self.t("send_message"), icon=ft.Icons.MAIL, on_click=message))
         books = callbook_links(call)
-        if books:  # the operator in the public callbooks (the callsign without its SSID or /P), the station on aprs.fi
-            actions.append(ft.PopupMenuButton(
-                content=ft.Row([ft.Icon(ft.Icons.PERSON_SEARCH, color=ft.Colors.PRIMARY, size=18),
-                                ft.Text(self.t("callbooks"), color=ft.Colors.PRIMARY)], spacing=6, tight=True),
-                tooltip=self.t("callbooks"),
-                items=[ft.PopupMenuItem(name, icon=ft.Icons.OPEN_IN_NEW,
-                                        on_click=lambda _e, url=url: self.page.run_task(ft.UrlLauncher().launch_url, url))
-                       for name, url in books]))
-        actions.append(ft.TextButton(self.t("close"), on_click=lambda _e: self.page.pop_dialog()))
+        if books:  # the operator in the public callbooks (without its SSID or /P), the station on aprs.fi
+            more.append(ft.PopupMenuItem())  # a divider
+            more += [ft.PopupMenuItem(name, icon=ft.Icons.PERSON_SEARCH, on_click=lambda _e, url=url: launch(url))
+                     for name, url in books]
+        if more:
+            buttons.append(ft.PopupMenuButton(
+                # drawn as the other buttons: an outlined pill with an icon
+                content=ft.Container(
+                    ft.Row([ft.Icon(ft.Icons.MORE_HORIZ, color=ft.Colors.PRIMARY, size=18),
+                            ft.Text(self.t("more"), color=ft.Colors.PRIMARY, weight=ft.FontWeight.W_500)],
+                           spacing=8, tight=True, alignment=ft.MainAxisAlignment.CENTER),
+                    padding=ft.Padding.symmetric(horizontal=16, vertical=5), border_radius=20,
+                    # centred in the phone's full-width column; on a computer as wide as its text
+                    alignment=ft.Alignment.CENTER if self.compact else None,
+                    border=ft.Border.all(1, ft.Colors.OUTLINE)),
+                tooltip=self.t("more"), items=more))
+        rows.append(ft.Container(self.button_block(buttons), padding=ft.Padding.only(top=6)))
+
+        # ─── the finer points, behind ⓘ ───
+        small = []
+        heard = f"{self.t('last_heard')}: {clock(entry['last_heard'])}"
+        if entry.get("gated_by"):
+            heard += f" · iGate {entry['gated_by']}"
+        small.append(heard)
+        if entry.get("object_of"):
+            small.append(self.t("object_of", call=entry["object_of"]))
+        if symbol_name:
+            small.append(f"{self.t('symbol')}: {symbol_name} ({entry.get('symbol_table') or '/'}{entry.get('symbol') or ''})")
+        if entry.get("device"):  # by its destination or Mic-E code, from the APRS device database
+            small.append(f"{self.t('st_device')}: {entry['device']}")
+        if isinstance(entry.get("altitude"), (int, float)):
+            small.append(f"{self.t('st_altitude')}: {units.current.length(entry['altitude'])}")
+        if entry.get("path"):
+            small.append(", ".join(entry["path"]))
+        extra: list[ft.Control] = [ft.Text(t, size=12, color=dim, selectable=True) for t in small]
+        if entry.get("last_raw"):
+            extra.append(ft.Text(entry["last_raw"], size=11, font_family="monospace", selectable=True, color=dim))
+        if placed:
+            extra.append(self._trail_color_row(call))
+        details = ft.Column(extra, spacing=4, tight=True, visible=False)
+        rows.append(details)
+
+        def toggle(_e) -> None:
+            details.visible = not details.visible
+            info.selected = details.visible
+            # a phone scrolls the details open (taller than its screen); scrolled always, the dialog would
+            # take the whole screen's height even when short
+            body.scroll = ft.ScrollMode.AUTO if self.compact and details.visible else None
+            self.page.update()
+
+        body = ft.Column(rows, tight=True, spacing=6, width=420)
+        info = ft.IconButton(ft.Icons.INFO_OUTLINE, selected_icon=ft.Icons.INFO, tooltip=self.t("st_details"),
+                             on_click=toggle)
         self.show_dialog(ft.AlertDialog(
             # the symbol as the map draws it (the aprs.fi picture, or the emoji in the map's old look)
             title=ft.Row([legend.symbol_icon(self, entry.get("symbol_table"), entry.get("symbol"), pic, size=32),
-                          ft.Text(call, expand=True)], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            # scrolled on a phone (taller than its screen: the raw packet ran under the buttons); on a computer
-            # a scrolled column would stretch the dialog to the window's height
-            content=ft.Column(rows, tight=True, spacing=6, width=420, scroll=ft.ScrollMode.AUTO if self.compact else None),
-            actions=actions,
+                          ft.Text(call, expand=True), info],
+                         spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            content=body,
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.page.pop_dialog())],
         ))
-
 
 TRAIL_PALETTE = ("#1E88E5", "#43A047", "#FB8C00", "#8E24AA", "#00ACC1", "#D81B60", "#FDD835", "#6D4C41")
 

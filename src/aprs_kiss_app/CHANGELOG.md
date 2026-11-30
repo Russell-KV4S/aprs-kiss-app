@@ -4,6 +4,18 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.16.5 beta – 2026-11-30
+
+- **Fixed:** 1.16.4 stopped at start with "'>' not supported between instances of 'str' and 'float'" once its
+  settings had been saved (the APRSOTA watch's time came back as text).
+- **A simpler station's details:** at first only what matters – its comment, how far, how long ago and how
+  it was heard, the weather, its speed – and three buttons: *Show on map*, *Navigate in the app* and *Send a
+  message*. *More* holds navigating in another app or on a web map, sharing the place, following its trail
+  and the callbooks. ⓘ beside the callsign opens the finer points: the exact time, the iGate, the symbol's
+  name, the device, the altitude, the path, the raw packet and the trail colour.
+- On a phone the buttons are one under another, all as wide as the dialog, and the dialog is only as tall as
+  it needs.
+
 ## 1.16.4 beta – 2026-11-30
 
 - **Show on map blinks**: a red ring blinks a few times around the station (or object, or message's sender)
