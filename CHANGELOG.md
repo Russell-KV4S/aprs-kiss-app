@@ -4,6 +4,12 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.15.4 beta – 2026-11-30
+
+- **The locator grid on the map**: the map's menu (the cloud) › *Locator grid (QTH)* draws faint red lines of the
+  Maidenhead locators with each square's name in its corner – fields (JN) from far away, squares (JN69), and
+  zoomed in subsquares (JN69qr). Off by default.
+
 ## 1.15.3 beta – 2026-11-30
 
 - **Navigation in the app**: an arrow and a distance to where you want to go – not a way along the roads. From a

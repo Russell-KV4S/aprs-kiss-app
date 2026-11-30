@@ -10,6 +10,7 @@ import time
 import flet as ft
 import flet_map as fm
 from aprs_kiss_core import localwx, mapfilter, maptags, navigate, repeater, units
+from aprs_kiss_core import locgrid
 from aprs_kiss_core import routes as routes_mod
 
 from .. import nav_ui
@@ -35,6 +36,8 @@ CAMERA_SECONDS = 2.0  # while the map is shown, where it is looking is asked for
 TRAIL_SECONDS = 1800  # the trails show the last half hour
 TRAIL_COLOR = "#E53935"  # one red, like aprs.fi
 MEASURE_COLOR = "#6A1B9A"  # the measured line: a colour no station label uses
+GRID_LINE = "#80D32F2F"  # the locator grid: faint red lines (ARGB)…
+GRID_TEXT = "#CCC62828"  # …and the squares' names
 NAV_COLOR = "#0D47A1"  # the line to where the navigation goes, a followed station's way
 COURSE_COLOR = "#C62828"  # the arrow at a moving station's symbol
 LEADER_COLOR = "#8E8E8E"  # from a spread-out marker to where the station really is
@@ -92,9 +95,13 @@ class MapView(View):
         self.route_points = fm.MarkerLayer(markers=[])
         self.nav_line = fm.PolylineLayer(polylines=[])
         self._routes_key: tuple | None = None
+        # the locator grid: faint red lines, each square's name in its corner (under everything else)
+        self.grid_lines = fm.PolylineLayer(polylines=[])
+        self.grid_labels = fm.MarkerLayer(markers=[])
+        self._grid_key: tuple | None = None
         self.base = BaseMap(self.markers, center, self._zoom, MUTED_OPACITY if conf.map_muted else 1.0, self.trails,
                             overlays=(self.measure_line, self.measure_pins, self.points),
-                            under=(self.routes_layer, self.nav_line, self.route_points))
+                            under=(self.grid_lines, self.grid_labels, self.routes_layer, self.nav_line, self.route_points))
         self.tiles = self.base.tiles
         self.map = fm.Map(
             expand=True,
@@ -226,6 +233,50 @@ class MapView(View):
         return ft.Stack([self.probe, self.menu, self.overlay, self.wx_corner, self.controls.control, self.scale.control, self.base.credit,
                          self.measure_box, self.back_btn, self.nav_box], expand=True, on_size_change=self._sized)
 
+    # ─── the locator grid ─────
+
+    def _bounds(self, grow: float = 1.0) -> tuple[float, float, float, float]:
+        """(south, west, north, east) of the map on screen, `grow` times as big around its middle."""
+        lat, lon, zoom = self._view_at
+        w, h = self._map_size or (1200, 800)
+        cx, cy = to_px(lat, lon, zoom)
+        north, west = from_px(cx - w / 2 * grow, cy - h / 2 * grow, zoom)
+        south, east = from_px(cx + w / 2 * grow, cy + h / 2 * grow, zoom)
+        return south, west, north, east
+
+    def _draw_grid(self) -> None:
+        if not self.engine.config.map_locators:
+            if self.grid_lines.polylines or self.grid_labels.markers:
+                self.grid_lines.polylines, self.grid_labels.markers = [], []
+                self._grid_key = None
+            return
+        chars = locgrid.level(self._view_at[2])
+        view = self._bounds()
+        key = (chars, *(round(v, 4) for v in view))
+        if key == self._grid_key:
+            return
+        self._grid_key = key
+        lines, _ = locgrid.grid(*self._bounds(2.0), chars)  # the lines a screen around: a pan shows them at once
+        _, labels = locgrid.grid(*view, chars)  # the names where they are seen: in the corners on screen
+        self.grid_lines.polylines = [fm.PolylineMarker(
+            coordinates=[fm.MapLatitudeLongitude(*a), fm.MapLatitudeLongitude(*b)],
+            color=GRID_LINE, stroke_width=1.2) for a, b in lines]
+        self.grid_labels.markers = [fm.Marker(
+            coordinates=fm.MapLatitudeLongitude(lat, lon), width=80, height=18, alignment=ft.Alignment.BOTTOM_RIGHT,
+            content=ft.Container(ft.Text(text, size=11, weight=ft.FontWeight.BOLD,
+                                         color=GRID_TEXT),
+                                 padding=ft.Padding.only(left=3, top=1), alignment=ft.Alignment.TOP_LEFT))
+            for lat, lon, text in labels]
+
+    def _toggle_locators(self, _e) -> None:
+        conf = self.engine.config
+        conf.map_locators = not conf.map_locators
+        self.loc_check.value = conf.map_locators
+        self.app.save_config_soon()
+        self._grid_key = None
+        self._draw_grid()
+        self.app.page.update()
+
     # ─── routes (GPX, KML) and the navigation in the app ─────
 
     def routes_changed(self) -> None:
@@ -325,6 +376,7 @@ class MapView(View):
     def _sized(self, e) -> None:
         self._map_size = (e.width, e.height)
         self._show_count()
+        self._draw_grid()
         self.app.page.update()
 
     def _on_screen(self) -> list[tuple[float, float, str]]:
@@ -741,8 +793,10 @@ class MapView(View):
         tag_lines = ft.PopupMenuItem(self.t("map_tags"), icon=ft.Icons.LABEL_OUTLINE, on_click=self._tags_dialog)
         routes_item = ft.PopupMenuItem(self.t("routes_menu"), icon=ft.Icons.ROUTE,
                                        on_click=lambda _e: nav_ui.open_routes(self.app))
-        self.source_btn = MapSourceButton(self.app, [self.muted, tags, tag_lines, routes_item, symbols, weather, count,
-                                                     legend])
+        locators, self.loc_check = check_item(self.t("map_locators"), ft.Icons.GRID_4X4, self.engine.config.map_locators,
+                                              self._toggle_locators)
+        self.source_btn = MapSourceButton(self.app, [self.muted, tags, tag_lines, routes_item, locators, symbols, weather,
+                                                     count, legend])
         return self.source_btn.control
 
     def _gesture_end(self, _e=None) -> None:
@@ -793,6 +847,7 @@ class MapView(View):
     def _look(self, lat: float, lon: float, zoom: float) -> None:
         self._view_at = (lat, lon, zoom)
         self._show_count()
+        self._draw_grid()
         self.base.moved(lat, lon, zoom, self.app.offline_map())
         self.scale.show(lat, zoom)
         changed = True  # at least the scale follows the zoom (the update sends only what changed)

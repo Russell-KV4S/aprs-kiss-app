@@ -56,6 +56,8 @@ Radio** (Terminal, Chat, Files, Monitor, BBS SERVER, TAK). Settings is always la
 - **A tag's colour** tells where the station's packets came from in the last hour: **green** by radio only, **light
   green** by radio and from the internet, **white** from the internet only; your own station's is **red** and a tracked callsign's **blue**, both with white letters (the legend
   in the Stations list). *Coloured tags* in the map's menu (the cloud) switches it off.
+- **Locator grid (QTH)** in the map's menu (the cloud): faint red lines of the Maidenhead locators with each
+  square's name in its corner – fields (JN), squares (JN69) and, zoomed in, subsquares (JN69qr), the finer the closer.
 - **What a tag says** under the callsign is chosen in the map's menu (the cloud) › *Station tags…*, for every station alike: speed and direction ("45 km/h ↗"), altitude, weather (the temperature, as before) and how long ago the station was heard ("12 min"); only what the station itself sends. *Arrow the way a moving station goes* puts a small red arrowhead at the symbol of a station heard moving in the last half hour (the symbol itself is not turned).
 - **Station icons** come from the standard aprs.fi set (the same as on aprs.fi and in most APRS programs). For the earlier emoji on a white disc, switch off *APRS icons (aprs.fi)* in the map's menu (the cloud).
 - **Stations heard are remembered**: after a restart or an update those heard in the last day come back.
