@@ -35,5 +35,17 @@ class LocGridTest(unittest.TestCase):
         self.assertEqual(locgrid.grid(50, 13, 49, 14, 4), ([], []))
 
 
+class EdgeLabelTest(unittest.TestCase):
+    def test_a_name_moved_to_the_edge_only_where_it_fits(self):
+        # the view starts a little left of a subsquare's line: the square left of it shows only a sliver
+        dlon = locgrid.SIZES[6][0]
+        line = 13.0 + 7 * dlon
+        west, east = line - dlon * 0.1, line + dlon * 2.5
+        _lines, labels = locgrid.grid(49.70, west, 49.80, east, 6, label_w=dlon * 0.5)
+        self.assertFalse([lb for lb in labels if lb[1] == west])  # the sliver's name is left out
+        _lines, labels = locgrid.grid(49.70, west, 49.80, east, 6)
+        self.assertTrue([lb for lb in labels if lb[1] == west])  # without the size: moved in, as before
+
+
 if __name__ == "__main__":
     unittest.main()

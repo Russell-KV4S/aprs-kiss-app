@@ -3,7 +3,7 @@ import unittest
 
 import random
 
-from aprs_kiss_app.declutter import CLOSE_X, CLOSE_Y, DISC_UP, MAX_SHIFT, SWAP_SHIFT, _crosses, from_px, spread, to_px
+from aprs_kiss_app.declutter import spreads, CLOSE_X, CLOSE_Y, DISC_UP, MAX_SHIFT, SWAP_SHIFT, _crosses, from_px, spread, to_px
 
 
 def overlap(a, b, zoom):
@@ -35,11 +35,13 @@ class DeclutterTest(unittest.TestCase):
         points = [(49.7, 13.4), (49.8, 13.6)]
         self.assertEqual(spread(points, 12), points)
 
-    def test_zoomed_in_nothing_moves(self):
-        points = [(49.7000, 13.4000), (49.7010, 13.4010)]
-        self.assertNotEqual(spread(points, 10), points)
-        self.assertEqual(spread(points, 7), points)  # a whole region on screen: nothing is moved
-        self.assertEqual(spread(points, 18), points)
+    def test_spread_only_at_500_m_or_closer(self):
+        points = [(49.7000, 13.4000), (49.7002, 13.4002)]
+        self.assertTrue(spreads(13.2, 49.7))  # the scale bar: 500 m
+        self.assertFalse(spreads(13.0, 49.7))  # 1 km: the markers stay where the stations are
+        self.assertTrue(spreads(16, 49.7))
+        self.assertFalse(spreads(10, 49.7))
+        self.assertNotEqual(spread(points, 14), points)
 
     def test_never_far_from_its_own_place(self):
         """A long chain of stations a little apart (a town zoomed out): nobody wanders off."""

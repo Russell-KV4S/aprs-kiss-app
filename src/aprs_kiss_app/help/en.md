@@ -202,8 +202,11 @@ leads back to the map.
 Not a way along the roads: an **arrow and a distance**, as with geocaching.
 
 - **Navigate in the app**: long press (right click) on the map › *Navigate in the app*, or in a station's details
-  (it follows the station as it moves – a friend, a support vehicle), or at a route's point. A bar over the map shows
-  the arrow, how far, the direction in degrees and, moving, about how long; a dashed line leads to the goal. The arrow
+  (it follows the station as it moves – a friend, a support vehicle), or at a route's point. A bar on the map shows
+  the arrow, how far, the direction in degrees and, moving, about how long; a dashed line leads to the goal. The bar
+  is at the bottom, over the scale; its ⛶ button keeps you and the goal in view – the map moves and zooms by itself
+  as you come closer (moved by hand, it waits a moment). For a station the bar also says how old its position is
+  (in orange past 15 minutes) and how fast and which way it goes. The arrow
   turns with where you go while you move; standing still it points from north (↑ north). Near the goal (30 m) a
   sound says you are there; ✕ ends it, a tap on the bar shows the goal.
 - **Routes (GPX, KML)**: the map's menu (the cloud) › *Routes (GPX, KML)…* imports GPX, KML and KMZ files – a race's

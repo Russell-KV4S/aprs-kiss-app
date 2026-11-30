@@ -198,8 +198,11 @@ pásmech se nešifruje). Na telefonu vede z GeoChatu zpět na mapu šipka nahoř
 Žádné vedení po silnicích: **šipka a vzdálenost**, jako při geocachingu.
 
 - **Navigovat v aplikaci**: dlouhý stisk (pravé tlačítko) na mapě › *Navigovat v aplikaci*, nebo v detailu stanice
-  (jde za ní, i když se pohybuje – kamarád, doprovodné auto), nebo u bodu trasy. Pruh nad mapou ukazuje šipku, jak
-  daleko, směr ve stupních a za pohybu i za jak dlouho; k cíli vede přerušovaná čára. Za pohybu se šipka natáčí podle
+  (jde za ní, i když se pohybuje – kamarád, doprovodné auto), nebo u bodu trasy. Pruh na mapě ukazuje šipku, jak
+  daleko, směr ve stupních a za pohybu i za jak dlouho; k cíli vede přerušovaná čára. Pruh je dole nad měřítkem;
+  tlačítko ⛶ v něm drží na mapě tebe i cíl – mapa se sama posouvá a přibližuje, jak se k sobě blížíte (pohnutím
+  mapy rukou se to na chvíli zastaví). U stanice pruh ukazuje i stáří její polohy (oranžově, když je starší než
+  15 minut) a jak rychle a kam jede. Za pohybu se šipka natáčí podle
   směru, kterým jdeš; ve stání ukazuje od severu (↑ sever). Blízko cíle (30 m) zazní zvuk; ✕ navigaci ukončí, klepnutí
   na pruh ukáže cíl.
 - **Trasy (GPX, KML)**: nabídka mapy (mráček) › *Trasy (GPX, KML)…* nahraje soubory GPX, KML a KMZ – trasu závodu,

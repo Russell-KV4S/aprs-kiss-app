@@ -28,6 +28,16 @@ SAME_Y = 32
 GAP = 4  # pixels: at least this much air between two markers' boxes
 DOT = 8  # pixels: a station's own place (the dot its line points to) is kept this far out of other markers' boxes
 MIN_ZOOM = 9.0  # further out (a whole region) the markers stay where they are: spreading would be a web of lines
+SPREAD_SCALE_M = 500  # the map's scale bar shows this or less: markers are spread; further out they stay where the
+# stations are, over each other (the user's wish: no web of lines over a whole town)
+SCALE_BAR_PX = 90  # the scale bar's longest length (offline_map.ScaleBar.MAX_PX)
+
+
+def spreads(zoom: float, lat: float) -> bool:
+    """Whether markers are spread at this zoom: the scale bar (a round 1, 2, 5 × 10^n m in at most 90 px) shows
+    500 m or less, i.e. 90 px are under a kilometre."""
+    per_px = 156543.03392 * math.cos(math.radians(max(-85.0, min(85.0, lat)))) / 2 ** zoom
+    return per_px * SCALE_BAR_PX < 2 * SPREAD_SCALE_M
 
 
 def to_px(lat: float, lon: float, zoom: float) -> tuple[float, float]:

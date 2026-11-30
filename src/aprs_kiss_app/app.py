@@ -1912,7 +1912,8 @@ class App:
         actions.append(ft.TextButton(self.t("close"), on_click=lambda _e: self.page.pop_dialog()))
         self.show_dialog(ft.AlertDialog(
             title=ft.Text(f"{pic}  {call}"),
-            content=ft.Column(rows, tight=True, spacing=6, width=420),
+            # scrolled when taller than the screen (a phone): else the raw packet ran under the buttons
+            content=ft.Column(rows, tight=True, spacing=6, width=420, scroll=ft.ScrollMode.AUTO),
             actions=actions,
         ))
 

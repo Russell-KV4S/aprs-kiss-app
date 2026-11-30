@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.16.1" date="2026-11-30" type="development">
+      <description>
+        <p>Markers spread out only from a 500 m scale in; navigation keeps you and the goal in view and tells how old a station's position is; the navigation bar at the bottom; locator names no longer overlap; a station's details scroll on a phone.</p>
+      </description>
+    </release>
     <release version="1.16.0" date="2026-11-30">
       <description>
         <p>Navigation in the app with an arrow and a distance, to a place or a moving station; routes from GPX, KML and KMZ to follow, a station's way to follow and your own way saved as GPX; the Maidenhead locator grid on the map; your choice of what a station's tag says and an arrow the way it goes; the APRS OTA log exported as ADIF and ops counted once per op; the tracker offers to switch off after a long stop; the Radtel RT-950 Pro with the Ferrite firmware over Bluetooth LE.</p>

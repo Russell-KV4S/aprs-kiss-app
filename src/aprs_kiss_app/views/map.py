@@ -17,7 +17,7 @@ from .. import nav_ui
 from ..legend import COLOR_ME, emergency, heard_via, map_label, show_legend, station_color, visible
 from ..offline_map import LAND, MIN_ZOOM, BaseMap, Region, ScaleBar, gestures
 from ..symbols import emoji, picture
-from ..declutter import label_size, from_px, spread, to_px
+from ..declutter import label_size, from_px, spread, spreads, to_px
 from .map_source import MapSourceButton, _label
 from . import objects as objects_ui
 from .hearing import open_hearing
@@ -37,6 +37,8 @@ TRAIL_SECONDS = 1800  # the trails show the last half hour
 TRAIL_COLOR = "#E53935"  # one red, like aprs.fi
 MEASURE_COLOR = "#6A1B9A"  # the measured line: a colour no station label uses
 GRID_LINE = "#80D32F2F"  # the locator grid: faint red lines (ARGB)…
+NAV_STALE_SECONDS = 15 * 60  # a station navigated to, heard longer ago: its place shown in orange
+GRID_LABEL_PX = (64, 18)  # a locator name's room on screen (JN69qr, 11 pt bold)
 GRID_TEXT = "#CCC62828"  # …and the squares' names
 NAV_COLOR = "#0D47A1"  # the line to where the navigation goes, a followed station's way
 COURSE_COLOR = "#C62828"  # the arrow at a moving station's symbol
@@ -217,9 +219,14 @@ class MapView(View):
         self.nav_arrow = ft.Icon(ft.Icons.NAVIGATION, size=34, color=ft.Colors.PRIMARY, rotate=ft.Rotate(0))
         self.nav_dist = ft.Text(size=20, weight=ft.FontWeight.BOLD)
         self.nav_sub = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT, max_lines=2)
+        # the map keeps us and the goal in view (a moving station: as it goes and as we come closer)
+        self.nav_fit_btn = ft.IconButton(ft.Icons.FIT_SCREEN, icon_size=20, tooltip=self.t("nav_fit"),
+                                         on_click=self._toggle_nav_fit)
+        self._nav_fitted = 0.0
         self.nav_box = ft.Container(
             ft.Row([ft.Container(
                 ft.Row([self.nav_arrow, ft.Column([self.nav_dist, self.nav_sub], spacing=0, tight=True),
+                        self.nav_fit_btn,
                         ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=self.t("nav_stop"),
                                       on_click=lambda _e: self.app.nav.stop())],
                        tight=True, spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
@@ -227,7 +234,9 @@ class MapView(View):
                 padding=ft.Padding.only(left=12, right=2, top=4, bottom=4), on_click=self._nav_goal,
                 shadow=ft.BoxShadow(blur_radius=6, color=ft.Colors.with_opacity(0.35, ft.Colors.BLACK)),
             )], alignment=ft.MainAxisAlignment.CENTER),
-            left=60, right=60, top=56, visible=False,
+            # at the bottom, above the scale and the "back to me" button, clear of the zoom buttons: at the top it
+            # covered the count and the weather on a phone
+            left=72, right=72, bottom=96, visible=False,  # the same on both sides: in the middle
         )
         self.routes_changed()
         return ft.Stack([self.probe, self.menu, self.overlay, self.wx_corner, self.controls.control, self.scale.control, self.base.credit,
@@ -257,7 +266,10 @@ class MapView(View):
             return
         self._grid_key = key
         lines, _ = locgrid.grid(*self._bounds(2.0), chars)  # the lines a screen around: a pan shows them at once
-        _, labels = locgrid.grid(*view, chars)  # the names where they are seen: in the corners on screen
+        # the names where they are seen, in the corners on screen; a name moved in to the edge only where it fits
+        deg_px = 360 / (256 * 2 ** self._view_at[2])
+        _, labels = locgrid.grid(*view, chars, label_w=GRID_LABEL_PX[0] * deg_px,
+                                 label_h=GRID_LABEL_PX[1] * deg_px * math.cos(math.radians(self._view_at[0])))
         self.grid_lines.polylines = [fm.PolylineMarker(
             coordinates=[fm.MapLatitudeLongitude(*a), fm.MapLatitudeLongitude(*b)],
             color=GRID_LINE, stroke_width=1.2) for a, b in lines]
@@ -343,19 +355,73 @@ class MapView(View):
             way = status.off is not None
             self.nav_dist.value = t("nav_left", d=nav_ui.distance(status.metres)) if way else nav_ui.distance(status.metres)
             bits = [name]
+            stale = False
+            target = nav.target or {}
+            if target.get("kind") == "station":  # a moving goal: how old its place is, and where it goes
+                entry = self.engine.station.heard.get(target.get("call", "")) or {}
+                heard_at = entry.get("last_heard") or 0
+                if heard_at:
+                    age = time.time() - heard_at
+                    stale = age > NAV_STALE_SECONDS
+                    bits.append(t("nav_age", t=maptags.age_text(age)))
+                course = maptags.course_of(entry, time.time())
+                if course is not None:
+                    bits.append(t("nav_moving", v=units.current.speed(entry["speed"]), dir=maptags.arrow(course)))
             if way and status.off > navigate.OFF_METRES:
                 bits.append(t("nav_off", d=nav_ui.distance(status.off)))
             bits.append(f"{status.bearing:.0f}°" + ("" if status.turn is not None else " " + t("nav_north_up")))
             if status.eta is not None:
                 bits.append("≈ " + nav_ui.eta_text(status.eta))
             self.nav_sub.value = " · ".join(bits)
-            self.nav_sub.color = ft.Colors.ERROR if way and status.off > navigate.OFF_METRES else ft.Colors.ON_SURFACE_VARIANT
+            self.nav_sub.color = (ft.Colors.ERROR if way and status.off > navigate.OFF_METRES
+                                  else ft.Colors.ORANGE if stale else ft.Colors.ON_SURFACE_VARIANT)
             if here and status.goal:
                 lines.append(fm.PolylineMarker(
                     coordinates=[fm.MapLatitudeLongitude(*here), fm.MapLatitudeLongitude(*status.goal)],
                     color=NAV_COLOR, stroke_width=3, stroke_pattern=fm.DashedStrokePattern(segments=[10, 8])))
             nav.announce(status)
+            if here and status.goal and self.engine.config.nav_fit:
+                self.app.page.run_task(self._fit_nav, here, status.goal)
+        fit = self.engine.config.nav_fit
+        self.nav_fit_btn.selected = fit
+        self.nav_fit_btn.icon_color = ft.Colors.PRIMARY if fit else None
         self.nav_line.polylines = lines
+
+    def nav_fitting(self) -> bool:
+        """The map follows us and the goal (not only us): navigating with "both in view" on."""
+        return bool(self.engine.config.nav_fit and self.app.nav.target)
+
+    def _toggle_nav_fit(self, _e=None) -> None:
+        conf = self.engine.config
+        conf.nav_fit = not conf.nav_fit
+        self.app.save_config_soon()
+        self._touched = 0.0  # on: fit at once, even right after a move by hand
+        self._nav_fitted = 0.0
+        self.update_nav()
+        self.app.page.update()
+
+    async def _fit_nav(self, here: tuple[float, float], goal: tuple[float, float]) -> None:
+        """Us and the goal in view, clear of the bars at the top and the navigation bar at the bottom; not while
+        the map was moved by hand a moment ago (it comes back as following us does), and not for a small change."""
+        now = time.monotonic()
+        if not self._map_size or now - self._touched < FOLLOW_IDLE_SECONDS or now - self._nav_fitted < 3:
+            return
+        w, h = self._map_size
+        top, bottom, side = 130, 190, 48  # room for the tool bar, count and weather / the navigation bar / edges
+        room_w, room_h = max(60.0, w - 2 * side), max(60.0, h - top - bottom)
+        (x1, y1), (x2, y2) = to_px(*here, 0), to_px(*goal, 0)
+        span_w, span_h = max(abs(x2 - x1), 1e-9), max(abs(y2 - y1), 1e-9)
+        zoom = max(3.0, min(17.0, math.log2(min(room_w / span_w, room_h / span_h))))
+        # the middle of the room is (bottom - top) / 2 px above the map's middle: the map's middle that far below
+        cx, cy = (x1 + x2) / 2 * 2 ** zoom, (y1 + y2) / 2 * 2 ** zoom + (bottom - top) / 2
+        lat, lon = from_px(cx, cy, zoom)
+        seen = self._camera_seen
+        if seen is not None and seen[2] >= 0:
+            sx, sy = to_px(seen[0], seen[1], zoom)
+            if abs(seen[2] - zoom) < 0.3 and math.hypot(sx - cx, sy - cy) < 40:
+                return  # nearly there: no restless map
+        self._nav_fitted = self._followed = now
+        await self.centre(lat, lon, zoom)
 
     async def _nav_goal(self, _e=None) -> None:
         status, _here = self.app.nav.status()
@@ -852,7 +918,9 @@ class MapView(View):
         self.scale.show(lat, zoom)
         changed = True  # at least the scale follows the zoom (the update sends only what changed)
         self._zoom = zoom
-        if abs(zoom - getattr(self, "_layout_zoom", zoom)) >= 0.3:  # the markers' spread depends on the zoom
+        # the markers' spread depends on the zoom, and is on only from a scale of 500 m in
+        if (abs(zoom - getattr(self, "_layout_zoom", zoom)) >= 0.3
+                or spreads(zoom, lat) != getattr(self, "_layout_spread", None)):
             self._signature = None
             self._last_build = 0
             self.refresh()
@@ -1026,8 +1094,13 @@ class MapView(View):
         # stations whose markers would cover each other are spread in a circle, at this zoom
         self._layout_zoom = self._zoom
         me = len(wanted) - 1 if here else None  # our own station stays where it is
-        shown = spread([(k[1], k[2]) for k in wanted], self._zoom, fixed=me,
-                       sizes=[label_size(k[0], k[6], self.text_scale) for k in wanted], scale=self.text_scale)
+        # only from a scale of 500 m in: further out every marker is where its station is, over each other, no lines
+        self._layout_spread = spreads(self._zoom, self.base.center[0])
+        if self._layout_spread:
+            shown = spread([(k[1], k[2]) for k in wanted], self._zoom, fixed=me,
+                           sizes=[label_size(k[0], k[6], self.text_scale) for k in wanted], scale=self.text_scale)
+        else:
+            shown = [(k[1], k[2]) for k in wanted]
         cache, markers, leaders, dots = {}, [], [], []
         for key, (slat, slon) in zip(wanted, shown):
             moved = (slat, slon) != (key[1], key[2])
@@ -1248,8 +1321,8 @@ class MapView(View):
             self.back_btn.update()
         if paused:
             return  # paused: never back by itself, until play (or Back to me) is tapped
-        if not following or self._camera_seen is None:
-            return
+        if not following or self._camera_seen is None or self.nav_fitting():
+            return  # navigating with both in view: the map follows us and the goal (_fit_nav)
         if left > 0 or now - self._followed < FOLLOW_OWN_MOVE_SECONDS:
             return
         fix = self.engine.gps_fix()

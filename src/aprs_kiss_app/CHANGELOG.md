@@ -4,6 +4,18 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.16.1 beta – 2026-11-30
+
+- **Markers spread out only from a 500 m scale in**: further out every station's marker is where the station is,
+  over each other if so, without the grey lines – a whole town zoomed out is no web of lines any more.
+- **Navigation keeps you and the goal in view** (the ⛶ button in the navigation bar): the map moves and zooms by
+  itself as you come closer, or as a station you go to moves on; moved by hand, it waits a moment.
+- **How old the goal's position is**: navigating to a station, the bar says when its position was heard (orange
+  past 15 minutes) and how fast and which way it goes.
+- The navigation bar is at the bottom, in the middle: at the top it covered the count and the weather on a phone.
+- The locator grid's names no longer run over each other at the map's edge.
+- A station's details scroll on a phone: the raw packet no longer runs under the buttons.
+
 ## 1.16.0 – 2026-11-30
 
 Everything from the 1.15.1 – 1.15.4 betas (APRS OTA answers counted in the menu, the Radtel RT-950 Pro with the
