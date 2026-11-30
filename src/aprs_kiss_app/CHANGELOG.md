@@ -4,6 +4,25 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.17.0 – 2026-11-30
+
+Everything from the 1.16.1 – 1.16.5 betas:
+
+- **Markers spread out only from a 500 m scale in**: further out every station's marker is where the station is,
+  over each other if so, without the grey lines. The locator grid's names no longer run over each other.
+- **Navigation**: the bar is at the bottom, across the screen, so it covers nothing; ⛶ keeps you and the goal in
+  view as you come closer or as the station moves on; navigating to a station, the bar says how old its position
+  is (orange past 15 minutes) and how fast and which way it goes.
+- **Where you go is up**: a tap on the map's compass turns the map with you while the tracker runs and you move;
+  symbols and names stay upright.
+- **Show on map blinks** a red ring around the station, so it is easy to spot.
+- **APRSOTA watch** (the bell): asks the bot at most every 30 minutes over APRS-IS and notifies about operations
+  you have not worked yet; the notifications go when the operation ends; the watch turns itself off after 12 hours.
+- **A simpler station's details**: its comment, how far and how long ago, the weather and the speed, with *Show on
+  map*, *Navigate in the app* and *Send a message*; the rest under *More*, the finer points behind ⓘ. Its symbol
+  is drawn as on the map.
+- The TNC line in Settings shows a connection error in full; the hint under *Tune* says which radios ignore it.
+
 ## 1.16.5 beta – 2026-11-30
 
 - **Fixed:** 1.16.4 stopped at start with "'>' not supported between instances of 'str' and 'float'" once its
