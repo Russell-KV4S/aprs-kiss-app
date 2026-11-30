@@ -36,7 +36,9 @@ Radio** (Terminal, Chat, Files, Monitor, BBS SERVER, TAK). Settings is always la
 ## The map
 
 ### The map's buttons
-- **Centre on me**, **zoom in / out**, the **compass** (north up), the scale.
+- **Centre on me**, **zoom in / out**, the **compass**, the scale. A tap on the compass switches *north up* and
+  *where you go up* (tinted): while the tracker runs and you move (from 5 km/h) the map turns so that where you go
+  is up, as in a navigation; standing, it stays turned. Symbols and names stay upright.
 - **The map**: OpenStreetMap, topographic OpenTopoMap, the **basic offline map** (borders, roads, towns, peaks – works
   without the internet) and your **imported maps**. When the internet goes, the map switches to offline by itself.
 - **Filter** (the funnel): weather stations only, moving stations only, repeaters only, warnings only – in any

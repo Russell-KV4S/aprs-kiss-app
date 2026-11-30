@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.16.3" date="2026-11-30" type="development">
+      <description>
+        <p>The map can turn so that where you go is up while the tracker runs (a tap on the compass); symbols and names stay upright on a turned map.</p>
+      </description>
+    </release>
     <release version="1.16.2" date="2026-11-30" type="development">
       <description>
         <p>The navigation bar no longer runs off a phone's screen; a station's details show its symbol as on the map.</p>

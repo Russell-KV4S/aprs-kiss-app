@@ -36,7 +36,9 @@ vysouvá tlačítkem ☰; na počítači je to pruh vlevo (v *Nastavení › Apl
 ## Mapa
 
 ### Tlačítka mapy
-- **Vycentrovat na mě**, **přiblížit / oddálit**, **kompas** (sever nahoru), měřítko.
+- **Vycentrovat na mě**, **přiblížit / oddálit**, **kompas**, měřítko. Klepnutí na kompas přepíná *sever nahoře* a
+  *směr jízdy nahoře* (podbarvený): když běží tracker a jedeš (od 5 km/h), mapa se natáčí tak, aby směr jízdy byl
+  nahoře, jako v navigacích; ve stání zůstane natočená. Značky a popisky zůstávají vodorovně.
 - **Zdroj mapy**: OpenStreetMap, topografická OpenTopoMap, **základní offline mapa** (hranice, silnice, obce, hory –
   funguje bez internetu) a tvoje **importované mapy**. Když vypadne internet, mapa se na offline přepne sama.
 - **Filtr** (trychtýř): jen meteostanice, jen jedoucí stanice, jen převaděče, jen výstrahy – libovolně

@@ -4,6 +4,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.16.3 beta – 2026-11-30
+
+- **Where you go is up**: a tap on the map's compass switches between north up and where you go up (the compass
+  tinted). While the tracker runs and you move (from 5 km/h), the map turns with you as in a navigation; standing,
+  it stays as it was. Moved by hand, it waits a moment, as following you does.
+- On a turned map the symbols, tags and names stay upright, and the arrows of moving stations still point the way
+  they go.
+
 ## 1.16.2 beta – 2026-11-30
 
 - The navigation bar spans the screen's width, over the zoom buttons: a long line (a station's position age and

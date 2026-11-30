@@ -203,7 +203,7 @@ class OfflineLayers:
         self.coast = fm.PolylineLayer(polylines=[])
         self.roads = fm.PolylineLayer(polylines=[])  # under the borders: motorways, closer up main roads too
         self.borders = fm.PolylineLayer(polylines=[])
-        self.cities = fm.MarkerLayer(markers=[])
+        self.cities = fm.MarkerLayer(markers=[], rotate=True)  # names stay upright on a turned map
         self.region: Region | None = None
         self.places: Region | None = None  # the names (cities, towns, peaks) cover a smaller box
         self.moved(lat, lon, zoom)
@@ -278,7 +278,7 @@ class DosLayers:
             fm.PolylineMarker(coordinates=[fm.MapLatitudeLongitude(lat, lon) for lat, lon in f.points],
                               color=palette[f.color], stroke_width=aprsdos.WIDTH.get(f.color, 1.0))
             for m in maps for f in m.features])
-        self.labels = fm.MarkerLayer(markers=[])
+        self.labels = fm.MarkerLayer(markers=[], rotate=True)
         self._all = [(aprsdos.min_zoom(lb.range_mi), lb) for m in maps for lb in m.labels]
         self._palette, self._retro, self._step = palette, retro, None
 

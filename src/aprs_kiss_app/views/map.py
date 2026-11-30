@@ -46,6 +46,8 @@ LEADER_COLOR = "#8E8E8E"  # from a spread-out marker to where the station really
 FOLLOW_ZOOM = 13.0  # while the tracker runs the map follows us at this zoom…
 FOLLOW_IDLE_SECONDS = 15.0  # …and comes back to it this long after the map was last moved by hand
 FOLLOW_OWN_MOVE_SECONDS = 2.0  # camera changes this soon after the map followed us are ours, not the user's
+HEADING_MIN_KMH = 5.0  # slower: the GPS's course wanders, the map keeps the way it was turned
+HEADING_STEP_DEG = 8.0  # the map turns when where we go changed this much: no restless map
 FOLLOW_SLACK_PX = 12  # closer than this to the middle: no need to move
 DISC_ABOVE_PX = 13  # the symbol's disc is this far above the middle of its marker (56 px box, disc 30 px at its top)
 MUTED_OPACITY = 0.45  # muted map: tiles faded over a neutral background, so the colours recede
@@ -73,7 +75,8 @@ class MapView(View):
         conf = self.engine.config
         here = self.engine.my_position()
         center = here or DEFAULT_CENTER
-        self.markers = fm.MarkerLayer(markers=[])
+        # every marker layer is counter-rotated: symbols and names stay upright when the map is turned
+        self.markers = fm.MarkerLayer(markers=[], rotate=True)
         self._zoom = 10 if here else 7
         self._cache: dict[tuple, fm.Marker] = {}  # unchanged stations keep their marker: nothing to resend
         self._area = Region.around(*center, self._zoom)  # stations outside it are not put on the map
@@ -82,6 +85,7 @@ class MapView(View):
         self._camera_again = False
         self._camera_seen: tuple | None = None
         self._touched = 0.0  # when the user last moved or zoomed the map (monotonic)
+        self._heading: float | None = None  # the map's rotation while where we go is up (map_heading_up)
         self._follow_paused = False  # the countdown back to us stopped by its pause: the map stays where it is
         self._followed = 0.0  # when the map last moved itself to follow us
         self.app.page.run_task(self._watch_camera)
@@ -89,17 +93,17 @@ class MapView(View):
         self._trail_cache: dict[tuple, fm.PolylineMarker] = {}
         # measuring a distance: a dashed line between two points, a pin at each end
         self.measure_line = fm.PolylineLayer(polylines=[])
-        self.measure_pins = fm.MarkerLayer(markers=[])
-        self.points = fm.MarkerLayer(markers=[])  # a position from a message or the chat, shown on request
+        self.measure_pins = fm.MarkerLayer(markers=[], rotate=True)
+        self.points = fm.MarkerLayer(markers=[], rotate=True)  # a position from a message or the chat, shown on request
         self._measure: list[tuple[float, float]] = []
         # imported routes (GPX, KML) and their points, and the line to where the navigation goes: under the stations
         self.routes_layer = fm.PolylineLayer(polylines=[])
-        self.route_points = fm.MarkerLayer(markers=[])
+        self.route_points = fm.MarkerLayer(markers=[], rotate=True)
         self.nav_line = fm.PolylineLayer(polylines=[])
         self._routes_key: tuple | None = None
         # the locator grid: faint red lines, each square's name in its corner (under everything else)
         self.grid_lines = fm.PolylineLayer(polylines=[])
-        self.grid_labels = fm.MarkerLayer(markers=[])
+        self.grid_labels = fm.MarkerLayer(markers=[], rotate=True)
         self._grid_key: tuple | None = None
         self.base = BaseMap(self.markers, center, self._zoom, MUTED_OPACITY if conf.map_muted else 1.0, self.trails,
                             overlays=(self.measure_line, self.measure_pins, self.points),
@@ -170,7 +174,8 @@ class MapView(View):
             self.count_box,
         ], spacing=3, tight=True, left=8, top=8)
         self._show_tools(not conf.map_tools_hidden)
-        self.controls = MapControls(self.map, self.t, lambda: self.app.page.run_task(self._ask_camera, 0.7))
+        self.controls = MapControls(self.map, self.t, lambda: self.app.page.run_task(self._ask_camera, 0.7),
+                                    on_compass=self._compass, heading_up=self.engine.config.map_heading_up)
         self.scale = ScaleBar()
         self.scale.show(center[0], self._zoom)
         self.measure_text = ft.Text(size=14, weight=ft.FontWeight.BOLD)
@@ -969,7 +974,13 @@ class MapView(View):
         if not self.engine.config.map_course_arrow:
             return None
         course = maptags.course_of(entry, now)
-        return None if course is None else round(course / 15) * 15 % 360
+        # on the screen: the markers stay upright, so a turned map turns the way the station goes with it
+        return None if course is None else round((course + self._map_rotation()) / 15) * 15 % 360
+
+    def _map_rotation(self) -> float:
+        """How far the map is turned (degrees, clockwise: where north is on the screen)."""
+        seen = self._camera_seen
+        return float(seen[3]) if seen else 0.0
 
     @classmethod
     def _symbol(cls, icon: str | tuple, course: float | None = None) -> ft.Control:
@@ -1328,13 +1339,53 @@ class MapView(View):
         if left > 0 or now - self._followed < FOLLOW_OWN_MOVE_SECONDS:
             return
         fix = self.engine.gps_fix()
-        lat, lon, zoom, _rot = self._camera_seen
+        lat, lon, zoom, rot = self._camera_seen
         mx, my = to_px(fix.latitude, fix.longitude, FOLLOW_ZOOM)
         cx, cy = to_px(lat, lon, FOLLOW_ZOOM)
-        if abs(zoom - FOLLOW_ZOOM) < 0.05 and math.hypot(mx - cx, my - cy) < FOLLOW_SLACK_PX:
+        turn = None  # the map's rotation wanted: where we go up (moving), else as it was last
+        if self.engine.config.map_heading_up:
+            if fix.course is not None and (fix.speed_kmh or 0) >= HEADING_MIN_KMH:
+                self._heading = -fix.course % 360
+            if self._heading is not None and abs((self._heading - rot + 180) % 360 - 180) >= HEADING_STEP_DEG:
+                turn = self._heading
+        if turn is None and abs(zoom - FOLLOW_ZOOM) < 0.05 and math.hypot(mx - cx, my - cy) < FOLLOW_SLACK_PX:
             return  # already there
         self._followed = time.monotonic()
-        await self.centre(fix.latitude, fix.longitude, FOLLOW_ZOOM)
+        if turn is None:
+            await self.centre(fix.latitude, fix.longitude, FOLLOW_ZOOM)
+            return
+        self._look(fix.latitude, fix.longitude, FOLLOW_ZOOM)
+        await self.map.move_to(fm.MapLatitudeLongitude(fix.latitude, fix.longitude), FOLLOW_ZOOM, turn)
+        self._camera_seen = (lat, lon, zoom, turn)  # the arrows of moving stations turn with the map
+        if self.engine.config.map_course_arrow:
+            self._signature = None
+        if self.controls.rotated(turn):
+            self.controls.needle.update()
+
+    async def _compass(self) -> None:
+        """The compass button: north up ↔ where we go up (while the tracker runs). A map turned by hand comes
+        back north up first."""
+        conf = self.engine.config
+        turned = abs((self._map_rotation() + 180) % 360 - 180) > 1
+        if conf.map_heading_up or turned:
+            conf.map_heading_up = False
+            self._heading = None
+            await self.map.reset_rotation()
+            self._camera_seen = (*self._camera_seen[:3], 0.0) if self._camera_seen else None
+            self.app.toast(self.t("map_north_up_on"))
+        else:
+            conf.map_heading_up = True
+            self._touched = self._followed = 0.0  # turn at once
+            fix = self.engine.gps_fix()
+            if fix and fix.course is not None and (fix.speed_kmh or 0) >= HEADING_MIN_KMH:
+                self._heading = -fix.course % 360
+            self.app.toast(self.t("map_heading_on"))
+        self.app.save_config_soon()
+        self.controls.mode(conf.map_heading_up)
+        self.controls.rotated(self._map_rotation())
+        self._signature = None
+        self.app.page.update()
+        await self._follow()
 
     async def _pause_follow(self, _e) -> None:
         """The pause at the end of Back to me: the map stays where it was moved to, the countdown stopped;
@@ -1367,16 +1418,23 @@ class MapControls:
 
     SIZE = 34
 
-    def __init__(self, map_: fm.Map, t, after) -> None:
-        self.map, self.after = map_, after
+    def __init__(self, map_: fm.Map, t, after, on_compass=None, heading_up: bool = False) -> None:
+        self.map, self.after, self.t, self.on_compass = map_, after, t, on_compass
         self.needle = ft.Icon(ft.Icons.NAVIGATION, size=18, color=ft.Colors.RED_400, rotate=ft.Rotate(0))
+        self.compass = self._button(self.needle, t("north_up"), self._north)
         column = ft.Column([
             self._button(ft.Icon(ft.Icons.ADD, size=20), t("zoom_in"), self._zoom_in),
             self._button(ft.Icon(ft.Icons.REMOVE, size=20), t("zoom_out"), self._zoom_out),
-            self._button(self.needle, t("north_up"), self._north),
+            self.compass,
         ], spacing=0, tight=True)
         self.control = ft.Container(column, bgcolor=ft.Colors.with_opacity(0.85, ft.Colors.SURFACE),
                                     border_radius=self.SIZE // 2, right=8, bottom=22)
+        self.mode(heading_up)
+
+    def mode(self, heading_up: bool) -> None:
+        """The compass shows which way the map is kept: tinted while where we go is up."""
+        self.compass.bgcolor = ft.Colors.with_opacity(0.3, ft.Colors.PRIMARY) if heading_up else None
+        self.compass.tooltip = self.t("map_heading_tip" if heading_up else "map_north_tip")
 
     def _button(self, content: ft.Control, tooltip: str, on_click) -> ft.Container:
         return ft.Container(content, width=self.SIZE, height=self.SIZE, alignment=ft.Alignment.CENTER,
@@ -1391,6 +1449,9 @@ class MapControls:
         self.after()
 
     async def _north(self, _e) -> None:
+        if self.on_compass:
+            await self.on_compass()
+            return
         await self.map.reset_rotation()
         self.rotated(0)
         self.needle.update()

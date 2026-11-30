@@ -1,6 +1,6 @@
 [project]
 name = "aprs-kiss"
-version = "1.16.2"
+version = "1.16.3"
 description = "APRS station and packet radio terminal for a KISS TNC, for computers and phones"
 readme = "README.md"
 license = "MIT"
