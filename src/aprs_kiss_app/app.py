@@ -22,7 +22,7 @@ import flet as ft
 
 from aprs_kiss_core import android_bt, android_usb, ble, deviceid, drivedetect, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
-from . import android_notify, ble_flet, desktop_notify
+from . import android_notify, ble_flet, desktop_notify, nav_ui
 from aprs_kiss_core.config import VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
 
 from . import theme
@@ -80,6 +80,7 @@ class App:
     def __init__(self, page: ft.Page) -> None:
         self.page = page
         self.folder = data_dir()
+        self.nav = nav_ui.Nav(self)  # navigation in the app: the target, the routes kept
         self.engine: Engine | None = None
         self.views: list[View] = []
         self.current = 0
@@ -317,9 +318,19 @@ class App:
         await ft.Clipboard().set(text)
         self.toast(self.t("place_copied"))
 
-    def place_buttons(self, lat: float, lon: float, label: str = "") -> ft.Control:
-        """Navigate here / Share this place: for a station's details and the like."""
+    def place_buttons(self, lat: float, lon: float, label: str = "", station: str | None = None) -> ft.Control:
+        """Navigate in the app / Navigate here (another app) / Share this place: for a station's details and the
+        like. `station`: the app's navigation follows it as it moves."""
+
+        def in_app(_e) -> None:
+            self.page.pop_dialog()
+            if station:
+                self.nav.station(station)
+            else:
+                self.nav.place(lat, lon, label)
+
         return ft.Row([
+            ft.FilledTonalButton(self.t("nav_app"), icon=ft.Icons.EXPLORE, on_click=in_app),
             ft.OutlinedButton(self.t("nav_here") if self.can_share else self.t("nav_web"), icon=ft.Icons.NAVIGATION,
                               on_click=lambda _e: self.page.run_task(self.navigate_to, lat, lon, label)),
             ft.OutlinedButton(self.t("share_place"), icon=ft.Icons.SHARE,
@@ -1041,6 +1052,7 @@ class App:
                     android_notify.ask_permission()
                 self._road_check()
                 self._drive_check()
+                self._stand_check()
             except Exception:  # noqa: BLE001 - a warning is not worth stopping the app's clock
                 logging.getLogger(__name__).exception("Road alerts")
 
@@ -1189,6 +1201,10 @@ class App:
                 self._drive_pending = False
                 android_notify.cancel()
                 self._offer_tracker()
+            if getattr(self, "_stand_pending", False):  # standing long with the tracker on: ask now
+                self._stand_pending = False
+                android_notify.cancel()
+                self._offer_tracker_off()
         elif value in ("pause", "hide", "detach"):
             self._foreground = False
 
@@ -1484,6 +1500,12 @@ class App:
             self.engine.config.offer_tracker_skip_day = date.today().isoformat()
             self.save_config_soon()
 
+        def never(_e) -> None:  # the offer off for good (Settings › Tracker can bring it back)
+            self.page.pop_dialog()
+            self.engine.config.offer_tracker = False
+            self.save_config_soon()
+            self.toast(self.t("offer_never_done"))
+
         self.sounds.play("meet")
         self.show_dialog(ft.AlertDialog(
             title=ft.Text(self.t("drive_title")),
@@ -1491,9 +1513,64 @@ class App:
                                ft.Text(self.t("drive_off_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)],
                               tight=True, spacing=10),
             actions_alignment=ft.MainAxisAlignment.END, actions_overflow_button_spacing=4,
-            actions=[ft.TextButton(self.t("drive_today"), on_click=not_today),
+            actions=[ft.TextButton(self.t("offer_never"), on_click=never),
+                     ft.TextButton(self.t("drive_today"), on_click=not_today),
                      ft.TextButton(self.t("drive_no"), on_click=lambda _e: answer(False)),
                      ft.FilledButton(self.t("drive_yes"), icon=ft.Icons.PLAY_ARROW, on_click=lambda _e: answer(True))],
+        ))
+
+    # ─── the tracker on and standing for long (1.5 hours): offer to switch it off ─────
+
+    _stand: drivedetect.StandDetector | None = None
+    _stand_pending = False
+
+    def _stand_check(self) -> None:
+        engine, conf = self.engine, self.engine.config
+        if not (conf.tracker_on and conf.offer_tracker_off) or engine.exclusive_mode:
+            self._stand = None  # the tracker off (or the offer): the next stop is counted from its start
+            return
+        fix = engine.gps_fix()
+        if not fix:
+            return
+        if self._stand is None:
+            self._stand = drivedetect.StandDetector()
+        if not self._stand.update(time.time(), fix.latitude, fix.longitude):
+            return
+        if self._foreground or not self.android:
+            if self._window_away and not self.mobile:  # a computer, the window behind others: the system says so too
+                desktop_notify.notify(self.t("stand_title"), self.t("stand_text"), "tracker")
+            self._offer_tracker_off()
+        else:  # in the background: a notification; a tap brings the app back and it asks
+            self._stand_pending = True
+            android_notify.notify(self.t("stand_title"), self.t("stand_text"), self.t("drive_channel"))
+
+    def _offer_tracker_off(self) -> None:
+        if not self.engine.config.tracker_on:
+            return
+        from .views.thursday import duration  # noqa: PLC0415
+
+        def answer(off: bool) -> None:
+            self.page.pop_dialog()
+            if off and self.engine.config.tracker_on:
+                self.position_btn._toggle(None)  # noqa: SLF001 - the same as the menu's "stop"
+
+        def never(_e) -> None:  # the offer off for good (Settings › Tracker can bring it back)
+            self.page.pop_dialog()
+            self.engine.config.offer_tracker_off = False
+            self.save_config_soon()
+            self.toast(self.t("offer_never_done"))
+
+        standing = self._stand.standing_for(time.time()) if self._stand else drivedetect.STAND_SECONDS
+        self.sounds.play("meet")
+        self.show_dialog(ft.AlertDialog(
+            title=ft.Text(self.t("stand_title")),
+            content=ft.Column([ft.Text(self.t("stand_ask", t=duration(standing))),
+                               ft.Text(self.t("stand_off_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)],
+                              tight=True, spacing=10),
+            actions_alignment=ft.MainAxisAlignment.END, actions_overflow_button_spacing=4,
+            actions=[ft.TextButton(self.t("offer_never"), on_click=never),
+                     ft.TextButton(self.t("stand_keep"), on_click=lambda _e: answer(False)),
+                     ft.FilledButton(self.t("stand_yes"), icon=ft.Icons.STOP, on_click=lambda _e: answer(True))],
         ))
 
     # ─── road incidents and moving stations ahead (while the tracker runs; both off by default) ─────
@@ -1786,7 +1863,10 @@ class App:
             if isinstance(value, (int, float)):
                 rows.append(ft.Text(f"{self.t('st_' + key)}: {show(value)}"))
         if entry.get("latitude") is not None and entry.get("longitude") is not None:
-            rows.append(self.place_buttons(entry["latitude"], entry["longitude"], call))
+            rows.append(self.place_buttons(entry["latitude"], entry["longitude"], call, station=call))
+            if len(entry.get("track") or ()) >= 2:  # where it went: a way to follow
+                rows.append(ft.OutlinedButton(self.t("nav_trail"), icon=ft.Icons.ROUTE,
+                                              on_click=lambda _e: (self.page.pop_dialog(), self.nav.trail(call))))
         if entry.get("latitude") is not None:
             rows.append(self._trail_color_row(call))
         if entry.get("path"):

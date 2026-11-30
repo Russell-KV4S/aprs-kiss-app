@@ -4,6 +4,23 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.15.3 beta – 2026-11-30
+
+- **Navigation in the app**: an arrow and a distance to where you want to go – not a way along the roads. From a
+  long press on the map (*Navigate in the app*), from a station's details (it follows the station as it moves: a
+  friend, a support vehicle) or from a route's point. A bar over the map says how far, the direction and, moving,
+  about how long; the arrow turns with where you go. A sound at the goal; ✕ ends it.
+- **Routes from GPX, KML and KMZ** (#5): the map's menu › *Routes (GPX, KML)…* imports a race's course, a friend's
+  walk or a track from another tracker, with its points, each in its own colour, shown or hidden, kept for good.
+  *Follow* (or backwards): how much is left and which way along it, and a sound when you are more than 50 m off it
+  and when you are back.
+- **Follow a station's way**: in its details, where it went becomes the route to follow.
+- **Save my way as GPX**: where you went (from the GPS, the last week) as a file for others to follow.
+- **The tracker offers to switch off** when you have stood in one place for an hour and a half (a GPS wandering
+  100 m and more still counts as one place); once a stop, as a notification when the app is in the background.
+  Both offers – this one and switching the tracker on while driving – have *Don't ask again*, and are in
+  Settings › Tracker.
+
 ## 1.15.2 beta – 2026-11-30
 
 - **What a station's tag says, your choice** (#4): the map's menu (the cloud) › *Station tags…* – under the

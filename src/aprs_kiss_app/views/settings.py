@@ -403,6 +403,7 @@ class SettingsView(View):
         self.road_alerts = ft.Checkbox(label=t("road_alerts"), value=c.road_alerts)
         self.offer_tracker = ft.Checkbox(label=t("offer_tracker"), value=c.offer_tracker,
                                          visible=self.app.mobile)  # a phone in a car; not a computer
+        self.offer_tracker_off = ft.Checkbox(label=t("offer_tracker_off"), value=c.offer_tracker_off)
         self.meet_alerts = ft.Checkbox(label=t("meet_alerts"), value=c.meet_alerts)
         self.road_km = ft.Dropdown(label=t("road_alert_km"), value=str(c.road_alert_km), width=200,
                                    options=[ft.DropdownOption(key=str(n), text=units.current.choice(n))
@@ -543,7 +544,7 @@ class SettingsView(View):
                 _section("GPS", ft.Icons.GPS_FIXED, self.gps_source, self.gps_phone_hint) if self.app.mobile else
                 _section("GPS", ft.Icons.GPS_FIXED, self.gps_source, self.gps_row, self.gps_hint),
                 _section(t("trk_section"), ft.Icons.ROUTE, self.trk_still, self.trk_hint,
-                         self.offer_tracker, self.road_alerts, self.meet_alerts, self.road_km,
+                         self.offer_tracker, self.offer_tracker_off, self.road_alerts, self.meet_alerts, self.road_km,
                          ft.Text(t("road_alerts_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
                 _section(t("digi"), ft.Icons.REPEAT, self.digi_mode, self.digi_hops, self.digi_aliases, self.digi_hint),
                 _section(t("aprsis"), ft.Icons.PUBLIC, self.aprsis, self.licence_box, self.is_fields, self.is_state),
@@ -1121,7 +1122,7 @@ class SettingsView(View):
             **{key: box.value for key, box in self.sound_boxes.items()},
             "tracker_mode": items[active]["tracker_mode"], "tracker_minutes": items[active]["tracker_minutes"],
             "tracker_profile": items[active]["tracker_profile"], "tracker_still_minutes": self.trk_still.value or "60",
-            "offer_tracker": bool(self.offer_tracker.value), "road_alerts": bool(self.road_alerts.value), "meet_alerts": bool(self.meet_alerts.value),
+            "offer_tracker": bool(self.offer_tracker.value), "offer_tracker_off": bool(self.offer_tracker_off.value), "road_alerts": bool(self.road_alerts.value), "meet_alerts": bool(self.meet_alerts.value),
             "road_alert_km": self.road_km.value or "5",
             "digi_mode": self.digi_mode.value or "off", "digi_max_hops": self.digi_hops.value or "2",
             "digi_aliases": (self.digi_aliases.value or "").strip().upper(),

@@ -190,12 +190,31 @@ a message to a UV-CORE station only in its own. When TAK starts, the app asks wh
 encrypted packets cannot be read (amateur radio is not encrypted). On a phone the arrow at the top of GeoChat
 leads back to the map.
 
+## Navigation and routes
+
+Not a way along the roads: an **arrow and a distance**, as with geocaching.
+
+- **Navigate in the app**: long press (right click) on the map › *Navigate in the app*, or in a station's details
+  (it follows the station as it moves – a friend, a support vehicle), or at a route's point. A bar over the map shows
+  the arrow, how far, the direction in degrees and, moving, about how long; a dashed line leads to the goal. The arrow
+  turns with where you go while you move; standing still it points from north (↑ north). Near the goal (30 m) a
+  sound says you are there; ✕ ends it, a tap on the bar shows the goal.
+- **Routes (GPX, KML)**: the map's menu (the cloud) › *Routes (GPX, KML)…* imports GPX, KML and KMZ files – a race's
+  course, a friend's walk, a track from another tracker – with their points (⚑). Each can be shown or hidden, in its
+  own colour; ⋮ › *Follow* (or *Follow backwards*): the bar then says how much of it is left and leads along it, and
+  a sound and a line say when you are more than 50 m off it and when you are back.
+- **Follow its way**: in a station's details – the way it went (its positions of the last hour) becomes the route.
+- **Save my way as GPX**: the app records where you went from the GPS (the last week); the Routes window saves the last
+  3 hours, day or week as a GPX file for others to follow.
+
 ## Tracker and alerts
 
 The tracker (▶ in the position button) sends your GPS position by itself: at a fixed interval or **smart**
 (SmartBeaconing – rarely when standing, the faster the more often, at once in a turn). *Settings › Tracker* has
 **alerts** for warnings and **other moving stations** ahead of you (a bubble and a sound), and offering the tracker when
-it looks like you are driving.
+it looks like you are driving. The other way round: with the tracker on and you standing in one place (within some
+150 m) for **an hour and a half**, the app offers to switch it off – once a stop; on a phone in the background as a
+notification.
 
 ## Settings › TNC connection
 
@@ -233,7 +252,8 @@ itself). With a fix the map and the beacon use the GPS position.
 ## Settings › Tracker
 
 A fixed interval or smart (SmartBeaconing), how often when standing, alerts for warnings and moving stations ahead
-(how far ahead), offering the tracker when it looks like you are driving.
+(how far ahead), offering the tracker when it looks like you are driving, and offering to switch it off after
+standing still for an hour and a half.
 
 ## Settings › Digipeater
 

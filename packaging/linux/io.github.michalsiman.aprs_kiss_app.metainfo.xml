@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.15.3" date="2026-11-30" type="development">
+      <description>
+        <p>Navigation in the app with an arrow and a distance, to a place or a moving station; routes from GPX, KML and KMZ files to follow; a station's way to follow; your own way saved as GPX; the tracker offers to switch off after a long stop.</p>
+      </description>
+    </release>
     <release version="1.15.2" date="2026-11-30" type="development">
       <description>
         <p>Station tags on the map: speed and direction, altitude, weather and how long ago heard, as chosen; an arrow the way a moving station goes.</p>

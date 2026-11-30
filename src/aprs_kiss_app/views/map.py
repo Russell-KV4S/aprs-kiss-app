@@ -9,8 +9,10 @@ import time
 
 import flet as ft
 import flet_map as fm
-from aprs_kiss_core import localwx, mapfilter, maptags, repeater, units
+from aprs_kiss_core import localwx, mapfilter, maptags, navigate, repeater, units
+from aprs_kiss_core import routes as routes_mod
 
+from .. import nav_ui
 from ..legend import COLOR_ME, emergency, heard_via, map_label, show_legend, station_color, visible
 from ..offline_map import LAND, MIN_ZOOM, BaseMap, Region, ScaleBar, gestures
 from ..symbols import emoji, picture
@@ -33,6 +35,7 @@ CAMERA_SECONDS = 2.0  # while the map is shown, where it is looking is asked for
 TRAIL_SECONDS = 1800  # the trails show the last half hour
 TRAIL_COLOR = "#E53935"  # one red, like aprs.fi
 MEASURE_COLOR = "#6A1B9A"  # the measured line: a colour no station label uses
+NAV_COLOR = "#0D47A1"  # the line to where the navigation goes, a followed station's way
 COURSE_COLOR = "#C62828"  # the arrow at a moving station's symbol
 LEADER_COLOR = "#8E8E8E"  # from a spread-out marker to where the station really is
 FOLLOW_ZOOM = 13.0  # while the tracker runs the map follows us at this zoom…
@@ -84,8 +87,14 @@ class MapView(View):
         self.measure_pins = fm.MarkerLayer(markers=[])
         self.points = fm.MarkerLayer(markers=[])  # a position from a message or the chat, shown on request
         self._measure: list[tuple[float, float]] = []
+        # imported routes (GPX, KML) and their points, and the line to where the navigation goes: under the stations
+        self.routes_layer = fm.PolylineLayer(polylines=[])
+        self.route_points = fm.MarkerLayer(markers=[])
+        self.nav_line = fm.PolylineLayer(polylines=[])
+        self._routes_key: tuple | None = None
         self.base = BaseMap(self.markers, center, self._zoom, MUTED_OPACITY if conf.map_muted else 1.0, self.trails,
-                            overlays=(self.measure_line, self.measure_pins, self.points))
+                            overlays=(self.measure_line, self.measure_pins, self.points),
+                            under=(self.routes_layer, self.nav_line, self.route_points))
         self.tiles = self.base.tiles
         self.map = fm.Map(
             expand=True,
@@ -197,8 +206,110 @@ class MapView(View):
         self.text_scale = 1.0
         self.probe = ft.Row([map_label(PROBE_TEXT)], tight=True, on_size_change=self._probed,
                             size_change_interval=0)  # under the map, out of sight (positioned ones report no size)
+        # navigation in the app: an arrow, how far, where to (a tap: the goal on the map), ✕ ends it
+        self.nav_arrow = ft.Icon(ft.Icons.NAVIGATION, size=34, color=ft.Colors.PRIMARY, rotate=ft.Rotate(0))
+        self.nav_dist = ft.Text(size=20, weight=ft.FontWeight.BOLD)
+        self.nav_sub = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT, max_lines=2)
+        self.nav_box = ft.Container(
+            ft.Row([ft.Container(
+                ft.Row([self.nav_arrow, ft.Column([self.nav_dist, self.nav_sub], spacing=0, tight=True),
+                        ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=self.t("nav_stop"),
+                                      on_click=lambda _e: self.app.nav.stop())],
+                       tight=True, spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                bgcolor=ft.Colors.with_opacity(0.95, ft.Colors.SURFACE), border_radius=16,
+                padding=ft.Padding.only(left=12, right=2, top=4, bottom=4), on_click=self._nav_goal,
+                shadow=ft.BoxShadow(blur_radius=6, color=ft.Colors.with_opacity(0.35, ft.Colors.BLACK)),
+            )], alignment=ft.MainAxisAlignment.CENTER),
+            left=60, right=60, top=56, visible=False,
+        )
+        self.routes_changed()
         return ft.Stack([self.probe, self.menu, self.overlay, self.wx_corner, self.controls.control, self.scale.control, self.base.credit,
-                         self.measure_box, self.back_btn], expand=True, on_size_change=self._sized)
+                         self.measure_box, self.back_btn, self.nav_box], expand=True, on_size_change=self._sized)
+
+    # ─── routes (GPX, KML) and the navigation in the app ─────
+
+    def routes_changed(self) -> None:
+        """The imported routes shown, in their colours, with their points (a tap: navigate there)."""
+        nav = self.app.nav
+        shown = nav.library.shown()
+        target = nav.target or {}
+        followed = target.get("id") if target.get("kind") == "route" else None
+        key = (tuple((i["id"], i["color"]) for i, _r in shown), followed)
+        if key == self._routes_key:
+            return
+        self._routes_key = key
+        lines, pins = [], []
+        for item, route in shown:
+            for line in route.lines:
+                lines.append(fm.PolylineMarker(
+                    coordinates=[fm.MapLatitudeLongitude(lat, lon) for lat, lon in routes_mod.thinned(line)],
+                    color=item["color"], stroke_width=6 if item["id"] == followed else 4,
+                    border_color=ft.Colors.WHITE, border_stroke_width=1.5))
+            for lat, lon, name in route.points[:300]:
+                pins.append(fm.Marker(
+                    coordinates=fm.MapLatitudeLongitude(lat, lon), width=120, height=46,
+                    alignment=ft.Alignment.TOP_CENTER,
+                    content=ft.Container(ft.Column([
+                        ft.Icon(ft.Icons.FLAG, size=20, color=item["color"]),
+                        *([map_label(name[:24])] if name else []),
+                    ], spacing=0, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                        on_click=lambda _e, la=lat, lo=lon, n=name: nav_ui.waypoint_dialog(self.app, la, lo, n))))
+        self.routes_layer.polylines = lines
+        self.route_points.markers = pins
+
+    def nav_changed(self) -> None:
+        self._routes_key = None
+        self.routes_changed()
+        self.update_nav()
+        self.app.page.update()
+
+    def update_nav(self) -> None:
+        """The bar and the line to the goal, after each GPS fix and each look at the stations."""
+        nav = self.app.nav
+        t = self.t
+        if not nav.target:
+            if self.nav_box.visible or self.nav_line.polylines:
+                self.nav_box.visible = False
+                self.nav_line.polylines = []
+            return
+        status, here = nav.status()
+        self.nav_box.visible = True
+        name = nav.name()
+        lines = []
+        goal = nav.goal()
+        if goal and goal[0] == "way" and (nav.target or {}).get("kind") == "trail":  # where the station went
+            lines.append(fm.PolylineMarker(
+                coordinates=[fm.MapLatitudeLongitude(*p) for p in routes_mod.thinned(goal[1].points)],
+                color=NAV_COLOR, stroke_width=5, border_color=ft.Colors.WHITE, border_stroke_width=1.5))
+        if status is None:
+            self.nav_arrow.visible = False
+            self.nav_dist.value = name
+            self.nav_sub.value = t("nav_no_fix") if not here else t("nav_unknown")
+        else:
+            self.nav_arrow.visible = True
+            angle = status.turn if status.turn is not None else status.bearing
+            self.nav_arrow.rotate = ft.Rotate(math.radians(angle))
+            way = status.off is not None
+            self.nav_dist.value = t("nav_left", d=nav_ui.distance(status.metres)) if way else nav_ui.distance(status.metres)
+            bits = [name]
+            if way and status.off > navigate.OFF_METRES:
+                bits.append(t("nav_off", d=nav_ui.distance(status.off)))
+            bits.append(f"{status.bearing:.0f}°" + ("" if status.turn is not None else " " + t("nav_north_up")))
+            if status.eta is not None:
+                bits.append("≈ " + nav_ui.eta_text(status.eta))
+            self.nav_sub.value = " · ".join(bits)
+            self.nav_sub.color = ft.Colors.ERROR if way and status.off > navigate.OFF_METRES else ft.Colors.ON_SURFACE_VARIANT
+            if here and status.goal:
+                lines.append(fm.PolylineMarker(
+                    coordinates=[fm.MapLatitudeLongitude(*here), fm.MapLatitudeLongitude(*status.goal)],
+                    color=NAV_COLOR, stroke_width=3, stroke_pattern=fm.DashedStrokePattern(segments=[10, 8])))
+            nav.announce(status)
+        self.nav_line.polylines = lines
+
+    async def _nav_goal(self, _e=None) -> None:
+        status, _here = self.app.nav.status()
+        if status and status.goal:
+            await self.centre(*status.goal, max(self._zoom, 14))
 
     def _probed(self, e) -> None:
         scale = round(max(0.8, min(2.5, e.width / PROBE_WIDTH)), 2) if e.width else 1.0
@@ -628,7 +739,10 @@ class MapView(View):
         legend = ft.PopupMenuItem(self.t("legend"), icon=ft.Icons.HELP_OUTLINE,
                                   on_click=lambda _e: show_legend(self.app))
         tag_lines = ft.PopupMenuItem(self.t("map_tags"), icon=ft.Icons.LABEL_OUTLINE, on_click=self._tags_dialog)
-        self.source_btn = MapSourceButton(self.app, [self.muted, tags, tag_lines, symbols, weather, count, legend])
+        routes_item = ft.PopupMenuItem(self.t("routes_menu"), icon=ft.Icons.ROUTE,
+                                       on_click=lambda _e: nav_ui.open_routes(self.app))
+        self.source_btn = MapSourceButton(self.app, [self.muted, tags, tag_lines, routes_item, symbols, weather, count,
+                                                     legend])
         return self.source_btn.control
 
     def _gesture_end(self, _e=None) -> None:
@@ -708,6 +822,8 @@ class MapView(View):
     def on_event(self, kind, data) -> None:
         if kind == "objects":  # ours made, moved or deleted: on the map at once, not with the next packet heard
             self.force()
+        elif kind == "gps" and self.app.nav.target:  # each fix: the arrow and the distance anew
+            self.update_nav()
 
     def force(self) -> None:
         self.internet.selected = self.engine.config.show_internet
@@ -886,6 +1002,7 @@ class MapView(View):
         if [id(m) for m in markers] != [id(m) for m in self.markers.markers]:
             self.markers.markers = markers
         self._draw_trails(trails + leaders)
+        self.update_nav()  # a followed station has moved, or we have
 
     def _draw_trails(self, trails: list) -> None:
         """A thin red line joining where the station was (the marker shows where it is now); unchanged ones
@@ -921,6 +1038,7 @@ class MapView(View):
             ft.PopupMenuItem(content=self.t("measure_from"), icon=ft.Icons.STRAIGHTEN, data="measure"),
             *([ft.PopupMenuItem(content=self.t("measure_from_me"), icon=ft.Icons.NEAR_ME, data="measure_me")]
               if here else []),
+            ft.PopupMenuItem(content=self.t("nav_app"), icon=ft.Icons.EXPLORE, data="nav_app"),
             ft.PopupMenuItem(content=self.t("nav_here") if self.app.can_share else self.t("nav_web"),
                              icon=ft.Icons.NAVIGATION, data="navigate"),
             ft.PopupMenuItem(content=self.t("share_place"), icon=ft.Icons.SHARE, data="share"),
@@ -967,6 +1085,8 @@ class MapView(View):
                     o["name"], lat, lon, o["symbol"], o["comment"], mhz=o["mhz"], tone=o["tone"],
                     offset_khz=o["offset_khz"], via=o["via"], minutes=o["minutes"])):
                 self.app.toast(self.t("obj_moved", name=o["name"]))
+        elif e.item.data == "nav_app":
+            self.app.nav.place(lat, lon)
         elif e.item.data == "navigate":
             await self.app.navigate_to(lat, lon)
         elif e.item.data == "share":

@@ -186,11 +186,30 @@ potvrdí (✓✓ u tvé zprávy = doručeno). Tvoje poloha a zprávy všem jdou 
 v jejím. Po zapnutí TAK se aplikace zeptá, kdo je v dosahu. Šifrované pakety pluginu nepřečte (na amatérských
 pásmech se nešifruje). Na telefonu vede z GeoChatu zpět na mapu šipka nahoře.
 
+## Navigace a trasy
+
+Žádné vedení po silnicích: **šipka a vzdálenost**, jako při geocachingu.
+
+- **Navigovat v aplikaci**: dlouhý stisk (pravé tlačítko) na mapě › *Navigovat v aplikaci*, nebo v detailu stanice
+  (jde za ní, i když se pohybuje – kamarád, doprovodné auto), nebo u bodu trasy. Pruh nad mapou ukazuje šipku, jak
+  daleko, směr ve stupních a za pohybu i za jak dlouho; k cíli vede přerušovaná čára. Za pohybu se šipka natáčí podle
+  směru, kterým jdeš; ve stání ukazuje od severu (↑ sever). Blízko cíle (30 m) zazní zvuk; ✕ navigaci ukončí, klepnutí
+  na pruh ukáže cíl.
+- **Trasy (GPX, KML)**: nabídka mapy (mráček) › *Trasy (GPX, KML)…* nahraje soubory GPX, KML a KMZ – trasu závodu,
+  výlet kamaráda, záznam z jiného trackeru – i s jejich body (⚑). Každou jde ukázat nebo skrýt, ve vlastní barvě;
+  ⋮ › *Sledovat* (nebo *Sledovat obráceně*): pruh pak říká, kolik z ní zbývá, a vede po ní; zvuk a hláška řeknou, když
+  jsi víc než 50 m mimo ni a když jsi zase na ní.
+- **Jít po její trase**: v detailu stanice – kudy jela (její polohy za poslední hodinu) se stane trasou.
+- **Uložit mou cestu jako GPX**: aplikace zaznamenává z GPS, kudy jdeš (poslední týden); okno Trasy uloží poslední
+  3 hodiny, den nebo týden jako soubor GPX, aby šli ostatní po tobě.
+
 ## Tracker a upozornění
 
 Tracker (▶ v tlačítku polohy) posílá polohu z GPS sám: v pevném intervalu, nebo **chytře** (SmartBeaconing – když
 stojíš zřídka, čím rychleji jedeš tím častěji, hned v zatáčce). V *Nastavení › Tracker* jde zapnout **upozornění
 na výstrahy** a **jiné jedoucí stanice** před tebou (bublina a zvuk) a nabídka trackeru, když to vypadá, že jedeš.
+Naopak když tracker běží a ty **hodinu a půl** stojíš na jednom místě (zhruba do 150 m), aplikace nabídne jeho
+vypnutí – jednou za zastávku; na telefonu na pozadí jako upozornění.
 
 ## Nastavení › Připojení k TNC
 
@@ -227,7 +246,8 @@ S fixem používá mapa i maják polohu z GPS.
 ## Nastavení › Tracker
 
 Pevný interval nebo chytře (SmartBeaconing), jak často když stojíš, upozornění na výstrahy a jedoucí stanice před
-tebou (jak daleko dopředu), nabídnout tracker, když to vypadá, že jedeš.
+tebou (jak daleko dopředu), nabídnout tracker, když to vypadá, že jedeš, a nabídnout jeho vypnutí po hodině
+a půl stání.
 
 ## Nastavení › Digipeater
 

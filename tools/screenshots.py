@@ -361,7 +361,7 @@ async def desktop(lang, theme, only):
             await b.key("Escape", 2)
         if want("legend"):
             await b.click(376, 80)
-            await b.click(420, 614, 3)  # Legend, the last but one in the map's menu
+            await b.click(420, 662, 3)  # Legend, the last but one in the map's menu
             await b.shot(out("legend", lang, theme))
             await b.key("Escape", 2)
         if want("tracker-menu"):

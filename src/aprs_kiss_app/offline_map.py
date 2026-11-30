@@ -343,9 +343,11 @@ class BaseMap:
     """
 
     def __init__(self, markers: fm.MarkerLayer, center: tuple[float, float], zoom: float,
-                 tile_opacity: float = 1.0, trails: fm.PolylineLayer | None = None, overlays: tuple = ()) -> None:
+                 tile_opacity: float = 1.0, trails: fm.PolylineLayer | None = None, overlays: tuple = (),
+                 under: tuple = ()) -> None:
         self.markers, self.center, self.zoom, self.trails = markers, center, zoom, trails
         self.overlays = list(overlays)  # drawn over the stations (the distance measurement)
+        self.under = list(under)  # drawn under the stations and their trails (imported routes, the way to go)
         self.tiles = fm.TileLayer(url_template=TILES, user_agent_package_name=USER_AGENT, max_zoom=19,
                                   opacity=tile_opacity)
         self.offline: OfflineLayers | None = None
@@ -390,7 +392,7 @@ class BaseMap:
             credits.append("APRSdos")
         self.credit_text.value = ((" · ".join([*credits, *([] if self.retro else [ATTRIBUTION])]) + " (offline)")
                                   if offline else TOPO_CREDIT if topo else OSM_CREDIT)
-        return [self.tiles, *extra, *dos_layers, *([self.trails] if self.trails else []), self.markers,
+        return [self.tiles, *extra, *dos_layers, *self.under, *([self.trails] if self.trails else []), self.markers,
                 *self.overlays]
 
     def moved(self, lat: float, lon: float, zoom: float, offline: bool) -> bool:
