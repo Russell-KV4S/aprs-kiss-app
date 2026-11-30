@@ -116,9 +116,14 @@ začíná další kolo, odhlášení. Rádiem, internetem nebo obojím.
 **APRS On The Air** (aprsota.org): jedna stanice vysílá „operaci“ z kopce, parku nebo odkudkoli a ostatní ji volají
 APRS zprávami přes bota **OTA**, který každé spojení zapíše a ukáže na mapě webu. Bez účtu.
 
-- **Kdo vysílá** otevře okno s operacemi na vzduchu: značka, lokátor, vzdálenost od tebe, kolik minut zbývá a popis.
+- **Kdo vysílá** otevře okno s operacemi v éteru: značka, lokátor, vzdálenost od tebe, kolik minut zbývá a popis.
   Starší seznam (víc než 5 minut) se při otevření sám obnoví, jinak tlačítkem *Obnovit*. ⓘ u operace se zeptá na
-  podrobnosti. Operace, se kterými už máš QSL, jsou na konci se zelenou fajfkou *Spojeno*. *Volat* okno zavře.
+  podrobnosti. Operace, se kterými už máš QSL, jsou na konci se zelenou fajfkou *Spojeno*. Body se počítají za každou
+  operaci zvlášť: stanice, kterou máš v deníku z dřívější operace, má jen šedé *v deníku 29.11.* a nové spojení
+  se počítá znovu. *Volat* okno zavře.
+- **Deník** má tlačítko *Export do ADIF*: soubor .adi pro jiné deníky (časy v UTC, druh provozu PKT, aktivita
+  SIG APRSOTA; značky bez SSID, pásmo jen když si vybereš *Pásmo 2 m* – spojení mohlo jít přes internet a frekvence APRS se liší podle
+  regionu, proto bez frekvence).
 - **Deník** (kniha nahoře vedle ⓘ) si pamatuje každé spojení natrvalo: QSL od operace, kterou jsi volal, i QSL, které
   jsi poslal na své operaci, s časem, lokátorem a vzdáleností. Nahoře je statistika (spojení, kolikrát jsi volal, na
   svých operacích, různých stanic, dnes, nejdelší spojení) a ocenění, která ti bot udělil.

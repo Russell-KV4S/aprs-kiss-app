@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
 import flet as ft
 
@@ -117,7 +118,8 @@ class OtaView(View):
 
     def _fill_ops(self, now: float) -> None:
         eng = self.engine
-        worked = eng.ota_state.has_worked
+        def worked(station: str, when: float) -> bool:
+            return eng.ota_state.has_worked(station, when, eng.ota_ops.get(station))
         # those we already have a QSL from at the end: the list starts with who is still to be called
         ops = sorted(eng.ota_ops.values(), key=lambda o: (worked(o.station, now), o.minutes_left(now) is None,
                                                           o.minutes_left(now) or 0))
@@ -143,6 +145,9 @@ class OtaView(View):
             if done:  # its QSL is in: worked already
                 name += [ft.Icon(ft.Icons.CHECK_CIRCLE, size=16, color=ft.Colors.GREEN),
                          ft.Text(self.t("ota_worked"), size=12, color=ft.Colors.GREEN)]
+            elif (logged := eng.ota_logged(op.station)) is not None:  # worked in an earlier op: this one scores again
+                name.append(ft.Text(self.t("ota_in_log", date=units.current.date_text(logged)), size=12,
+                                    color=ft.Colors.ON_SURFACE_VARIANT))
             chase = (ft.OutlinedButton if done else ft.FilledTonalButton)(
                 self.t("ota_chase"), icon=ft.Icons.CALL_MADE, on_click=lambda _e, s=op.station: self._chase_from_list(s))
             rows.append(ft.Row([
@@ -245,8 +250,31 @@ class OtaView(View):
                           ft.Text(self.t("ota_log_title"), expand=True)], spacing=8),
             content=ft.Column(rows, spacing=8, tight=True, width=520, height=460 if long else None,
                               scroll=ft.ScrollMode.AUTO if long else None),
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+            actions=[*([ft.PopupMenuButton(  # the band only when wanted: the QSO may have gone over the internet
+                content=ft.Row([ft.Icon(ft.Icons.SAVE_ALT, color=ft.Colors.PRIMARY, size=18),
+                                ft.Text(self.t("ota_adif"), color=ft.Colors.PRIMARY)], spacing=6, tight=True),
+                items=[ft.PopupMenuItem(self.t("ota_adif_no_band"),
+                                        on_click=lambda _e: self.app.page.run_task(self._export_adif, None)),
+                       ft.PopupMenuItem(self.t("ota_adif_2m"),
+                                        on_click=lambda _e: self.app.page.run_task(self._export_adif, "2m"))])]
+                       if eng.ota_log else []),
+                     ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
         ))
+
+    async def _export_adif(self, band: str | None) -> None:
+        """The log for another logbook: an .adi file where the user picks."""
+        data = self.engine.ota_adif(band).encode("ascii")
+        call = ota.base_call(str(self.engine.me)) or "APRS"
+        try:
+            path = await ft.FilePicker().save_file(dialog_title=self.t("ota_adif"),
+                                                   file_name=f"{call}_APRSOTA_{time.strftime('%Y-%m-%d')}.adi",
+                                                   src_bytes=data)
+            if path and not self.app.mobile:  # a computer: the picker only gives the place, the file is ours to write
+                Path(path).write_bytes(data)
+            if path:
+                self.app.toast(self.t("routes_saved", path=path))
+        except Exception as err:  # noqa: BLE001
+            self.app.toast(str(err), error=True)
 
     def _chase_from_list(self, station: str) -> None:
         self.app.page.pop_dialog()  # the list closes; the call's own dialog comes instead

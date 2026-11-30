@@ -122,7 +122,12 @@ APRS messages through the **OTA** bot, which logs every contact on the website's
 
 - **Who is on the air** opens a window with the ops on the air: callsign, locator, distance from you, minutes left and
   what the op is. A list older than 5 minutes is asked anew when it opens, else by *Refresh*. ⓘ by an op asks for
-  its details. Ops whose QSL you already have are at the end with a green tick, *Worked*. *Chase* closes the window.
+  its details. Ops whose QSL you already have are at the end with a green tick, *Worked*. Points count per op: a
+  host you have in the log from an earlier op only shows a grey *in the log 11/29*, and a new contact scores
+  again. *Chase* closes the window.
+- **The log** has *Export ADIF*: an .adi file for other logbooks (times in UTC, mode PKT, activity SIG APRSOTA;
+  callsigns without the SSID, the band only when you pick *Band 2 m* – a QSO may have gone over the internet and the APRS frequency
+  differs by region, so no frequency).
 - **Log** (the book up by ⓘ) keeps every QSO for good: the QSL of an op you chased and each QSL you sent on your own
   op, with the time, locator and distance. On top: the statistics (QSOs, chased, on your ops, different stations,
   today, the furthest) and the awards the bot gave you.

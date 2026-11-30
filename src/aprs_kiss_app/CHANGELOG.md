@@ -4,6 +4,22 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.16.0 – 2026-11-30
+
+Everything from the 1.15.1 – 1.15.4 betas (APRS OTA answers counted in the menu, the Radtel RT-950 Pro with the
+Ferrite firmware over Bluetooth LE, your choice of what a station's tag says and an arrow the way a moving station
+goes, navigation in the app with an arrow and a distance, routes from GPX, KML and KMZ to follow, a station's way to
+follow, your own way saved as GPX, the tracker offering to switch off after a long stop, the Maidenhead locator grid
+on the map) and:
+
+- **APRS OTA log as ADIF**: the log's *Export ADIF* saves an .adi file for other logbooks – times in UTC, mode PKT,
+  the activity as SIG APRSOTA, callsigns without the APRS SSID; the band (2 m) only when you pick it, as a QSO may
+  have gone over the internet and the APRS frequency differs by region.
+- **Worked once per op**: points count for each op of a host, so *Who is on the air* ticks a host as *Worked* only
+  for its op on the air now – a new op of the same host, even right after the last one, is offered again, with a
+  grey *in the log 29.11.* by its callsign.
+- Czech: "V éteru" instead of "Na vzduchu", *Zahájit operaci*, *Prodloužit operaci*.
+
 ## 1.15.4 beta – 2026-11-30
 
 - **The locator grid on the map**: the map's menu (the cloud) › *Locator grid (QTH)* draws faint red lines of the

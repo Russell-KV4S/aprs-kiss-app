@@ -183,5 +183,67 @@ class EngineOtaTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(again.ota), 2)
 
 
+class WorkedPerOpTest(unittest.TestCase):
+    """A chaser scores once per op: the QSL counts for the host's op on the air now, not for its next one."""
+
+    T = 1_800_000_000.0
+
+    def op(self, minutes_left: int, heard: float) -> ota.Op:
+        return ota.Op("N0CALL-9", minutes=minutes_left, heard=heard)
+
+    def test_qsl_in_this_op(self):
+        st = ota.State(worked={"N0CALL": self.T})
+        self.assertTrue(st.has_worked("N0CALL-9", self.T + 600, self.op(40, self.T + 600)))
+
+    def test_qsl_hours_ago_is_an_earlier_op(self):
+        st = ota.State(worked={"N0CALL": self.T})
+        later = self.T + 14 * 3600
+        self.assertFalse(st.has_worked("N0CALL-9", later, self.op(7, later)))
+
+    def test_new_op_soon_after_the_last_one(self):
+        st = ota.State()
+        st.op_heard(self.op(30, self.T))  # ends at T + 30 min
+        st.worked["N0CALL"] = self.T + 600  # QSL in that op
+        new = self.op(60, self.T + 45 * 60)  # heard after it ended: a fresh op, ends T + 105 min
+        st.op_heard(new)
+        self.assertFalse(st.has_worked("N0CALL-9", self.T + 46 * 60, new))
+
+    def test_stay_is_the_same_op(self):
+        st = ota.State()
+        st.op_heard(self.op(30, self.T))
+        st.worked["N0CALL"] = self.T + 600
+        longer = self.op(50, self.T + 20 * 60)  # STAY: +30 min, still on the air
+        st.op_heard(longer)
+        self.assertTrue(st.has_worked("N0CALL-9", self.T + 21 * 60, longer))
+
+    def test_kept_over_a_restart(self):
+        st = ota.State(worked={"N0CALL": self.T})
+        st.op_heard(self.op(30, self.T))
+        again = ota.State.from_dict(st.as_dict(), self.T + 60)
+        self.assertEqual(again.op_end, st.op_end)
+
+
+class AdifTest(unittest.TestCase):
+    def test_records(self):
+        log = [ota.qso(1_800_000_000.0, "chase", "N0CALL-7", "Díky za QSO 73", "QF44oo", here=(49.75, 13.38)),
+               ota.qso(1_800_003_600.0, "host", "N0CALL-9", "tnx", "JN69")]
+        text = ota.to_adif(log, "OK1SIM-15", "APRS & Packet", "1.0")
+        self.assertIn("<EOH>", text)
+        self.assertEqual(text.count("<EOR>"), 2)
+        self.assertIn("<CALL:6>N0CALL ", text)  # no APRS SSID
+        self.assertIn("<STATION_CALLSIGN:6>OK1SIM ", text)
+        self.assertIn("<QSO_DATE:8>20270115 ", text)
+        self.assertIn("<TIME_ON:6>080000 ", text)  # UTC
+        self.assertIn("<MODE:3>PKT ", text)
+        self.assertIn("<GRIDSQUARE:6>QF44oo ", text)
+        self.assertIn("<MY_GRIDSQUARE:6>JN69qs ", text)
+        self.assertIn("<SIG:7>APRSOTA <SIG_INFO:8>N0CALL-7 ", text)
+        self.assertIn("<MY_SIG:7>APRSOTA <MY_SIG_INFO:9>OK1SIM-15 ", text)
+        self.assertIn("<COMMENT:14>Diky za QSO 73 ", text)  # ASCII only
+        text.encode("ascii")
+        self.assertNotIn("<BAND:", text)
+        self.assertIn("<BAND:2>2m ", ota.to_adif(log, "OK1SIM-15", band="2m"))
+
+
 if __name__ == "__main__":
     unittest.main()
