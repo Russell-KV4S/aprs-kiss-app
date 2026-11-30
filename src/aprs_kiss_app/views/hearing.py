@@ -41,7 +41,7 @@ def open_hearing(app, seconds: int = PERIODS[0]) -> None:
             app.page.pop_dialog()
             if entry.get("latitude") is not None:
                 app.select("map")
-                await app.view("map").centre(entry["latitude"], entry["longitude"], 12)
+                await app.view("map").show_here(entry["latitude"], entry["longitude"], 12)
         return go
 
     def rows(kind: str, icon) -> list[ft.Control]:

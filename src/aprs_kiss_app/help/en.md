@@ -127,6 +127,9 @@ APRS messages through the **OTA** bot, which logs every contact on the website's
   its details. Ops whose QSL you already have are at the end with a green tick, *Worked*. Points count per op: a
   host you have in the log from an earlier op only shows a grey *in the log 11/29*, and a new contact scores
   again. *Chase* closes the window.
+- **The bell** in the header turns on new-op notifications for 12 hours (then it ends by itself): every 30 minutes the
+  app asks (over the internet, not by radio, gentle on the bot) who is on the air and tells of an op you have not worked yet with a notification – in the background
+  too. It goes by itself when the op ends or once you work it, so none are waiting in the morning.
 - **The log** has *Export ADIF*: an .adi file for other logbooks (times in UTC, mode PKT, activity SIG APRSOTA;
   callsigns without the SSID, the band only when you pick *Band 2 m* – a QSO may have gone over the internet and the APRS frequency
   differs by region, so no frequency).
@@ -149,8 +152,8 @@ APRS messages through the **OTA** bot, which logs every contact on the website's
 
 Stations heard by radio or seen on the internet: distance, direction, how heard, **device** (Kenwood TH-D75,
 APRSdroid… from the APRS device database), icon and comment. Sort by time, distance or callsign, search, the colour
-legend. **A station's details**: its last packet, path, weather, speed and altitude, *Show on map*, *Send message*,
-callbooks (QRZ.com, HamQTH, QRZCQ, aprs.fi). **Trail colour**: red, or another from the palette; a station with its
+legend. **A station's details**: its last packet, path, weather, speed and altitude, *Show on map* (the map
+moves there and a red ring blinks round it five times), *Send message*, callbooks (QRZ.com, HamQTH, QRZCQ, aprs.fi). **Trail colour**: red, or another from the palette; a station with its
 own colour has its trail on the map always, even with the trails off – an easy way to follow a few stations.
 
 ## Who hears me
@@ -242,7 +245,7 @@ notification.
 - **Sound-card modem (Direwolf)** on a computer: the sound card and PTT (VOX, CM108, serial port); the app sets
   Direwolf up and starts it. *Direwolf log* shows its output.
 - **TX delay** for the TNC; **Switch transmitting on after every start** (an unattended digipeater or iGate).
-- **Radio frequency**: VR-N76, UV-PRO and GA-5WB radios are tuned from the app (*Tune*, *Original*).
+- **Radio frequency**: VR-N76, UV-PRO and GA-5WB radios are tuned from the app (*Tune*, *Original*). Other radios (Kenwood TH-D74/D75, Yaesu…) ignore the command in KISS mode, even though the app says it was sent.
 
 ## Settings › Station
 

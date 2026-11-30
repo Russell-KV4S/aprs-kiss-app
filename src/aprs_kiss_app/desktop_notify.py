@@ -43,7 +43,7 @@ def gvariant(text: str) -> str:
 
 
 def commands(title: str, text: str, tag: str, platform: str | None = None, flatpak: bool | None = None,
-             which=shutil.which) -> list[tuple[list[str], dict[str, str] | None]]:
+             which=shutil.which, expire_ms: int = 0) -> list[tuple[list[str], dict[str, str] | None]]:
     """The command(s) to try, first that starts wins; each with extra environment variables or None."""
     platform = platform or sys.platform
     text = text[:300]
@@ -61,9 +61,11 @@ def commands(title: str, text: str, tag: str, platform: str | None = None, flatp
                 out.append((["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications",
                              "--object-path", "/org/freedesktop/Notifications",
                              "--method", "org.freedesktop.Notifications.Notify", "--", gvariant("APRS & Packet"), "0",
-                             gvariant(APP_ID), gvariant(title), gvariant(text), "[]", "{'desktop-entry': <%s>}" % gvariant(APP_ID), "-1"], None))
+                             gvariant(APP_ID), gvariant(title), gvariant(text), "[]", "{'desktop-entry': <%s>}" % gvariant(APP_ID),
+                             str(int(expire_ms)) if expire_ms else "-1"], None))
         if which("notify-send"):
-            out.append((["notify-send", "--app-name=APRS & Packet", f"--icon={APP_ID}", "--", title, text], None))
+            out.append((["notify-send", "--app-name=APRS & Packet", f"--icon={APP_ID}",
+                         *([f"--expire-time={int(expire_ms)}"] if expire_ms else []), "--", title, text], None))
         return out
     if platform == "win32":
         return [(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
@@ -86,9 +88,10 @@ def _run(cands: list[tuple[list[str], dict[str, str] | None]]) -> None:
             _LOGGER.info("Notification with %s: %s", cmd[0], err)
 
 
-def notify(title: str, text: str, tag: str = "message") -> bool:
-    """Show the notification (in a thread, the next way when one fails); False when there is no way at all."""
-    cands = commands(title, text, tag)
+def notify(title: str, text: str, tag: str = "message", expire_ms: int = 0) -> bool:
+    """Show the notification (in a thread, the next way when one fails); False when there is no way at all.
+    expire_ms: gone by itself after this long (Linux; elsewhere the system decides)."""
+    cands = commands(title, text, tag, expire_ms=expire_ms)
     if cands:
         threading.Thread(target=_run, args=(cands,), daemon=True, name="notify").start()
     return bool(cands)

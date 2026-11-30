@@ -123,6 +123,9 @@ APRS zprávami přes bota **OTA**, který každé spojení zapíše a ukáže na
   podrobnosti. Operace, se kterými už máš QSL, jsou na konci se zelenou fajfkou *Spojeno*. Body se počítají za každou
   operaci zvlášť: stanice, kterou máš v deníku z dřívější operace, má jen šedé *v deníku 29.11.* a nové spojení
   se počítá znovu. *Volat* okno zavře.
+- **Zvoneček** v záhlaví zapne upozornění na nové operace na 12 hodin (pak se samo vypne): každých 30 minut se
+  aplikace (přes internet, ne rádiem, aby bot nebyl zahlcen) zeptá, kdo vysílá, a na operaci, se kterou ještě nemáš spojení, upozorní notifikací – i na pozadí. Notifikace sama
+  zmizí, když operace skončí nebo když s ní uděláš spojení, takže ráno nečekají staré.
 - **Deník** má tlačítko *Export do ADIF*: soubor .adi pro jiné deníky (časy v UTC, druh provozu PKT, aktivita
   SIG APRSOTA; značky bez SSID, pásmo jen když si vybereš *Pásmo 2 m* – spojení mohlo jít přes internet a frekvence APRS se liší podle
   regionu, proto bez frekvence).
@@ -146,7 +149,7 @@ APRS zprávami přes bota **OTA**, který každé spojení zapíše a ukáže na
 Seznam stanic slyšených rádiem nebo viděných na internetu: vzdálenost, směr, jak byla slyšet, **zařízení**
 (Kenwood TH-D75, APRSdroid… podle databáze APRS zařízení), ikona a komentář. Řazení podle času, vzdálenosti nebo
 značky, hledání, legenda barev. **Detail stanice**: poslední paket, cesta, počasí, rychlost a výška, *Ukázat na
-mapě*, *Poslat zprávu*, katalogy značek (QRZ.com, HamQTH, QRZCQ, aprs.fi). **Barva trasy**: červená, nebo jiná z palety;
+mapě* (mapa se na stanici posune a kolem ní pětkrát zabliká červený kroužek), *Poslat zprávu*, katalogy značek (QRZ.com, HamQTH, QRZCQ, aprs.fi). **Barva trasy**: červená, nebo jiná z palety;
 stanice s vlastní barvou má trasu na mapě vždy, i když jsou trasy vypnuté – snadno tak sleduješ jen pár stanic.
 
 ## Kdo mě slyší
@@ -236,7 +239,7 @@ vypnutí – jednou za zastávku; na telefonu na pozadí jako upozornění.
 - **Zvukový modem (Direwolf)** na počítači: zvuková karta a PTT (VOX, CM108, sériový port); aplikace Direwolf nastaví a
   spustí. *Log Direwolfu* ukáže jeho výstup.
 - **TX delay** pro TNC; **Po každém startu zapnout vysílání** (digipeater nebo iGate bez obsluhy).
-- **Frekvence rádia**: rádia VR-N76, UV-PRO, GA-5WB se naladí z aplikace (*Naladit*, *Původní*).
+- **Frekvence rádia**: rádia VR-N76, UV-PRO, GA-5WB se naladí z aplikace (*Naladit*, *Původní*). Jiná rádia (Kenwood TH-D74/D75, Yaesu…) příkaz v režimu KISS ignorují, i když aplikace hlásí, že ho odeslala.
 
 ## Nastavení › Stanice
 

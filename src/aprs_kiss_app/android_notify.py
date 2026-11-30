@@ -86,10 +86,13 @@ def restyle_service_notification() -> bool:
 MESSAGES_CHANNEL = "aprs_kiss_messages"  # a message or a chat line came in (the app beeps itself: silent channel)
 MESSAGE_ID = 4250
 CHAT_ID = 4251
+OTA_CHANNEL = "aprs_kiss_ota"  # APRS OTA: a new op on the air
+OTA_ID = 4300  # + a number per station (OTA_IDS of them)
+OTA_IDS = 500
 
 
 def notify(title: str, text: str, channel_name: str, channel: str = CHANNEL, nid: int = NOTIFICATION_ID,
-           silent: bool = False, sub: str | None = None, number: int = 0) -> bool:
+           silent: bool = False, sub: str | None = None, number: int = 0, timeout_ms: int = 0) -> bool:
     """Show a notification that opens the app when tapped; False when it could not.
     `sub`: a short line in the header (e.g. how many unread), `number`: the count on the app's icon."""
     try:
@@ -122,6 +125,8 @@ def notify(title: str, text: str, channel_name: str, channel: str = CHANNEL, nid
         if number:
             builder.setNumber(number)
         builder.setAutoCancel(True)
+        if timeout_ms and sdk >= 26:  # gone by itself when it no longer holds (an op off the air), app or not
+            builder.setTimeoutAfter(int(timeout_ms))
         builder.setContentIntent(pending)
         manager.notify(nid, builder.build())
         return True

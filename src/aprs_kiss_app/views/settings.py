@@ -251,13 +251,13 @@ class SettingsView(View):
                                        input_filter=ft.InputFilter(r"^[0-9]*[.,]?[0-9]*$"))
         # Use a TNC (off: "None", issue #10), how the link is now, and connect / disconnect from here (issue #9)
         self.tnc_enabled = ft.Switch(label=t("tnc_enabled"), value=c.tnc_enabled, on_change=self._tnc_enabled_changed)
-        self.tnc_state = ft.Text(size=13)
+        self.tnc_state = ft.Text(size=13, selectable=True, expand=True)  # an error in full, wrapped, to copy
         self.tnc_state_icon = ft.Icon(ft.Icons.CIRCLE, size=12)
         self.tnc_connect_btn = ft.FilledButton(t("tnc_connect"), icon=ft.Icons.LINK, on_click=self._tnc_connect)
         self.tnc_disconnect_btn = ft.OutlinedButton(t("tnc_disconnect"), icon=ft.Icons.LINK_OFF,
                                                     on_click=self._tnc_disconnect)
         self.tnc_box = ft.Column([
-            ft.Row([self.tnc_state_icon, self.tnc_state], spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            ft.Row([self.tnc_state_icon, self.tnc_state], spacing=8, vertical_alignment=ft.CrossAxisAlignment.START),
             ft.Row([self.tnc_connect_btn, self.tnc_disconnect_btn], wrap=True, spacing=8, run_spacing=6),
         ], spacing=6, tight=True)
         self.tune_btn = ft.FilledTonalButton(t("radio_freq_set"), icon=ft.Icons.TUNE, on_click=self._radio_freq_set)

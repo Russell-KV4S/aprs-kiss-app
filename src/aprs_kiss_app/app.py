@@ -14,13 +14,14 @@ import threading
 import time
 import traceback
 import weakref
+import zlib
 from collections.abc import Awaitable
 from datetime import date
 from typing import Any
 
 import flet as ft
 
-from aprs_kiss_core import android_bt, android_usb, ble, deviceid, drivedetect, profiles, roadalert, units, winlink
+from aprs_kiss_core import android_bt, android_usb, ble, deviceid, drivedetect, ota, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
 from . import android_notify, ble_flet, desktop_notify, nav_ui
 from aprs_kiss_core.config import VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
@@ -36,7 +37,7 @@ from .phone_gps import PhoneGps
 from .tracker_ui import PositionButton
 from .symbols import symbol_info
 from . import legend
-from .views.base import View, adapt, clock, distance_text
+from .views.base import View, adapt, clock, distance_km, distance_text
 from .views.bbs import BbsView
 from .views.tak import TakView
 from . import shared
@@ -67,6 +68,8 @@ SECTIONS = {"map": "aprs", "messages": "aprs", "bulletins": "aprs", "thursday": 
 # APRS screens used now and then: under "More" in the menu, with two dialogs (who hears me, our objects)
 MORE_KEYS = ("bulletins", "thursday", "ota")
 FLUSH_DELAY = 0.25
+OTA_WATCH_SECONDS = 30 * 60  # APRS OTA watch: who is on the air, asked this often (gentle on the bot)
+OTA_WATCH_HOURS = 12  # …and for this long after it was switched on, then it ends by itself
 TICK_SECONDS = 5.0
 THEME_EVERY = 6  # ticks: the desktop theme is looked at every 30 s
 
@@ -1054,6 +1057,7 @@ class App:
                 self._road_check()
                 self._drive_check()
                 self._stand_check()
+                self._ota_watch()
             except Exception:  # noqa: BLE001 - a warning is not worth stopping the app's clock
                 logging.getLogger(__name__).exception("Road alerts")
 
@@ -1651,6 +1655,79 @@ class App:
         """Nobody is looking: the phone app in the background, or the computer's window not in front."""
         return not self._foreground or self._window_away
 
+    # ─── APRS OTA: new ops on the air, while we are not looking ─────────
+
+    def _ota_watch(self) -> None:
+        """While switched on (OTA_WATCH_HOURS at most), every OTA_WATCH_SECONDS ask the bot who is on the air (over
+        the internet only: no radio traffic all night); an op we have not worked yet comes as a notification, gone by itself when the op goes off the
+        air (or once we have worked it, or it is no longer in the list)."""
+        engine = self.engine
+        notified: dict[str, tuple[int, float, float]] = self.__dict__.setdefault("_ota_notified", {})
+        now = time.time()
+        conf = engine.config
+        if conf.ota_watch_until and conf.ota_watch_until <= now:  # its 12 hours are over: off by itself
+            conf.ota_watch_until = 0.0
+            self.save_config_soon()
+            if self.has_view("ota"):
+                self.view("ota").show_watch()
+        if not conf.ota_watch_until or engine.exclusive_mode:
+            for key in list(notified):
+                self._ota_unnotify(notified.pop(key)[0])
+            return
+        asked = self.__dict__.get("_ota_watch_asked", 0.0)
+        online = bool(engine.aprsis and engine.aprsis.connected)
+        if (online and now - max(asked, engine.ota_ops_heard) >= OTA_WATCH_SECONDS
+                and not engine.ota_wait("CQ!", now)):
+            self._ota_watch_asked = now
+
+            async def ask() -> None:
+                with contextlib.suppress(Exception):  # nothing to say: the next round asks again
+                    await engine.send_ota("CQ!", "internet")
+            self.page.run_task(ask)
+        mine = ota.base_call(str(engine.me))
+        current = {}
+        for op in engine.ota_ops.values():
+            key = ota.base_call(op.station)
+            left = op.minutes_left(now)
+            if not left or key == mine or engine.ota_state.has_worked(op.station, now, op):
+                continue
+            current[key] = op
+        for key in list(notified):  # off the air, worked, or no longer in a newer list: the notification goes
+            nid, end, _when = notified[key]
+            if key not in current or end <= now:
+                self._ota_unnotify(nid)
+                del notified[key]
+        for key, op in current.items():
+            end = op.end or now
+            if key in notified and abs(notified[key][1] - end) < 30 * 60:
+                notified[key] = (notified[key][0], end, notified[key][2])  # the same op (STAY moves its end)
+                continue
+            nid = android_notify.OTA_ID + zlib.crc32(key.encode()) % android_notify.OTA_IDS
+            here = engine.my_position()
+            where = (op.lat, op.lon) if op.lat is not None and op.lon is not None else ota.grid_to_latlon(op.grid)
+            bits = [op.grid or ""]
+            if here and where:
+                bits.append(units.current.distance_short(distance_km(*here, *where)))
+            bits.append(self.t("ota_left", m=op.minutes_left(now)))
+            if op.description:
+                bits.append(op.description)
+            title = self.t("ota_watch_title", call=op.station)
+            text = " · ".join(b for b in bits if b)
+            notified[key] = (nid, end, now)
+            if not self._away():
+                self.toast(f"{title}: {text}", seconds=8)
+                continue
+            ms = max(60_000, int((end - now) * 1000))
+            if self.android:
+                android_notify.notify(title, text, "APRS OTA", channel=android_notify.OTA_CHANNEL, nid=nid,
+                                      timeout_ms=ms)
+            elif not self.mobile and not getattr(self.page, "web", False):
+                desktop_notify.notify(title, text, f"ota-{key}", expire_ms=ms)
+
+    def _ota_unnotify(self, nid: int) -> None:
+        if self.android:
+            android_notify.cancel(nid)
+
     def _system_notify(self, title: str, text: str, nid: int, unread: int = 0) -> bool:
         """The system's own notification (Android, Linux, Windows, macOS); False where there is none.
         `unread`: all unread messages, said under the message (Android: in the notification's header)."""
@@ -1879,7 +1956,7 @@ class App:
         async def on_map(_e) -> None:
             self.page.pop_dialog()
             self.select("map")
-            await self.view("map").centre(entry["latitude"], entry["longitude"])
+            await self.view("map").show_here(entry["latitude"], entry["longitude"])
 
         def message(_e) -> None:
             self.page.pop_dialog()

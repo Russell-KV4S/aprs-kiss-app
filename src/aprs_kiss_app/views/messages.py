@@ -417,7 +417,7 @@ class MessagesView(View):
         entry = self._station()
         if entry:
             self.app.select("map")
-            await self.app.view("map").centre(entry["latitude"], entry["longitude"])
+            await self.app.view("map").show_here(entry["latitude"], entry["longitude"])
 
     def _bubble(self, m: dict) -> ft.Control:
         out = m["direction"] == "out"

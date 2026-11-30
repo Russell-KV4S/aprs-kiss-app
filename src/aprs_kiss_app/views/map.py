@@ -37,6 +37,9 @@ TRAIL_SECONDS = 1800  # the trails show the last half hour
 TRAIL_COLOR = "#E53935"  # one red, like aprs.fi
 MEASURE_COLOR = "#6A1B9A"  # the measured line: a colour no station label uses
 GRID_LINE = "#80D32F2F"  # the locator grid: faint red lines (ARGB)…
+FLASH_PX = 64  # "Show on map": a red ring this wide…
+FLASH_COLOR = "#E53935"
+FLASH_TIMES, FLASH_ON, FLASH_OFF = 5, 0.45, 0.3  # …blinking five times, some four seconds
 NAV_STALE_SECONDS = 15 * 60  # a station navigated to, heard longer ago: its place shown in orange
 GRID_LABEL_PX = (64, 18)  # a locator name's room on screen (JN69qr, 11 pt bold)
 GRID_TEXT = "#CCC62828"  # …and the squares' names
@@ -94,7 +97,9 @@ class MapView(View):
         # measuring a distance: a dashed line between two points, a pin at each end
         self.measure_line = fm.PolylineLayer(polylines=[])
         self.measure_pins = fm.MarkerLayer(markers=[], rotate=True)
-        self.points = fm.MarkerLayer(markers=[], rotate=True)  # a position from a message or the chat, shown on request
+        self.points = fm.MarkerLayer(markers=[], rotate=True)
+        self.flash = fm.MarkerLayer(markers=[], rotate=True)  # a red ring blinking where "Show on map" points
+        self._flash_run = 0  # a position from a message or the chat, shown on request
         self._measure: list[tuple[float, float]] = []
         # imported routes (GPX, KML) and their points, and the line to where the navigation goes: under the stations
         self.routes_layer = fm.PolylineLayer(polylines=[])
@@ -106,7 +111,7 @@ class MapView(View):
         self.grid_labels = fm.MarkerLayer(markers=[], rotate=True)
         self._grid_key: tuple | None = None
         self.base = BaseMap(self.markers, center, self._zoom, MUTED_OPACITY if conf.map_muted else 1.0, self.trails,
-                            overlays=(self.measure_line, self.measure_pins, self.points),
+                            overlays=(self.measure_line, self.measure_pins, self.points, self.flash),
                             under=(self.grid_lines, self.grid_labels, self.routes_layer, self.nav_line, self.route_points))
         self.tiles = self.base.tiles
         self.map = fm.Map(
@@ -1260,6 +1265,34 @@ class MapView(View):
     def _measure_clear(self, _e=None) -> None:
         self._measure = []
         self._draw_measure()
+
+    async def show_here(self, lat: float, lon: float, zoom: float | None = None) -> None:
+        """"Show on map": the map centred on the place, and a red ring blinking round it a few times, so that
+        among many symbols it is clear which one is meant."""
+        await self.centre(lat, lon, zoom if zoom is not None else max(self.base.zoom, 13))
+        self.app.page.run_task(self._blink, lat, lon)
+
+    async def _blink(self, lat: float, lon: float) -> None:
+        self._flash_run += 1
+        run = self._flash_run  # a newer "Show on map" takes over
+        # round the symbol's disc, which sits DISC_ABOVE_PX over the station's point: the box twice that taller,
+        # the ring at its top (the box's middle is the point; counter-rotated, "above" stays up on a turned map)
+        ring = fm.Marker(coordinates=fm.MapLatitudeLongitude(lat, lon), width=FLASH_PX,
+                         height=FLASH_PX + 2 * DISC_ABOVE_PX,
+                         content=ft.Column([ft.Container(width=FLASH_PX, height=FLASH_PX, border_radius=FLASH_PX / 2,
+                                                         border=ft.Border.all(4, FLASH_COLOR),
+                                                         bgcolor=ft.Colors.with_opacity(0.12, FLASH_COLOR))],
+                                           alignment=ft.MainAxisAlignment.START, spacing=0))
+        await asyncio.sleep(0.4)  # the map has moved there
+        for _ in range(FLASH_TIMES):
+            if run != self._flash_run:
+                return
+            self.flash.markers = [ring]
+            self.app.page.update()
+            await asyncio.sleep(FLASH_ON)
+            self.flash.markers = []
+            self.app.page.update()
+            await asyncio.sleep(FLASH_OFF)
 
     async def show_point(self, lat: float, lon: float, label: str = "") -> None:
         """A position from a message or the chat: a red pin there, the map centred on it."""

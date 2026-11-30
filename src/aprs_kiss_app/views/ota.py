@@ -26,8 +26,11 @@ class OtaView(View):
         self.status = ft.Text(size=15, weight=ft.FontWeight.BOLD, expand=True)
         # every QSO kept, with what it adds up to: up here, the buttons below fill a phone's row already
         self.log_btn = ft.IconButton(ft.Icons.MENU_BOOK_OUTLINED, tooltip=self.t("ota_log_title"), on_click=self._show_log)
+        # new ops on the air, also while the app is in the background: a notification (on/off)
+        self.watch_btn = ft.IconButton(on_click=self._toggle_watch)
+        self._show_watch()
         header = ft.Container(
-            ft.Row([ft.Icon(ft.Icons.TERRAIN, color=ft.Colors.PRIMARY), self.status, self.log_btn,
+            ft.Row([ft.Icon(ft.Icons.TERRAIN, color=ft.Colors.PRIMARY), self.status, self.watch_btn, self.log_btn,
                     ft.IconButton(ft.Icons.INFO_OUTLINE, tooltip="APRS On The Air", on_click=self._info)],
                    spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             padding=ft.Padding.only(left=12, right=4, top=4, bottom=4), border_radius=8,
@@ -70,6 +73,34 @@ class OtaView(View):
             ],
             expand=True, spacing=8,
         )
+
+    def _watch_text(self) -> str:
+        until = self.engine.config.ota_watch_until
+        if until > time.time():
+            return self.t("ota_watch_on", until=units.current.time_text(until))
+        return self.t("ota_watch_off")
+
+    def _show_watch(self) -> None:
+        on = self.engine.config.ota_watch_until > time.time()
+        self.watch_btn.icon = ft.Icons.NOTIFICATIONS_ACTIVE if on else ft.Icons.NOTIFICATIONS_NONE
+        self.watch_btn.icon_color = ft.Colors.PRIMARY if on else None
+        self.watch_btn.tooltip = self._watch_text()
+
+    def show_watch(self) -> None:
+        """Its time is over (the app's clock switched it off): the bell shows it."""
+        if getattr(self, "watch_btn", None) is not None:
+            self._show_watch()
+
+    def _toggle_watch(self, _e=None) -> None:
+        from ..app import OTA_WATCH_HOURS  # noqa: PLC0415
+
+        conf = self.engine.config
+        on = conf.ota_watch_until > time.time()
+        conf.ota_watch_until = 0.0 if on else time.time() + OTA_WATCH_HOURS * 3600
+        self.app.save_config_soon()
+        self._show_watch()
+        self.app.toast(self._watch_text(), seconds=6)
+        self.app.page.update()
 
     def on_event(self, kind, data) -> None:
         if kind == "ota":

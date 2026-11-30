@@ -4,6 +4,17 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.16.4 beta – 2026-11-30
+
+- **Show on map blinks**: a red ring blinks a few times around the station (or object, or message's sender)
+  so it is easy to spot among the others.
+- **APRSOTA watch** (the bell in the APRSOTA screen): while it is on, the app asks the bot for operations on air
+  at most every 30 minutes (over APRS-IS only) and notifies about each one you have not worked yet; the
+  notification disappears when the operation ends or you work it. The watch turns itself off after 12 hours.
+- The TNC line in Settings shows a connection error in full (wrapped, and it can be copied).
+- The hint under *Tune* says plainly that radios other than VR-N76, UV-PRO and GA-5WB (Kenwood, Yaesu…) ignore
+  the command, even though the app sends it.
+
 ## 1.16.3 beta – 2026-11-30
 
 - **Where you go is up**: a tap on the map's compass switches between north up and where you go up (the compass

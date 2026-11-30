@@ -242,7 +242,7 @@ def open_list(app, lat: float | None = None, lon: float | None = None) -> None:
         async def go(_e) -> None:
             app.page.pop_dialog()
             app.select("map")
-            await app.view("map").centre(e["lat"], e["lon"], 14)
+            await app.view("map").show_here(e["lat"], e["lon"], 14)
         return go
 
     def flip(e: dict):
