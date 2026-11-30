@@ -59,7 +59,8 @@ def map_label(text: str, color=None, bold: bool = False, opacity: float = 1.0, s
                    weight=ft.FontWeight.BOLD if bold else ft.FontWeight.W_600)
     if sub:
         name = ft.Column([name, ft.Text(sub, size=10, no_wrap=True, weight=ft.FontWeight.BOLD,
-                                        color=BAND_TEXT.get(band, BAND_TEXT_OTHER))],
+                                        color=ft.Colors.WHITE if via in SOLID_TAGS  # a red or blue tag: white
+                                        else BAND_TEXT.get(band, BAND_TEXT_OTHER))],
                          spacing=0, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER)
     return ft.Container(
         name,

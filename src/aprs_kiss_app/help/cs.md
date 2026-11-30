@@ -55,6 +55,7 @@ vysouvá tlačítkem ☰; na počítači je to pruh vlevo (v *Nastavení › Apl
   chatu, *Nastavit jako moji polohu*, *Umístit APRS objekt sem*, *Přesunout objekt sem*.
 - **Barva štítku** říká, odkud za poslední hodinu přišly pakety stanice: **zelený** jen rádiem, **světle zelený** rádiem
   i z internetu, **bílý** jen z internetu; tvoje vlastní stanice má štítek **červený** a sledované značky **modrý**, oba s bílým písmem (legenda v seznamu Stanice). Vypíná se v nabídce mapy (mráček) › *Barevné štítky*.
+- **Co je na štítku** pod značkou, se volí v nabídce mapy (mráček) › *Štítky stanic…*, pro všechny stanice stejně: rychlost a směr („45 km/h ↗“), výška, počasí (teplota, jako dřív) a před jakou dobou byla stanice slyšet („12 min“); jen co stanice sama posílá. *Šipka směru u stanice v pohybu* dá malou červenou šipku k symbolu stanice, která byla za poslední půlhodinu slyšet v pohybu (symbol se neotáčí).
 - **Ikony stanic** jsou ze standardní sady aprs.fi (stejné jako na aprs.fi a ve většině APRS programů). Kdo chce zpátky dřívější emoji na bílém kolečku, vypne v nabídce mapy (mráček) *Ikony APRS (aprs.fi)*.
 - **Slyšené stanice se pamatují**: po restartu nebo aktualizaci se vrátí ty slyšené za poslední den.
 - **Štítky se nepřekrývají**: stanice blízko sebe se rozestoupí a tenká čára ukazuje, kde opravdu jsou.

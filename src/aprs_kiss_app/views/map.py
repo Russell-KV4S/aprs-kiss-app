@@ -9,7 +9,7 @@ import time
 
 import flet as ft
 import flet_map as fm
-from aprs_kiss_core import localwx, mapfilter, repeater, units
+from aprs_kiss_core import localwx, mapfilter, maptags, repeater, units
 
 from ..legend import COLOR_ME, emergency, heard_via, map_label, show_legend, station_color, visible
 from ..offline_map import LAND, MIN_ZOOM, BaseMap, Region, ScaleBar, gestures
@@ -33,6 +33,7 @@ CAMERA_SECONDS = 2.0  # while the map is shown, where it is looking is asked for
 TRAIL_SECONDS = 1800  # the trails show the last half hour
 TRAIL_COLOR = "#E53935"  # one red, like aprs.fi
 MEASURE_COLOR = "#6A1B9A"  # the measured line: a colour no station label uses
+COURSE_COLOR = "#C62828"  # the arrow at a moving station's symbol
 LEADER_COLOR = "#8E8E8E"  # from a spread-out marker to where the station really is
 FOLLOW_ZOOM = 13.0  # while the tracker runs the map follows us at this zoom…
 FOLLOW_IDLE_SECONDS = 15.0  # …and comes back to it this long after the map was last moved by hand
@@ -283,6 +284,39 @@ class MapView(View):
         self.app.save_config_soon()
         self.force()
         self.app.page.update()
+
+    def _tags_dialog(self, _e=None) -> None:
+        """What the tags say under the callsign, for every station alike, and the arrow of a moving station's way;
+        each change shows on the map at once."""
+        conf = self.engine.config
+
+        def field(key: str, name: str) -> ft.Checkbox:
+            def changed(e) -> None:
+                on = maptags.chosen(conf.map_tag_fields)
+                on = on | {key} if e.control.value else on - {key}
+                conf.map_tag_fields = maptags.joined(on)
+                self.app.save_config_soon()
+                self.force()
+                self.app.page.update()
+            return ft.Checkbox(label=self.t(name), value=key in maptags.chosen(conf.map_tag_fields), on_change=changed)
+
+        def arrow_changed(e) -> None:
+            conf.map_course_arrow = bool(e.control.value)
+            self.app.save_config_soon()
+            self.force()
+            self.app.page.update()
+
+        self.app.show_dialog(ft.AlertDialog(
+            title=ft.Row([ft.Icon(ft.Icons.LABEL_OUTLINE, color=ft.Colors.PRIMARY), ft.Text(self.t("map_tags_title"))],
+                         spacing=8),
+            content=ft.Column([
+                field("speed", "tag_speed"), field("altitude", "tag_altitude"), field("weather", "tag_weather"),
+                field("age", "tag_age"), ft.Divider(height=8),
+                ft.Checkbox(label=self.t("tag_arrow"), value=conf.map_course_arrow, on_change=arrow_changed),
+                ft.Text(self.t("map_tags_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+            ], tight=True, spacing=2, width=400),
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+        ))
 
     def _toggle_aprs_symbols(self, _e) -> None:
         conf = self.engine.config
@@ -593,7 +627,8 @@ class MapView(View):
                                                  self.engine.config.map_aprs_symbols, self._toggle_aprs_symbols)
         legend = ft.PopupMenuItem(self.t("legend"), icon=ft.Icons.HELP_OUTLINE,
                                   on_click=lambda _e: show_legend(self.app))
-        self.source_btn = MapSourceButton(self.app, [self.muted, tags, symbols, weather, count, legend])
+        tag_lines = ft.PopupMenuItem(self.t("map_tags"), icon=ft.Icons.LABEL_OUTLINE, on_click=self._tags_dialog)
+        self.source_btn = MapSourceButton(self.app, [self.muted, tags, tag_lines, symbols, weather, count, legend])
         return self.source_btn.control
 
     def _gesture_end(self, _e=None) -> None:
@@ -687,8 +722,29 @@ class MapView(View):
             return ("aprs", table or "/", code)
         return emoji(table, code)
 
+    def _course(self, entry: dict, now: float) -> float | None:
+        """The way a moving station goes, for the arrow at its symbol (Station tags), in steps of 15°: a marker
+        is drawn anew only when it turns that much."""
+        if not self.engine.config.map_course_arrow:
+            return None
+        course = maptags.course_of(entry, now)
+        return None if course is None else round(course / 15) * 15 % 360
+
+    @classmethod
+    def _symbol(cls, icon: str | tuple, course: float | None = None) -> ft.Control:
+        disc = cls._disc(icon)
+        if course is None:
+            return disc
+        # a small arrowhead on the rim, pointing the way the station goes: the symbol itself is not turned
+        # (aprs.fi pictures are drawn from the side and would stand on their heads)
+        pointer = ft.Container(
+            ft.Icon(ft.Icons.NAVIGATION, size=13, color=COURSE_COLOR), left=-6, top=-6, width=42, height=42,
+            alignment=ft.Alignment.TOP_CENTER, rotate=ft.Rotate(math.radians(course)),
+        )
+        return ft.Stack([disc, pointer], width=30, height=30, clip_behavior=ft.ClipBehavior.NONE)
+
     @staticmethod
-    def _symbol(icon: str | tuple) -> ft.Control:
+    def _disc(icon: str | tuple) -> ft.Control:
         if isinstance(icon, tuple):  # the aprs.fi picture, as on aprs.fi: no disc under it, its own colours
             base, overlay = picture(icon[1], icon[2])
             images = [ft.Image(src=base, width=28, height=28, fit=ft.BoxFit.CONTAIN)]
@@ -704,17 +760,18 @@ class MapView(View):
                                                 color=ft.Colors.with_opacity(0.25, ft.Colors.BLACK)))
 
     def _marker(self, lat: float, lon: float, label: str, icon: str | tuple, color, on_click=None, bold=False,
-                freq: str | None = None, via: str | None = None) -> fm.Marker:
+                freq: str | None = None, via: str | None = None, course: float | None = None) -> fm.Marker:
         k = max(1.0, self.text_scale)  # larger text set on the phone: a larger box, or the tag is cut off
         extra = round(14 * k) if freq else 0  # a repeater's frequency line: the box grows both ways, the symbol stays put
+        wide = label_size(label, freq, k)[0] + 8  # a long second line (speed · altitude · age) is not cut off
         return fm.Marker(
             coordinates=fm.MapLatitudeLongitude(lat, lon),
-            width=round((110 if not freq else 130) * k), height=round(31 + 25 * k) + 2 * extra,
+            width=round(max((110 if not freq else 130) * k, wide)), height=round(31 + 25 * k) + 2 * extra,
             content=ft.Container(
                 padding=ft.Padding.only(top=extra),
                 content=ft.Column(
                     [
-                        self._symbol(icon),
+                        self._symbol(icon, course),
                         map_label(label, color, bold, sub=freq, via=via,
                                   band="°C" if freq and freq.endswith(("°C", "°F"))
                                   else freq.split(" · ")[1] if freq and " · " in freq else None),
@@ -724,15 +781,6 @@ class MapView(View):
                 on_click=on_click,
             ),
         )
-
-    def _temperature(self, entry: dict) -> str | None:
-        """A weather station's temperature for the second line of its tag ("4.8 °C"; "4,8 °C" in Czech;
-        "40.6 °F" when the settings say Fahrenheit)."""
-        wx = entry.get("weather")
-        temp = wx.get("temperature") if isinstance(wx, dict) else None
-        if not isinstance(temp, (int, float)):
-            return None
-        return units.current.temperature_text(temp)
 
     @staticmethod
     def _dot(lat: float, lon: float) -> fm.Marker:
@@ -769,6 +817,7 @@ class MapView(View):
         colors = self.app.trail_colors()
         tracked = self.app.tracked()  # callsigns highlighted on the map (Settings): a blue tag
         coloured = conf.map_tag_colors  # off: every tag white, as before
+        fields = maptags.chosen(conf.map_tag_fields)  # what the tags say under the callsign (Station tags)
         for e in reversed(heard.values()):
             lat, lon = e.get("latitude"), e.get("longitude")
             if lat is None or lon is None or not area.contains(lat, lon):
@@ -781,9 +830,10 @@ class MapView(View):
                 continue
             wanted.append((e["call"], lat, lon, self._icon(e.get("symbol_table"), e.get("symbol")),
                            station_color(self.app, e), bool(e.get("last_rf")),
-                           "🆘 EMERGENCY" if emergency(e) else repeater.label(e) or self._temperature(e),
+                           "🆘 EMERGENCY" if emergency(e) else repeater.label(e) or maptags.line(e, fields, now),
                            None if not coloured else "tr" if e["call"].upper() in tracked and not emergency(e)
-                           else heard_via(e, now)))
+                           else heard_via(e, now),
+                           self._course(e, now)))
             own_color = colors.get(e["call"].upper())  # its own colour: its trail even with the trails off
             if conf.map_trails or own_color:
                 points = tuple((p[1], p[2]) for p in e.get("track", ()) if now - p[0] <= TRAIL_SECONDS)
@@ -801,7 +851,7 @@ class MapView(View):
         if here:
             wanted.append((self.engine.status()["callsign"] or self.t("my_position"), *here,
                            self._icon(conf.symbol[:1], conf.symbol[1:]), COLOR_ME, True, None, "me" if conf.map_tag_colors else None,
-                           "me"))
+                           None, "me"))
         # stations whose markers would cover each other are spread in a circle, at this zoom
         self._layout_zoom = self._zoom
         me = len(wanted) - 1 if here else None  # our own station stays where it is
@@ -813,10 +863,11 @@ class MapView(View):
             ckey = (key, round(slat, 7), round(slon, 7))
             marker = self._cache.get(ckey)
             if marker is None:
-                call, _lat, _lon, icon, color, bold, freq, via = key[:8]
-                click = ((lambda _e: open_hearing(self.app)) if len(key) > 8  # our own: who hears us
+                call, _lat, _lon, icon, color, bold, freq, via, course = key[:9]
+                click = ((lambda _e: open_hearing(self.app)) if len(key) > 9  # our own: who hears us
                          else (lambda _e, c=call: self.app.show_station(c)))
-                marker = self._marker(slat, slon, call, icon, color, on_click=click, bold=bold, freq=freq, via=via)
+                marker = self._marker(slat, slon, call, icon, color, on_click=click, bold=bold, freq=freq, via=via,
+                                      course=course)
             if ckey in cache:
                 continue  # the same station twice (cannot happen, but one marker twice breaks the map)
             cache[ckey] = marker

@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.15.2" date="2026-11-30" type="development">
+      <description>
+        <p>Station tags on the map: speed and direction, altitude, weather and how long ago heard, as chosen; an arrow the way a moving station goes.</p>
+      </description>
+    </release>
     <release version="1.15.1" date="2026-11-30" type="development">
       <description>
         <p>APRS OTA: unread answers of the bot counted in the menu; the Radtel RT-950 Pro with the Ferrite firmware over Bluetooth LE.</p>

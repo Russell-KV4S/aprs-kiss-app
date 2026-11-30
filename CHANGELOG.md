@@ -4,6 +4,17 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.15.2 beta – 2026-11-30
+
+- **What a station's tag says, your choice** (#4): the map's menu (the cloud) › *Station tags…* – under the
+  callsign, for every station alike: speed and direction ("45 km/h ↗"), altitude, weather (the temperature, as
+  before) and how long ago the station was heard ("12 min"). Only what the station itself sends is shown; by
+  default the tags stay as they were.
+- **Arrow the way a moving station goes**: a small red arrowhead at the symbol of a station heard moving in the
+  last half hour. The symbol itself is not turned – aprs.fi's pictures are drawn from the side and would stand on
+  their heads.
+- On a red or blue tag (your own station, a tracked callsign) the second line is white too, readable again.
+
 ## 1.15.1 beta – 2026-11-30
 
 - **APRS OTA: unread answers in the menu.** What the bot sends while APRS OTA is not open – a chaser on your op,
