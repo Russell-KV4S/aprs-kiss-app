@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.16.2" date="2026-11-30" type="development">
+      <description>
+        <p>The navigation bar no longer runs off a phone's screen; a station's details show its symbol as on the map.</p>
+      </description>
+    </release>
     <release version="1.16.1" date="2026-11-30" type="development">
       <description>
         <p>Markers spread out only from a 500 m scale in; navigation keeps you and the goal in view and tells how old a station's position is; the navigation bar at the bottom; locator names no longer overlap; a station's details scroll on a phone.</p>

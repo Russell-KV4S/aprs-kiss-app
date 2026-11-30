@@ -35,6 +35,7 @@ from .i18n import Translator
 from .phone_gps import PhoneGps
 from .tracker_ui import PositionButton
 from .symbols import symbol_info
+from . import legend
 from .views.base import View, adapt, clock, distance_text
 from .views.bbs import BbsView
 from .views.tak import TakView
@@ -1911,9 +1912,12 @@ class App:
                        for name, url in books]))
         actions.append(ft.TextButton(self.t("close"), on_click=lambda _e: self.page.pop_dialog()))
         self.show_dialog(ft.AlertDialog(
-            title=ft.Text(f"{pic}  {call}"),
-            # scrolled when taller than the screen (a phone): else the raw packet ran under the buttons
-            content=ft.Column(rows, tight=True, spacing=6, width=420, scroll=ft.ScrollMode.AUTO),
+            # the symbol as the map draws it (the aprs.fi picture, or the emoji in the map's old look)
+            title=ft.Row([legend.symbol_icon(self, entry.get("symbol_table"), entry.get("symbol"), pic, size=32),
+                          ft.Text(call, expand=True)], spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            # scrolled on a phone (taller than its screen: the raw packet ran under the buttons); on a computer
+            # a scrolled column would stretch the dialog to the window's height
+            content=ft.Column(rows, tight=True, spacing=6, width=420, scroll=ft.ScrollMode.AUTO if self.compact else None),
             actions=actions,
         ))
 

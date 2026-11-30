@@ -218,25 +218,27 @@ class MapView(View):
         # navigation in the app: an arrow, how far, where to (a tap: the goal on the map), ✕ ends it
         self.nav_arrow = ft.Icon(ft.Icons.NAVIGATION, size=34, color=ft.Colors.PRIMARY, rotate=ft.Rotate(0))
         self.nav_dist = ft.Text(size=20, weight=ft.FontWeight.BOLD)
-        self.nav_sub = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT, max_lines=2)
+        self.nav_sub = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT, max_lines=3,
+                               overflow=ft.TextOverflow.ELLIPSIS)
         # the map keeps us and the goal in view (a moving station: as it goes and as we come closer)
         self.nav_fit_btn = ft.IconButton(ft.Icons.FIT_SCREEN, icon_size=20, tooltip=self.t("nav_fit"),
                                          on_click=self._toggle_nav_fit)
         self._nav_fitted = 0.0
         self.nav_box = ft.Container(
             ft.Row([ft.Container(
-                ft.Row([self.nav_arrow, ft.Column([self.nav_dist, self.nav_sub], spacing=0, tight=True),
+                ft.Row([self.nav_arrow, ft.Column([self.nav_dist, self.nav_sub], spacing=0, tight=True, expand=True),
                         self.nav_fit_btn,
                         ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=self.t("nav_stop"),
                                       on_click=lambda _e: self.app.nav.stop())],
                        tight=True, spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 bgcolor=ft.Colors.with_opacity(0.95, ft.Colors.SURFACE), border_radius=16,
                 padding=ft.Padding.only(left=12, right=2, top=4, bottom=4), on_click=self._nav_goal,
+                expand=True,  # as wide as the room between the margins, the text wrapping inside: never off the screen
                 shadow=ft.BoxShadow(blur_radius=6, color=ft.Colors.with_opacity(0.35, ft.Colors.BLACK)),
             )], alignment=ft.MainAxisAlignment.CENTER),
             # at the bottom, above the scale and the "back to me" button, clear of the zoom buttons: at the top it
             # covered the count and the weather on a phone
-            left=72, right=72, bottom=96, visible=False,  # the same on both sides: in the middle
+            left=12, right=12, bottom=136, visible=False,  # over the zoom buttons, the same on both sides: in the middle
         )
         self.routes_changed()
         return ft.Stack([self.probe, self.menu, self.overlay, self.wx_corner, self.controls.control, self.scale.control, self.base.credit,
@@ -372,7 +374,7 @@ class MapView(View):
             bits.append(f"{status.bearing:.0f}°" + ("" if status.turn is not None else " " + t("nav_north_up")))
             if status.eta is not None:
                 bits.append("≈ " + nav_ui.eta_text(status.eta))
-            self.nav_sub.value = " · ".join(bits)
+            self.nav_sub.value = " · ".join(b.replace(" ", "\u00a0") for b in bits)  # wrapped between the bits only
             self.nav_sub.color = (ft.Colors.ERROR if way and status.off > navigate.OFF_METRES
                                   else ft.Colors.ORANGE if stale else ft.Colors.ON_SURFACE_VARIANT)
             if here and status.goal:
@@ -407,7 +409,7 @@ class MapView(View):
         if not self._map_size or now - self._touched < FOLLOW_IDLE_SECONDS or now - self._nav_fitted < 3:
             return
         w, h = self._map_size
-        top, bottom, side = 130, 190, 48  # room for the tool bar, count and weather / the navigation bar / edges
+        top, bottom, side = 130, 250, 40  # room for the tool bar, count and weather / the navigation bar / edges
         room_w, room_h = max(60.0, w - 2 * side), max(60.0, h - top - bottom)
         (x1, y1), (x2, y2) = to_px(*here, 0), to_px(*goal, 0)
         span_w, span_h = max(abs(x2 - x1), 1e-9), max(abs(y2 - y1), 1e-9)

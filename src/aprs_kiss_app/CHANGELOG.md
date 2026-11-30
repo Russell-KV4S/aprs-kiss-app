@@ -4,6 +4,12 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.16.2 beta – 2026-11-30
+
+- The navigation bar spans the screen's width, over the zoom buttons: a long line (a station's position age and
+  speed) wraps inside it instead of running off the screen, and ⛶ and ✕ always show.
+- A station's details show its symbol as the map draws it (the aprs.fi picture), not the emoji.
+
 ## 1.16.1 beta – 2026-11-30
 
 - **Markers spread out only from a 500 m scale in**: further out every station's marker is where the station is,
