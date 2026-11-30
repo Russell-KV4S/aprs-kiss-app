@@ -38,6 +38,9 @@ _LOGGER = logging.getLogger(__name__)
 BAUDRATES = ["1200", "4800", "9600", "19200", "38400", "57600", "115200"]
 
 
+PATHS = ("WIDE1-1,WIDE2-1", "WIDE1-1", "WIDE2-1", "WIDE2-2", "WIDE1-1,WIDE2-2")
+
+
 def _same_port(path: str, device: str) -> bool:
     """A /dev/serial/by-id link pointing at this port (Linux). Elsewhere no such links, and realpath of a Windows
     port ("COM9", a Bluetooth one) can hang and fail (WinError 121): the Settings screen did not open then."""
@@ -359,8 +362,12 @@ class SettingsView(View):
                                        *rows], spacing=8, tight=True)
         self.comment = ft.TextField(label=t("comment"), value=c.comment, expand=True, max_length=43,
                                     visible=False)  # the comment is per profile now (above)
-        self.path = ft.TextField(label=t("digipath"), value=c.path, width=240,
+        self.path = ft.TextField(label=t("digipath"), value=c.path, width=260,
                                  capitalization=ft.TextCapitalization.CHARACTERS)
+        # the usual paths to pick from; any other can still be typed in
+        self.path.suffix_icon = ft.PopupMenuButton(
+            icon=ft.Icons.ARROW_DROP_DOWN, tooltip=t("digipath"),
+            items=[ft.PopupMenuItem(content=p, on_click=lambda _e, p=p: self._pick_path(p)) for p in PATHS])
         self.lat = ft.TextField(label=t("latitude"), value="" if c.latitude is None else str(c.latitude), width=160)
         self.lon = ft.TextField(label=t("longitude"), value="" if c.longitude is None else str(c.longitude), width=160)
         # with a GPS chosen: where it says we are, under the (then unused) typed-in fields
@@ -1008,6 +1015,10 @@ class SettingsView(View):
         await asyncio.to_thread(tilemaps.remove_map, path, self.app.folder / "maps")
         self._list_maps()
         self.app.page.update()
+
+    def _pick_path(self, path: str) -> None:
+        self.path.value = path
+        self.path.update()
 
     def _gps_changed(self, update: bool = True) -> None:
         usb = self.gps_source.value == "usb"

@@ -18,6 +18,7 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(ota.command_of("host hill op"), "HOST")
         self.assertEqual(ota.command_of("QRV"), "HOST")
         self.assertEqual(ota.command_of("@OK1ABC-7 hello"), "CHASE")
+        self.assertEqual(ota.command_of("@N0CALL-7 qsl 73"), "QSL")
         self.assertEqual(ota.command_of("CQ!"), "CQ")
         self.assertEqual(ota.command_of("QRT? "), "TIME")
         self.assertTrue(ota.is_bot("ota"))

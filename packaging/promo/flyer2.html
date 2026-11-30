@@ -1,0 +1,120 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+:root{--bg1:#1d1f5e;--bg2:#2d2f8f;--ink:#fff;--soft:#c9cbf5;--accent:#ff6a45;--accent2:#ffb347;--tile:rgba(255,255,255,.07);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg1)}
+body{font-family:"Ubuntu Sans","Noto Sans",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+.poster{position:relative;overflow:hidden;background:
+  radial-gradient(900px 600px at 85% -10%,rgba(255,106,69,.28),transparent 60%),
+  radial-gradient(800px 700px at -10% 110%,rgba(120,130,255,.35),transparent 60%),
+  linear-gradient(160deg,var(--bg2),var(--bg1) 60%)}
+.poster::before{content:"";position:absolute;inset:0;background:
+  repeating-radial-gradient(circle at 50% 40%,transparent 0 118px,rgba(255,255,255,.035) 118px 120px);pointer-events:none}
+.emoji{font-family:"Noto Color Emoji"}
+.head{display:flex;align-items:center;gap:24px}
+.head img{width:104px;height:104px;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+h1{font-size:62px;font-weight:800;letter-spacing:-1.5px;line-height:1}
+h1 span{color:var(--accent)}
+.tag{font-size:24px;color:var(--soft);margin-top:8px;line-height:1.25}
+.free{display:inline-block;background:var(--accent);color:#fff;font-weight:800;font-size:16px;padding:6px 14px;border-radius:999px;letter-spacing:.4px;vertical-align:middle;margin-left:10px}
+/* devices */
+.scene{position:relative}
+.dev{position:absolute}
+.monitor .scr{background:#0b0c22;padding:10px;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.5),0 0 0 2px rgba(255,255,255,.12) inset}
+.monitor img{display:block;width:100%;border-radius:4px}
+.monitor .neck{width:70px;height:34px;margin:0 auto;background:linear-gradient(#2a2b55,#16173a)}
+.monitor .base{width:220px;height:12px;margin:0 auto;border-radius:8px 8px 3px 3px;background:#23244c;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.phone{border-radius:calc(var(--w)*.13);padding:calc(var(--w)*.035);background:#0d0e2b;width:var(--w);
+  box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.14) inset}
+.phone img{display:block;width:100%;border-radius:calc(var(--w)*.1)}
+.pi .scr{background:#111;padding:9px 9px 22px;border-radius:8px;box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.12) inset;position:relative}
+.pi img{display:block;width:100%}
+.pi .scr::after{content:"Raspberry Pi · 5″ touch";position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:11px;color:#888;letter-spacing:.5px}
+.label{position:absolute;font-size:15px;font-weight:700;background:rgba(0,0,0,.45);border:1px solid var(--line);padding:5px 11px;border-radius:999px;white-space:nowrap}
+.label .emoji{margin-right:6px}
+/* platforms band */
+.runs{display:flex;align-items:center;gap:14px}
+.runs .k{font-size:17px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent2);white-space:nowrap}
+.plats{display:flex;gap:12px;flex:1}
+.pl{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1d1f5e;border-radius:16px;padding:12px 8px;font-size:24px;font-weight:800;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.pl .emoji{font-size:28px}
+.also{font-size:15px;color:var(--soft);text-align:right;margin-top:6px}
+.chain{display:flex;align-items:flex-start;justify-content:space-between}
+.node{text-align:center;flex:0 0 auto}
+.node .ic{width:62px;height:62px;margin:0 auto 5px;border-radius:50%;display:grid;place-items:center;font-size:31px;background:rgba(255,255,255,.1);border:2px solid var(--line)}
+.node b{display:block;font-size:18px}
+.node small{display:block;font-size:13.5px;color:var(--soft);margin-top:2px;line-height:1.25}
+.arrow{flex:1;height:3px;margin:30px 6px 0;background:linear-gradient(90deg,var(--accent2),var(--accent));position:relative;border-radius:2px}
+.arrow::after{content:"";position:absolute;right:-2px;top:-6px;border:7.5px solid transparent;border-left:11px solid var(--accent)}
+.sec{font-size:17px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent2);margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.t{background:var(--tile);border:1px solid var(--line);border-radius:14px;padding:9px 12px;display:flex;gap:10px;align-items:center}
+.t .ic{font-size:26px;line-height:1;flex:0 0 auto}
+.t b{display:block;font-size:18px;line-height:1.15}
+.t small{display:block;font-size:14px;color:var(--soft);line-height:1.25;margin-top:2px}
+.foot{display:flex;align-items:center;gap:20px}
+.qr{background:#fff;border-radius:12px;padding:7px;flex:0 0 auto}
+.qr img{display:block}
+.url{font-size:38px;font-weight:800;letter-spacing:-.5px}
+.by{font-size:16px;color:var(--soft);margin-top:5px}
+.stats{display:flex;gap:8px}
+.stat{text-align:center;background:rgba(0,0,0,.2);border-radius:12px;padding:7px 4px;width:92px}
+.stat b{display:block;font-size:26px;font-weight:800;color:var(--accent2);line-height:1.05}
+.stat small{font-size:13px;color:var(--soft)}
+</style></head>
+<body><div id="root"></div>
+<script>
+const v = new URLSearchParams(location.search).get("v") || "portrait";
+const e = (s) => `<span class="emoji">${s}</span>`;
+const F = [["🗺️","Map","stations, repeaters, trails, offline"],["💬","Messages","acknowledged, with notifications"],["📢","Bulletins","news and announcements nearby"],
+  ["🚗","Tracker","SmartBeaconing, warnings ahead"],["🔁","Digipeater & iGate","fill-in or wide, iGate both ways"],["📊","Telemetry","station graphs on aprs.fi"],
+  ["🔒","Position privacy","from 200 m to 110 km"],["⌨️","Packet terminal","BBS, chat, file transfer"],["🗄️","BBS server","your own packet BBS"],
+  ["🎯","TAK","ATAK positions and GeoChat"],["🖥️","Pi dashboard","a station on a 5″ touch screen"],["🏠","Home Assistant","an integration via HACS"]];
+const CHAIN = [["📻","Radio","any FM radio"],["🔌","TNC","USB · Bluetooth · BLE<br>Wi-Fi · sound card"],["💻","The app","PC · phone · Pi"],["🌍","Internet","APRS-IS · aprs.fi"]];
+const PL = [["🪟","Windows"],["🐧","Linux"],["🍓","Raspberry Pi"],["🤖","Android"]];
+const STATS = [["16","languages"],["$0","forever"],["MIT","open source"]];
+const qr = (s) => `<div class="qr"><img src="qr.svg" width="${s}" height="${s}"></div>`;
+const monitor = (w, x, y) => `<div class="dev monitor" style="width:${w}px;left:${x}px;top:${y}px"><div class="scr"><img src="map.png"></div><div class="neck"></div><div class="base"></div></div>`;
+const phone = (n, w, x, y, r) => `<div class="dev phone" style="--w:${w}px;left:${x}px;top:${y}px;transform:rotate(${r}deg)"><img src="${n}.png"></div>`;
+const pi = (w, x, y, r) => `<div class="dev pi" style="width:${w}px;left:${x}px;top:${y}px;transform:rotate(${r}deg)"><div class="scr"><img src="display.png"></div></div>`;
+const lab = (t, x, y) => `<div class="label" style="left:${x}px;top:${y}px">${t}</div>`;
+let html;
+if (v === "portrait") {
+  html = `<div class="poster" style="width:1080px;height:1350px;padding:40px 48px">
+    <div class="head"><img src="icon.png"><div><h1>APRS <span>&amp;</span> Packet</h1>
+      <div class="tag">A complete APRS station and packet radio in one app <span class="free">FREE · OPEN SOURCE</span></div></div></div>
+    <div class="scene" style="height:446px;margin-top:22px">
+      ${monitor(560, 200, 14)}
+      ${phone("phone-map", 150, 22, 62, -6)}
+      ${pi(336, 642, 196, 4)}
+      ${lab(e("💻") + "Windows · Linux", 404, -6)}
+      ${lab(e("🤖") + "Android", 44, 38)}
+      ${lab(e("🍓") + "Raspberry Pi dashboard", 690, 168)}
+    </div>
+    <div class="runs" style="margin-top:16px"><div class="k">Runs on</div><div class="plats">${PL.map(p => `<div class="pl">${e(p[0])}${p[1]}</div>`).join("")}</div></div>
+    <div class="also">also macOS and iOS</div>
+    <div class="sec" style="margin-top:6px">How it works</div>
+    <div class="chain">${CHAIN.map((c, i) => (i ? '<div class="arrow"></div>' : '') + `<div class="node"><div class="ic">${e(c[0])}</div><b>${c[1]}</b><small>${c[2]}</small></div>`).join("")}</div>
+    <div class="sec" style="margin-top:16px">What it does</div>
+    <div class="grid">${F.map(f => `<div class="t"><div class="ic">${e(f[0])}</div><div><b>${f[1]}</b><small>${f[2]}</small></div></div>`).join("")}</div>
+    <div class="foot" style="margin-top:18px">${qr(100)}<div style="flex:1"><div class="url">aprs.ok1sim.cz</div><div class="by">Made by OK1SIM · 73!</div></div>
+      <div class="stats">${STATS.map(s => `<div class="stat"><b>${s[0]}</b><small>${s[1]}</small></div>`).join("")}</div></div>
+  </div>`;
+} else {
+  html = `<div class="poster" style="width:1200px;height:630px;padding:40px 44px">
+    <div class="head"><img src="icon.png" style="width:92px;height:92px"><div><h1 style="font-size:56px">APRS <span>&amp;</span> Packet</h1>
+      <div class="tag" style="font-size:22px;max-width:440px">A complete APRS station and packet radio in one app</div></div></div>
+    <div class="free" style="margin:16px 0 0 0">FREE · OPEN SOURCE</div>
+    <div style="display:grid;grid-template-columns:repeat(2,230px);gap:10px;margin-top:22px">${PL.map(p => `<div class="pl" style="font-size:22px;padding:11px 8px">${e(p[0])}${p[1]}</div>`).join("")}</div>
+    <div style="font-size:14px;color:var(--soft);margin-top:7px">also macOS and iOS · 16 languages</div>
+    <div class="foot" style="position:absolute;left:44px;bottom:34px">${qr(84)}<div><div class="url" style="font-size:32px">aprs.ok1sim.cz</div><div class="by">Made by OK1SIM · 73!</div></div></div>
+    <div class="scene" style="position:absolute;left:556px;top:0;width:644px;height:630px">
+      ${monitor(490, 96, 70)}
+      ${phone("phone-map", 124, 6, 218, -6)}
+      ${pi(270, 330, 340, 4)}
+    </div>
+  </div>`;
+}
+document.getElementById("root").innerHTML = html;
+</script></body></html>

@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.17.1" date="2026-11-30" type="development">
+      <description>
+        <p>Digipeater path picked from a list; an APRSOTA host's "@CALL QSL" is no longer held back as a chase.</p>
+      </description>
+    </release>
     <release version="1.17.0" date="2026-11-30">
       <description>
         <p>Markers on the map where the stations are when zoomed out; a navigation bar that covers nothing and keeps you and the goal in view; the map can turn so that where you go is up; Show on map blinks a ring around the station; an APRSOTA watch that notifies about operations you have not worked yet; simpler station details.</p>

@@ -4,6 +4,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.17.1 beta – 2026-11-30
+
+- **Digipeater path from a list**: in Settings → Station the path field has a ▾ with the usual paths
+  (WIDE1-1,WIDE2-1, WIDE1-1, WIDE2-1, WIDE2-2, WIDE1-1,WIDE2-2); any other path can still be typed in.
+- **APRSOTA: a host's "@CALL QSL …" is a QSL**, not a chase, so the app no longer holds it back with the bot's
+  chase limit (8 per 10 minutes); QSL has no limit.
+
 ## 1.17.0 – 2026-11-30
 
 Everything from the 1.16.1 – 1.16.5 betas:
