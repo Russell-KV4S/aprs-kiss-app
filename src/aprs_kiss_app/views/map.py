@@ -718,7 +718,7 @@ class MapView(View):
                                               on_click=lambda e: self._set_age(e.control.data)) for m in self.AGES}
         self.age_icon = ft.Icon(ft.Icons.HISTORY)
         self.age_face = ft.Container(self.age_icon, padding=8, shape=ft.BoxShape.CIRCLE)
-        self.age_btn = ft.PopupMenuButton(content=self.age_face, items=[
+        self.age_btn = ft.PopupMenuButton(content=self.age_face, menu_position=ft.PopupMenuPosition.UNDER, items=[
             ft.PopupMenuItem(content=ft.Text(self.t("map_age"), weight=ft.FontWeight.BOLD), disabled=True),
             *self.age_items.values()])
         self._show_age()
@@ -769,7 +769,7 @@ class MapView(View):
             lambda km: self._set_filters(mapfilter.parse(self.engine.config.map_filters), rf_km=km))
         self.filter_icon = ft.Icon(ft.Icons.FILTER_ALT_OUTLINED)
         self.filter_face = ft.Container(self.filter_icon, padding=8, shape=ft.BoxShape.CIRCLE)
-        self.filter_btn = ft.PopupMenuButton(content=self.filter_face, tooltip=self.t("filter"),
+        self.filter_btn = ft.PopupMenuButton(content=self.filter_face, menu_position=ft.PopupMenuPosition.UNDER, tooltip=self.t("filter"),
                                              items=[*self.filter_items.values(), ft.PopupMenuItem(),
                                                     self.objects_item, ft.PopupMenuItem(),
                                                     self.reach_is, self.reach_rf, ft.PopupMenuItem(), self.filter_all])

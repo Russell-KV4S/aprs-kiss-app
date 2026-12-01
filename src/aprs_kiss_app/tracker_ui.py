@@ -41,6 +41,7 @@ class PositionButton:
         self.meet_item, self.meet_box = check_item(t("trk_menu_meet"), ft.Icons.PEOPLE_OUTLINE, conf.meet_alerts,
                                                    lambda _e: self._flip("meet_alerts"))
         self.control = ft.PopupMenuButton(content=self.face, tooltip=t("beacon_now"),
+                                          menu_position=ft.PopupMenuPosition.UNDER,  # the buttons beside stay seen
                                           items=[self.send_item, self.toggle_item, ft.PopupMenuItem(),
                                                  self.state_item, self.road_item, self.meet_item, settings],
                                           on_open=self._opened)
