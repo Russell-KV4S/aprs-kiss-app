@@ -4,6 +4,19 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Letters from older BBSes and nodes**: text that is not UTF-8 is read in the code page it reads best in (CP852,
+  ISO 8859-2 or Windows-1250 – Czech, Slovak and other BBSes), shown in the link's state, and our text goes out in
+  it too; a letter split between two frames no longer turns into "�".
+- **Terminal**:
+  - *Heard on packet* (MHEARD): nodes, BBSes and links heard on packet, with the way and the frames; a tap fills
+    in the callsign and path.
+  - *Quick texts*: prepared lines ("73 de {me}") sent with one tap, editable.
+  - *Save to a file*: each connection's text in logs/DATE_CALL.txt.
+- **Monitor**: a third filter hides a connected link's acknowledgements (RR, RNR, REJ); on a phone the hint gives
+  way to the buttons.
+
 ## 1.18.2 beta – 2026-12-01
 
 - **Weather radar on the map** (map menu → *Weather radar*): live rain over the online map – the NEXRAD

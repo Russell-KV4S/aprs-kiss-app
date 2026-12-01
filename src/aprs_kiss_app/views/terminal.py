@@ -9,7 +9,7 @@ import flet as ft
 from aprs_kiss_core import units
 from aprs_kiss_core.engine import TransmitRefused
 
-from .base import MONO, View, capped_append
+from .base import MONO, View, capped_append, toggle
 
 LIMIT = 2000
 NEW = "\x00new"  # the "New station…" item of the saved list
@@ -40,6 +40,15 @@ class TerminalView(View):
                                          style=ft.ButtonStyle(bgcolor=ft.Colors.with_opacity(0.18, ft.Colors.PRIMARY)))
         self.disconnect_btn = ft.IconButton(ft.Icons.LINK_OFF, tooltip=self.t("disconnect"), on_click=self._disconnect)
         self.new_row = ft.Row([self.remote, self.path, self.save_btn], wrap=True, run_spacing=4)
+        # stations heard on packet (MHEARD): pick one to connect to
+        self.heard_btn = ft.IconButton(ft.Icons.CELL_TOWER, tooltip=self.t("term_heard"), on_click=self._show_heard)
+        # every connection's text also into a file
+        self.log_btn = toggle(ft.Icons.SAVE_OUTLINED, ft.Icons.SAVE, self.engine.config.terminal_log,
+                              self._log_tip(), self._toggle_log)
+        # quick texts ("73 de …"): sent with one tap
+        self.quick = ft.PopupMenuButton(icon=ft.Icons.BOLT, tooltip=self.t("term_quick"),
+                                        menu_position=ft.PopupMenuPosition.UNDER)
+        self._fill_quick()
         self._fill_saved()
         self.state = ft.Text(self.t("not_connected_session"), color=ft.Colors.ON_SURFACE_VARIANT)
         self.lines = ft.ListView(expand=True, spacing=0, auto_scroll=True, auto_scroll_animation=0, padding=ft.Padding.all(8))
@@ -48,13 +57,14 @@ class TerminalView(View):
                                   text_style=ft.TextStyle(font_family=MONO))
         return ft.Column(
             [
-                ft.Row([self.saved, self.remove_btn, self.connect_btn, self.disconnect_btn], spacing=2),
+                ft.Row([self.saved, self.remove_btn, self.connect_btn, self.disconnect_btn, self.heard_btn, self.log_btn],
+                       spacing=2),
                 self.new_row,
                 self.via,
                 self.state,
                 ft.Container(ft.SelectionArea(self.lines), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
-                ft.Row([self.input, ft.IconButton(ft.Icons.SEND, tooltip=self.t("send"), on_click=self._send)]),
+                ft.Row([self.quick, self.input, ft.IconButton(ft.Icons.SEND, tooltip=self.t("send"), on_click=self._send)]),
             ],
             expand=True,
         )
@@ -150,6 +160,8 @@ class TerminalView(View):
                                                             time=hms(info["last_attempt"]), start=hms(info["started"]))
         else:
             self.state.value = f"{self.current}: {state}" if state else self.t("not_connected_session")
+            if info and info.get("charset"):  # an older BBS: its code page, found from what it sent
+                self.state.value += f" · {info['charset'].upper().replace('_', '-')}"
         self.state.color = (ft.Colors.GREEN if state == "connected" else ft.Colors.AMBER_800 if connecting
                             else ft.Colors.ON_SURFACE_VARIANT)
         # While it keeps trying, the Disconnect button becomes a clear "Stop connecting".
@@ -199,3 +211,96 @@ class TerminalView(View):
             return
         self.input.value = ""
         await self.input.focus()
+
+    # ─── quick texts ──────────────────────────────────────────────────────
+
+    def _quick_texts(self) -> list[str]:
+        return [line.strip() for line in (self.engine.config.terminal_texts or "").splitlines() if line.strip()]
+
+    def _fill_quick(self) -> None:
+        items: list[ft.PopupMenuItem] = [
+            ft.PopupMenuItem(content=ft.Text(self._filled(text), font_family=MONO),
+                             on_click=lambda _e, t=text: self._quick_send(t))
+            for text in self._quick_texts()]
+        if items:
+            items.append(ft.PopupMenuItem())  # a divider
+        items.append(ft.PopupMenuItem(content=ft.Text(self.t("term_quick_edit")), icon=ft.Icons.EDIT_OUTLINED,
+                                      on_click=self._edit_quick))
+        self.quick.items = items
+
+    def _filled(self, template: str) -> str:
+        return template.replace("{me}", str(self.engine.me)).replace("{remote}", self.current or "…")
+
+    async def _quick_send(self, template: str) -> None:
+        """Sent at once while connected; otherwise put in the input line, to send later."""
+        text = self._filled(template)
+        if self.engine.session_states().get(self.current) == "connected":
+            try:
+                self.engine.send_text(self.current, text + "\n")
+                return
+            except (ConnectionError, ValueError) as err:
+                self.app.toast(f"{self.t('not_sent')}: {err}", error=True)
+        self.input.value = text
+        self.app.page.update()
+
+    def _edit_quick(self, _e) -> None:
+        field = ft.TextField(value=self.engine.config.terminal_texts, multiline=True, min_lines=4, max_lines=10,
+                             hint_text="73 de {me}", helper=self.t("term_quick_help"),
+                             text_style=ft.TextStyle(font_family=MONO), width=460)
+
+        def save(_e) -> None:
+            self.engine.config.terminal_texts = "\n".join(
+                line.rstrip() for line in (field.value or "").splitlines() if line.strip())
+            self.app.save_config_soon()
+            self._fill_quick()
+            self.app.page.pop_dialog()
+            self.app.page.update()
+
+        self.app.show_dialog(ft.AlertDialog(
+            title=ft.Text(self.t("term_quick")), content=field,
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
+                     ft.FilledButton(self.t("save"), on_click=save)]))
+
+    # ─── the connection's text into a file ────────────────────────────────
+
+    def _log_tip(self) -> str:
+        return self.t("term_log", folder=str(self.engine.terminal_log_folder()))
+
+    def _toggle_log(self, _e) -> None:
+        conf = self.engine.config
+        conf.terminal_log = not conf.terminal_log
+        self.log_btn.selected = conf.terminal_log
+        self.app.save_config_soon()
+        if conf.terminal_log:
+            self.app.toast(self._log_tip())
+        self.app.page.update()
+
+    # ─── stations heard on packet (MHEARD) ────────────────────────────────
+
+    def _show_heard(self, _e) -> None:
+        now = time.time()
+        heard = sorted(self.engine.packet_heard.values(), key=lambda e: e["last"], reverse=True)
+
+        def pick(entry: dict) -> None:
+            self.saved.value = NEW
+            self.remote.value, self.path.value = entry["call"], entry.get("path", "")
+            self._show_new()
+            self._reload_lines()
+            self.refresh()
+            self.app.page.pop_dialog()
+            self.app.page.update()
+
+        tiles = []
+        for e in heard:
+            kinds = ", ".join(self.t(f"heard_{k}") for k in e["kinds"])
+            way = self.t("heard_via", path=e["path"]) if e.get("path") else self.t("heard_direct")
+            tiles.append(ft.ListTile(
+                title=ft.Text(e["call"], font_family=MONO, weight=ft.FontWeight.BOLD),
+                subtitle=ft.Text(f"{kinds} · {way} · {self.t('heard_frames', n=e['count'])} · "
+                                 f"{self.t.age(now - e['last'])}"),
+                dense=True, on_click=lambda _e, entry=e: pick(entry)))
+        content = (ft.Column(tiles, scroll=ft.ScrollMode.AUTO, tight=True, width=480, height=420) if tiles
+                   else ft.Text(self.t("heard_none")))
+        self.app.show_dialog(ft.AlertDialog(
+            title=ft.Text(self.t("term_heard")), content=content,
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())]))

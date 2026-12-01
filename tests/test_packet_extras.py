@@ -118,5 +118,69 @@ class BusyBbsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([f.kind for f in sent], ["DM"])
 
 
+class TextCodecTest(unittest.IsolatedAsyncioTestCase):
+    def test_utf8_split_between_frames(self):
+        from aprs_kiss_core.textcodec import TextCodec
+        c = TextCodec()
+        raw = "Zpráva č. 5".encode()
+        cut = raw.index("č".encode()) + 1
+        self.assertEqual(c.decode(raw[:cut]) + c.decode(raw[cut:]), "Zpráva č. 5")
+        self.assertEqual(c.charset, "auto")
+        self.assertEqual(c.encode("čau"), "čau".encode())
+
+    def test_code_page_found_and_kept_for_sending(self):
+        from aprs_kiss_core.textcodec import TextCodec
+        text = "Vítejte na BBS, máte 3 nové zprávy. Příliš žluťoučký kůň úpěl ďábelské ódy."
+        for cp in ("cp852", "iso8859_2", "cp1250"):
+            c = TextCodec()
+            self.assertEqual(c.decode(text.encode(cp)), text, cp)
+            self.assertTrue(c.legacy)
+            self.assertEqual(c.encode("Děkuji"), "Děkuji".encode(c.charset))
+
+    async def test_session_reads_an_old_bbs(self):
+        from aprs_kiss_core import session
+        got = []
+
+        async def send(raw):
+            pass
+
+        s = session.Session(ax25.Address.parse("N0CALL"), ax25.Address.parse("N0BBS"), [], send, got.append,
+                            lambda st, why: None)
+        s._deliver("Máte 2 nové zprávy, příliš žluťoučký kůň\r".encode("cp852"))
+        self.assertEqual(got, ["Máte 2 nové zprávy, příliš žluťoučký kůň\n"])
+
+
+class HiddenAcksTest(unittest.TestCase):
+    def test_hide_s(self):
+        f = MonitorFilter(hide_s=True)
+        self.assertFalse(f.wanted("12:00:00 << N0BBS>N0CALL <RR R R3>"))
+        self.assertFalse(f.wanted("12:00:00 >> N0CALL>N0BBS <REJ R R1 F>"))
+        self.assertTrue(f.wanted("12:00:00 << N0BBS>N0CALL <I C S1 R2>: text"))
+        self.assertTrue(f.wanted("12:00:00 << N0BBS>N0CALL <UA R F>"))
+
+
+class PacketHeardAndLogTest(unittest.IsolatedAsyncioTestCase):
+    async def test_heard_and_log(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        e = Engine(Config(callsign="N0CALL", terminal_log=True).validate(), pathlib.Path(tmp.name))
+        node = ax25.Address.parse("N0NODE-7")
+        digi = ax25.Address("N0DIG", 1, True)
+        nodes = b"\xff" + alias("PILSEN") + addr("N0CALL-7") + alias("BRNO") + addr("N0CALL-5") + bytes([192])
+        e._on_frame(ax25.Frame(ax25.Address.parse("NODES"), node, [digi], nodes, ax25.U_UI, netrom.PID_NETROM).encode())
+        e._on_frame(ax25.Frame(ax25.Address.parse("APRS"), ax25.Address.parse("N0APRS"), [], b">hi").encode())
+        self.assertEqual(list(e.packet_heard), ["N0NODE-7"])
+        self.assertEqual(e.packet_heard["N0NODE-7"]["kinds"], ["node"])
+        self.assertEqual(e.packet_heard["N0NODE-7"]["path"], "N0DIG-1")
+        e._terminal("N0BBS", "state", "connected to N0BBS")
+        e._terminal("N0BBS", "rx", "Welcome\r")
+        e._terminal("N0BBS", "tx", "L\n")
+        files = list((pathlib.Path(tmp.name) / "logs").glob("*_N0BBS.txt"))
+        self.assertEqual(len(files), 1)
+        text = files[0].read_text(encoding="utf-8")
+        self.assertIn("connected to N0BBS", text)
+        self.assertIn("Welcome\n>>> L\n", text)
+
+
 if __name__ == "__main__":
     unittest.main()

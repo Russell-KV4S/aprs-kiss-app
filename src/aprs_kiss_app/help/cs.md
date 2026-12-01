@@ -179,6 +179,15 @@ průběh pokusů o připojení a *Zastavit připojování*. *Připojení: VARA* 
 (*Nastavení › VARA · Data2G*). Příchozí spojení povolíš v *Nastavení › Stanice*. Když protistanice pošle na samostatném řádku *:BELL* (nebo
 *:RING*), aplikace zazvoní a upozorní tě.
 
+- **Slyšeno na packetu** (ikona stožáru): uzly, BBS a spojení slyšené na packetu (ne APRS), s cestou, počtem rámců a
+  časem. Klepnutím vyplníš značku i cestu přes digipeatery a můžeš se připojit.
+- **Rychlé texty** (blesk vlevo od řádku pro psaní): jedním klepnutím odešleš připravený text, například
+  „73 de {me}“. *Upravit rychlé texty…*: jeden text na řádek, {me} je tvoje značka, {remote} protistanice.
+- **Záznam do souboru** (disketa): text každého spojení se ukládá do složky `logs` v datech aplikace, soubor na den
+  a stanici (`2026-12-01_OK0BBS.txt`).
+- **Čeština ze starších BBS**: když stanice nepošle text v UTF-8, aplikace sama pozná kódování (CP852, ISO 8859-2
+  nebo Windows-1250), ukáže ho ve stavu spojení a stejným kódováním posílá i tvůj text.
+
 ## Chat
 
 Prostý text na CQ, QST, ALL nebo na tvou značku – slyší ho všichni na kmitočtu. Poloha a lokátor jdou poslat
@@ -193,7 +202,8 @@ v několika velikostech (s časem přenosu každé), ostatní soubory zabalené 
 ## Monitor
 
 Všechny přijaté a odeslané rámce jako na TNC. *Pozastavit*, *Vymazat*, skrýt řádky z internetu; skrýt opakované
-kopie (stejný rámec z více digipeaterů do 30 s) a vysílání uzlů NODES, BEACON a ID. TAK a NET/ROM rámce (seznamy
+kopie (stejný rámec z více digipeaterů do 30 s), vysílání uzlů NODES, BEACON a ID a potvrzovací rámce spojení
+(RR, RNR, REJ). TAK a NET/ROM rámce (seznamy
 tras uzlů, síťové pakety) jsou dekódované.
 
 ## BBS SERVER

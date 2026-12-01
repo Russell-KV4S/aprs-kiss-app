@@ -184,6 +184,15 @@ connection attempts and *Stop connecting*. *Connection: VARA* goes through VARA 
 Data2G*). Incoming connections are allowed in *Settings › Station*. When the other side sends *:BELL* (or *:RING*) on a line
 of its own, the app rings and tells you.
 
+- **Heard on packet** (the mast icon): nodes, BBSes and links heard on packet (not APRS), with the way, the number of
+  frames and the time. A tap fills in the callsign and the digipeater path, ready to connect.
+- **Quick texts** (the bolt left of the input line): a prepared text sent with one tap, such as "73 de {me}".
+  *Edit quick texts…*: one text per line, {me} is your callsign, {remote} the other station.
+- **Save to a file** (the floppy): each connection's text goes to the `logs` folder in the app's data, a file per
+  day and station (`2026-12-01_OK0BBS.txt`).
+- **Older BBSes' letters**: when a station does not send UTF-8, the app finds its code page (CP852, ISO 8859-2 or
+  Windows-1250), shows it in the link's state and sends your text in it too.
+
 ## Chat
 
 Plain text to CQ, QST, ALL or your callsign – everybody on the frequency hears it. A place or a locator can be sent
@@ -198,7 +207,8 @@ offered smaller in several sizes (each with its transfer time), other files zipp
 ## Monitor
 
 Every frame received and sent, as on a TNC. *Pause*, *Clear*, hide the internet lines; hide repeated copies (the
-same frame from more digipeaters within 30 s) and the nodes' NODES, BEACON and ID broadcasts. TAK and NET/ROM frames
+same frame from more digipeaters within 30 s), the nodes' NODES, BEACON and ID broadcasts, and a connected link's
+acknowledgements (RR, RNR, REJ). TAK and NET/ROM frames
 (the nodes' route lists, network packets) are decoded.
 
 ## BBS SERVER
