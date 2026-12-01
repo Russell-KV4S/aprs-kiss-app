@@ -401,6 +401,41 @@ class AprsIsTest(unittest.TestCase):
         line = aprsis.gate_to_is("OK1ABC-9", "APRS", ["OK0DIG*", "WIDE2-1"], b"=4945.12N/01322.50E>hi", "OK1SIM-7")
         self.assertEqual(line, "OK1ABC-9>APRS,OK0DIG*,WIDE2-1,qAR,OK1SIM-7:=4945.12N/01322.50E>hi")
 
+    def test_gate_to_is_and_send_preserve_utf8(self):
+        line = aprsis.gate_to_is("OK1ABC-9", "APRS", [], "Plzeň 21°C".encode("utf-8"), "OK1SIM-7")
+        self.assertEqual(line, "OK1ABC-9>APRS,qAR,OK1SIM-7:Plzeň 21°C")
+
+        class FakeWriter:
+            def __init__(self):
+                self.buf = bytearray()
+
+            def write(self, data: bytes) -> None:
+                self.buf.extend(data)
+
+            async def drain(self) -> None:
+                pass
+
+        client = aprsis.AprsIsClient("127.0.0.1", 14580, "OK1SIM-7", 13023, "", "test 1", lambda *_: None, lambda *_: None)
+        writer = FakeWriter()
+        client._writer = writer
+        client.verified = True
+        self.assertTrue(asyncio.run(client.send(line)))
+        self.assertEqual(bytes(writer.buf), (line + "\r\n").encode("utf-8"))
+
+        sent_frames = []
+
+        async def _fake_send(raw: bytes) -> None:
+            sent_frames.append(raw)
+
+        st = station.Station(station.StationConfig("OK1SIM-7"), _fake_send, lambda _: {}, lambda p: None,
+                             lambda m: None, lambda: None, lambda: 1)
+        st.tx_enabled = True
+        try:
+            asyncio.run(st.send_info(">Plzeň", rf=True, to_is=False))
+        finally:
+            asyncio.run(st.close())
+        self.assertEqual(ax25.Frame.decode(sent_frames[0]).info, ">Plzeň".encode("utf-8"))
+
     def test_not_gated(self):
         for path, info in ((["NOGATE"], b"!x"), (["RFONLY"], b"!x"), (["TCPIP*"], b"!x"), ([], b"?APRS?"),
                            ([], b"}OK1A>APRS,TCPIP,OK1B*::OK1C     :hi")):
