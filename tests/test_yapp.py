@@ -74,6 +74,41 @@ class YappTest(unittest.TestCase):
         self.assertEqual([k for k, _ in out], [yapp.ENQ, yapp.SOH, yapp.STX, yapp.ETX])
         self.assertEqual(out[2][1], b"hello")
 
+    def test_utf8_truncation_and_length_clamp(self):
+        long_utf8 = "ž" * 150  # 300 bytes in UTF-8
+        for pkt in (yapp.header(long_utf8, 10), yapp.cancel(long_utf8), yapp.refuse(long_utf8)):
+            self.assertLessEqual(len(pkt) - 2, 255)
+            self.assertEqual(pkt[1], len(pkt) - 2)
+            pkt[2:].decode("utf-8")  # valid UTF-8, no split codepoint
+        clamped = yapp._with_len(yapp.CAN, b"a" * 300)
+        self.assertEqual(len(clamped), 257)
+        self.assertEqual(clamped[1], 255)
+
+    def test_duplicate_si_negative_size_and_late_can_ignored(self):
+        p = Pipe(self.dir, data=b"hello")
+        p.receiver.feed(yapp.SI)
+        p.receiver.feed(yapp.header("a.txt", -5))
+        self.assertEqual(p.receiver.size, 0)
+        self.assertEqual(p.receiver.state, "receiving")
+        sent = []
+        p.receiver.send = sent.append
+        p.receiver.feed(yapp.SI)  # ignored mid-transfer
+        self.assertEqual(p.receiver.state, "receiving")
+        self.assertEqual(sent, [])
+        p.receiver.feed(yapp.EF)
+        p.receiver.feed(yapp.ET)
+        self.assertEqual(p.receiver.state, "done")
+        sent.clear()
+        p.receiver.feed(yapp.cancel("late"))
+        self.assertEqual(p.receiver.state, "done")
+        self.assertEqual(sent, [])
+
+        p2 = Pipe(self.dir, data=b"hi")
+        p2.sender.start()
+        self.assertEqual(p2.sender.state, "done")
+        p2.sender.feed(yapp.cancel("late"))
+        self.assertEqual(p2.sender.state, "done")
+
 
 if __name__ == "__main__":
     unittest.main()
