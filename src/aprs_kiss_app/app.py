@@ -2009,6 +2009,15 @@ class App:
                                       on_click=lambda _e: self.page.run_task(self.navigate_to, lat, lon, call)),
                      ft.PopupMenuItem(self.t("share_place"), icon=ft.Icons.SHARE,
                                       on_click=lambda _e: self.page.run_task(self.share_place, lat, lon, call))]
+            known = [h for h in self.view("map").packet_route(call) if h["lat"] is not None] \
+                if self.has_view("map") else []
+            if len(known) >= 2:  # the way its last packet came: station → digipeaters → iGate → us
+
+                async def show_path(_e) -> None:
+                    self.page.pop_dialog()
+                    self.select("map")
+                    await self.view("map").show_path(call)
+                more.append(ft.PopupMenuItem(self.t("st_path"), icon=ft.Icons.ALT_ROUTE, on_click=show_path))
             if len(entry.get("track") or ()) >= 2:  # where it went: a way to follow
                 more.append(ft.PopupMenuItem(self.t("nav_trail"), icon=ft.Icons.ROUTE,
                                              on_click=lambda _e: (self.page.pop_dialog(), self.nav.trail(call))))
@@ -2034,7 +2043,7 @@ class App:
             more.append(ft.PopupMenuItem())  # a divider
             more += [ft.PopupMenuItem(self.t(key), icon=icon, on_click=lambda _e, q=q: self.page.run_task(ask, q))
                      for key, icon, q in (("q_p", ft.Icons.MY_LOCATION, "?APRSP"), ("q_s", ft.Icons.INFO_OUTLINE, "?APRSS"),
-                                          ("q_d", ft.Icons.CELL_TOWER, "?APRSD"), ("q_t", ft.Icons.ALT_ROUTE, "?APRST"))]
+                                          ("q_d", ft.Icons.CELL_TOWER, "?APRSD"), ("q_t", ft.Icons.MULTIPLE_STOP, "?APRST"))]
         books = callbook_links(call)
         if books:  # the operator in the public callbooks (without its SSID or /P), the station on aprs.fi
             more.append(ft.PopupMenuItem())  # a divider

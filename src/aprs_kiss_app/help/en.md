@@ -161,6 +161,8 @@ last 24 hours (temperature, humidity, pressure, wind, gusts, rain) and a station
 names and units the station itself sends). Drawn from what the app heard over the day; kept with the stations, so
 they survive a restart.
 
+**The packet's way on the map** (a station's details, under *More*): how its last packet came – the station, the digipeaters that repeated it, the iGate and you – as a line through those whose position is known, and the whole way in words at the bottom of the map (unknown ones in brackets) with its length. The cross hides it.
+
 **APRS queries**: in a station's details under *More* ask it for its position (?APRSP), its status (?APRSS), whom it
 hears directly (?APRSD) or by which route your packet reaches it (?APRST); the answer comes to Messages, a position
 to the map. The megaphone button above the list asks everyone around by radio: *Stations around* (?APRS? – they

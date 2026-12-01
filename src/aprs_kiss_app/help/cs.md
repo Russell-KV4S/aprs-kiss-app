@@ -156,6 +156,8 @@ stanice s vlastní barvou má trasu na mapě vždy, i když jsou trasy vypnuté 
 (teplota, vlhkost, tlak, vítr, nárazy, srážky) a telemetrie stanice (kanály s názvy a jednotkami, které stanice sama
 posílá). Kreslí se z toho, co aplikace za den slyšela; uloží se se stanicemi a vydrží restart.
 
+**Cesta paketu na mapě** (v detailu stanice pod *Další*): kudy přišel její poslední paket – stanice, digipeatery, které ho opakovaly, iGate a ty – jako čára přes ty, jejichž polohu známe, a celá cesta slovy dole na mapě (neznámé v závorce) i s délkou. Křížek ji skryje.
+
 **Dotazy APRS**: v detailu stanice pod *Další* se jí můžeš zeptat na polohu (?APRSP), stav (?APRSS), koho slyší
 napřímo (?APRSD) nebo kudy k ní jde tvůj paket (?APRST); odpověď přijde do Zpráv, poloha na mapu. Tlačítko s
 megafonem nad seznamem se zeptá všech kolem rádiem: *Stanice kolem* (?APRS? – pošlou polohu) a *iGaty kolem*

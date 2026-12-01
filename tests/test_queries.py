@@ -247,3 +247,25 @@ class ChaseExpiryTest(unittest.TestCase):
         self.assertTrue(s.expire(10000 + ota.MAX_OP_MINUTES * 60 + 1))
         old = ota.State.from_dict({"chasing": "N0CALL-7"}, 5000)  # saved without the time: two hours from now
         self.assertEqual(old.chasing_since, 5000)
+
+
+class PacketRouteTest(unittest.TestCase):
+    def test_route(self):
+        from aprs_kiss_core import pktroute
+        heard = {"N0DIG-1": {"latitude": 49.8, "longitude": 13.3}, "N0IG-10": {"latitude": 49.9, "longitude": 13.5}}
+        here = (49.7, 13.1)
+        rf = {"call": "N0CALL-9", "latitude": 50.0, "longitude": 13.0, "last_rf": 1,
+              "path": ["N0DIG-1*", "WIDE1*", "N1DIG*", "WIDE2-1"]}
+        hops = pktroute.route(rf, heard, here, "OK1SIM-7")
+        self.assertEqual([(h["call"], h["kind"]) for h in hops],
+                         [("N0CALL-9", "station"), ("N0DIG-1", "digi"), ("N1DIG", "digi"), ("OK1SIM-7", "me")])
+        self.assertIsNone(hops[2]["lat"])  # a digipeater whose position is not known: named, not drawn
+        isonly = {"call": "N0CALL-9", "latitude": 50.0, "longitude": 13.0, "last_is": 1,
+                  "path": ["N0DIG-1*", "WIDE2-1", "qAR", "N0IG-10"]}
+        self.assertEqual([h["kind"] for h in pktroute.route(isonly, heard, here, "OK1SIM-7")],
+                         ["station", "digi", "igate"])
+        direct = {**isonly, "path": ["TCPIP*", "qAC", "T2TEST"]}
+        self.assertEqual(pktroute.route(direct, heard, here, "OK1SIM-7"), [])
+        self.assertFalse(pktroute.is_call("WIDE2-1"))
+        self.assertFalse(pktroute.is_call("qAR"))
+        self.assertTrue(pktroute.is_call("OK0DIG-1*"))

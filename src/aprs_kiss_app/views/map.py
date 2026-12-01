@@ -9,7 +9,7 @@ import time
 
 import flet as ft
 import flet_map as fm
-from aprs_kiss_core import localwx, mapfilter, maptags, navigate, repeater, units
+from aprs_kiss_core import localwx, mapfilter, maptags, navigate, pktroute, repeater, units
 from aprs_kiss_core import locgrid
 from aprs_kiss_core import routes as routes_mod
 
@@ -43,6 +43,7 @@ FLASH_TIMES, FLASH_ON, FLASH_OFF = 5, 0.45, 0.3  # …blinking five times, some 
 NAV_STALE_SECONDS = 15 * 60  # a station navigated to, heard longer ago: its place shown in orange
 GRID_LABEL_PX = (64, 18)  # a locator name's room on screen (JN69qr, 11 pt bold)
 GRID_TEXT = "#CCC62828"  # …and the squares' names
+PATH_COLOR = "#00897B"  # the way a packet came: station → digipeaters → iGate → us
 NAV_COLOR = "#0D47A1"  # the line to where the navigation goes, a followed station's way
 COURSE_COLOR = "#C62828"  # the arrow at a moving station's symbol
 LEADER_COLOR = "#8E8E8E"  # from a spread-out marker to where the station really is
@@ -98,6 +99,9 @@ class MapView(View):
         self.measure_line = fm.PolylineLayer(polylines=[])
         self.measure_pins = fm.MarkerLayer(markers=[], rotate=True)
         self.points = fm.MarkerLayer(markers=[], rotate=True)
+        # the way a station's last packet came (station → digipeaters → iGate → us), shown on request
+        self.path_line = fm.PolylineLayer(polylines=[])
+        self.path_pins = fm.MarkerLayer(markers=[], rotate=True)
         self.flash = fm.MarkerLayer(markers=[], rotate=True)  # a red ring blinking where "Show on map" points
         self._flash_run = 0  # a position from a message or the chat, shown on request
         self._measure: list[tuple[float, float]] = []
@@ -111,7 +115,7 @@ class MapView(View):
         self.grid_labels = fm.MarkerLayer(markers=[], rotate=True)
         self._grid_key: tuple | None = None
         self.base = BaseMap(self.markers, center, self._zoom, MUTED_OPACITY if conf.map_muted else 1.0, self.trails,
-                            overlays=(self.measure_line, self.measure_pins, self.points, self.flash),
+                            overlays=(self.path_line, self.measure_line, self.measure_pins, self.path_pins, self.points, self.flash),
                             under=(self.grid_lines, self.grid_labels, self.routes_layer, self.nav_line, self.route_points))
         self.tiles = self.base.tiles
         self.map = fm.Map(
@@ -195,6 +199,19 @@ class MapView(View):
             )], alignment=ft.MainAxisAlignment.CENTER),
             left=70, right=70, bottom=36, visible=False,
         )
+        self.path_text = ft.Text(size=13, weight=ft.FontWeight.BOLD, max_lines=3, overflow=ft.TextOverflow.ELLIPSIS,
+                                 expand=True)
+        self.path_box = ft.Container(
+            ft.Row([ft.Container(
+                ft.Row([ft.Icon(ft.Icons.ALT_ROUTE, size=18, color=PATH_COLOR), self.path_text,
+                        ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=self.t("path_close"),
+                                      on_click=self._path_clear)],
+                       tight=True, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                bgcolor=ft.Colors.with_opacity(0.95, ft.Colors.SURFACE), border_radius=20, expand=True,
+                padding=ft.Padding.only(left=12, right=2), shadow=ft.BoxShadow(blur_radius=4, color=ft.Colors.with_opacity(0.3, ft.Colors.BLACK)),
+            )], alignment=ft.MainAxisAlignment.CENTER),
+            left=70, right=70, bottom=84, visible=False,
+        )
         # Following us, the map moved by hand: a button back to us, its ring running out until it goes back by itself;
         # its right end is a ring running out with a pause in it (the map then stays put until play is tapped).
         self.back_text = ft.Text(size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_PRIMARY)
@@ -252,7 +269,8 @@ class MapView(View):
         )
         self.routes_changed()
         return ft.Stack([self.probe, self.menu, self.overlay, self.wx_corner, self.controls.control, self.scale.control, self.base.credit,
-                         self.measure_box, self.back_btn, self.nav_box], expand=True, on_size_change=self._sized)
+                         self.measure_box, self.path_box, self.back_btn, self.nav_box], expand=True,
+                        on_size_change=self._sized)
 
     # ─── the locator grid ─────
 
@@ -1261,6 +1279,48 @@ class MapView(View):
         lon = (e.coordinates.longitude + 180) % 360 - 180
         self._measure = [self._measure[0], (e.coordinates.latitude, lon)]
         self._draw_measure()
+
+    def packet_route(self, call: str) -> list[dict]:
+        entry = self.engine.station.heard.get(call) or {}
+        return pktroute.route(entry, self.engine.station.heard, self.engine.my_position(), str(self.engine.me))
+
+    async def show_path(self, call: str) -> None:
+        """The way the station's last packet came: a line through the stations we know the place of, each named,
+        and the whole way in words below (with those not on the map too); the map fitted round it."""
+        hops = self.packet_route(call)
+        known = [h for h in hops if h["lat"] is not None and h["lon"] is not None]
+        if len(known) < 2:
+            return
+        self.path_line.polylines = [fm.PolylineMarker(
+            coordinates=[fm.MapLatitudeLongitude(h["lat"], h["lon"]) for h in known],
+            color=PATH_COLOR, stroke_width=4, border_color=ft.Colors.WHITE, border_stroke_width=1.5)]
+        # a dot at each digipeater and iGate on the way (its own tag on the map names it)
+        self.path_pins.markers = [self._pin(h["lat"], h["lon"], PATH_COLOR) for h in known
+                                  if h["kind"] in ("digi", "igate")]
+        km = sum(distance_km(a["lat"], a["lon"], b["lat"], b["lon"]) for a, b in zip(known, known[1:]))
+        names = [h["call"] if h["lat"] is not None else f"({h['call']})" for h in hops]
+        self.path_text.value = " → ".join(names) + f" · {distance_text(km)}"
+        self.path_box.visible = True
+        await self._fit_points([(h["lat"], h["lon"]) for h in known])
+
+    def _path_clear(self, _e=None) -> None:
+        self.path_line.polylines = []
+        self.path_pins.markers = []
+        self.path_box.visible = False
+        self.app.page.update()
+
+    async def _fit_points(self, points: list[tuple[float, float]]) -> None:
+        """All the points in view, clear of the tool bar at the top and the box at the bottom."""
+        w, h = self._map_size or (800, 600)
+        top, bottom, side = 130, 150, 60
+        room_w, room_h = max(60.0, w - 2 * side), max(60.0, h - top - bottom)
+        px = [to_px(lat, lon, 0) for lat, lon in points]
+        x1, x2 = min(x for x, _y in px), max(x for x, _y in px)
+        y1, y2 = min(y for _x, y in px), max(y for _x, y in px)
+        span_w, span_h = max(x2 - x1, 1e-9), max(y2 - y1, 1e-9)
+        zoom = max(3.0, min(15.0, math.log2(min(room_w / span_w, room_h / span_h))))
+        cx, cy = (x1 + x2) / 2 * 2 ** zoom, (y1 + y2) / 2 * 2 ** zoom + (bottom - top) / 2
+        await self.centre(*from_px(cx, cy, zoom), zoom)
 
     def _measure_clear(self, _e=None) -> None:
         self._measure = []
