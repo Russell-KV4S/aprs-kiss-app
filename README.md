@@ -113,6 +113,8 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
   (reports up to 2 hours old), with humidity and pressure when they send them; updated every 5 minutes,
   moves under the map buttons while they are open, switched off in the map menu. A tap on it lists the stations
   it comes from: their values, how far and in which direction, how old.
+- **Weather radar** over the online map (map menu): the NEXRAD mosaic in the US (Iowa Environmental Mesonet),
+  LibreWXR elsewhere (the EUMETNET OPERA radars in Europe); a new picture every 5 minutes while the map is shown, its time in the map's corner.
 - **Markers never cover each other**: stations at one place or close together move apart, a thin grey line
   leads from the middle of the symbol to a dot where the station really is – the lines never cross and no
   dot hides under another station's symbol. **Trails** (the last half hour,
