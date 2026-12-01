@@ -71,8 +71,8 @@ class EngineOtaTest(unittest.IsolatedAsyncioTestCase):
             self.sent.append((to, text, via))
             return type("Msg", (), {"text": text, "msg_id": str(len(self.sent)), "as_dict": lambda self: {}})()
 
-        async def own_position(lat, lon, comment=None, to_is=None):
-            self.positions.append(to_is)
+        async def own_position(lat, lon, comment=None, to_is=None, rf=True):
+            self.positions.append((rf, to_is))
 
         self.engine.station.send_message = send_message
         self.engine._send_own_position = own_position
@@ -89,7 +89,7 @@ class EngineOtaTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.sent[-1], ("OTA", "HOST hill op", "radio"))  # a host is on RF
         self.bot("Send a position report within 5 mins to go on the air")
         await asyncio.sleep(0)
-        self.assertEqual(self.positions, [False])  # our beacon, by radio only
+        self.assertEqual(self.positions, [(True, False)])  # our beacon, by radio only
         self.bot("OK1SIM-7 is on the air from JN79fq. aprsota.org/OK1SIM")
         self.assertTrue(self.engine.ota_state.hosting)
         self.bot("DE OK2XYZ-9 JN89ab hello from Brno")
@@ -118,7 +118,7 @@ class EngineOtaTest(unittest.IsolatedAsyncioTestCase):
         await self.engine.send_ota("CHASE OK1ABC-7 hello", via="internet")
         self.bot("Send a position report within 5 mins to chase OK1ABC-7")
         await asyncio.sleep(0)
-        self.assertEqual(self.positions, [None])  # as the settings say
+        self.assertEqual(self.positions, [(False, True)])  # the way the CHASE went
         self.bot("Now chasing OK1ABC-7 JO70fc. aprsota.org/OK1ABC/ops/3")
         self.assertEqual(self.engine.ota_state.chasing, "OK1ABC-7")
         self.bot("DE OK1ABC-7 QSL thx 73")
@@ -131,6 +131,21 @@ class EngineOtaTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(ota.State.from_dict(self.engine.ota_state.as_dict(), now + 3 * 3600).worked, {})
         self.bot("INFO! OK2XYZ NIL")
         self.assertEqual(list(self.engine.ota_ops), ["OK1ABC-7"])
+
+    async def test_chase_beacon_without_a_tnc(self):
+        """The CHASE went both ways, the TNC is not connected: the position still goes by the internet."""
+        async def own_position(lat, lon, comment=None, to_is=None, rf=True):
+            self.positions.append((rf, to_is))
+            if rf:
+                raise ConnectionError("KISS TNC is not connected")
+
+        self.engine._send_own_position = own_position
+        await self.engine.send_ota("CHASE OK1ABC-7", via="both")
+        self.bot("Send a position report within 5 mins to chase OK1ABC-7")
+        for _ in range(3):
+            await asyncio.sleep(0)
+        self.assertEqual(self.positions, [(False, True), (True, False)])
+        self.assertEqual(self.engine.ota[-1]["note"], "ota_beacon_sent")
 
     async def test_log(self):
         self.engine.config.latitude, self.engine.config.longitude = 49.7, 13.1

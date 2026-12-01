@@ -4,6 +4,17 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.18.1 beta – 2026-12-01
+
+- **APRS OTA: the position for a chase goes the way the CHASE went** – by the internet too, also without a TNC.
+  It used to go by radio unless beacons to APRS-IS were on, so with no TNC the bot said "No position report".
+- **Transmit stays as it was when switching profiles** (another callsign or SSID): on stays on, off stays off.
+- **Menus open under their buttons** (tracker, map age, filter, map source), so the buttons beside stay seen.
+- **Sturdier input checks**: nonsense numbers (NaN, infinity) in the position, the objects API and local weather
+  are refused or skipped; a bad Content-Length or a date at the end of the calendar no longer breaks the objects
+  API; an object can be renamed also with the most objects out; APRSdos maps may start with a comment line.
+  Thanks to a contributor!
+
 ## 1.18.0 – 2026-12-01
 
 Everything from the 1.17.1 – 1.17.5 betas:
