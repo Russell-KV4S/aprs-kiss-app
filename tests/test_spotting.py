@@ -41,6 +41,9 @@ class SpottingTest(unittest.TestCase):
             mhz("abc")
         self.assertEqual(mhz("7031.2k"), "7.0312")
         self.assertEqual(mhz("144,320"), "144.32")
+        self.assertEqual(mhz("1296.200 MHz"), "1296.2")
+        self.assertEqual(mhz("2400.1mhz"), "2400.1")
+        self.assertEqual(mhz("10368.1 MHz"), "10368.1")
 
 
 if __name__ == "__main__":
