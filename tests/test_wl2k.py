@@ -5,9 +5,9 @@ import unittest
 
 from aprs_kiss_core.wl2k import lzhuf
 from aprs_kiss_core.wl2k.mailbox import INBOX, OUTBOX, SENT, Mailbox
-from aprs_kiss_core.wl2k.message import Attachment, Message, address, decode_word, encode_word
-from aprs_kiss_core.wl2k.session import LoginFailed, Session, secure_login_response
-from aprs_kiss_core.wl2k.telnet import connect_cms
+from aprs_kiss_core.wl2k.message import Attachment, Message, address, decode_word, encode_word, parse_date
+from aprs_kiss_core.wl2k.session import B2FError, LoginFailed, Session, secure_login_response
+from aprs_kiss_core.wl2k.telnet import connect_cms, login
 
 from .fake_cms import PASSWORD, FakeCMS
 
@@ -71,6 +71,41 @@ class MessageTest(unittest.TestCase):
     def test_validate(self):
         self.assertEqual(Message.new("ok1sim", [], "x", "y").validate(), "no recipient")
         self.assertEqual(Message.new("ok1sim", ["ok1abc"], " ", "y").validate(), "empty subject")
+
+    def test_parse_date_always_aware_utc(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            box = Mailbox(tmp, "ok1sim")
+            m1 = _msg("Standard")
+            m2 = Message.from_bytes(
+                b"Mid: RFC5322MID01\r\nDate: Sat, 28 Nov 2026 10:15:00 -0000\r\n"
+                b"From: OK1ABC\r\nTo: OK1SIM\r\nSubject: RFC5322\r\nBody: 2\r\n\r\nhi\r\n"
+            )
+            m3 = Message.from_bytes(
+                b"Mid: NAIVEDATE001\r\nDate: Sat, 28 Nov 2026 10:15:00\r\n"
+                b"From: OK1ABC\r\nTo: OK1SIM\r\nSubject: Naive\r\nBody: 2\r\n\r\nhi\r\n"
+            )
+            self.assertIsNotNone(m2.date.tzinfo)
+            self.assertIsNotNone(m3.date.tzinfo)
+            self.assertIsNone(parse_date("not a date"))
+            for m in (m1, m2, m3):
+                box.add(INBOX, m)
+            self.assertEqual(len(box.messages(INBOX)), 3)
+
+    def test_from_bytes_negative_body_and_lf_attachments(self):
+        with self.assertRaises(ValueError):
+            Message.from_bytes(b"Mid: BADBODY1\r\nFrom: OK1ABC\r\nTo: OK1SIM\r\nSubject: Bad\r\nBody: -5\r\n\r\nhi\r\n")
+        lf_msg = (
+            b"Mid: LFATTACH01\nDate: 2026/11/28 10:00\nFrom: OK1ABC\nTo: OK1SIM\n"
+            b"Subject: LF\nBody: 7\nFile: 3 a.bin\nFile: 3 b.bin\n\n"
+            b"a\r\n\r\nb\nABC\nXYZ\n"
+        )
+        parsed = Message.from_bytes(lf_msg)
+        self.assertEqual(parsed.body, "a\n\nb\n")
+        self.assertEqual([(f.name, f.data) for f in parsed.files], [("a.bin", b"ABC"), ("b.bin", b"XYZ")])
+
+        crlf_msg = Message.new("ok1abc", ["ok1sim"], "CRLF", "hi", files=[Attachment("lead.bin", b"\nABC")])
+        crlf_parsed = Message.from_bytes(crlf_msg.to_bytes())
+        self.assertEqual(crlf_parsed.files[0].data, b"\nABC")
 
 
 def _msg(subject, to="OK1SIM", sender="OK1ABC", body="Hello"):
@@ -151,6 +186,137 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
         box.mark_read(inbox[0].mid)
         self.assertEqual(Mailbox(self.tmp.name, "OK1SIM").unread(), 0)  # remembered
         self.assertTrue(box.has(inbox[0].mid))
+
+    async def test_defer_fs_equals_does_not_loop(self):
+        seen_proposals = 0
+
+        async def handle(r, w):
+            nonlocal seen_proposals
+            try:
+                w.write(b"Callsign :\r")
+                await r.readuntil(b"\r")
+                w.write(b"Password :\r")
+                await r.readuntil(b"\r")
+                w.write(b"[WL2K-5.0-B2FWIHJM$]\rCMS via FAKE >\r")
+                while True:
+                    line = (await r.readuntil(b"\r")).strip().decode("latin-1")
+                    if line.startswith("; WL2K DE"):
+                        break
+                while True:
+                    line = (await r.readuntil(b"\r")).strip().decode("latin-1")
+                    if line.startswith("FC"):
+                        seen_proposals += 1
+                    elif line.startswith("F>"):
+                        w.write(b"FS =\rFF\r")
+                        await w.drain()
+                    elif line == "FF":
+                        w.write(b"FQ\r")
+                        await w.drain()
+                        return
+                    elif line == "FQ":
+                        return
+            finally:
+                w.close()
+
+        srv = await asyncio.start_server(handle, "127.0.0.1", 0)
+        self.addAsyncCleanup(srv.close)
+        port = srv.sockets[0].getsockname()[1]
+        sent = []
+        session = Session("ok1sim", PASSWORD)
+        stats = await asyncio.wait_for(
+            connect_cms(session, [_msg("Deferred")], host="127.0.0.1", port=port,
+                        on_sent=lambda mid, rej: sent.append((mid, rej))),
+            timeout=5.0,
+        )
+        self.assertEqual(seen_proposals, 1)
+        self.assertEqual(stats.sent, [])
+        self.assertEqual(sent, [])
+
+    async def test_pq_without_space_and_telnet_prompts_without_cr(self):
+        async def handle(r, w):
+            try:
+                w.write(b"Welcome 12:00\r\nCallsign : ")
+                await r.readuntil(b"\r")
+                w.write(b"Password : ")
+                await r.readuntil(b"\r")
+                w.write(b"[WL2K-5.0-B2FWIHJM$]\r;PQ:23753528\rCMS via FAKE >\r")
+                lines = []
+                while True:
+                    line = (await r.readuntil(b"\r")).strip().decode("latin-1")
+                    lines.append(line)
+                    if line.startswith("; WL2K DE"):
+                        break
+                assert ";PR: 72768415" in lines, lines
+                await r.readuntil(b"\r")  # FF
+                w.write(b"FQ\r")
+                await w.drain()
+            finally:
+                w.close()
+
+        srv = await asyncio.start_server(handle, "127.0.0.1", 0)
+        self.addAsyncCleanup(srv.close)
+        port = srv.sockets[0].getsockname()[1]
+        session = Session("ok1sim", PASSWORD)
+        stats = await asyncio.wait_for(connect_cms(session, [], host="127.0.0.1", port=port), timeout=5.0)
+        self.assertEqual(stats.remote_sid, "B2FWIHJM$")
+
+        # Direct telnet login() check without CR
+        async def no_cr_hang(r, w):
+            w.write(b"Callsign : ")
+            await w.drain()
+
+        srv2 = await asyncio.start_server(no_cr_hang, "127.0.0.1", 0)
+        self.addAsyncCleanup(srv2.close)
+        with self.assertRaises(B2FError):
+            await login("127.0.0.1", srv2.sockets[0].getsockname()[1], "ok1sim", timeout=0.2)
+
+    async def test_bad_inbound_proposal_numbers_raise_b2ferror(self):
+        for bad_lines in (
+            b"FC EM ABC123456789 nope 10 0\rF> 00\r",
+            b"FC EM ABC123456789 -1 10 0\rF> 00\r",
+            b"FC EM ABC123456789 10 10 0\rF> ZZ\r",
+        ):
+            async def handle(r, w, payload=bad_lines):
+                try:
+                    w.write(b"Callsign :\r")
+                    await r.readuntil(b"\r")
+                    w.write(b"Password :\r")
+                    await r.readuntil(b"\r")
+                    w.write(b"[WL2K-5.0-B2FWIHJM$]\rCMS via FAKE >\r")
+                    while not (await r.readuntil(b"\r")).strip().startswith(b"; WL2K DE"):
+                        pass
+                    await r.readuntil(b"\r")  # FF
+                    w.write(payload)
+                    await w.drain()
+                finally:
+                    w.close()
+
+            srv = await asyncio.start_server(handle, "127.0.0.1", 0)
+            try:
+                port = srv.sockets[0].getsockname()[1]
+                with self.assertRaises(B2FError):
+                    await connect_cms(Session("ok1sim", PASSWORD), [], host="127.0.0.1", port=port)
+            finally:
+                srv.close()
+                await srv.wait_closed()
+
+    def test_mailbox_read_normalization_delete_and_corrupt_json(self):
+        box = Mailbox(self.tmp.name, "ok1sim")
+        msg = _msg("Special MID")
+        msg.mid = "12345_OK1ABC"
+        box.add(INBOX, msg)
+        self.assertEqual(box.unread(), 1)
+        box.mark_read(msg.mid)
+        self.assertTrue(box.is_read(msg.mid))
+        self.assertEqual(box.unread(), 0)
+        self.assertEqual(Mailbox(self.tmp.name, "ok1sim").unread(), 0)
+
+        box.delete(INBOX, msg.mid)
+        reloaded = Mailbox(self.tmp.name, "ok1sim")
+        self.assertFalse(reloaded.is_read(msg.mid))
+
+        (reloaded.dir / "read.json").write_text("123", encoding="utf-8")
+        self.assertEqual(Mailbox(self.tmp.name, "ok1sim").unread(), 0)
 
 
 class EngineTest(unittest.IsolatedAsyncioTestCase):
