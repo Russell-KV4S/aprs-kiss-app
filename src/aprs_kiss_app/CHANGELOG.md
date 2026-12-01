@@ -4,6 +4,21 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.17.4 beta – 2026-12-01
+
+- **APRS queries**: in a station's details (*More*) ask where it is, its status, whom it hears directly and which
+  way your packet goes to it (?APRSP, ?APRSS, ?APRSD, ?APRST). *Stations* asks everyone around (?APRS?, ?IGATE?).
+  The app answers such queries itself too (can be turned off in Settings → Station), at most once in 5 minutes.
+- **Alerts about highlighted stations**: when one comes on the air after an hour's silence, comes near you, or
+  is heard directly – a notice, a sound and a system notification (Settings → Station).
+- **Weather and telemetry graphs** of the last day in a station's details (the graph button in the title);
+  telemetry uses the station's own channel names, units and equations.
+- **The packet's way on the map**: *More* → *Packet's way on the map* draws the station, the digipeaters that
+  repeated it, the iGate and you, with the hops and distance listed below.
+- **APRSOTA**: "waiting for QSL" ends with the activation (or after its longest time); the empty feed no longer
+  points to a button that is not there.
+- **About** lists a contributor who helped with the code.
+
 ## 1.17.3 beta – 2026-12-01
 
 - **Czech and other non-Latin letters go out right**: own comments, messages and packets gated from radio to
