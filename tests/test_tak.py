@@ -1,6 +1,7 @@
 """TAK: TAK Protocol v1 encoding (checked against takproto by hand), GeoChat, and the engine's TAK mode."""
 
 import asyncio
+import gzip
 import pathlib
 import sys
 import tempfile
@@ -8,7 +9,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
-from aprs_kiss_core import tak  # noqa: E402
+from aprs_kiss_core import tak, uvcore  # noqa: E402
 from aprs_kiss_core.ax25 import Address, Frame  # noqa: E402
 from aprs_kiss_core.config import Config  # noqa: E402
 from aprs_kiss_core.engine import Engine, TransmitRefused  # noqa: E402
@@ -65,6 +66,47 @@ class CodecTest(unittest.TestCase):
         for bad in (b"", b"\xbf\x01\xbf\xff\xff", b"hello", b"\xbf\x02\xbf"):
             with self.assertRaises(ValueError):
                 tak.decode(bad)
+
+    def test_decode_safety_and_quoted_chat(self):
+        with self.assertRaises(ValueError):
+            tak._varint(-1)
+        # Wire-type 5 (32-bit float) truncated
+        with self.assertRaises(ValueError):
+            list(tak._fields(b"\x0d\x00\x00"))
+
+        # geochat quotes '"' with single quotes via quoteattr, and hae/ce/le omitted 0.0 round-trips as 0.0
+        ev = tak.geochat("OK1SIM-14", 'Call "Quoted"', "hi", to_uid="r1", to_callsign='Room "A"', now=1795400000)
+        back = tak.decode(ev.encode())
+        self.assertEqual((back.hae, back.ce, back.le), (0.0, 0.0, 0.0))
+        self.assertEqual(back.extra["sender"], 'Call "Quoted"')
+        self.assertEqual(back.extra["chatroom"], 'Room "A"')
+
+        # Non-finite lat raises ValueError instead of storing NaN
+        nan_lat = tak.pli("OK1SIM-14", "OK1SIM", float("nan"), 13.0, now=1795400000).encode()
+        with self.assertRaises(ValueError):
+            tak.decode(nan_lat)
+
+    def test_uvcore_reassembler_and_cot_safety(self):
+        r = uvcore.Reassembler()
+        self.assertIsNone(r.add(b"\x00\x01\x00\x02hello"))
+        # Mismatched total=3 for same fragment ID resets cleanly instead of KeyError on index 2
+        self.assertIsNone(r.add(b"\x00\x01\x01\x03world"))
+
+        # NaN point coordinates are not emitted into event
+        nan_xml = b'<event version="2.0" uid="U1" type="a-f-G-U-C"><point lat="nan" lon="inf" hae="nan"/></event>'
+        parsed = uvcore.read_cot(gzip.compress(nan_xml))
+        self.assertIsNotNone(parsed)
+        self.assertNotIn("lat", parsed)
+        self.assertIsNone(parsed["hae"])
+
+        # Oversized gzipped CoT payload is rejected cleanly
+        big_xml = b'<event version="2.0" uid="U1" type="a-f-G-U-C"><detail>' + (b"x" * 1024) + b"</detail></event>"
+        orig_max = uvcore.MAX_COT_BYTES
+        uvcore.MAX_COT_BYTES = 128
+        try:
+            self.assertIsNone(uvcore.read_cot(gzip.compress(big_xml)))
+        finally:
+            uvcore.MAX_COT_BYTES = orig_max
 
 
 class EngineTakTest(unittest.IsolatedAsyncioTestCase):
