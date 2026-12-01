@@ -102,3 +102,18 @@ class BleTest(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FletEventTypesTest(unittest.TestCase):
+    """Flet finds an event's type from the handler's annotation when it fires; postponed annotations
+    (from __future__ import annotations) left it a plain string and every BLE event crashed the app."""
+
+    def test_events_resolve(self):
+        try:
+            from flet.controls.control_event import get_event_field_type
+            from aprs_kiss_app.ble_flet import BleKiss
+        except ImportError:
+            self.skipTest("flet not installed")
+        control = BleKiss()
+        for name in ("on_data", "on_lost"):
+            self.assertIsNotNone(get_event_field_type(control, name))

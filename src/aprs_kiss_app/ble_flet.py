@@ -5,8 +5,6 @@ source (pip, the desktop client) has no such extension: `ready()` finds out with
 "Bluetooth LE" connection is offered only where it answered.
 """
 
-from __future__ import annotations
-
 import base64
 import logging
 from collections.abc import Callable
