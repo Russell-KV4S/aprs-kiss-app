@@ -1,3 +1,4 @@
+import contextlib
 import sqlite3
 import tempfile
 import unittest
@@ -108,9 +109,9 @@ class SourcesTest(unittest.TestCase):
         db.execute("INSERT INTO tiles VALUES (137, 87, 9, 0, ?)", (JPG,))  # 17 - 8
         db.commit()
         db.close()
-        src = open_source(self.dir / "o.sqlitedb")
-        self.assertEqual((src.fmt, src.min_zoom, src.max_zoom), ("jpg", 8, 8))
-        self.assertEqual(src.tile(8, 137, 87), JPG)
+        with contextlib.closing(open_source(self.dir / "o.sqlitedb")) as src:
+            self.assertEqual((src.fmt, src.min_zoom, src.max_zoom), ("jpg", 8, 8))
+            self.assertEqual(src.tile(8, 137, 87), JPG)
 
     def test_pmtiles(self):
         tiles = {(8, 137, 87): PNG, (8, 138, 87): PNG + b"2", (12, 2200, 1395): PNG + b"3"}
@@ -127,9 +128,9 @@ class SourcesTest(unittest.TestCase):
         with zipfile.ZipFile(self.dir / "t.zip", "w") as z:
             z.writestr("Topo/8/137/87.png", PNG)
             z.writestr("Topo/9/274/175.png", PNG)
-        src = open_source(self.dir / "t.zip")
-        self.assertEqual((src.min_zoom, src.max_zoom, src.fmt), (8, 9, "png"))
-        self.assertEqual(src.tile(9, 274, 175), PNG)
+        with contextlib.closing(open_source(self.dir / "t.zip")) as src:
+            self.assertEqual((src.min_zoom, src.max_zoom, src.fmt), (8, 9, "png"))
+            self.assertEqual(src.tile(9, 274, 175), PNG)
         folder = self.dir / "f" / "8" / "137"
         folder.mkdir(parents=True)
         (folder / "87.jpg").write_bytes(JPG)
@@ -139,6 +140,35 @@ class SourcesTest(unittest.TestCase):
         (self.dir / "x.txt").write_text("hello")
         with self.assertRaises(MapError):
             open_source(self.dir / "x.txt")
+
+    def test_uri_special_chars_and_failed_open_closes_handles(self):
+        sharp = self.dir / "map #1.mbtiles"
+        make_mbtiles(sharp)
+        with contextlib.closing(open_source(sharp)) as src:
+            self.assertEqual(src.tile(8, 137, 87), PNG)
+
+        null_zoom = self.dir / "nullzoom.mbtiles"
+        db = sqlite3.connect(null_zoom)
+        db.execute("CREATE TABLE tiles (zoom_level integer, tile_column integer, tile_row integer, tile_data blob)")
+        db.execute("INSERT INTO tiles VALUES (NULL, 0, 0, ?)", (PNG,))
+        db.commit()
+        db.close()
+        with self.assertRaises(MapError):
+            open_source(null_zoom)
+        null_zoom.unlink()
+
+        bad_pm = self.dir / "bad.pmtiles"
+        bad_pm.write_bytes(b"PMTiles\x02" + b"\x00" * 120)
+        with self.assertRaises(MapError):
+            open_source(bad_pm)
+        bad_pm.unlink()
+
+        bad_zip = self.dir / "empty.zip"
+        with zipfile.ZipFile(bad_zip, "w") as z:
+            z.writestr("readme.txt", "no tiles")
+        with self.assertRaises(MapError):
+            open_source(bad_zip)
+        bad_zip.unlink()
 
 
 class ImportTest(unittest.TestCase):
@@ -177,6 +207,12 @@ class ImportTest(unittest.TestCase):
         remove_map(self.dir / "a.mbtiles", self.maps)
         self.assertTrue((self.dir / "a.mbtiles").exists())
 
+    def test_remove_never_deletes_maps_dir_itself(self):
+        self.maps.mkdir()
+        make_mbtiles(self.maps / "keep.mbtiles")
+        remove_map(self.maps, self.maps)
+        self.assertTrue((self.maps / "keep.mbtiles").exists())
+
     @unittest.skipUnless(tilemaps._seven_zip(), "no 7-Zip")
     def test_7z(self):
         import subprocess
@@ -184,7 +220,8 @@ class ImportTest(unittest.TestCase):
         subprocess.run([tilemaps._seven_zip(), "a", str(self.dir / "p.7z"), str(self.dir / "a.mbtiles")],
                        capture_output=True, check=True)
         [path] = import_file(self.dir / "p.7z", self.maps, True)
-        self.assertEqual(open_source(path).tile(8, 137, 87), PNG)
+        with contextlib.closing(open_source(path)) as src:
+            self.assertEqual(src.tile(8, 137, 87), PNG)
 
 
 class ServerTest(unittest.TestCase):
@@ -199,6 +236,8 @@ class ServerTest(unittest.TestCase):
                     self.assertEqual((r.read(), r.headers["Content-Type"]), (PNG, "image/png"))
                 with self.assertRaises(urllib.error.HTTPError):
                     urllib.request.urlopen(url.format(z=8, x=1, y=1))
+                with self.assertRaises(urllib.error.HTTPError):
+                    urllib.request.urlopen(url.format(z=99, x=0, y=0))
             finally:
                 server.close()
 
