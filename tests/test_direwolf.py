@@ -59,6 +59,15 @@ class DirewolfTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(OSError):
             await direwolf._open(TncSettings(kind="direwolf", port=1))
 
+    async def test_configure_none_folder_and_unconfigured_start(self):
+        dw = direwolf.Direwolf()
+        dw.binary = "direwolf"
+        with self.assertRaises(OSError):
+            await dw.start()
+        dw.configure("direwolf", "MYCALL N0CALL\n", None)
+        self.assertIsNotNone(dw.config_path)
+        self.assertEqual(dw.config_path.name, direwolf.CONFIG_NAME)
+
 
 if __name__ == "__main__":
     unittest.main()

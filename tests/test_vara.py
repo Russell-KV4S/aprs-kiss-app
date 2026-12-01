@@ -84,6 +84,53 @@ class VaraClientTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ConnectionError):
             await lonely.connect("OK0BBS")
 
+    async def test_init_command_failure_cleans_up_and_reconnects_and_start_restarts_done_task(self):
+        attempts = 0
+        port = free_port()
+
+        async def handle_cmd(r, w):
+            nonlocal attempts
+            attempts += 1
+            if attempts == 1:
+                w.close()
+                return
+            await r.read(1024)
+            w.write(b"OK\r")
+            await w.drain()
+            await asyncio.sleep(0.5)
+            w.close()
+
+        async def handle_data(r, w):
+            await asyncio.sleep(0.5)
+            w.close()
+
+        s1 = await asyncio.start_server(handle_cmd, "127.0.0.1", port)
+        s2 = await asyncio.start_server(handle_data, "127.0.0.1", port + 1)
+        old_reconnect = vara.RECONNECT_SECONDS
+        vara.RECONNECT_SECONDS = 0.05
+        client = vara.VaraClient("127.0.0.1", port, "OK1SIM", lambda s, r: None, lambda t: None)
+        try:
+            async def fail_first_cmd(text):
+                if attempts == 1:
+                    raise ConnectionError("lost during MYCALL")
+                await vara.VaraClient.command(client, text)
+
+            client.command = fail_first_cmd
+            await client.start()
+            self.assertTrue(await wait_for(lambda: attempts >= 2 and client.link_up, timeout=3.0))
+            await client.stop()
+
+            # start() restarts if _task is already done
+            client._task = asyncio.create_task(asyncio.sleep(0))
+            await client._task
+            await client.start()
+            self.assertFalse(client._task.done())
+            await client.stop()
+        finally:
+            vara.RECONNECT_SECONDS = old_reconnect
+            s1.close()
+            s2.close()
+
 
 class EngineVaraTest(unittest.IsolatedAsyncioTestCase):
     async def test_terminal_over_vara(self):
