@@ -4,6 +4,19 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.17.3 beta – 2026-12-01
+
+- **Czech and other non-Latin letters go out right**: own comments, messages and packets gated from radio to
+  APRS-IS are sent as UTF-8 (they turned into "?" before).
+- **Packet radio (AX.25 connections)**: an acknowledgement outside the window is ignored, and a repeated frame
+  that asks for an answer gets one, so a stalled link recovers sooner.
+- **Offline maps**: files are closed when a map fails to open (Windows kept them locked), names with "#" or "?"
+  open, and removing a map can never remove the maps folder itself.
+- **Routes**: a KMZ is unpacked only up to 20 MB, and the library never reads or deletes files outside its folder.
+- **TAK and UV-CORE**: broken or oversized data from the network is skipped instead of upsetting the app.
+
+Thanks again to a new contributor for all of these.
+
 ## 1.17.2 beta – 2026-12-01
 
 - **APRSOTA screen is quicker on a phone**: the talk with the bot is no longer built anew every 20 seconds; only

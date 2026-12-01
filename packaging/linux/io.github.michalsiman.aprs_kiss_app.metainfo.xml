@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.17.3" date="2026-12-01" type="development">
+      <description>
+        <p>Non-Latin letters sent as UTF-8; AX.25 link recovery; safer offline maps, routes and TAK decoding.</p>
+      </description>
+    </release>
     <release version="1.17.2" date="2026-12-01" type="development">
       <description>
         <p>Quicker APRSOTA screen; fixes for @CALL QSL, the web display password, KISS write order and spots above 1 GHz.</p>
