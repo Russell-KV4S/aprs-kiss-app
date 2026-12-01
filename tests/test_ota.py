@@ -40,6 +40,7 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(ota.parse_info("INFO! OK1DEF NIL", 0), ("OK1DEF", "nil", None))
         self.assertEqual(ota.parse_chasers("CHASERS! 1/1 2 OK2XYZ-9 N0CALL-7").items, ["OK2XYZ-9", "N0CALL-7"])
         self.assertEqual(ota.parse_de("DE OK2XYZ-9 JN89ab hello from Brno"), ("OK2XYZ-9", "JN89ab", "hello from Brno", False))
+        self.assertEqual(ota.parse_de("DE  OK2XYZ-9  JN89ab  hello"), ("OK2XYZ-9", "JN89ab", "hello", False))
         self.assertEqual(ota.parse_de("DE OK1ABC-7 QSL thx 73"), ("OK1ABC-7", None, "thx 73", True))
 
     def test_grid(self):
@@ -158,6 +159,20 @@ class EngineOtaTest(unittest.IsolatedAsyncioTestCase):
                          [("chase", "OK1ABC-7", "JO70fc"), ("host", "OK2XYZ-9", "JN89ab")])
         self.assertEqual(len(awards2), 1)
         del again
+
+    async def test_at_qsl_logs_chaser_and_clears_waiting(self):
+        self.engine.config.latitude, self.engine.config.longitude = 49.7, 13.1
+        await self.engine.send_ota("HOST hill")
+        self.bot("OK1SIM-7 is on the air from JN79fq. aprsota.org/OK1SIM")
+        self.bot("DE OK2XYZ-9 JN89ab hello from Brno")
+        self.assertEqual(self.engine.ota_state.chasers, ["OK2XYZ-9"])
+        await self.engine.send_ota("@OK2XYZ-9 QSL 73")
+        self.assertEqual(self.engine.ota_state.chasers, [])
+        self.assertEqual(self.engine.ota_log[-1]["station"], "OK2XYZ-9")
+        self.assertEqual(self.engine.ota_log[-1]["text"], "73")
+        log2, _ = ota.log_from_feed(list(self.engine.ota))
+        self.assertEqual(log2[-1]["station"], "OK2XYZ-9")
+        self.assertEqual(log2[-1]["text"], "73")
 
     async def test_unread(self):
         """The bot's answers that came while away count as unread until APRS OTA is open; its lists do not."""
