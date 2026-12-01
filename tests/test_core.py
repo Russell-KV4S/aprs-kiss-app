@@ -280,6 +280,10 @@ class StationTest(unittest.IsolatedAsyncioTestCase):
         st.handle_frame(ax25.Frame(ax25.Address.parse("APRS"), ax25.Address.parse("OK1ULX-10"), [],
                                    b"!5038.62N/01359.93E-").encode())
         self.assertNotIn("gated_by", st.heard["OK1ULX-10"])
+        # Our own packet gated back from the internet is ignored.
+        st.handle_frame(ax25.Frame(ax25.Address.parse("APDW16"), igate, via,
+                                   b"}OK1SIM-7>APRS,TCPIP,OK0MIL-1*:!5038.62N/01359.93E-").encode())
+        self.assertNotIn("OK1SIM-7", st.heard)
         await st.close()
 
     async def test_internet_station_is_marked_until_the_radio_hears_it(self):
