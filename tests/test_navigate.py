@@ -65,6 +65,46 @@ class RoutesTest(unittest.TestCase):
             self.assertEqual(len(again.route(item["id"]).lines), 2)
             again.remove(item["id"])
             self.assertEqual(routes.Library(pathlib.Path(tmp)).items, [])
+
+    def test_kmz_size_limit_and_case_insensitive_doc_kml(self):
+        # Case-insensitive DOC.KML selection still works
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("other.kml", b"<kml/>")
+            z.writestr("DOC.KML", KML)
+        self.assertEqual(len(routes.parse(buf.getvalue(), "race.kmz").lines), 2)
+
+        # Oversized decompressed KML inside KMZ is rejected
+        big_kml = b"<kml><Document><Placemark><LineString><coordinates>" + (b"0,0 " * 50) + b"</coordinates></LineString></Placemark></Document></kml>"
+        big_buf = io.BytesIO()
+        with zipfile.ZipFile(big_buf, "w", compression=zipfile.ZIP_DEFLATED) as z:
+            z.writestr("doc.kml", big_kml)
+        orig_limit = routes.MAX_KMZ_BYTES
+        routes.MAX_KMZ_BYTES = 100
+        try:
+            with self.assertRaises(routes.RouteError):
+                routes.parse(big_buf.getvalue(), "big.kmz")
+        finally:
+            routes.MAX_KMZ_BYTES = orig_limit
+
+    def test_library_rejects_path_traversal(self):
+        with tempfile.TemporaryDirectory() as outer:
+            outer_path = pathlib.Path(outer)
+            secret = outer_path / "secret.gpx"
+            secret.write_bytes(GPX)
+            lib_dir = outer_path / "routes"
+            lib_dir.mkdir()
+            (lib_dir / "index.json").write_text(
+                '[{"id": "evil", "name": "Evil", "file": "../secret.gpx", "shown": true},'
+                ' {"id": "dot", "name": "Dot", "file": ".", "shown": true}]'
+            )
+            lib = routes.Library(lib_dir)
+            self.assertEqual(lib.items, [])
+            # Even if manually injected after init, route() and remove() will not escape folder
+            lib.items.append({"id": "evil", "name": "Evil", "file": "../secret.gpx", "shown": True})
+            self.assertIsNone(lib.route("evil"))
+            lib.remove("evil")
+            self.assertTrue(secret.is_file())
         gpx = routes.to_gpx("My way <1>", [(0, 49.7, 13.1), (60, 49.701, 13.1)])
         back = routes.parse(gpx)
         self.assertEqual(back.name, "My way <1>")
