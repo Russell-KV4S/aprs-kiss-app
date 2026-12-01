@@ -4,6 +4,11 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.17.5 beta – 2026-12-01
+
+- **Bluetooth LE TNC no longer crashes the app** on a phone when the link drops or data comes in
+  ("on_lost: tuple index out of range").
+
 ## 1.17.4 beta – 2026-12-01
 
 - **APRS queries**: in a station's details (*More*) ask where it is, its status, whom it hears directly and which
