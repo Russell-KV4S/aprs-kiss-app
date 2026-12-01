@@ -127,6 +127,7 @@ class Config:
     stations_sort: str = "time"  # the Stations list: "time" (last heard first), "distance" (nearest first), "call"
     map_count: bool = True  # under the map's buttons: how many stations are on the map
     map_weather: bool = True  # the map's corner shows the temperature from the weather stations around us
+    map_radar: bool = False  # weather radar over the online map (NEXRAD in the US, RainViewer elsewhere)
     map_max_age_min: int = 120  # the map and the station list show stations heard in the last … minutes (0 = all)
     map_objects: bool = True  # APRS objects on the map (the filter's "Show objects"); off hides them all
     map_filters: str = ""  # the map shows only these kinds of stations ("weather,moving,road"); empty = all

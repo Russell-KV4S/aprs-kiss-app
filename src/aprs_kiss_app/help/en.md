@@ -46,7 +46,8 @@ Radio** (Terminal, Chat, Files, Monitor, BBS SERVER, TAK). Settings is always la
   stations within 20/50/100 km, radio ones within 20/50/100 km or any distance.
 - Buttons on the bar: *Internet stations*, the **clock** – how old the stations shown may be (heard in the last 30 min,
   1, 2, 6 or 24 h, or all; 2 h at first, the Stations list too), *Trails* (where stations went in the last half hour). The
-  map source menu also has *Muted map* (stations stand out more), *Nearby temperature*, *Points on the map* and
+  map source menu also has *Muted map* (stations stand out more), *Nearby temperature*, *Weather radar* (live rain
+  over the online map: NEXRAD in the US, RainViewer elsewhere, its time in the corner), *Points on the map* and
   *Legend*.
 - Menus stay open while you choose; a tap outside or back closes them.
 

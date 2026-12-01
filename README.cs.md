@@ -112,6 +112,8 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
   a tlakem, pokud je posílají; obnovuje se každých 5 minut, při otevřených tlačítkách mapy se posune pod ně,
   vypíná se v nabídce mapy. Klepnutím na ni se ukážou stanice, ze kterých je spočítaná: jejich hodnoty,
   vzdálenost a směr, stáří údaje.
+- **Meteoradar** nad online mapou (nabídka mapy): v USA mozaika NEXRAD (Iowa Environmental Mesonet),
+  jinde RainViewer; nový snímek každých 5 minut, dokud je mapa vidět, jeho čas v rohu mapy.
 - **Značky se nepřekrývají**: stanice na jednom místě nebo blízko sebe se rozestoupí, tenká šedá čára vede
   ze středu symbolu k tečce, kde stanice opravdu je – čáry se nekříží a žádná tečka se neschová pod symbol
   jiné stanice. **Ocásky** (poslední půlhodina, i vaše vlastní z GPS),

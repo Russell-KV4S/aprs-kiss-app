@@ -15,7 +15,7 @@ from dataclasses import dataclass
 import flet as ft
 import flet_map as fm
 
-from aprs_kiss_core import aprsdos, tilemaps, units
+from aprs_kiss_core import aprsdos, radar, tilemaps, units
 
 DATA = pathlib.Path(__file__).with_name("offline") / "world.json"
 ATTRIBUTION = "Natural Earth, GeoNames"
@@ -319,6 +319,21 @@ def _custom_layer(url: str, source: tilemaps.TileSource) -> fm.TileLayer:
                         min_zoom=max(0, source.min_zoom - 1), keep_buffer=1, pan_buffer=0)
 
 
+RADAR_OPACITY = 0.6  # the map still shows through the rain
+
+
+def radar_layer(frame: radar.Frame) -> fm.TileLayer:
+    """One radar picture as a see-through layer. A new layer for each picture: its own address, so the map
+    loads it and does not keep the tiles of the one before."""
+    bounds = None
+    if frame.bounds:
+        w, s, e, n = frame.bounds
+        bounds = fm.MapLatitudeLongitudeBounds(fm.MapLatitudeLongitude(n, w), fm.MapLatitudeLongitude(s, e))
+    return fm.TileLayer(url_template=frame.url, user_agent_package_name=USER_AGENT, opacity=RADAR_OPACITY,
+                        tile_bounds=bounds, max_native_zoom=frame.max_native_zoom, max_zoom=20,
+                        keep_buffer=1, pan_buffer=0)
+
+
 TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 # OpenTopoMap: contour lines and hill shading on OpenStreetMap data, to zoom 17 (its servers have no more)
 TOPO_TILES = "https://tile.opentopomap.org/{z}/{x}/{y}.png"
@@ -355,6 +370,9 @@ class BaseMap:
         self.dos: DosLayers | None = None
         self._dos_key: tuple | None = None
         self.retro = False  # the APRSdos look is on: a black map with nothing but the APRSdos maps
+        # weather radar over the online map (the map view sets it): the layer and "Radar: IEM NEXRAD 14:35"
+        self.radar: fm.TileLayer | None = None
+        self.radar_credit = ""
         self.credit_text = ft.Text(size=8, color=ft.Colors.ON_SURFACE_VARIANT)
         # Small and see-through, in the corner: the credit OpenStreetMap asks for, without covering the map.
         self.credit = ft.Container(self.credit_text, right=0, bottom=0, padding=ft.Padding.symmetric(horizontal=3),
@@ -392,8 +410,11 @@ class BaseMap:
             credits.append("APRSdos")
         self.credit_text.value = ((" · ".join([*credits, *([] if self.retro else [ATTRIBUTION])]) + " (offline)")
                                   if offline else TOPO_CREDIT if topo else OSM_CREDIT)
-        return [self.tiles, *extra, *dos_layers, *self.under, *([self.trails] if self.trails else []), self.markers,
-                *self.overlays]
+        radar_layers = [self.radar] if self.radar and not offline else []  # live data: online only
+        if radar_layers and self.radar_credit:
+            self.credit_text.value += " · " + self.radar_credit
+        return [self.tiles, *extra, *dos_layers, *radar_layers, *self.under, *([self.trails] if self.trails else []),
+                self.markers, *self.overlays]
 
     def moved(self, lat: float, lon: float, zoom: float, offline: bool) -> bool:
         """Remember where the map is; True when the offline layers were refilled and need an update."""

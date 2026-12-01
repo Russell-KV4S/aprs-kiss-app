@@ -9,13 +9,14 @@ import time
 
 import flet as ft
 import flet_map as fm
-from aprs_kiss_core import localwx, mapfilter, maptags, navigate, pktroute, repeater, units
+from aprs_kiss_core import localwx, mapfilter, maptags, navigate, pktroute, radar, repeater, units
+from aprs_kiss_core.config import VERSION
 from aprs_kiss_core import locgrid
 from aprs_kiss_core import routes as routes_mod
 
 from .. import nav_ui
 from ..legend import COLOR_ME, emergency, heard_via, map_label, show_legend, station_color, visible
-from ..offline_map import LAND, MIN_ZOOM, BaseMap, Region, ScaleBar, gestures
+from ..offline_map import LAND, MIN_ZOOM, BaseMap, Region, ScaleBar, gestures, radar_layer
 from ..symbols import emoji, picture
 from ..declutter import label_size, from_px, spread, spreads, to_px
 from .map_source import MapSourceButton, _label
@@ -54,6 +55,8 @@ HEADING_MIN_KMH = 5.0  # slower: the GPS's course wanders, the map keeps the way
 HEADING_STEP_DEG = 8.0  # the map turns when where we go changed this much: no restless map
 FOLLOW_SLACK_PX = 12  # closer than this to the middle: no need to move
 DISC_ABOVE_PX = 13  # the symbol's disc is this far above the middle of its marker (56 px box, disc 30 px at its top)
+RADAR_CHECK_SECONDS = 30.0  # how often the radar looks whether a newer picture is due
+RADAR_RETRY_SECONDS = 60.0  # after a failed download, try again this soon
 MUTED_OPACITY = 0.45  # muted map: tiles faded over a neutral background, so the colours recede
 
 
@@ -93,6 +96,10 @@ class MapView(View):
         self._follow_paused = False  # the countdown back to us stopped by its pause: the map stays where it is
         self._followed = 0.0  # when the map last moved itself to follow us
         self.app.page.run_task(self._watch_camera)
+        self._radar: radar.Frame | None = None  # the radar picture shown
+        self._radar_asked = 0.0  # when a picture was last asked for (monotonic)
+        self._radar_wanted = 0.0  # ask again no sooner than this (monotonic)
+        self.app.page.run_task(self._watch_radar)
         self.trails = fm.PolylineLayer(polylines=[])  # where moving stations went in the last hour
         self._trail_cache: dict[tuple, fm.PolylineMarker] = {}
         # measuring a distance: a dashed line between two points, a pin at each end
@@ -692,6 +699,70 @@ class MapView(View):
         self._show_weather(force=True)
         self.app.page.update()
 
+    # ─── weather radar over the online map ─────
+
+    def _toggle_radar(self, _e) -> None:
+        conf = self.engine.config
+        conf.map_radar = not conf.map_radar
+        self.radar_check.value = conf.map_radar
+        self.app.save_config_soon()
+        if conf.map_radar:
+            self._radar_wanted = 0.0  # a picture now, not at the next check
+            self.app.page.run_task(self._update_radar)
+        else:
+            self._show_radar(None)
+        self.app.page.update()
+
+    def _radar_place(self) -> tuple[float, float]:
+        """Where the map looks (the radar service depends on it), else where we are."""
+        if self._camera_seen is not None:
+            return self._camera_seen[0], self._camera_seen[1]
+        return self.engine.my_position() or DEFAULT_CENTER
+
+    def _show_radar(self, frame: radar.Frame | None) -> None:
+        self._radar = frame
+        self.base.radar = radar_layer(frame) if frame else None
+        self.base.radar_credit = (self.t("map_radar_credit", source=frame.credit,
+                                         time=time.strftime("%H:%M", time.localtime(frame.time))) if frame else "")
+        self.base_map_changed()
+
+    async def _watch_radar(self) -> None:
+        """While the map is on screen with the radar on, a newer picture every few minutes; none is asked for while
+        the map is hidden or offline."""
+        delay = 3.0  # soon after the start: the radar was left on
+        while not self.app._closing and self.built and self in self.app.views:
+            await asyncio.sleep(delay)
+            delay = RADAR_CHECK_SECONDS
+            if self.app.current_key == self.key:
+                await self._update_radar()
+
+    async def _update_radar(self) -> None:
+        conf = self.engine.config
+        if not conf.map_radar or self.app.offline_map():
+            return
+        mono = time.monotonic()
+        source = radar.source_for(*self._radar_place())
+        moved = self._radar is not None and self._radar.source != source
+        if not moved and mono < self._radar_wanted:
+            return
+        self._radar_wanted = mono + RADAR_RETRY_SECONDS  # not again while this one is on its way
+        try:
+            frame = await asyncio.to_thread(radar.fetch, source, f"aprs-kiss/{VERSION}")
+        except (OSError, ValueError) as err:
+            _LOGGER.info("Weather radar not available: %s", err)
+            if self._radar is not None and (self._radar.source != source or self._radar.stale(time.time())):
+                self._show_radar(None)  # an old picture would pass for the weather now
+                self.app.page.update()
+            return
+        self._radar_wanted = mono + radar.REFRESH_SECONDS
+        if not conf.map_radar:  # switched off while it came
+            return
+        if frame.stale(time.time()):  # the service has nothing new: better no radar than an old one
+            frame = None
+        if frame != self._radar:
+            self._show_radar(frame)
+            self.app.page.update()
+
     def _toggle_tools(self, _e) -> None:
         conf = self.engine.config
         conf.map_tools_hidden = not conf.map_tools_hidden
@@ -870,6 +941,7 @@ class MapView(View):
                                           self.engine.config.map_dos_retro)
             self.map.bgcolor = "#000000" if self.base.retro else LAND  # the APRSdos look: black like the DOS screen
             self.muted.disabled = self.app.offline_map()
+            self.radar_item.disabled = self.app.offline_map()
             self.source_btn.refresh()
 
     def _offline_btn(self) -> ft.Control:
@@ -878,6 +950,9 @@ class MapView(View):
         self.muted.disabled = self.app.offline_map()
         weather, self.wx_check = check_item(self.t("wx_near"), ft.Icons.THERMOSTAT, self.engine.config.map_weather,
                                             self._toggle_weather)
+        self.radar_item, self.radar_check = check_item(self.t("map_radar"), ft.Icons.THUNDERSTORM,
+                                                       self.engine.config.map_radar, self._toggle_radar)
+        self.radar_item.disabled = self.app.offline_map()
         count, self.count_check = check_item(self.t("map_count_show"), ft.Icons.PLACE, self.engine.config.map_count,
                                              self._toggle_count)
         tags, self.tags_check = check_item(self.t("map_tag_colors"), ft.Icons.PALETTE_OUTLINED,
@@ -892,7 +967,7 @@ class MapView(View):
         locators, self.loc_check = check_item(self.t("map_locators"), ft.Icons.GRID_4X4, self.engine.config.map_locators,
                                               self._toggle_locators)
         self.source_btn = MapSourceButton(self.app, [self.muted, tags, tag_lines, routes_item, locators, symbols, weather,
-                                                     count, legend])
+                                                     self.radar_item, count, legend])
         return self.source_btn.control
 
     def _gesture_end(self, _e=None) -> None:

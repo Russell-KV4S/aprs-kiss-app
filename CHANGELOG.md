@@ -4,6 +4,12 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Weather radar on the map** (map menu → *Weather radar*): live rain over the online map – the NEXRAD
+  mosaic (Iowa Environmental Mesonet) in the US, RainViewer elsewhere. A new picture every 5 minutes while the
+  map is shown; its time is in the map's corner, and a picture older than 30 minutes is not shown.
+
 ## 1.18.0 – 2026-12-01
 
 Everything from the 1.17.1 – 1.17.5 betas:
