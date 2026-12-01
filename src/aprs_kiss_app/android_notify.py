@@ -86,6 +86,8 @@ def restyle_service_notification() -> bool:
 MESSAGES_CHANNEL = "aprs_kiss_messages"  # a message or a chat line came in (the app beeps itself: silent channel)
 MESSAGE_ID = 4250
 CHAT_ID = 4251
+WATCH_CHANNEL = "aprs_kiss_watch"  # a highlighted station came on the air, near, or is heard directly
+WATCH_ID = 4260
 OTA_CHANNEL = "aprs_kiss_ota"  # APRS OTA: a new op on the air
 OTA_ID = 4300  # + a number per station (OTA_IDS of them)
 OTA_IDS = 500

@@ -1,0 +1,249 @@
+import asyncio
+import pathlib
+import tempfile
+import unittest
+from unittest import mock
+
+from aprs_kiss_core import history, queries, watch
+from aprs_kiss_core.config import Config
+from aprs_kiss_core.engine import Engine
+from aprs_kiss_core.parser import parse
+
+
+class QueryTextTest(unittest.TestCase):
+    def test_general(self):
+        self.assertEqual(queries.general("?APRS?"), ("?APRS?", None))
+        self.assertEqual(queries.general("?igate?"), ("?IGATE?", None))
+        q, fp = queries.general("?APRS? 49.7,13.1,10")
+        self.assertEqual(q, "?APRS?")
+        self.assertAlmostEqual(fp[2], 16.09, places=1)  # miles → km
+        self.assertIsNone(queries.general("hello"))
+
+    def test_directed(self):
+        self.assertEqual(queries.directed("?APRSP"), "position")
+        self.assertEqual(queries.directed("?aprss"), "status")
+        self.assertEqual(queries.directed("?APRSD"), "direct")
+        self.assertEqual(queries.directed("?APRST"), "trace")
+        self.assertEqual(queries.directed("?PING?"), "trace")
+        self.assertIsNone(queries.directed("is ?APRSP a thing"))
+        self.assertIsNone(queries.directed("hello"))
+
+    def test_footprint(self):
+        self.assertTrue(queries.inside(None, None))
+        self.assertTrue(queries.inside((49.7, 13.1, 10.0), (49.72, 13.12)))
+        self.assertFalse(queries.inside((50.1, 14.4, 10.0), (49.7, 13.1)))
+        self.assertFalse(queries.inside((49.7, 13.1, 10.0), None))
+
+    def test_directs(self):
+        heard = {
+            "N0CALL-1": {"call": "N0CALL-1", "last_rf": 1000, "path": ["WIDE1-1", "WIDE2-1"]},
+            "N0CALL-2": {"call": "N0CALL-2", "last_rf": 1100, "path": ["DIGI*", "WIDE2-1"]},  # via a digipeater
+            "N0CALL-3": {"call": "N0CALL-3", "last_is": 1100, "path": ["TCPIP"]},  # internet only
+            "N0CALL-4": {"call": "N0CALL-4", "last_rf": 1200, "path": []},
+            "N0CALL-5": {"call": "N0CALL-5", "last_rf": 1200, "path": [], "gated_by": "N0CALL-9"},
+        }
+        self.assertEqual(queries.directs(heard, 1300), "Directs= N0CALL-4 N0CALL-1")
+        self.assertEqual(queries.directs(heard, 1000 + queries.DIRECT_SECONDS + 101), "Directs= N0CALL-4")
+
+    def test_limiter(self):
+        lim = queries.Limiter()
+        self.assertTrue(lim.allow("N0CALL", "position", 0))
+        self.assertFalse(lim.allow("n0call", "position", 10))  # the same question again
+        self.assertTrue(lim.allow("N0CALL", "status", 10))
+        self.assertTrue(lim.allow("N0CALL", "position", queries.PER_ASKER_SECONDS + 1))
+        for i in range(10):
+            lim.allow(f"N{i}CALL", "position", 400)
+        self.assertFalse(lim.allow("N9XYZ", "position", 401))  # enough answers in ten minutes
+
+
+class HistoryTest(unittest.TestCase):
+    def test_parse_t(self):
+        self.assertEqual(history.parse_t("T#005,199,000,255,073,123,01101001"),
+                         ([199.0, 0.0, 255.0, 73.0, 123.0], "01101001"))
+        self.assertEqual(history.parse_t("T#MIC,12.5,,3"), ([12.5, None, 3.0, None, None], ""))
+        self.assertIsNone(history.parse_t("T#001,a,b"))
+        self.assertIsNone(history.parse_t("hello"))
+
+    def test_weather_points(self):
+        entry = {}
+        history.note_weather(entry, {"temperature": 5.0, "pressure": 1013.0}, 1000)
+        history.note_weather(entry, {"temperature": 6.0, "pressure": 1012.0}, 1060)  # too soon: replaces
+        self.assertEqual(len(entry["wx_hist"]), 1)
+        history.note_weather(entry, {"temperature": 7.0, "pressure": 1011.0}, 1000 + history.MIN_GAP + 1)
+        series = history.weather_series(entry, 2000)
+        self.assertEqual([v for _t, v in series["temperature"]], [6.0, 7.0])
+        self.assertNotIn("humidity", series)
+        self.assertEqual(history.weather_series(entry, 1000 + history.KEEP_SECONDS + 100), {})
+
+    def test_telemetry_named(self):
+        entry = {}
+        history.note_definition(entry, {"tPARM": ["Battery", "Temp"], "tUNIT": ["V", "C"],
+                                        "tEQNS": [[0, 0.1, 0], [0, 1, -50]]})
+        for i, (a, b) in enumerate([(120, 70), (125, 72), (130, 75)]):
+            history.note_telemetry(entry, [a, b, 0, 0, 0], "00000000", 1000 + i * 600)
+        chans = history.telemetry_series(entry, 3000)
+        self.assertEqual([c["name"] for c in chans], ["Battery", "Temp"])  # unnamed, flat channels left out
+        self.assertEqual(chans[0]["unit"], "V")
+        self.assertAlmostEqual(chans[0]["points"][-1][1], 13.0)
+        self.assertEqual(chans[1]["points"][0][1], 20)
+
+
+class WatchTest(unittest.TestCase):
+    def test_calls(self):
+        chosen = watch.calls("N0CALL, n1call-9")
+        self.assertTrue(watch.watched("N0CALL-7", chosen))  # no SSID: all of them
+        self.assertTrue(watch.watched("N1CALL-9", chosen))
+        self.assertFalse(watch.watched("N1CALL-7", chosen))
+
+    def test_alerts(self):
+        w = watch.Watch()
+        here = (49.7, 13.1)
+        e = {"call": "N0CALL-9", "latitude": 49.75, "longitude": 13.1, "last_rf": 100, "path": []}
+        kinds = lambda found: [a["kind"] for a in found]  # noqa: E731
+        opts = {"on_air": True, "near_km": 10, "direct": True}
+        self.assertEqual(kinds(w.check(e, "rf", None, 100, here, **opts)), ["on_air", "near", "direct"])
+        self.assertEqual(w.check(e, "rf", 100, 200, here, **opts), [])  # nothing new
+        e["latitude"] = 50.0  # some 33 km away: "near" may come again later
+        self.assertEqual(w.check(e, "is", 200, 300, here, **opts), [])
+        e["latitude"] = 49.71
+        self.assertEqual(kinds(w.check(e, "is", 300, 400, here, **opts)), ["near"])
+        self.assertEqual(kinds(w.check(e, "rf", 400, 400 + watch.QUIET_SECONDS + 1, here, **opts)),
+                         ["on_air", "direct"])
+
+
+class StationHistoryTest(unittest.TestCase):
+    def test_frames_fill_history(self):
+        from aprs_kiss_core.station import Station, StationConfig
+
+        async def send(_raw):
+            pass
+
+        st = Station(StationConfig("OK1SIM-7"), send, parse, lambda p: None, lambda m: None, lambda: None, lambda: 1)
+        seen = []
+        st.on_heard = lambda entry, via, previous: seen.append((entry["call"], via, previous))
+        st.handle_is_packet({**parse("N0CALL>APRS:T#001,120,070,0,0,0,00000000"), "raw": "x"})
+        st.handle_is_packet({**parse("N0CALL>APRS::N0CALL   :PARM.Battery,Temp"), "raw": "y"})
+        wx = "N0CALL-2>APRS:@092345z4903.50N/07201.75W_220/004g005t077r000p000P000h50b09900"
+        st.handle_is_packet({**parse(wx), "raw": wx})
+        self.assertEqual(st.heard["N0CALL"]["tel_hist"][0][1:3], [120.0, 70.0])
+        self.assertEqual(st.heard["N0CALL"]["tel_def"]["parm"][:2], ["Battery", "Temp"])
+        self.assertAlmostEqual(st.heard["N0CALL-2"]["wx_hist"][0][1], 25.0)
+        self.assertEqual(seen[0], ("N0CALL", "is", None))
+        asyncio.run(st.close())
+
+
+class EngineQueryTest(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.engine = Engine(Config(callsign="OK1SIM-7", latitude=49.7, longitude=13.1, comment="hi").validate(),
+                             pathlib.Path(self.tmp.name))
+        self.sent, self.positions, self.infos, self.events = [], [], [], []
+
+        async def send_message(to, text, want_ack=True, via="both"):
+            self.sent.append((to, text, via, want_ack))
+
+        async def own_position(lat, lon, comment=None, to_is=None, rf=True):
+            self.positions.append((rf, to_is))
+
+        async def send_info(info, rf=True, to_is=True, dest=None):
+            self.infos.append((info, rf, to_is))
+
+        self.engine.station.send_message = send_message
+        self.engine.station.send_info = send_info
+        self.engine._send_own_position = own_position
+        self.engine.station.tx_enabled = True
+        self.engine.add_listener(lambda kind, data: self.events.append((kind, data)))
+
+    async def asyncTearDown(self):
+        self.tmp.cleanup()
+
+    def message(self, text, via="radio", sender="N0CALL-5"):
+        self.engine._on_message({"from": sender, "text": text, "received_at": 1000.0, "via": via,
+                                 "path": ["N0DIGI*", "WIDE2-1"], "raw": f"{sender}>APRS,N0DIGI*,WIDE2-1::OK1SIM-7 :{text}"})
+
+    async def settle(self):
+        for _ in range(5):
+            await asyncio.sleep(0)
+
+    async def test_directed_answers(self):
+        self.message("?APRSP")
+        await self.settle()
+        self.assertEqual(self.positions, [(True, False)])  # by radio, as it came
+        self.message("?APRSP")
+        await self.settle()
+        self.assertEqual(len(self.positions), 1)  # asked again at once: not answered again
+        self.message("?APRSS", via="internet")
+        await self.settle()
+        self.assertEqual(self.infos[-1], (">hi", False, True))  # over the internet, as it came
+        self.message("?APRST")
+        await self.settle()
+        self.assertEqual(self.sent[-1], ("N0CALL-5", "N0CALL-5>APRS,N0DIGI*,WIDE2-1", "radio", False))
+        self.message("?APRSD")
+        await self.settle()
+        self.assertTrue(self.sent[-1][1].startswith("Directs="))
+        self.assertEqual(list(self.engine.messages), [])  # questions for the station, not for the inbox
+        self.assertIn(("query", {"from": "N0CALL-5", "query": "position"}), self.events)
+
+    async def test_not_answered(self):
+        self.engine.station.tx_enabled = False
+        self.message("?APRSP")
+        await self.settle()
+        self.assertEqual(self.positions, [])  # no transmitting: no answer by radio
+        self.engine.config.answer_queries = False
+        self.message("?APRSP")
+        self.assertEqual(len(self.engine.messages), 1)  # answering off: an ordinary message
+
+    async def test_general(self):
+        with mock.patch("aprs_kiss_core.engine.random.uniform", return_value=0):
+            self.engine._on_packet({"from": "N0CALL", "format": "unknown", "text": "?APRS?", "raw": "N0CALL>APRS:?APRS?"})
+            await self.settle()
+            self.assertEqual(self.positions, [(True, False)])
+            self.engine._on_packet({"from": "N0CALL", "format": "unknown", "text": "?APRS? 50.1,14.4,5",
+                                    "raw": "x"})  # another footprint, and too soon anyway
+            await self.settle()
+            self.assertEqual(len(self.positions), 1)
+            self.engine._on_packet({"from": "N0CALL", "format": "unknown", "text": "?IGATE?", "raw": "y"})
+            await self.settle()
+            self.assertEqual(self.infos, [])  # no iGate here
+
+    async def test_send_query(self):
+        await self.engine.send_query("?APRS?")
+        self.assertEqual(self.infos, [("?APRS?", True, False)])
+        with self.assertRaises(ValueError):
+            await self.engine.send_query("?APRS?")  # once in five minutes
+        with self.assertRaises(ValueError):
+            await self.engine.send_query("?FOO?")
+
+    async def test_station_alert(self):
+        conf = self.engine.config
+        conf.tracked_callsigns, conf.watch_on_air, conf.watch_near_km = "N0CALL", True, 10
+        line = "N0CALL-9>APRS:!4943.00N/01306.00E>"
+        self.engine.station.handle_is_packet({**parse(line), "raw": line})
+        alerts = [d for k, d in self.events if k == "station_alert"]
+        self.assertEqual([a["kind"] for a in alerts], ["on_air", "near"])
+        self.assertEqual(alerts[0]["call"], "N0CALL-9")
+        line = "N1CALL>APRS:!4943.00N/01306.00E>"
+        self.engine.station.handle_is_packet({**parse(line), "raw": line})
+        self.assertEqual(len([1 for k, _d in self.events if k == "station_alert"]), 2)  # not tracked
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class ChaseExpiryTest(unittest.TestCase):
+    def test_chase_expires(self):
+        from aprs_kiss_core import ota
+        s = ota.State()
+        ota.follow(s, "Now chasing N0CALL-7 FM18hw. aprsota.org/N0CALL/ops/2", 1000, "OK1SIM-7")
+        self.assertEqual(s.chasing, "N0CALL-7")
+        self.assertFalse(s.expire(2000))
+        s.op_end["N0CALL"] = 3000  # the op ends then
+        self.assertFalse(s.expire(2999))
+        self.assertTrue(s.expire(3001))
+        self.assertEqual(s.chasing, "")
+        ota.follow(s, "Now chasing N0CALL-7 FM18hw.", 10000, "OK1SIM-7")  # its end not known now
+        self.assertFalse(s.expire(10000 + ota.MAX_OP_MINUTES * 60 - 1))
+        self.assertTrue(s.expire(10000 + ota.MAX_OP_MINUTES * 60 + 1))
+        old = ota.State.from_dict({"chasing": "N0CALL-7"}, 5000)  # saved without the time: two hours from now
+        self.assertEqual(old.chasing_since, 5000)

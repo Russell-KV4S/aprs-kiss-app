@@ -56,9 +56,13 @@ class StationsView(View):
         self.sort_btn = ft.PopupMenuButton(icon=ft.Icons.SORT, tooltip=self.t("sort"), items=list(self.sort_items.values()))
         self._show_sort()
         self.list = ft.ListView(expand=True, spacing=0)
+        # general queries by radio: the stations or iGates around answer (APRS 1.01 ch. 15)
+        ask = ft.PopupMenuButton(icon=ft.Icons.CAMPAIGN_OUTLINED, tooltip=self.t("q_menu"), items=[
+            ft.PopupMenuItem(self.t("q_aprs"), icon=ft.Icons.RADAR, on_click=lambda _e: self._ask("?APRS?")),
+            ft.PopupMenuItem(self.t("q_igate"), icon=ft.Icons.CELL_TOWER, on_click=lambda _e: self._ask("?IGATE?"))])
         return ft.Column(
             [
-                ft.Row([self.filter, self.count, self.sort_btn, self.internet,
+                ft.Row([self.filter, self.count, self.sort_btn, ask, self.internet,
                         ft.IconButton(ft.Icons.HELP_OUTLINE, tooltip=self.t("legend"),
                                       on_click=lambda _e: show_legend(self.app))],
                        vertical_alignment=ft.CrossAxisAlignment.CENTER, spacing=4),
@@ -66,6 +70,12 @@ class StationsView(View):
             ],
             expand=True,
         )
+
+    def _ask(self, query: str) -> None:
+        async def go() -> None:
+            if await self.app.guard(self.engine.send_query(query)):
+                self.app.toast(self.t("q_sent"), seconds=6)
+        self.app.page.run_task(go)
 
     def _show_sort(self) -> None:
         chosen = self.engine.config.stations_sort

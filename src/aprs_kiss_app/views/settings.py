@@ -14,7 +14,7 @@ from pathlib import Path
 import flet as ft
 
 from aprs_kiss_core import objects_api
-from aprs_kiss_core import android_bt, android_usb, ble, direwolf, profiles, roadalert, telemetry, tilemaps, tracker, units
+from aprs_kiss_core import android_bt, android_usb, ble, direwolf, profiles, roadalert, telemetry, tilemaps, tracker, units, watch
 from aprs_kiss_core.aprs import AMBIGUITY_KM, MIC_E_STATUS
 from aprs_kiss_core.aprsis import licence_confirmed
 from aprs_kiss_core.bbs import BbsConfigError
@@ -378,6 +378,15 @@ class SettingsView(View):
         self.tracked = ft.TextField(label=t("tracked"), value=c.tracked_callsigns, width=420,
                                     capitalization=ft.TextCapitalization.CHARACTERS)
         self.incoming = ft.Checkbox(label=t("incoming"), value=c.accept_incoming)
+        # alerts about the highlighted callsigns, and answering others' queries
+        self.watch_on_air = ft.Checkbox(label=t("watch_on_air"), value=c.watch_on_air)
+        self.watch_near = ft.Dropdown(label=t("watch_near"), value=str(c.watch_near_km), width=260, dense=True,
+                                      options=[ft.dropdown.Option(str(km), t("watch_off") if not km else
+                                                                  units.current.whole(km)) for km in watch.NEAR_KM])
+        self.watch_direct = ft.Checkbox(label=t("watch_direct"), value=c.watch_direct)
+        self.watch_box = ft.Column([ft.Text(t("watch_title"), size=13, weight=ft.FontWeight.BOLD),
+                                    self.watch_on_air, self.watch_near, self.watch_direct], spacing=4, tight=True)
+        self.answer_queries = ft.Checkbox(label=t("answer_queries"), value=c.answer_queries)
 
         # APRS-IS
         self.aprsis = ft.Checkbox(label=t("aprsis_on"), value=c.aprsis_enabled, on_change=lambda _e: self._aprsis_changed())
@@ -545,7 +554,8 @@ class SettingsView(View):
                          self.beacon,
                          self.mic_e, self.mic_e_status,
                          ft.Text(t("mice_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-                         self.tracked, self.incoming, self.wl_password, expanded=first),
+                         self.tracked, self.watch_box, self.incoming, self.answer_queries, self.wl_password,
+                         expanded=first),
                 _section(t("priv_section"), ft.Icons.PRIVACY_TIP_OUTLINED, self.ambiguity, self.send_motion,
                          self.send_altitude, ft.Text(t("priv_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
                 _section("GPS", ft.Icons.GPS_FIXED, self.gps_source, self.gps_phone_hint) if self.app.mobile else
@@ -1109,6 +1119,8 @@ class SettingsView(View):
             "longitude": (self.lon.value or "").replace(",", ".").strip(),
             "beacon_minutes": self.beacon.value, "beacon_is": self.beacon_is.value,
             "tracked_callsigns": self.tracked.value, "accept_incoming": self.incoming.value,
+            "watch_on_air": bool(self.watch_on_air.value), "watch_near_km": self.watch_near.value or "0",
+            "watch_direct": bool(self.watch_direct.value), "answer_queries": bool(self.answer_queries.value),
             "bbs_ssid": self.bbs_ssid.value or "1",
             "gps_source": self.gps_source.value or "manual", "gps_device": (self.gps_device.value or "").strip(),
             "gps_baudrate": self.gps_baud.value or "0",

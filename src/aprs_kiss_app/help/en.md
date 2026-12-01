@@ -156,6 +156,18 @@ legend. **A station's details**: its last packet, path, weather, speed and altit
 moves there and a red ring blinks round it five times), *Send message*, callbooks (QRZ.com, HamQTH, QRZCQ, aprs.fi). **Trail colour**: red, or another from the palette; a station with its
 own colour has its trail on the map always, even with the trails off – an easy way to follow a few stations.
 
+**Graphs** (the curve button in the details' header, only when there is something to draw): a weather station's
+last 24 hours (temperature, humidity, pressure, wind, gusts, rain) and a station's telemetry (the channels with the
+names and units the station itself sends). Drawn from what the app heard over the day; kept with the stations, so
+they survive a restart.
+
+**APRS queries**: in a station's details under *More* ask it for its position (?APRSP), its status (?APRSS), whom it
+hears directly (?APRSD) or by which route your packet reaches it (?APRST); the answer comes to Messages, a position
+to the map. The megaphone button above the list asks everyone around by radio: *Stations around* (?APRS? – they
+send their positions) and *iGates around* (?IGATE?) – at most once in 5 minutes. The app answers others' queries
+itself (can be switched off in *Settings › Station*), after a random wait and only so often, so it never floods the
+channel.
+
 ## Who hears me
 
 Menu › More › *Who hears me*, or a tap on your own station on the map. In the last hour or day: which **digipeaters**
@@ -253,6 +265,11 @@ Callsign, **profiles** (up to three SSIDs, each with an icon, a comment and how 
 digipeaters** (e.g. WIDE1-1,WIDE2-1), your position in degrees, the **beacon** (every N minutes, at least 10), also
 over the internet, **Mic-E** (a shorter packet with a status), callsigns highlighted on the map,
 incoming packet connections, the Winlink password for WLNK-1.
+
+**Alerts about the highlighted callsigns**: when one comes on the air after an hour of silence, when it comes closer
+than the distance chosen, or when it is heard directly without a digipeater – a bubble with a sound, and the system's
+notification while the app is not in front. A callsign without an SSID stands for all its SSIDs. **Answer APRS
+queries** (?APRS?, ?APRSP …): on; by radio only while transmitting.
 
 ## Settings › Position privacy
 

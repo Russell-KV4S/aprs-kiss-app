@@ -21,9 +21,9 @@ from typing import Any
 
 import flet as ft
 
-from aprs_kiss_core import android_bt, android_usb, ble, deviceid, drivedetect, ota, profiles, roadalert, units, winlink
+from aprs_kiss_core import android_bt, android_usb, ble, deviceid, drivedetect, history, ota, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
-from . import android_notify, ble_flet, desktop_notify, nav_ui
+from . import android_notify, ble_flet, charts, desktop_notify, nav_ui
 from aprs_kiss_core.config import VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
 
 from . import theme
@@ -994,7 +994,30 @@ class App:
             self._notify_chat(data["entry"])
         elif kind == "file_offer":
             self._file_offer(data)
+        elif kind == "station_alert":
+            self._station_alert(data)
+        elif kind == "query" and not self._away():
+            code = {"position": "?APRSP", "status": "?APRSS", "direct": "?APRSD", "trace": "?APRST"}.get(
+                data.get("query", ""), data.get("query", ""))
+            self.toast(self.t("q_answered", call=data.get("from", ""), query=code))
         self._schedule_flush()
+
+    def _station_alert(self, data: dict[str, Any]) -> None:
+        """A highlighted callsign came on the air, came near or is heard directly: a bubble and a sound, and
+        the system's notification while nobody looks."""
+        call, kind = data["call"], data["kind"]
+        text = self.t(f"alert_{kind}", call=call, d=distance_text(data.get("km") or 0))
+        self.sounds.play("meet")
+        if self._away():
+            if self.android:
+                android_notify.notify(text, self.t("watch_title"), self.t("watch_title"),
+                                      channel=android_notify.WATCH_CHANNEL, nid=android_notify.WATCH_ID)
+            elif not self.mobile and not getattr(self.page, "web", False):
+                desktop_notify.notify(text, self.t("watch_title"), "message")
+        self.show_dialog(ft.SnackBar(
+            ft.Text(text), behavior=ft.SnackBarBehavior.FLOATING, width=520, duration=10000, persist=False,
+            show_close_icon=True,
+            action=ft.SnackBarAction(self.t("road_show"), on_click=lambda _e, c=call: self.show_station(c))))
 
     def _file_offer(self, offer: dict[str, Any]) -> None:
         """Another station wants to send a file: take it or not (from any screen)."""
@@ -2003,6 +2026,15 @@ class App:
                                                               objects_ui.confirm_delete(self, call))))
         else:
             buttons.append(ft.OutlinedButton(self.t("send_message"), icon=ft.Icons.MAIL, on_click=message))
+        if not entry.get("object_of") and call.upper() != str(self.engine.me):  # a station, not a place: ask it
+            async def ask(query: str) -> None:
+                if await self.guard(self.engine.send_aprs_message(call, query)):
+                    self.toast(self.t("q_asked", call=call), seconds=6)
+
+            more.append(ft.PopupMenuItem())  # a divider
+            more += [ft.PopupMenuItem(self.t(key), icon=icon, on_click=lambda _e, q=q: self.page.run_task(ask, q))
+                     for key, icon, q in (("q_p", ft.Icons.MY_LOCATION, "?APRSP"), ("q_s", ft.Icons.INFO_OUTLINE, "?APRSS"),
+                                          ("q_d", ft.Icons.CELL_TOWER, "?APRSD"), ("q_t", ft.Icons.ALT_ROUTE, "?APRST"))]
         books = callbook_links(call)
         if books:  # the operator in the public callbooks (without its SSID or /P), the station on aprs.fi
             more.append(ft.PopupMenuItem())  # a divider
@@ -2051,16 +2083,38 @@ class App:
             info.selected = details.visible
             # a phone scrolls the details open (taller than its screen); scrolled always, the dialog would
             # take the whole screen's height even when short
-            body.scroll = ft.ScrollMode.AUTO if self.compact and details.visible else None
+            body.scroll = ft.ScrollMode.AUTO if graphs.visible or (self.compact and details.visible) else None
+            self.page.update()
+
+        # ─── its last day in graphs (weather, telemetry), behind the graph button ───
+        wx_series = history.weather_series(entry, now)
+        channels = history.telemetry_series(entry, now)
+        graphs = ft.Column(spacing=14, tight=True, visible=False)
+        rows.insert(len(rows) - 1, graphs)  # above the finer points
+
+        def toggle_graphs(_e) -> None:
+            if not graphs.controls:  # drawn the first time they are opened
+                width = 290 if self.compact else 410
+                drawn = charts.weather_graphs(wx_series, self.t, width)
+                if channels:
+                    drawn.append(ft.Text(self.t("telemetry"), weight=ft.FontWeight.BOLD, color=dim))
+                    drawn += charts.telemetry_graphs(channels, width)
+                graphs.controls = [ft.Text(self.t("charts"), size=12, color=dim)] + drawn
+            graphs.visible = not graphs.visible
+            graph_btn.selected = graphs.visible
+            # the graphs are taller than any screen: scrolled on a computer too
+            body.scroll = ft.ScrollMode.AUTO if graphs.visible or (self.compact and details.visible) else None
             self.page.update()
 
         body = ft.Column(rows, tight=True, spacing=6, width=420)
         info = ft.IconButton(ft.Icons.INFO_OUTLINE, selected_icon=ft.Icons.INFO, tooltip=self.t("st_details"),
                              on_click=toggle)
+        graph_btn = ft.IconButton(ft.Icons.SHOW_CHART, selected_icon=ft.Icons.INSERT_CHART, tooltip=self.t("charts"),
+                                  on_click=toggle_graphs, visible=bool(wx_series or channels))
         self.show_dialog(ft.AlertDialog(
             # the symbol as the map draws it (the aprs.fi picture, or the emoji in the map's old look)
             title=ft.Row([legend.symbol_icon(self, entry.get("symbol_table"), entry.get("symbol"), pic, size=32),
-                          ft.Text(call, expand=True), info],
+                          ft.Text(call, expand=True), graph_btn, info],
                          spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             content=body,
             actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.page.pop_dialog())],

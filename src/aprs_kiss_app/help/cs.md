@@ -152,6 +152,16 @@ značky, hledání, legenda barev. **Detail stanice**: poslední paket, cesta, p
 mapě* (mapa se na stanici posune a kolem ní pětkrát zabliká červený kroužek), *Poslat zprávu*, katalogy značek (QRZ.com, HamQTH, QRZCQ, aprs.fi). **Barva trasy**: červená, nebo jiná z palety;
 stanice s vlastní barvou má trasu na mapě vždy, i když jsou trasy vypnuté – snadno tak sleduješ jen pár stanic.
 
+**Grafy** (tlačítko s křivkou v hlavičce detailu, jen když je co kreslit): počasí meteostanice za posledních 24 hodin
+(teplota, vlhkost, tlak, vítr, nárazy, srážky) a telemetrie stanice (kanály s názvy a jednotkami, které stanice sama
+posílá). Kreslí se z toho, co aplikace za den slyšela; uloží se se stanicemi a vydrží restart.
+
+**Dotazy APRS**: v detailu stanice pod *Další* se jí můžeš zeptat na polohu (?APRSP), stav (?APRSS), koho slyší
+napřímo (?APRSD) nebo kudy k ní jde tvůj paket (?APRST); odpověď přijde do Zpráv, poloha na mapu. Tlačítko s
+megafonem nad seznamem se zeptá všech kolem rádiem: *Stanice kolem* (?APRS? – pošlou polohu) a *iGaty kolem*
+(?IGATE?) – nejvýš jednou za 5 minut. Na dotazy jiných aplikace sama odpovídá (lze vypnout v *Nastavení › Stanice*),
+s náhodným zpožděním a omezeně, aby nezahltila kanál.
+
 ## Kdo mě slyší
 
 Menu › Ostatní › *Kdo mě slyší*, nebo klepnutí na vlastní stanici na mapě. Za poslední hodinu nebo den: které
@@ -247,6 +257,11 @@ Značka, **profily** (až tři SSID, každé s ikonou, komentářem a způsobem 
 digipeatery** (např. WIDE1-1,WIDE2-1), poloha ve stupních, **maják** (každých N minut, nejméně 10), posílat i přes
 internet, **Mic-E** (kratší paket se stavem), značky zvýrazněné na mapě, příchozí packet
 spojení, heslo Winlink pro WLNK-1.
+
+**Upozornění na zvýrazněné značky**: když se některá ozve po hodině ticha, když bude blíž než zvolená vzdálenost, nebo
+když ji slyšíš napřímo bez digipeateru – bublina se zvukem, a když aplikace není vepředu, systémové oznámení. Značka
+bez SSID platí pro všechna její SSID. **Odpovídat na dotazy APRS** (?APRS?, ?APRSP …): zapnuto; rádiem jen se
+zapnutým vysíláním.
 
 ## Nastavení › Soukromí polohy
 

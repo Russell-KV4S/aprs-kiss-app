@@ -120,6 +120,7 @@ class OtaView(View):
         if self.app.current_key == self.key:  # came while on screen: read at once
             eng.ota_read()
         st = eng.ota_state
+        st.expire(now)  # the op we called is over: no more waiting for its QSL (saved with the next change)
         hosting = eng.ota_hosting(now)
         states = tuple(eng.message_state(e.get("msg_no")) for e in eng.ota if e.get("msg_no"))
         signature = (len(eng.ota), states, int(now // 20), hosting, st.chasing, tuple(st.chasers),
