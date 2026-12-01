@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.18.3" date="2026-12-01" type="development">
+      <description>
+        <p>Letters from older BBSes (CP852, ISO 8859-2, Windows-1250); the terminal lists stations heard on packet, has quick texts and saves connections to a file; the monitor can hide acknowledgements.</p>
+      </description>
+    </release>
     <release version="1.18.2" date="2026-12-01" type="development">
       <description>
         <p>Weather radar on the map; sturdier packet connections (T1 by path and back-off, FRMR recovery); the monitor hides repeated copies and node broadcasts and decodes NET/ROM; a busy BBS says so; :BELL rings.</p>
