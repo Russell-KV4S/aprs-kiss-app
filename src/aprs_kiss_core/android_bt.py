@@ -121,8 +121,12 @@ class BtSerial:
                     sock.close()
         if self.socket is None:
             raise OSError(f"Could not connect to {_describe(device)}: {last}")
-        self.input = self.socket.getInputStream()
-        self.output = self.socket.getOutputStream()
+        try:
+            self.input = self.socket.getInputStream()
+            self.output = self.socket.getOutputStream()
+        except Exception:
+            self.close()
+            raise
 
     def read(self) -> bytes | None:
         """Bytes received (blocks until some come); None when the connection is gone."""
@@ -138,8 +142,10 @@ class BtSerial:
         self.output.flush()
 
     def close(self) -> None:
-        with contextlib.suppress(Exception):
-            self.socket.close()
+        sock, self.socket = self.socket, None
+        if sock is not None:
+            with contextlib.suppress(Exception):
+                sock.close()
 
 
 class _Writer:
@@ -183,16 +189,22 @@ async def open_bt(settings: TncSettings) -> Streams:
     stop = threading.Event()
 
     def pump() -> None:
+        def post(fn, *args) -> None:
+            if not loop.is_closed():
+                with contextlib.suppress(RuntimeError):
+                    loop.call_soon_threadsafe(fn, *args)
+
         try:
             while not stop.is_set():
                 chunk = port.read()
                 if chunk is None:
                     if not stop.is_set():
-                        loop.call_soon_threadsafe(reader.set_exception, ConnectionResetError("Bluetooth TNC gone"))
+                        post(reader.set_exception, ConnectionResetError("Bluetooth TNC gone"))
                     return
-                loop.call_soon_threadsafe(reader.feed_data, chunk)
+                post(reader.feed_data, chunk)
         except Exception as err:  # noqa: BLE001 - reported to the connection, which reconnects
-            loop.call_soon_threadsafe(reader.set_exception, ConnectionError(str(err) or type(err).__name__))
+            if not stop.is_set():
+                post(reader.set_exception, ConnectionError(str(err) or type(err).__name__))
         finally:
             port.close()
             with contextlib.suppress(Exception):

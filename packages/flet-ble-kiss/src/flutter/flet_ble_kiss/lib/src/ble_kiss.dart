@@ -101,7 +101,9 @@ class BleKissService extends FletService {
       await UniversalBle.startScan();
       await Future.delayed(Duration(milliseconds: (seconds * 1000).round()));
     } finally {
-      await UniversalBle.stopScan();
+      try {
+        await UniversalBle.stopScan();
+      } catch (_) {}
       await sub.cancel();
     }
     final list = found.values
@@ -135,7 +137,9 @@ class BleKissService extends FletService {
       await UniversalBle.startScan();
       await done.future.timeout(const Duration(seconds: 10), onTimeout: () {});
     } finally {
-      await UniversalBle.stopScan();
+      try {
+        await UniversalBle.stopScan();
+      } catch (_) {}
       await sub.cancel();
     }
   }
@@ -208,6 +212,8 @@ class BleKissService extends FletService {
       _device = null;
       await _values?.cancel();
       await _connection?.cancel();
+      _values = null;
+      _connection = null;
       try {
         await UniversalBle.disconnect(id);
       } catch (_) {}
