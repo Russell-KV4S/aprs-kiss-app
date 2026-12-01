@@ -187,6 +187,42 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.link.a.state, session.DISCONNECTED)
         session.N2 = 8
 
+    async def test_out_of_window_nr_is_ignored(self):
+        sent = []
+
+        async def send(raw):
+            sent.append(ax25.Frame.decode(raw))
+
+        s = session.Session(ax25.Address.parse("OK1SIM-7"), ax25.Address.parse("OK0BBS"), [], send,
+                            lambda t: None, lambda st, why: None)
+        s.state = session.CONNECTED
+        s.send_text("hello\n")
+        await asyncio.sleep(0)
+        self.assertEqual((s.va, s.vs), (0, 1))
+        self.assertEqual(list(s._unacked), [0])
+
+        # N(R)=5 is outside the outstanding window (va=0..vs=1): must be ignored
+        s.handle(ax25.Frame(s.me, s.remote, [], b"", ax25.S_RR | (5 << 5), None, False))
+        self.assertEqual((s.va, s.vs), (0, 1))
+        self.assertEqual(list(s._unacked), [0])
+        s._stop_timers()
+
+    async def test_repeated_out_of_order_i_frame_with_poll_answers_rr_final(self):
+        sent = []
+
+        async def send(raw):
+            sent.append(ax25.Frame.decode(raw))
+
+        s = session.Session(ax25.Address.parse("OK1SIM-7"), ax25.Address.parse("OK0BBS"), [], send,
+                            lambda t: None, lambda st, why: None)
+        s.state = session.CONNECTED
+        out_of_order = ax25.Frame(s.me, s.remote, [], b"two", (1 << 1) | ax25.PF, 0xF0, True)
+        s.handle(out_of_order)  # first out-of-order -> REJ with F=1
+        s.handle(out_of_order)  # second out-of-order with P=1 while _reject_sent=True -> RR with F=1
+        await asyncio.sleep(0)
+        s._stop_timers()
+        self.assertEqual([(f.kind, f.nr, f.poll_final) for f in sent], [("REJ", 0, True), ("RR", 0, True)])
+
 
 class StationTest(unittest.IsolatedAsyncioTestCase):
     async def test_message_to_me_is_acked_once_and_reported_once(self):
