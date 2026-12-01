@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.18.2" date="2026-12-01" type="development">
+      <description>
+        <p>Weather radar on the map; sturdier packet connections (T1 by path and back-off, FRMR recovery); the monitor hides repeated copies and node broadcasts and decodes NET/ROM; a busy BBS says so; :BELL rings.</p>
+      </description>
+    </release>
     <release version="1.18.1" date="2026-12-01" type="development">
       <description>
         <p>APRS OTA: the position for a chase goes by the internet too; transmit stays as it was when switching profiles; menus open under their buttons; sturdier input checks.</p>
