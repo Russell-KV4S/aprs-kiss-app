@@ -338,6 +338,15 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.engine.station.config.comment, "new")
         self.assertTrue(await wait_for(lambda: self.engine.connection.connected))
 
+    async def test_transmit_stays_as_it_was_on_another_callsign(self):
+        # switching profiles changes the SSID: Transmit on stays on, off stays off
+        for on in (True, False):
+            self.engine.set_tx(on)
+            call = "OK1SIM-7" if self.engine.config.callsign != "OK1SIM-7" else "OK1SIM-15"
+            conf = Config.from_dict({**self.engine.config.to_dict(), "callsign": call}).validate()
+            await self.engine.reconfigure(conf)
+            self.assertEqual(self.engine.tx_enabled, on)
+
 
 class ConfigTest(unittest.TestCase):
     def test_round_trip_and_coercion(self):
