@@ -208,7 +208,11 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 
 - **Terminal**: AX.25 connected mode to BBSes and nodes, through digipeaters if you like; a list of
   **saved BBSes** to pick from; the connect attempts with their times and a *Stop connecting* button;
-  optional incoming connections.
+  optional incoming connections. **Heard on packet** lists the nodes, BBSes and links heard (a tap to connect);
+  **quick texts** go out with one tap ("73 de {me}"); each connection can be **saved to a file**; *:BELL* from the
+  other side rings. Older BBSes and nodes that send **CP852, ISO 8859-2 or Windows-1250** are read right (found by
+  themselves) and get our text in their code page. The link waits longer over digipeaters and on repeats, and a
+  FRMR sets it up again.
 - **Terminal over VARA FM**: the same terminal over VARA FM instead of AX.25 – *Connection: VARA FM*.
   VARA runs on its own (Windows, or Wine on Linux) with the radio on a sound card such as an AIOC cable;
   the app talks to it over its TCP interface (ports 8300/8301) and shows its progress, PTT and the
@@ -222,12 +226,14 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
   such as digipeater DX reports stay out. See the **[chat specification](docs/CHAT.md)** to use it
   from other software.
 - **Monitor**: every frame received and sent, TNC style, with pause and clear; it can hide the APRS-IS
-  lines, and shows TAK frames decoded.
+  lines, repeated copies (the same frame from more digipeaters), the nodes' NODES/BEACON/ID broadcasts and a
+  link's acknowledgements (RR, RNR, REJ); TAK and NET/ROM frames are shown decoded.
 - **BBS SERVER**: run your own packet BBS on your callsign with its own SSID – classic W0RLI / MBL / FBB
   commands, personal messages and bulletins, limits for clients, idle time, airtime and stored messages;
   settings and texts in plain files (bbs.toml, welcome.txt, …), one text file per message. While it runs,
   everything else in the app is off (the radio sits on the BBS frequency, never on 144.800); switching
-  it on takes a typed confirmation. See the **[BBS SERVER guide](docs/BBS.md)**.
+  it on takes a typed confirmation. When every line is taken, a caller hears "All BBS lines are busy". See the
+  **[BBS SERVER guide](docs/BBS.md)**.
 - **TAK**: the app as a TAK station over the radio – ATAK-compatible positions and GeoChat (TAK Protocol v1
   in AX.25 UI frames), its own map with the stations coloured by team, a list of stations, messages to
   everybody or one station, your team, role and callsign in Settings; who appeared on the map and who
@@ -306,6 +312,9 @@ full size. They follow your GitHub theme, and so does the app: it uses the syste
 <table>
 <tr>
 <td colspan="2"><a href="assets/map.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/map-light.png"><img src="assets/map.png" alt="Map: symbols, repeaters with their frequency, a road incident, trails"></picture></a><br><sub>Map: symbols, repeaters with their frequency, a road incident, trails</sub></td>
+</tr>
+<tr>
+<td colspan="2"><a href="assets/map-radar.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/map-radar-light.png"><img src="assets/map-radar.png" alt="Weather radar over the map: EUMETNET OPERA radars in Europe"></picture></a><br><sub>Weather radar over the map: EUMETNET OPERA radars in Europe</sub></td>
 </tr>
 <tr>
 <td width="50%"><a href="assets/map-filter.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/map-filter-light.png"><img src="assets/map-filter.png" alt="Map filters: the menu stays open while you tick"></picture></a><br><sub>Map filters: the menu stays open while you tick</sub></td>

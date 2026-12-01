@@ -689,20 +689,33 @@ class MessagesView(View):
         self.text.update()
         await self.text.focus()
 
+    _sending = False  # a message is on its way
+
     async def _send(self, _e) -> None:
         to = (self.to.value if self.to.visible else self.selected or "").strip().upper()
         text = (self.text.value or "").strip()
         if not to or not text:
             return
+        if self._sending:  # the last tap's message is still on its way: no second copy
+            return
         via = self._via_value()
         sent = True
-        # one, or several numbered "1/3", "2/3", "3/3"; to Winlink each line a message, not numbered (e-mail lines)
-        for part in (winlink.body_lines(text) if winlink.is_gateway(to) else message_parts(text)):
-            if not await self.app.guard(self.engine.send_aprs_message(to, part, via)):
-                sent = False
-                break
+        # cleared at once, so the tap is seen to have worked (radio and internet take a moment); back if not sent
+        self.text.value = ""
+        self.count.value, self.count.color = f"0/{MAX_TEXT}", ft.Colors.ON_SURFACE_VARIANT
+        self.app.page.update()
+        self._sending = True
+        try:
+            # one, or several numbered "1/3", "2/3", "3/3"; to Winlink each line a message, not numbered (e-mail lines)
+            for part in (winlink.body_lines(text) if winlink.is_gateway(to) else message_parts(text)):
+                if not await self.app.guard(self.engine.send_aprs_message(to, part, via)):
+                    sent = False
+                    break
+        finally:
+            self._sending = False
         if sent:
-            self.text.value = ""
-            self.count.value, self.count.color = f"0/{MAX_TEXT}", ft.Colors.ON_SURFACE_VARIANT
             self.open_conversation(to)
+        else:
+            self.text.value = text
+            self.count.value = f"{len(text)}/{MAX_TEXT}"
         await self.text.focus()

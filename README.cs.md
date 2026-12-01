@@ -202,7 +202,11 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
 ### Packet rádio
 
 - **Terminál**: AX.25 spojení s BBS a nody, klidně přes digipeatery; seznam **uložených BBS** k výběru;
-  pokusy o připojení s časy a tlačítko *Zastavit připojování*; volitelně příchozí spojení.
+  pokusy o připojení s časy a tlačítko *Zastavit připojování*; volitelně příchozí spojení. **Slyšeno na packetu**
+  ukáže uzly, BBS a spojení slyšená na packetu (klepnutím se připojíš); **rychlé texty** odejdou jedním klepnutím
+  („73 de {me}“); každé spojení jde **ukládat do souboru**; *:BELL* od protistanice zazvoní. Starší BBS a nody, které
+  posílají **CP852, ISO 8859-2 nebo Windows-1250**, se čtou správně (kódování se pozná samo) a náš text dostanou
+  v jejich kódování. Spojení přes digipeatery a při opakování čeká déle a po FRMR se znovu naváže.
 - **Terminál přes VARA FM**: stejný terminál přes VARA FM místo AX.25 – *Připojení: VARA FM*.
   VARA běží zvlášť (Windows, nebo Wine na Linuxu) s rádiem na zvukové kartě, např. kabelem AIOC;
   aplikace s ní mluví přes její TCP rozhraní (porty 8300/8301) a ukazuje průběh spojení, PTT
@@ -216,12 +220,14 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
   DX hlášení digipeaterů do chatu nepatří. Jak ho použít v jiném softwaru popisuje
   **[specifikace chatu](docs/CHAT.cs.md)**.
 - **Monitor**: všechny přijaté i odeslané rámce jako na TNC, s pozastavením a vymazáním; umí skrýt
-  řádky z APRS-IS a TAK rámce ukazuje dekódované.
+  řádky z APRS-IS, opakované kopie (stejný rámec z více digipeaterů), vysílání uzlů NODES/BEACON/ID a potvrzovací
+  rámce spojení (RR, RNR, REJ); TAK a NET/ROM rámce ukazuje dekódované.
 - **BBS SERVER**: vlastní packetová BBS na vaší značce s vlastním SSID – klasické příkazy W0RLI / MBL / FBB,
   osobní zprávy a bulletiny, limity pro počet klientů, nečinnost, čas vysílání a počet uložených zpráv;
   nastavení a texty v obyčejných souborech (bbs.toml, welcome.txt, …), každá zpráva v jednom textovém
   souboru. Dokud běží, je všechno ostatní v aplikaci vypnuté (rádio je na kmitočtu BBS, nikdy ne na
-  144.800); zapnutí vyžaduje napsat potvrzovací větu. Viz **[návod k BBS SERVER](docs/BBS.cs.md)**.
+  144.800); zapnutí vyžaduje napsat potvrzovací větu. Když jsou všechny linky obsazené, volající dostane
+  „All BBS lines are busy“. Viz **[návod k BBS SERVER](docs/BBS.cs.md)**.
 - **TAK**: aplikace jako TAK stanice přes rádio – polohy a GeoChat kompatibilní s ATAK (TAK Protocol v1
   v AX.25 UI rámcích), vlastní mapa se stanicemi barevně podle týmu, seznam stanic, zprávy všem nebo
   jedné stanici; tým, role a značka v Nastavení; kdo se objevil na mapě a kdo se posunul jak daleko,
@@ -302,6 +308,9 @@ zvětší. Řídí se motivem GitHubu, stejně jako aplikace: používá světl�
 <table>
 <tr>
 <td colspan="2"><a href="assets/cs/map.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/map-light.png"><img src="assets/cs/map.png" alt="Mapa: symboly, převaděče s kmitočtem, nehoda, ocásky"></picture></a><br><sub>Mapa: symboly, převaděče s kmitočtem, nehoda, ocásky</sub></td>
+</tr>
+<tr>
+<td colspan="2"><a href="assets/cs/map-radar.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/map-radar-light.png"><img src="assets/cs/map-radar.png" alt="Meteoradar přes mapu: radary EUMETNET OPERA v Evropě"></picture></a><br><sub>Meteoradar přes mapu: radary EUMETNET OPERA v Evropě</sub></td>
 </tr>
 <tr>
 <td width="50%"><a href="assets/cs/map-filter.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/map-filter-light.png"><img src="assets/cs/map-filter.png" alt="Filtry mapy: nabídka zůstává při zaškrtávání otevřená"></picture></a><br><sub>Filtry mapy: nabídka zůstává při zaškrtávání otevřená</sub></td>

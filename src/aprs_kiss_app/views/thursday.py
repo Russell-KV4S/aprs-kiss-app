@@ -128,15 +128,25 @@ class ThursdayView(View):
     def _via(self) -> str:
         return self.via_picker.value()
 
+    _sending = False  # a message is on its way
+
     async def _send(self, _e) -> None:
         text = (self.text.value or "").strip()
-        if not text:
+        if not text or self._sending:  # a second tap while it is on its way: no second copy
             return
-        if await self.app.guard(self.engine.send_thursday(text, self._via())):
-            self.text.value = ""
+        self.text.value = ""  # cleared at once: the tap is seen to have worked
+        self.app.page.update()
+        self._sending = True
+        try:
+            ok = await self.app.guard(self.engine.send_thursday(text, self._via()))
+        finally:
+            self._sending = False
+        if ok:
             self._signature = None
             self.refresh()
-            self.app.page.update()
+        else:
+            self.text.value = text
+        self.app.page.update()
 
     def _info(self, _e=None) -> None:
         """What APRS Thursday is, whether we are in the group, the map; leaving the group."""
@@ -159,6 +169,7 @@ class ThursdayView(View):
 
     async def _leave_from_dialog(self, e) -> None:
         self.app.page.pop_dialog()
+        self.app.page.update()  # the dialog goes at once, not after the message is out
         await self._leave(e)
 
     async def _leave(self, _e) -> None:

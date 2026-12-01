@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.19.0" date="2026-12-01">
+      <description>
+        <p>Weather radar on the map; APRS OTA chase position over the internet too; a tap on Chase or Send no longer sends twice; transmit kept when switching profiles; sturdier packet connections; letters from older BBSes (CP852, ISO 8859-2, Windows-1250); the terminal lists stations heard on packet, has quick texts and saves connections to a file; monitor filters and NET/ROM decoding; a busy BBS says so.</p>
+      </description>
+    </release>
     <release version="1.18.3" date="2026-12-01" type="development">
       <description>
         <p>Letters from older BBSes (CP852, ISO 8859-2, Windows-1250); the terminal lists stations heard on packet, has quick texts and saves connections to a file; the monitor can hide acknowledgements.</p>

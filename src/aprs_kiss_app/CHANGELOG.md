@@ -4,6 +4,28 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.0 – 2026-12-01
+
+Everything from the 1.18.1 – 1.18.3 betas:
+
+- **Weather radar on the map** (map menu → *Weather radar*): live rain over the online map – the NEXRAD mosaic in
+  the US, LibreWXR elsewhere (the EUMETNET OPERA radars in Europe), to zoom 12, a new picture every 5 minutes.
+  Thanks to a contributor!
+- **APRS OTA: the position for a chase goes the way the CHASE went** – over the internet too, also without a TNC.
+- **A tap on Chase, Send or the like is answered at once**: the dialog closes and the line clears right away, and a
+  second tap while the message is still on its way no longer sends it again (APRS OTA, messages, APRS Thursday).
+- **Transmit stays as it was when switching profiles**: on stays on, off stays off.
+- **Sturdier packet connections**: the wait for an answer grows with the digipeaters on the way and with each
+  repeat in a row; a FRMR from the other side sets the link up again instead of leaving it hanging.
+- **Letters from older BBSes and nodes** (CP852, ISO 8859-2, Windows-1250) read right, and ours go out in their
+  code page too.
+- **Terminal**: *Heard on packet* (nodes, BBSes and links, a tap to connect), *quick texts* ("73 de {me}") and
+  *save to a file*; *:BELL* from the other side rings.
+- **Monitor**: hide repeated copies, the nodes' NODES/BEACON/ID broadcasts and a link's acknowledgements; NET/ROM
+  decoded.
+- **BBS SERVER** tells a caller "All BBS lines are busy" instead of a silent refusal.
+- **Menus open under their buttons**; sturdier input checks (thanks to a contributor).
+
 ## 1.18.3 beta – 2026-12-01
 
 - **Letters from older BBSes and nodes**: text that is not UTF-8 is read in the code page it reads best in (CP852,

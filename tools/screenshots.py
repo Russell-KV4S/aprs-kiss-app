@@ -368,7 +368,7 @@ async def desktop(lang, theme, only):
             await b.click(1154, 26, 2)
             await b.shot(out("tracker-menu", lang, theme))
             await b.key("Escape", 2)
-        await b.click(1210, 26, 5)  # transmit on (the message bar goes away)
+        await b.click(1160, 26, 5)  # transmit on: TX in the top bar (the message bar goes away)
         if want("object-menu") or want("object-new") or want("object-map") or want("objects") or want("object-calendar"):
             await b.rclick(760, 520, 2)  # the map's menu: Place an APRS object here
             if want("object-menu"):
@@ -530,8 +530,10 @@ async def desktop(lang, theme, only):
             await b.shot(out("bbs", lang, theme))
     if want("files") or want("files-offer"):
         async with Run(lang, theme, send_file=20, files_accept=True) as b:
-            await b.click(1210, 26, 3)  # transmit on: the link needs our acknowledgements
-            await b.click(52, RAIL["files"], 3)
+            await b.wait(6)  # the incoming link keeps the app busy at first
+            await b.click(52, RAIL["files"], 3)  # the first click of a run is lost …
+            await b.click(52, RAIL["files"], 3)  # … so Files again
+            await b.click(1160, 26, 3)  # transmit on (TX in the top bar): the link needs our acknowledgements
             await b.wait(12)  # OK1XYZ connects and offers a picture
             if want("files-offer"):
                 await b.shot(out("files-offer", lang, theme))
@@ -551,6 +553,13 @@ async def desktop(lang, theme, only):
                 await b.wait(12)
                 await b.shot(out(name, lang, theme))
             shutil.rmtree(folder, ignore_errors=True)
+    if want("map-radar"):  # the weather radar over Central Europe (live: whatever rain there is now)
+        async with Run(lang, theme, map_radar=True) as b:
+            await b.wait(4)
+            for _ in range(4):
+                await b.click(1274, 746, 1.2)  # zoom out: Czechia and the neighbours
+            await b.wait(15)  # the radar picture and its tiles
+            await b.shot(out("map-radar", lang, theme))
     if want("tak"):
         async with Run(lang, theme, tak=True, tak_enabled=True) as b:
             await b.wait(25)  # the team reports in
@@ -621,18 +630,21 @@ async def phone(lang, theme, only):
                 await b.click(100, DRAWER["more"], 2)
                 await b.click(100, DRAWER["bulletins"], 3)
                 await b.shot(out("phone-bulletins", lang, theme))
-            if want("phone-settings"):
-                await b.click(24, 32, 2)
-                await b.click(100, DRAWER["settings"] + (MORE_OPEN if want("phone-bulletins") else 0), 3)
-                await b.click(200, 382, 3)  # the tracker section (under the search box)
-                await b.shot(out("phone-settings", lang, theme))
+    if want("phone-settings"):  # a run of its own: the menu as it opens, More closed
+        async with Run(lang, theme, phone=True) as b:
+            await b.click(24, 32, 2)  # the first click of a run is lost …
+            await b.click(24, 32, 2)  # … so the menu again (if it is open already, its header takes it)
+            await b.click(100, DRAWER["settings"], 3)
+            await b.click(200, 382, 3)  # the tracker section (under the search box)
+            await b.shot(out("phone-settings", lang, theme))
     if want("phone-tnc"):
         # every way to a TNC on a phone: TCP/IP, USB (serial), Bluetooth and Bluetooth LE
         async with Run(lang, theme, phone=True, usb=True, connection="ble") as b:
-            await b.click(24, 32, 2)
+            await b.click(24, 32, 2)  # the first click of a run is lost …
+            await b.click(24, 32, 2)  # … so the menu again
             await b.click(100, DRAWER["settings"], 3)
-            await b.click(200, 126, 3)  # the TNC section (under the search box)
-            await b.click(150, 190, 2)  # the connection list, open
+            await b.click(300, 126, 3)  # the TNC section (under the search box; its ? opens the help)
+            await b.click(150, 314, 2)  # the connection list, open (under the state and its buttons)
             await b.shot(out("phone-tnc", lang, theme))
     if want("phone-tak") or want("phone-tak-chat"):
         async with Run(lang, theme, phone=True, tak=True, tak_enabled=True) as b:

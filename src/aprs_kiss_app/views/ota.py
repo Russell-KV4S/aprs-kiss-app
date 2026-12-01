@@ -20,6 +20,8 @@ class OtaView(View):
     icon = ft.Icons.TERRAIN_OUTLINED
     selected_icon = ft.Icons.TERRAIN
 
+    _sending = False  # a command to the bot is on its way
+
     def build(self) -> ft.Control:
         self._signature = None
         self._bubbles: dict = {}  # (entry, its sent state) → its bubble, kept between refreshes
@@ -367,12 +369,19 @@ class OtaView(View):
     # ─── sending ──────────────────────────────────────────────────────
 
     async def _go(self, text: str) -> bool:
-        """A command to the bot; not sent (with why) when the bot would not answer it now."""
+        """A command to the bot; not sent (with why) when the bot would not answer it now. One at a time: while a
+        command is on its way (radio and internet take a moment), another tap does not send it again."""
+        if self._sending:
+            return False
         wait = self.engine.ota_wait(text)
         if wait:
             self.app.toast(self.t("ota_wait", t=duration(wait)), error=True)
             return False
-        ok = await self.app.guard(self.engine.send_ota(text, self.via_picker.value()))
+        self._sending = True
+        try:
+            ok = await self.app.guard(self.engine.send_ota(text, self.via_picker.value()))
+        finally:
+            self._sending = False
         if ok:
             self._signature = None
             self.refresh()
@@ -384,8 +393,12 @@ class OtaView(View):
 
     async def _send(self, _e) -> None:
         text = (self.text.value or "").strip()
-        if text and await self._go(text):
-            self.text.value = ""
+        if not text or self._sending:
+            return
+        self.text.value = ""  # cleared at once: the tap is seen to have worked
+        self.app.page.update()
+        if not await self._go(text):
+            self.text.value = text  # not sent: the text back, to try again
             self.app.page.update()
 
     def _ask(self, title: str, hint: str, command, note: str | None = None, value: str = "",
@@ -393,9 +406,19 @@ class OtaView(View):
         """A small dialog: one line of text, then `command(text)` is sent."""
         field = ft.TextField(hint_text=hint, value=value, autofocus=True, dense=True, max_length=50)
 
-        async def go(_e=None) -> None:
+        done = False
+
+        def go(_e=None) -> None:
+            """The dialog closes at once and the command goes out on its own: a tap is answered right away, and a
+            second tap while it is being sent does nothing."""
+            nonlocal done
+            if done:
+                return
+            done = True
+            text = command((field.value or "").strip())
             self.app.page.pop_dialog()
-            await self._go(command((field.value or "").strip()))
+            self.app.page.update()
+            self.app.page.run_task(self._go, text)
 
         field.on_submit = go
         content = [field] + ([ft.Text(note, size=12, color=ft.Colors.ON_SURFACE_VARIANT)] if note else [])
