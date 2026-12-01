@@ -181,7 +181,8 @@ way; and your last packets, each with who passed it on (or "heard by nobody"). O
 
 A packet connection (AX.25) to a BBS or a node, also via digipeaters. **Saved BBSs** to pick from, *New station…*, the
 connection attempts and *Stop connecting*. *Connection: VARA* goes through VARA FM or Data2G (*Settings › VARA ·
-Data2G*). Incoming connections are allowed in *Settings › Station*.
+Data2G*). Incoming connections are allowed in *Settings › Station*. When the other side sends *:BELL* (or *:RING*) on a line
+of its own, the app rings and tells you.
 
 ## Chat
 
@@ -196,13 +197,16 @@ offered smaller in several sizes (each with its transfer time), other files zipp
 
 ## Monitor
 
-Every frame received and sent, as on a TNC. *Pause*, *Clear*, hide the internet lines; TAK frames decoded.
+Every frame received and sent, as on a TNC. *Pause*, *Clear*, hide the internet lines; hide repeated copies (the
+same frame from more digipeaters within 30 s) and the nodes' NODES, BEACON and ID broadcasts. TAK and NET/ROM frames
+(the nodes' route lists, network packets) are decoded.
 
 ## BBS SERVER
 
 Your own packet BBS on your callsign (computers only): W0RLI / MBL / FBB commands, personal messages and bulletins,
 limits on clients and transmit time. While it runs everything else is off (the radio must be off the APRS frequency);
-switching it on asks for a sentence to be typed. Details in the BBS.md guide.
+switching it on asks for a sentence to be typed. Details in the BBS.md guide. When every line is taken, a caller is told
+"All BBS lines are busy" before the link ends.
 
 ## TAK
 

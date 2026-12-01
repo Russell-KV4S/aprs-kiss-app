@@ -996,11 +996,24 @@ class App:
             self._file_offer(data)
         elif kind == "station_alert":
             self._station_alert(data)
+        elif kind == "bell":
+            self._bell(data["remote"])
         elif kind == "query" and not self._away():
             code = {"position": "?APRSP", "status": "?APRSS", "direct": "?APRSD", "trace": "?APRST"}.get(
                 data.get("query", ""), data.get("query", ""))
             self.toast(self.t("q_answered", call=data.get("from", ""), query=code))
         self._schedule_flush()
+
+    def _bell(self, remote: str) -> None:
+        """The other side of a connected link sent :BELL: a sound and a notice (the system's while nobody looks)."""
+        text = self.t("term_bell", call=remote)
+        self.sounds.play("message")
+        if self._away():
+            if self.android:
+                android_notify.notify(text, self.t("terminal"), self.t("terminal"))
+            elif not self.mobile and not getattr(self.page, "web", False):
+                desktop_notify.notify(text, self.t("terminal"), "message")
+        self.toast(text)
 
     def _station_alert(self, data: dict[str, Any]) -> None:
         """A highlighted callsign came on the air, came near or is heard directly: a bubble and a sound, and

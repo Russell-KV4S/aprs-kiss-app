@@ -94,6 +94,8 @@ class Config:
     language: str = ""  # "", "cs" or "en"; empty = from the system
     show_internet: bool = True  # map and station list also show stations seen only on APRS-IS
     monitor_internet: bool = True  # the frame monitor also shows APRS-IS lines ([IS])
+    monitor_dedupe: bool = False  # the frame monitor leaves out copies of a UI frame heard again within 30 s
+    monitor_quiet: bool = False  # the frame monitor leaves out the nodes' NODES, BEACON and ID broadcasts
     map_muted: bool = False  # map tiles faded, so the station labels stand out
     map_tag_colors: bool = True  # tags coloured by how a station was heard (ours red, tracked blue); off: all white
     map_aprs_symbols: bool = True  # the map's station icons from the aprs.fi set; off: the old emoji

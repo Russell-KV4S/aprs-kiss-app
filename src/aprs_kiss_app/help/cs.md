@@ -176,7 +176,8 @@ odešlo rádiem.
 
 Packetové spojení (AX.25) s BBS nebo nodem, i přes digipeatery. **Uložené BBS** k výběru, *Nová stanice…*,
 průběh pokusů o připojení a *Zastavit připojování*. *Připojení: VARA* vede spojení přes VARA FM nebo Data2G
-(*Nastavení › VARA · Data2G*). Příchozí spojení povolíš v *Nastavení › Stanice*.
+(*Nastavení › VARA · Data2G*). Příchozí spojení povolíš v *Nastavení › Stanice*. Když protistanice pošle na samostatném řádku *:BELL* (nebo
+*:RING*), aplikace zazvoní a upozorní tě.
 
 ## Chat
 
@@ -191,14 +192,16 @@ v několika velikostech (s časem přenosu každé), ostatní soubory zabalené 
 
 ## Monitor
 
-Všechny přijaté a odeslané rámce jako na TNC. *Pozastavit*, *Vymazat*, skrýt řádky z internetu; TAK rámce
-dekódované.
+Všechny přijaté a odeslané rámce jako na TNC. *Pozastavit*, *Vymazat*, skrýt řádky z internetu; skrýt opakované
+kopie (stejný rámec z více digipeaterů do 30 s) a vysílání uzlů NODES, BEACON a ID. TAK a NET/ROM rámce (seznamy
+tras uzlů, síťové pakety) jsou dekódované.
 
 ## BBS SERVER
 
 Vlastní packetová BBS na tvé značce (jen na počítači): příkazy W0RLI / MBL / FBB, osobní zprávy a bulletiny, limity
 klientů a času vysílání. Dokud běží, je všechno ostatní vypnuté (rádio musí být mimo APRS kmitočet); zapnutí
-vyžaduje opsat potvrzovací větu. Podrobně v návodu BBS.md.
+vyžaduje opsat potvrzovací větu. Podrobně v návodu BBS.md. Když jsou všechny linky obsazené, volající dostane
+hlášení „All BBS lines are busy“ a spojení skončí.
 
 ## TAK
 

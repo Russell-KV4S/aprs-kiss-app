@@ -13,6 +13,11 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 - **Sturdier packet connections**: the wait for an answer grows with the digipeaters on the way (10 s direct,
   15 s over one, 20 s over two) and with each repeat in a row (up to 3×), so a busy channel gets fewer needless
   repeats; a FRMR from the other side sets the link up again instead of leaving it hanging.
+- **Monitor**: hide repeated copies (the same frame from more digipeaters) and the nodes' NODES, BEACON and ID
+  broadcasts – two buttons beside the internet one; NET/ROM frames are decoded (the nodes' route lists, network
+  packets) instead of showing as raw bytes.
+- **BBS SERVER**: when every line is taken, a caller hears "All BBS lines are busy" instead of a silent refusal.
+- **:BELL** on a connected link: when the other side sends *:BELL* (or *:RING*) on a line of its own, the app rings.
 
 ## 1.18.1 beta – 2026-12-01
 
