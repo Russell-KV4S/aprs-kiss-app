@@ -10,6 +10,9 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
   mosaic (Iowa Environmental Mesonet) in the US, LibreWXR elsewhere (the EUMETNET OPERA composite in Europe).
   A new picture every 5 minutes while the map is shown; its time is in the map's corner, and a picture older
   than 30 minutes is not shown. Thanks to a contributor!
+- **Sturdier packet connections**: the wait for an answer grows with the digipeaters on the way (10 s direct,
+  15 s over one, 20 s over two) and with each repeat in a row (up to 3×), so a busy channel gets fewer needless
+  repeats; a FRMR from the other side sets the link up again instead of leaving it hanging.
 
 ## 1.18.1 beta – 2026-12-01
 

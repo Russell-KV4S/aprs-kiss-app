@@ -207,6 +207,40 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(list(s._unacked), [0])
         s._stop_timers()
 
+    async def test_t1_grows_with_digipeaters_and_repeats(self):
+        me, bbs = ax25.Address.parse("OK1SIM-7"), ax25.Address.parse("OK0BBS")
+
+        async def send(raw):
+            pass
+
+        direct = session.Session(me, bbs, [], send, lambda t: None, lambda st, why: None)
+        two_digis = session.Session(me, bbs, [ax25.Address.parse("OK0D"), ax25.Address.parse("OK0E")], send,
+                                    lambda t: None, lambda st, why: None)
+        self.assertAlmostEqual(direct.t1_seconds(), session.T1)
+        self.assertAlmostEqual(two_digis.t1_seconds(), 2 * session.T1)
+        direct.state = session.CONNECTING
+        direct._retries = 5
+        self.assertAlmostEqual(direct.t1_seconds(), session.T1)  # connecting: no back-off
+        direct.state = session.CONNECTED
+        self.assertAlmostEqual(direct.t1_seconds(), session.T1_BACKOFF_MAX * session.T1)
+        direct._retries = 1
+        self.assertAlmostEqual(direct.t1_seconds(), 2 * session.T1)
+
+    async def test_frmr_resets_the_link_and_queued_text_goes_on(self):
+        self.link.a.connect()
+        await self._settle()
+        self.link.b.send_text("before\n")
+        await self._settle(0.3)
+        self.link.a.handle(ax25.Frame(self.link.a.me, self.link.a.remote, [], b"", ax25.U_FRMR, None, False))
+        self.assertEqual(self.link.a.state, session.CONNECTING)
+        self.link.a._queue.append(b"after\r")  # text waiting while the link is set up again
+        await self._settle(0.3)
+        self.assertEqual(self.link.a.state, session.CONNECTED)
+        self.assertEqual(self.link.b.state, session.CONNECTED)
+        await self._settle(0.3)
+        self.assertEqual("".join(self.got_b), "after\n")
+        self.assertIn(session.CONNECTING, self.states_a)
+
     async def test_repeated_out_of_order_i_frame_with_poll_answers_rr_final(self):
         sent = []
 
