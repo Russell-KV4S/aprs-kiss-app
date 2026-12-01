@@ -203,6 +203,38 @@ class BbsLimitsTest(unittest.TestCase):
         with self.assertRaises(BbsConfigError):
             update_settings(self.folder, {("limits", "max_sessions"): 1})
 
+    def test_section_with_a_comment_is_edited_not_repeated(self):
+        (self.folder / "bbs.toml").write_text("[limits]  # mine\nmax_sessions = 2\n", encoding="utf-8")
+        update_settings(self.folder, {("limits", "max_sessions"): 3})
+        self.assertEqual((self.folder / "bbs.toml").read_text(encoding="utf-8"), "[limits]  # mine\nmax_sessions = 3\n")
+
+    def test_wrong_values_in_users_file_are_ignored(self):
+        (self.folder / "users.toml").write_text(
+            '[users.OK1ABC]\nsysop = "false"\nname = 5\nlast_listed = nan\nconnections = inf\n'
+            '[users]\nOK1BAD = 1\n', encoding="utf-8")
+        users = Bbs(self.folder).server.users
+        user = users.get("OK1ABC")
+        self.assertEqual((user.sysop, user.name, user.last_listed, user.connections), (False, "", 0, 0))
+        self.assertIsNone(users.get("OK1BAD"))
+        (self.folder / "users.toml").write_text("users = 1\n", encoding="utf-8")
+        self.assertEqual(Bbs(self.folder).server.users.users, {})
+
+    def test_beacon_text_with_a_typo_is_sent_as_is(self):
+        s = self.bbs.server
+        for text in ("{oops}", "{0}", "{bbs", "{bbs.oops}", "{total[0]}"):
+            s.settings.beacon_text = text
+            self.assertEqual(s.beacon_text(), text)
+
+    def test_ctrl_z_in_one_chunk_with_the_subject(self):
+        s = self.bbs.server
+        s.connected("OK1ABC")
+        self.bbs.take("OK1ABC")
+        self.bbs.say("OK1ABC", "S OK1XYZ")
+        s.receive("OK1ABC", "subj\rlast words\x1a")
+        self.assertIn("Message #1 saved.", self.bbs.take("OK1ABC"))
+        self.assertIn("last words", self.bbs.say("OK1ABC", "R 1"))
+        self.assertIn("No messages.", self.bbs.say("OK1ABC", "LL 0"))
+
 
 class EngineBbsTest(unittest.IsolatedAsyncioTestCase):
     async def test_engine_answers_on_the_bbs_ssid(self):
