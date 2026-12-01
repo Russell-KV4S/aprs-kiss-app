@@ -19,6 +19,9 @@ class PasswordTest(unittest.TestCase):
         self.assertTrue(server.check_password("tajne123", stored))
         self.assertFalse(server.check_password("tajne124", stored))
         self.assertFalse(server.check_password("tajne123", "garbage"))
+        self.assertFalse(server.check_password("tajne123", "pbkdf2_sha256$abc$00$00"))
+        self.assertFalse(server.check_password("tajne123", "pbkdf2_sha256$0$00$00"))
+        self.assertFalse(server.check_password("tajne123", "pbkdf2_sha256$1000$zzzz$00"))
         self.assertNotEqual(server.hash_password("x", rounds=1000), server.hash_password("x", rounds=1000))
 
     def test_file(self):
@@ -37,6 +40,10 @@ class PasswordTest(unittest.TestCase):
         self.assertFalse(server.is_local("192.168.1.20"))
         self.assertFalse(server.is_local(None))
         self.assertFalse(server.is_local("nonsense"))
+        self.assertFalse(server.needs_password("", "192.168.1.20"))
+        self.assertFalse(server.needs_password("hash", "127.0.0.1"))
+        self.assertTrue(server.needs_password("hash", "192.168.1.20"))
+        self.assertTrue(server.needs_password("hash", None))
 
     def test_state(self):
         with tempfile.TemporaryDirectory() as d:
