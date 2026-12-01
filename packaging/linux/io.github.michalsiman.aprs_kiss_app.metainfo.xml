@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.17.2" date="2026-12-01" type="development">
+      <description>
+        <p>Quicker APRSOTA screen; fixes for @CALL QSL, the web display password, KISS write order and spots above 1 GHz.</p>
+      </description>
+    </release>
     <release version="1.17.1" date="2026-11-30" type="development">
       <description>
         <p>Digipeater path picked from a list; an APRSOTA host's "@CALL QSL" is no longer held back as a chase.</p>

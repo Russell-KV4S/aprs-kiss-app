@@ -4,6 +4,20 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.17.2 beta – 2026-12-01
+
+- **APRSOTA screen is quicker on a phone**: the talk with the bot is no longer built anew every 20 seconds; only
+  new messages are added.
+- **APRSOTA "@CALL QSL"**: the QSO is logged with the chaser (not "QSL") and the chaser leaves the waiting list.
+- **Web server: /display needs the password** from another computer too (it could show traffic and switch TX
+  on); the password file is created readable by you only.
+- **Our own packet gated back from the internet** is recognised and ignored.
+- **KISS writes no longer interleave** (beacon, ACK, digipeated packet at once – mattered over Bluetooth LE);
+  a TNC that fails right after connecting is reconnected cleanly, as is APRS-IS.
+- **Spots above 1 GHz**: "1296.200 MHz" stays 1296.2 MHz.
+
+Thanks to a new contributor for the last five fixes.
+
 ## 1.17.1 beta – 2026-11-30
 
 - **Digipeater path from a list**: in Settings → Station the path field has a ▾ with the usual paths

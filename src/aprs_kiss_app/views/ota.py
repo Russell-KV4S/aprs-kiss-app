@@ -22,6 +22,7 @@ class OtaView(View):
 
     def build(self) -> ft.Control:
         self._signature = None
+        self._bubbles: dict = {}  # (entry, its sent state) → its bubble, kept between refreshes
         compact = self.app.compact
         self.status = ft.Text(size=15, weight=ft.FontWeight.BOLD, expand=True)
         # every QSO kept, with what it adds up to: up here, the buttons below fill a phone's row already
@@ -144,8 +145,21 @@ class OtaView(View):
                               if eng.ota_log else None)  # not red: nothing unread, just how many
         self._fill_ops(now)
         self.via_picker.sync()
-        self.feed.controls = [self._bubble(e) for e in eng.ota] or [
-            ft.Text(self.t("ota_empty"), color=ft.Colors.ON_SURFACE_VARIANT)]
+        self._fill_feed()
+
+    def _fill_feed(self) -> None:
+        """The talk with the bot: a bubble is built once and kept (rebuilt only when its sent state changes), so
+        a refresh sends the phone only what is new, not every bubble again."""
+        eng = self.engine
+        cache: dict = {}
+        controls: list[ft.Control] = []
+        for e in eng.ota:
+            key = (id(e), eng.message_state(e.get("msg_no")) if e.get("kind") == "out" else None)
+            control = self._bubbles.get(key) or self._bubble(e)
+            cache[key] = control
+            controls.append(control)
+        self._bubbles = cache
+        self.feed.controls = controls or [ft.Text(self.t("ota_empty"), color=ft.Colors.ON_SURFACE_VARIANT)]
 
     def _fill_ops(self, now: float) -> None:
         eng = self.engine
