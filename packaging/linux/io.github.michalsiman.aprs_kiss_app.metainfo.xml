@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.18.0" date="2026-12-01">
+      <description>
+        <p>APRS queries and answers; alerts about highlighted stations; weather and telemetry graphs; the packet's way on the map; digipeater path from a list; APRSOTA fixes; non-Latin letters sent as UTF-8; a Bluetooth LE TNC no longer crashes the app; sturdier AX.25, maps, routes and TAK.</p>
+      </description>
+    </release>
     <release version="1.17.5" date="2026-12-01" type="development">
       <description>
         <p>A Bluetooth LE TNC no longer crashes the app when the link drops or data comes in.</p>

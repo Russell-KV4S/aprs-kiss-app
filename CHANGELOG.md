@@ -4,6 +4,27 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.18.0 – 2026-12-01
+
+Everything from the 1.17.1 – 1.17.5 betas:
+
+- **APRS queries**: in a station's details (*More*) ask where it is, its status, whom it hears directly and which
+  way your packet goes to it; *Stations* asks everyone around (?APRS?, ?IGATE?). The app answers such queries
+  itself too (Settings → Station), at most once in 5 minutes.
+- **Alerts about highlighted stations**: when one comes on the air after an hour's silence, comes near you, or is
+  heard directly – a notice, a sound and a system notification.
+- **Weather and telemetry graphs** of the last day in a station's details.
+- **The packet's way on the map**: the station, the digipeaters that repeated it, the iGate and you.
+- **Digipeater path from a list** in Settings → Station; any other path can still be typed in.
+- **APRSOTA**: a host's "@CALL QSL" is a QSL, logged with the chaser; "waiting for QSL" ends with the activation;
+  the screen is quicker on a phone.
+- **Czech and other non-Latin letters go out right** (UTF-8) in own packets, messages and RF-to-IS gating.
+- **Bluetooth LE TNC** no longer crashes the app when the link drops; KISS writes no longer interleave.
+- **Web server: /display needs the password** from another computer too.
+- Sturdier AX.25 connections, offline maps, routes and TAK; our own packet gated back from the internet is
+  ignored; spots above 1 GHz keep their frequency.
+- **About** lists a contributor who helped with the code – thanks!
+
 ## 1.17.5 beta – 2026-12-01
 
 - **Bluetooth LE TNC no longer crashes the app** on a phone when the link drops or data comes in
