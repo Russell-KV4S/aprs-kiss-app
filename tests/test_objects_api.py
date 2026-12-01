@@ -110,6 +110,25 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
                          dt.datetime(2027, 5, 10, 18, tzinfo=dt.timezone.utc).timestamp())
         self.assertIsNone(parse_time(None))
         self.assertEqual(parse_time(1800000000), 1800000000.0)
+        from aprs_kiss_core.objects_api import ApiError
+        with self.assertRaises(ApiError):
+            parse_time(float("nan"))
+        with self.assertRaises(ApiError):
+            parse_time("9999-12-31", end=True)
+
+    async def test_bad_content_length_and_non_finite_json(self):
+        for hdr in ("abc", "-5"):
+            r, w = await asyncio.open_connection("127.0.0.1", self.api.port)
+            w.write(f"PUT /api/v1/objects/X HTTP/1.1\r\nHost: x\r\nContent-Length: {hdr}\r\n"
+                    f"Authorization: Bearer {KEY}\r\n\r\n".encode())
+            await w.drain()
+            raw = await r.read()
+            w.close()
+            self.assertEqual(int(raw.split(b" ")[1]), 400)
+        status, _ = await self.call("PUT", "/objects/X", {"lat": float("nan"), "lon": 13.4})
+        self.assertEqual(status, 400)
+        status, _ = await self.call("PUT", "/objects/X", {"lat": 49.7, "lon": 13.4, "frequency_mhz": float("inf")})
+        self.assertEqual(status, 400)
 
 
 if __name__ == "__main__":

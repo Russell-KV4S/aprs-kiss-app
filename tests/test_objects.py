@@ -151,6 +151,26 @@ class PacketTest(unittest.TestCase):
         self.assertEqual([e["name"] for e in o.live()], ["NEW"])
         self.assertTrue(next(e for e in o.items if e["name"] == "OLD")["killed"])
 
+    def test_rename_at_max_objects_retract_clear_and_date_bounds(self):
+        o = objects.Objects()
+        for i in range(objects.MAX_OBJECTS):
+            o.put(f"OBJ{i}", 49.7, 13.4, now=10)
+        renamed = o.put("RENAMED", 49.7, 13.4, now=20, replaces="OBJ0")
+        self.assertEqual(renamed["name"], "RENAMED")
+        self.assertEqual(len(o.live()), objects.MAX_OBJECTS)
+
+        # Switching off clears any pending retract flag
+        o2 = objects.Objects()
+        o2.put("EV", 49.7, 13.4, now=10)
+        o2.sent(o2.get("EV"), 10)
+        e = o2.put("EV", 49.7, 13.4, now=20, start=100)
+        self.assertTrue(e.get("retract"))
+        o2.switch("EV", False, now=25)
+        self.assertNotIn("retract", o2.get("EV"))
+
+        with self.assertRaises(ValueError):
+            objects.parse_day("9999-12-31", end=True)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -94,6 +94,16 @@ class AprsDosTest(unittest.TestCase):
         self.assertTrue(aprsdos.is_dos_map("x/CO.MAP"))
         self.assertLess(aprsdos.min_zoom(200), aprsdos.min_zoom(10))
 
+    def test_header_comment_before_8th_line_and_non_finite_label(self):
+        with_comment = "*Leading header comment\n" + COLORADO
+        m = aprsdos.parse(with_comment, "COLORADO.MAP")
+        self.assertEqual(len(m.features), 2)
+        self.assertAlmostEqual(m.features[0].points[0][0], 41.0)
+
+        nan_label = "50.5,\n-12.0,\n120,\n0,\n0,\n50,\n0,\n*\n0,-1\n0,\nBad,49.75,nan,30\nGood,49.75,-13.37,30\n"
+        m2 = aprsdos.parse(nan_label)
+        self.assertEqual([lb.text for lb in m2.labels], ["Good"])
+
 
 if __name__ == "__main__":
     unittest.main()

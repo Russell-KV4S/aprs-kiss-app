@@ -45,6 +45,18 @@ class LocalWeatherTest(unittest.TestCase):
         self.assertNotIn("humidity", wx)
         self.assertNotIn("pressure", wx)
 
+    def test_non_finite_values_are_ignored(self):
+        heard = {
+            "NAN_T": station(50.0, 14.0, temperature=float("nan")),
+            "NAN_POS": station(float("nan"), 14.0, temperature=15.0),
+            "OK": station(50.0, 14.0, temperature=12.0, humidity=float("inf"), pressure=float("nan")),
+        }
+        wx = localwx.around(heard, HERE, NOW)
+        self.assertAlmostEqual(wx["temperature"], 12.0)
+        self.assertEqual(wx["stations"], 1)
+        self.assertNotIn("humidity", wx)
+        self.assertNotIn("pressure", wx)
+
 
 if __name__ == "__main__":
     unittest.main()

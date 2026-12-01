@@ -378,6 +378,10 @@ class ConfigTest(unittest.TestCase):
             Config(callsign="OK1SIM", symbol="x").validate()
         with self.assertRaises(ValueError):
             Config(latitude=95, longitude=0).validate()
+        with self.assertRaises(ValueError):
+            Config(latitude=float("nan"), longitude=0).validate()
+        with self.assertRaises(ValueError):
+            Config(latitude=50, longitude=float("inf")).validate()
 
     def test_aprsis_needs_the_licence(self):
         self.assertFalse(Config(aprsis_enabled=True).aprsis_on)

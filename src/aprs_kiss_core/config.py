@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
@@ -214,7 +215,7 @@ class Config:
                 setattr(self, name, None)
                 continue
             value = float(value)
-            if abs(value) > (90 if name == "latitude" else 180):
+            if not math.isfinite(value) or abs(value) > (90 if name == "latitude" else 180):
                 raise ValueError(f"Invalid {name}")
             setattr(self, name, value)
         if self.beacon_minutes and self.beacon_minutes < MIN_BEACON_MINUTES:

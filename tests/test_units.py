@@ -80,6 +80,10 @@ class UnitsTest(unittest.TestCase):
         with mock.patch.object(i18n, "DEVICE_COUNTRY", "GB"):
             self.assertEqual(i18n.system_country(), "GB")
 
+    def test_parse_date_overflow_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            Units().parse_date("9999-12-31", end=True)
+
 
 if __name__ == "__main__":
     unittest.main()
