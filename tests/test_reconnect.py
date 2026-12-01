@@ -28,6 +28,97 @@ class ReconnectTest(unittest.IsolatedAsyncioTestCase):
             self.assertGreater(len(tries), before)
         await conn.stop()
 
+    async def test_parameter_write_error_cleans_up_and_reconnects(self):
+        attempts = 0
+        closed = []
+
+        class FakeReader:
+            async def read(self, _n):
+                await asyncio.sleep(0.02)
+                return b""
+
+        class FakeWriter:
+            def __init__(self, fail_drain):
+                self.fail_drain = fail_drain
+
+            def write(self, _data):
+                pass
+
+            async def drain(self):
+                if self.fail_drain:
+                    raise TimeoutError("BLE write timed out")
+
+            def close(self):
+                closed.append(self.fail_drain)
+
+        async def opener(_settings):
+            nonlocal attempts
+            attempts += 1
+            return FakeReader(), FakeWriter(fail_drain=attempts == 1)
+
+        connection.register_transport("fake_param", opener)
+        conn = KissConnection(
+            TncSettings(kind="fake_param", txdelay_ms=200),
+            lambda _f: None,
+        )
+        try:
+            with mock.patch.object(connection, "RECONNECT_MIN", 0.02):
+                await conn.start()
+                await asyncio.sleep(0.15)
+                await conn.stop()
+        finally:
+            connection.TRANSPORTS.pop("fake_param", None)
+        self.assertGreaterEqual(attempts, 2)
+        self.assertIn(True, closed)
+        self.assertFalse(conn.connected)
+
+    async def test_concurrent_writes_are_serialized(self):
+        in_flight = 0
+        max_in_flight = 0
+        written = []
+
+        class FakeReader:
+            async def read(self, _n):
+                await asyncio.sleep(0.5)
+                return b""
+
+        class FakeWriter:
+            def __init__(self):
+                self._buf = bytearray()
+
+            def write(self, data):
+                self._buf += data
+
+            async def drain(self):
+                nonlocal in_flight, max_in_flight
+                in_flight += 1
+                max_in_flight = max(max_in_flight, in_flight)
+                await asyncio.sleep(0.02)
+                written.append(bytes(self._buf))
+                self._buf.clear()
+                in_flight -= 1
+
+            def close(self):
+                pass
+
+        async def opener(_settings):
+            return FakeReader(), FakeWriter()
+
+        connection.register_transport("fake_serial", opener)
+        conn = KissConnection(TncSettings(kind="fake_serial"), lambda _f: None)
+        await conn.start()
+        try:
+            for _ in range(20):
+                if conn.connected:
+                    break
+                await asyncio.sleep(0.01)
+            await asyncio.gather(conn.send(b"A" * 10), conn.send(b"B" * 10))
+        finally:
+            await conn.stop()
+            connection.TRANSPORTS.pop("fake_serial", None)
+        self.assertEqual(max_in_flight, 1)
+        self.assertEqual(len(written), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
