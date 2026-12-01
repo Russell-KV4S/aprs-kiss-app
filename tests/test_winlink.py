@@ -21,6 +21,16 @@ class WinlinkTest(unittest.TestCase):
         self.assertEqual(winlink.find_challenge("425"), "425")
         self.assertIsNone(winlink.find_challenge("You have 2 messages"))
         self.assertIsNone(winlink.find_challenge("1) 11/27 123 from 456"))  # two numbers: not a challenge
+        self.assertIsNone(winlink.find_challenge("Error 500"))
+        self.assertIsNone(winlink.find_challenge("Message 102"))
+        self.assertIsNone(winlink.find_challenge("Timeout 120"))
+
+    def test_bad_challenge_and_non_positive_limit(self):
+        for bad in ("", "12", "1234", "102", "abc"):
+            with self.assertRaises(ValueError):
+                winlink.answer(bad, "ABC123")
+        with self.assertRaises(ValueError):
+            winlink.body_lines("hello", limit=0)
 
     def test_session(self):
         s = winlink.Session()

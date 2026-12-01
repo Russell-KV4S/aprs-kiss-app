@@ -43,6 +43,13 @@ class DesktopNotifyTest(unittest.TestCase):
         self.assertEqual(d.commands("a", "b", "message", "linux", False, has()), [])
         self.assertEqual(d.commands("a", "b", "message", "emscripten"), [])
 
+    def test_gvariant_escapes_control_chars_and_clamps_expire(self):
+        self.assertEqual(d.gvariant("a\rb\tc\x00d"), "'a\\rb\\tc\\x00d'".replace("\\x00", ""))
+        cands = d.commands("T\x001", "B\x002", "tag\x00", "linux", False, has("gdbus", "notify-send"), expire_ms=-50)
+        self.assertEqual(cands[0][0][-1], "-1")
+        self.assertEqual(cands[1][0][-2:], ["T1", "B2"])
+        self.assertNotIn("--expire-time=-50", cands[1][0])
+
 
 if __name__ == "__main__":
     unittest.main()

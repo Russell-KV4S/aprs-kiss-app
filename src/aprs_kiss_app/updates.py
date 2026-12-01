@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import ssl
 import time
@@ -27,7 +28,7 @@ TIMEOUT = 10
 
 def parse_version(text: str) -> tuple[int, ...]:
     """'v0.1.10' → (0, 1, 10); anything after the numbers (-beta) is ignored."""
-    m = re.match(r"v?(\d+(?:\.\d+)*)", (text or "").strip())
+    m = re.match(r"v?(\d+(?:\.\d+)*)", (text or "").strip(), re.I)
     return tuple(int(p) for p in m.group(1).split(".")) if m else ()
 
 
@@ -57,14 +58,27 @@ def _path(folder: Path) -> Path:
 def load(folder: Path) -> UpdateState:
     try:
         data = json.loads(_path(folder).read_text(encoding="utf-8"))
-        return UpdateState(**{k: v for k, v in data.items() if k in UpdateState.__dataclass_fields__})
-    except (OSError, ValueError, TypeError):
+        if not isinstance(data, dict):
+            return UpdateState()
+        state = UpdateState(**{k: v for k, v in data.items() if k in UpdateState.__dataclass_fields__})
+        if (
+            not isinstance(state.last_check, (int, float))
+            or isinstance(state.last_check, bool)
+            or not math.isfinite(state.last_check)
+        ):
+            state.last_check = 0.0
+        return state
+    except (OSError, ValueError, TypeError, AttributeError):
         return UpdateState()
 
 
 def save(folder: Path, state: UpdateState) -> None:
     try:
-        _path(folder).write_text(json.dumps(state.__dict__), encoding="utf-8")
+        folder.mkdir(parents=True, exist_ok=True)
+        path = _path(folder)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(state.__dict__), encoding="utf-8")
+        tmp.replace(path)
     except OSError as err:
         _LOGGER.debug("Could not save the update state: %s", err)
 
@@ -88,6 +102,8 @@ def _get(url: str):
 
 def newest(releases: list) -> dict:
     """The highest version among the published releases, betas (pre-releases) included."""
+    if not isinstance(releases, list):
+        raise ValueError("no releases")
     found = [r for r in releases if isinstance(r, dict) and not r.get("draft") and parse_version(r.get("tag_name", ""))]
     if not found:
         raise ValueError("no releases")
@@ -98,10 +114,16 @@ def fetch_latest(beta: bool = False) -> tuple[str, str, str]:
     """(version, page url, Android package url) of the latest release (with `beta`, of the newest one
     including betas). Raises OSError/ValueError on failure."""
     data = newest(_get(ALL_URL)) if beta else _get(LATEST_URL)
-    apk = next((str(a.get("browser_download_url") or "") for a in data.get("assets") or []
-                if str(a.get("name", "")).endswith("-android.apk")), "")
-    tag = str(data.get("tag_name", "")).lstrip("v")
-    version = ".".join(str(n) for n in parse_version(tag)) + (" beta" if "beta" in tag else "")
+    if not isinstance(data, dict):
+        raise ValueError("unexpected response")
+    assets = data.get("assets")
+    apk = next((str(a.get("browser_download_url") or "") for a in (assets if isinstance(assets, list) else [])
+                if isinstance(a, dict) and str(a.get("name", "")).endswith("-android.apk")), "")
+    tag = str(data.get("tag_name") or "").strip().lstrip("vV")
+    parts = parse_version(tag)
+    if not parts:
+        raise ValueError("no release version")
+    version = ".".join(str(n) for n in parts) + (" beta" if "beta" in tag else "")
     return version, str(data.get("html_url") or RELEASES_URL), apk
 
 
@@ -109,7 +131,7 @@ def check(folder: Path, force: bool = False, now: float | None = None, beta: boo
     """Ask GitHub if the last check is older than a day (or `force`). Blocking: run it in a thread."""
     state = load(folder)
     now = time.time() if now is None else now
-    if not force and state.last_check and now - state.last_check < CHECK_EVERY:
+    if not force and state.last_check and 0 <= now - state.last_check < CHECK_EVERY:
         return state
     try:
         state.latest, state.url, state.apk_url = fetch_latest(beta)

@@ -39,14 +39,19 @@ _MAC_SCRIPT = ["-e", "on run argv", "-e", "display notification (item 2 of argv)
 
 def gvariant(text: str) -> str:
     """A string in GVariant's text form (what gdbus takes as an argument)."""
-    return "'" + text.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n") + "'"
+    cleaned = (text or "").replace("\x00", "")
+    escaped = cleaned.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+    return "'" + escaped + "'"
 
 
 def commands(title: str, text: str, tag: str, platform: str | None = None, flatpak: bool | None = None,
              which=shutil.which, expire_ms: int = 0) -> list[tuple[list[str], dict[str, str] | None]]:
     """The command(s) to try, first that starts wins; each with extra environment variables or None."""
     platform = platform or sys.platform
-    text = text[:300]
+    title = (title or "").replace("\x00", "")
+    text = (text or "").replace("\x00", "")[:300]
+    tag = (tag or "message").replace("\x00", "")
+    expire = max(0, int(expire_ms))
     if platform.startswith("linux"):
         flatpak = os.path.exists("/.flatpak-info") if flatpak is None else flatpak
         out = []
@@ -62,10 +67,10 @@ def commands(title: str, text: str, tag: str, platform: str | None = None, flatp
                              "--object-path", "/org/freedesktop/Notifications",
                              "--method", "org.freedesktop.Notifications.Notify", "--", gvariant("APRS & Packet"), "0",
                              gvariant(APP_ID), gvariant(title), gvariant(text), "[]", "{'desktop-entry': <%s>}" % gvariant(APP_ID),
-                             str(int(expire_ms)) if expire_ms else "-1"], None))
+                             str(expire) if expire else "-1"], None))
         if which("notify-send"):
             out.append((["notify-send", "--app-name=APRS & Packet", f"--icon={APP_ID}",
-                         *([f"--expire-time={int(expire_ms)}"] if expire_ms else []), "--", title, text], None))
+                         *([f"--expire-time={expire}"] if expire else []), "--", title, text], None))
         return out
     if platform == "win32":
         return [(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
@@ -84,7 +89,7 @@ def _run(cands: list[tuple[list[str], dict[str, str] | None]]) -> None:
             if done.returncode == 0:
                 return
             _LOGGER.info("Notification with %s: %s", cmd[0], done.stderr[:200])
-        except (OSError, subprocess.SubprocessError) as err:
+        except (OSError, subprocess.SubprocessError, ValueError) as err:
             _LOGGER.info("Notification with %s: %s", cmd[0], err)
 
 
