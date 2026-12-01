@@ -49,11 +49,15 @@ def hash_password(password: str, salt: bytes | None = None, rounds: int = ROUNDS
 def check_password(password: str, stored: str) -> bool:
     try:
         algo, rounds, salt, digest = stored.split("$")
+        if algo != "pbkdf2_sha256":
+            return False
+        n_rounds = int(rounds)
+        if n_rounds <= 0:
+            return False
+        salt_bytes = bytes.fromhex(salt)
     except ValueError:
         return False
-    if algo != "pbkdf2_sha256":
-        return False
-    mine = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), int(rounds))
+    mine = hashlib.pbkdf2_hmac("sha256", password.encode(), salt_bytes, n_rounds)
     return hmac.compare_digest(mine.hex(), digest)
 
 
@@ -69,7 +73,15 @@ def save_password(folder: Path, password: str) -> None:
     if not password:
         path.unlink(missing_ok=True)
         return
-    path.write_text(hash_password(password) + "\n")
+    data = hash_password(password) + "\n"
+    if os.name == "nt":
+        path.write_text(data)
+    else:
+        tmp = path.with_suffix(".tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(data)
+        os.replace(tmp, path)
     os.chmod(path, 0o600)
 
 
@@ -80,6 +92,11 @@ def is_local(ip: str | None) -> bool:
     with contextlib.suppress(ValueError):
         return ipaddress.ip_address(ip.split("%")[0]).is_loopback
     return False
+
+
+def needs_password(stored: str, client_ip: str | None) -> bool:
+    """True when a remote browser must enter the web password before seeing the app or /display."""
+    return bool(stored) and not is_local(client_ip)
 
 
 # ─── transmitting, kept over a restart ─────────────────────────────────────────
@@ -115,12 +132,10 @@ async def page_main(page) -> None:
     from .app import main as app_main  # noqa: PLC0415
     from .i18n import Translator  # noqa: PLC0415
 
-    if (page.route or "/").startswith("/display"):
-        await display.main(page)
-        return
+    is_display = (page.route or "/").startswith("/display")
     stored = shared.STATE.get("password", "")
-    if not stored or is_local(page.client_ip):
-        await app_main(page)
+    if not needs_password(stored, page.client_ip):
+        await (display.main(page) if is_display else app_main(page))
         return
     t = Translator(shared.engine().config.language)
     page.title = "APRS & Packet"
@@ -134,7 +149,7 @@ async def page_main(page) -> None:
             page.controls.clear()
             page.update()
             _LOGGER.info("Web login from %s", page.client_ip)
-            await app_main(page)
+            await (display.main(page) if is_display else app_main(page))
             return
         _LOGGER.warning("Wrong web password from %s", page.client_ip)
         field.value = ""
