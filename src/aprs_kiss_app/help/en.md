@@ -336,6 +336,11 @@ The internet APRS network: switching it on asks for the licence sentence. Server
 your callsign), the area around you, **iGate** from the radio to the internet and messages from the internet to the
 radio. The *IS* lamp lights when the login is verified.
 
+**Own APRS-IS filter** (advanced): instead of the area around you, the server gets the whole filter as you type it,
+e.g. `m/100 p/OK t/n -p/CW` (100 km around your position, callsigns starting OK, NWS objects, without the prefix
+CW). Useful with special servers (e.g. firenet.aprs2.net). Each server remembers its own filter: change the server
+and the filter you typed for it before comes back. Empty = the area as before. The filters: aprs-is.net › Filters.
+
 ## Settings › Station telemetry
 
 For a digipeater or an iGate: every 10–60 minutes five numbers (heard by radio, digipeated, to the internet, to the
@@ -383,6 +388,14 @@ what it replaced stays in before-restore.zip in the data folder. A computer's ba
 
 Language (16), theme (light / dark / system), the menu behind ☰, units (km / mi, °C / °F, hPa / inHg), **date and time
 format** – all from the system or chosen. Checking for new versions once a day, and offering betas to testers.
+
+**After the start** (computers and the Raspberry Pi only): what the app does right after it starts – *As it was left*
+(the default; tracker, digipeater, iGate and BBS remember being on), *Tracker*, *Digipeater*, *iGate*, *Digipeater
+and iGate* or *BBS SERVER*. Tracker, digipeater and BBS switch Transmit on too; the iGate only when it sends
+internet messages to the radio. The iGate needs the licence sentence confirmed once, the BBS its sentence typed once.
+For one run (a desktop shortcut, autostart, systemd) the mode can be given on the command line: `aprs-kiss --start
+tracker` (or `digi`, `igate`, `digigate`, `bbs`, `last`), the same for `aprs-kiss-server`, or the environment variable
+`APRS_KISS_START`. Such a run leaves the saved settings as they were.
 
 ## Settings › API for other programs
 

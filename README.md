@@ -117,7 +117,8 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
   LibreWXR elsewhere (the EUMETNET OPERA radars in Europe); a new picture every 5 minutes while the map is shown, its time in the map's corner.
 - **Markers never cover each other**: stations at one place or close together move apart, a thin grey line
   leads from the middle of the symbol to a dot where the station really is – the lines never cross and no
-  dot hides under another station's symbol. **Trails** (the last half hour,
+  dot hides under another station's symbol. *Spread out overlapping stations* in the map menu switches it off
+  (every marker exactly on its place); a tap on markers lying over each other lists every station there. **Trails** (the last half hour,
   also your own from the GPS), APRS **objects** as places of their own, impossible jumps ignored.
   **Measure a distance** by a long press on two points.
 - **Navigation-like map while the tracker runs**: you stay in the middle at a street zoom; move the map and
@@ -196,7 +197,8 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 - **Digipeater**: fill-in (WIDE1-1, for a home station) or full (WIDEn-N with a hop limit), frames
   addressed to your callsign or aliases (e.g. RELAY), the same packet only once in 30 seconds.
 - **APRS-IS** (internet) with an optional RX and TX **iGate**; messages an iGate relays to you by
-  radio are received and acknowledged.
+  radio are received and acknowledged. Instead of the area around you, a **whole APRS-IS filter** can be typed in
+  (e.g. `m/100 p/OK t/n -p/CW`), remembered for each server.
 - **Station telemetry** for a digipeater or an iGate (Settings › Station telemetry): every 10–60 minutes the
   packets heard by radio, digipeated, gated RF→internet and internet→RF and the farthest station heard
   directly (km), as APRS telemetry over the internet, by radio or both – aprs.fi draws graphs of them.
@@ -232,7 +234,9 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
   commands, personal messages and bulletins, limits for clients, idle time, airtime and stored messages;
   settings and texts in plain files (bbs.toml, welcome.txt, …), one text file per message. While it runs,
   everything else in the app is off (the radio sits on the BBS frequency, never on 144.800); switching
-  it on takes a typed confirmation. When every line is taken, a caller hears "All BBS lines are busy". See the
+  it on takes a typed confirmation. When every line is taken, a caller hears "All BBS lines are busy". The BBS
+  screen edits it all without a text editor: **Settings** (bbs.toml as a form), **Users** (sysop rights, blocking)
+  and **Files** (the texts with placeholders and a preview). See the
   **[BBS SERVER guide](docs/BBS.md)**.
 - **TAK**: the app as a TAK station over the radio – ATAK-compatible positions and GeoChat (TAK Protocol v1
   in AX.25 UI frames), its own map with the stations coloured by team, a list of stations, messages to
@@ -243,6 +247,12 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 
 ### The app
 
+- **Backup and restore** (Settings › Backup and restore): everything the app keeps in one zip; on a computer saved
+  where you say or **once a day by itself** into a folder (a cloud or NAS folder), keeping the newest; a phone offers
+  it to download. Restoring checks it, asks and starts the app again with its data – also from a computer to a phone.
+- **After the start** (computers and the Raspberry Pi, Settings › App): as it was left, or straight into the
+  **tracker**, the **digipeater**, the **iGate**, both, or **BBS SERVER** – or for one run `aprs-kiss --start digi`
+  (also `aprs-kiss-server`, e.g. in a systemd unit).
 - **The menu in sections**: APRS (map, messages, bulletins, APRS Thursday, stations), packet radio (terminal, chat,
   files, monitor, BBS, TAK) and the settings – headings in the phone's menu, gaps on a computer.
 - **Top bar as a dashboard**, on a computer and on a phone: **TNC**, **IS** and **GPS** lamps green when

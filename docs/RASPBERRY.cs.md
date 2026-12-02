@@ -79,6 +79,18 @@ Zapnuté vysílání si Pi pamatuje i po restartu.
 
 Hotovo. Pi teď po každém zapnutí naběhne samo – stanice, displej i web.
 
+**Jedna úloha po každém startu:** *Nastavení › Aplikace › Po spuštění* – *Digipeater*, *iGate*, *Digipeater a
+iGate*, *Tracker* nebo *BBS SERVER* (se zapnutým vysíláním; iGate jen pro příjem nevysílá). Nebo jen pro službu:
+`sudo systemctl edit aprs-kiss`, doplň
+
+```
+[Service]
+ExecStart=
+ExecStart=/opt/aprs-kiss/venv/bin/aprs-kiss-server --port 8080 --start digigate
+```
+
+a `sudo systemctl restart aprs-kiss`. Režim zadaný takhle uložené nastavení nezmění.
+
 ## Aktualizace
 
 Spusť znovu instalační příkaz z kroku 4. Nastavení, zprávy i heslo zůstanou.

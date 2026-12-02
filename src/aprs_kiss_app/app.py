@@ -24,7 +24,8 @@ import flet as ft
 from aprs_kiss_core import android_bt, backup, android_usb, ble, deviceid, drivedetect, history, ota, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
 from . import android_notify, ble_flet, charts, desktop_notify, nav_ui
-from aprs_kiss_core.config import VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
+from aprs_kiss_core import startmode
+from aprs_kiss_core.config import SESSION_ONLY, VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
 
 from . import theme
 from aprs_kiss_core.engine import Engine, TransmitRefused
@@ -75,6 +76,7 @@ THEME_EVERY = 6  # ticks: the desktop theme is looked at every 30 s
 
 
 _LIVE_APPS: "weakref.WeakSet[App]" = weakref.WeakSet()
+_STARTED: list[bool] = []  # the start mode is applied once per run (not again for a new window or after a restore)
 _LAST_SCREEN: list[str] = []  # the screen on show, for a new session in the same process (Android restarts)  # the app's sessions still running (normally one)
 
 COMPACT_WIDTH = 700  # narrower than this (a phone): the compact layout
@@ -149,6 +151,16 @@ class App:
                                        "connection": ("usb" if android_usb.available() else "tcp")
                                        if config.connection == "serial" else config.connection,
                                        "gps_source": "manual"}).validate()
+        start_tx = False
+        if not self.mobile and not shared.engine() and not _STARTED:
+            # computers: what runs after the start (Settings › App, or --start MODE for this run only)
+            once = startmode.from_args(sys.argv[1:])
+            config, start_tx, changed = startmode.apply(config, once or config.start_mode)
+            if once:
+                SESSION_ONLY.update(changed)
+            if changed:
+                await asyncio.to_thread(save_config, config, self.folder)
+            _STARTED.append(True)
         if shared.engine():  # the station server: one engine for every browser, running already
             self.engine = shared.engine()
             config = self.engine.config
@@ -162,7 +174,7 @@ class App:
         self._remove_listener = self.engine.add_listener(self._on_event)
         if not shared.engine():
             await self.engine.start()
-            if config.tx_on_start and config.configured and config.disclaimer_accepted:
+            if (config.tx_on_start or start_tx) and config.configured and config.disclaimer_accepted:
                 self.engine.set_tx(True)  # Settings › TNC: after every start (a station nobody switches on)
         self.phone_gps = PhoneGps(self)
         await language.detect(page)  # phones say their language only this way

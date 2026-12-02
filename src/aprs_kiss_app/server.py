@@ -25,7 +25,8 @@ import secrets
 import sys
 from pathlib import Path
 
-from aprs_kiss_core.config import VERSION, data_dir, load_config
+from aprs_kiss_core import startmode
+from aprs_kiss_core.config import SESSION_ONLY, VERSION, data_dir, load_config, save_config
 from aprs_kiss_core.engine import Engine
 
 from . import shared
@@ -170,14 +171,20 @@ async def page_main(page) -> None:
     ], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=12, tight=True))
 
 
-async def serve(host: str, port: int) -> None:
+async def serve(host: str, port: int, once: str | None = None) -> None:
     import flet as ft  # noqa: PLC0415
 
     folder = data_dir()
     config = await asyncio.to_thread(load_config, folder)
+    # what runs after the start: --start MODE for this run only, else Settings › App › After the start
+    config, start_tx, changed = startmode.apply(config, once or config.start_mode)
+    if once:
+        SESSION_ONLY.update(changed)
+    if changed:
+        await asyncio.to_thread(save_config, config, folder)
     engine = Engine(config, folder)
     await engine.start()
-    if (load_state(folder).get("tx") or config.tx_on_start) and config.configured:
+    if (load_state(folder).get("tx") or config.tx_on_start or start_tx) and config.configured:
         engine.set_tx(True)
     # the address the display shows for the web (APRS_KISS_WEB_URL: e.g. http://aprs-pi.local:8080); else this
     # computer's address in the network
@@ -200,6 +207,8 @@ def run(argv: list[str] | None = None) -> None:
     parser.add_argument("--host", default="0.0.0.0", help="address to listen on (default: every network)")
     parser.add_argument("--port", type=int, default=8080, help="web port (default 8080)")
     parser.add_argument("--set-password", action="store_true", help="set the web password and quit")
+    parser.add_argument("--start", choices=startmode.MODES, default=None,
+                        help="what runs after the start, for this run only (default: as set in the app)")
     args = parser.parse_args(argv)
     if args.set_password:
         first = getpass.getpass("Web password (empty = none): ")
@@ -209,7 +218,8 @@ def run(argv: list[str] | None = None) -> None:
         print("Password set." if first else "Password removed: anybody in the network can open the app.")
         return
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    asyncio.run(serve(args.host, args.port))
+    once = args.start or startmode.from_args([])  # the option, else APRS_KISS_START
+    asyncio.run(serve(args.host, args.port, once))
 
 
 if __name__ == "__main__":

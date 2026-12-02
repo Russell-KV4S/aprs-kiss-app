@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.19.4" date="2026-12-02" type="development">
+      <description>
+        <p>Markers can stay exactly on their stations' positions, with a list of the stations under a tap; your own APRS-IS filter, remembered for each server; computers can start straight into the tracker, digipeater, iGate or BBS (also with --start).</p>
+      </description>
+    </release>
     <release version="1.19.3" date="2026-12-02" type="development">
       <description>
         <p>Backup and restore of everything the app keeps, in one zip; computers can make a backup once a day into a folder, phones offer it to download.</p>

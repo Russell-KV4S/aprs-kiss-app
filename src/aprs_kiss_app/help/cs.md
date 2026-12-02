@@ -327,6 +327,11 @@ Připojení k internetové síti APRS: zapnutí vyžaduje opsat větu o licenci.
 značky), okruh příjmu kolem tebe, **iGate** z rádia na internet a zprávy z internetu do rádia. Kontrolka *IS* svítí,
 když je spojení ověřené.
 
+**Vlastní filtr APRS-IS** (pro pokročilé): místo okruhu příjmu se serveru pošle celý filtr tak, jak ho napíšeš, třeba
+`m/100 p/OK t/n -p/CW` (100 km kolem tvé polohy, značky začínající OK, objekty NWS, bez předpony CW). Hodí se pro
+speciální servery (např. firenet.aprs2.net). Každý server si pamatuje svůj filtr: po změně serveru se do pole vrátí
+filtr, který jsi pro něj zadal dřív. Prázdné pole = okruh příjmu jako dosud. Popis filtrů: aprs-is.net › Filtry.
+
 ## Nastavení › Telemetrie stanice
 
 Pro digipeater nebo iGate: každých 10–60 minut pět čísel (přijato rádiem, přeposláno, na internet, do rádia,
@@ -375,6 +380,14 @@ co nahradila, zůstane v before-restore.zip ve složce s daty. Zálohu z počít
 Jazyk (16 jazyků), vzhled (světlý / tmavý / podle systému), menu schované za ☰, jednotky (km / mi, °C / °F,
 hPa / inHg), **formát data a času** – vše podle systému nebo podle volby. Kontrola nových verzí jednou denně a
 nabídka beta verzí pro testery.
+
+**Po spuštění** (jen počítač a Raspberry Pi): co aplikace udělá hned po startu – *Jak to bylo naposledy* (výchozí;
+tracker, digipeater, iGate i BBS si pamatují, že byly zapnuté), *Tracker*, *Digipeater*, *iGate*, *Digipeater a
+iGate* nebo *BBS SERVER*. Tracker, digipeater a BBS zapnou i vysílání; iGate jen tehdy, když posílá zprávy
+z internetu do rádia. iGate potřebuje jednou potvrzenou větu o licenci a BBS jednou opsanou potvrzovací větu.
+Pro jedno spuštění (zástupce na ploše, automatický start, systemd) jde režim zadat i v příkazové řádce:
+`aprs-kiss --start tracker` (nebo `digi`, `igate`, `digigate`, `bbs`, `last`), totéž pro `aprs-kiss-server`, případně
+proměnnou prostředí `APRS_KISS_START`. Takové spuštění uložené nastavení nezmění.
 
 ## Nastavení › API pro jiné programy
 

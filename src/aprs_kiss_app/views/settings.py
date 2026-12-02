@@ -18,6 +18,7 @@ from aprs_kiss_core import android_bt, android_usb, ble, direwolf, profiles, roa
 from aprs_kiss_core.aprs import AMBIGUITY_KM, MIC_E_STATUS
 from aprs_kiss_core.aprsis import licence_confirmed
 from aprs_kiss_core.config import Config
+from aprs_kiss_core.startmode import MODES as START_MODES
 
 from .. import distribution, i18n, manual, offline_map
 from ..backup_ui import BackupSection
@@ -408,11 +409,16 @@ class SettingsView(View):
         # in the user's unit (km or mi); kept in km
         self.radius = ft.TextField(label=t("radius", unit=units.current.unit),
                                    value=f"{units.current.from_km(c.aprsis_radius_km):.0f}", width=420, input_filter=num, keyboard_type=ft.KeyboardType.NUMBER)
+        # a whole APRS-IS filter typed in (instead of the radius); each server remembers its own
+        self.is_filter = ft.TextField(label=t("is_filter"), value=c.aprsis_filter, hint_text="m/100 t/n -p/CW",
+                                      helper=t("is_filter_hint"), expand=True,
+                                      text_style=ft.TextStyle(font_family="monospace"))
+        self.is_host.on_blur = self._is_host_changed
         self.igate_rx = ft.Checkbox(label=t("igate_rx"), value=c.igate_rx)
         self.igate_tx = ft.Checkbox(label=t("igate_tx"), value=c.igate_tx)
         self.is_state = ft.Text(color=ft.Colors.ON_SURFACE_VARIANT)
         self.is_fields = ft.Column([self.beacon_is, ft.Row([self.is_host, self.is_port], wrap=True), self.passcode, self.radius,
-                                    self.igate_rx, self.igate_tx], spacing=12)
+                                    ft.Row([self.is_filter]), self.igate_rx, self.igate_tx], spacing=12)
 
         # App
         # APRS digipeater
@@ -467,6 +473,10 @@ class SettingsView(View):
                                           ft.DropdownOption(key="light", text=t("theme_light")),
                                           ft.DropdownOption(key="dark", text=t("theme_dark"))],
                                  on_select=lambda e: self.app.set_theme(e.control.value or "auto"))
+        self.start_mode = ft.Dropdown(label=t("start_mode"), value=c.start_mode, width=420, visible=not self.app.mobile,
+                                      options=[ft.DropdownOption(key=m, text=t(f"start_{m}")) for m in START_MODES])
+        self.start_hint = ft.Text(t("start_mode_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT,
+                                  visible=not self.app.mobile)
         self.menu_hidden = ft.Checkbox(label=t("menu_hidden"), value=c.menu_hidden, visible=not self.app.mobile,
                                        on_change=lambda e: self.app.set_menu_hidden(bool(e.control.value)))
         self.language = ft.Dropdown(label=t("language"), value=c.language or "", width=240,
@@ -601,6 +611,7 @@ class SettingsView(View):
                 _section(t("app_section"), ft.Icons.TUNE, ft.Row([self.language, self.theme], wrap=True), self.menu_hidden,
                          ft.Row([self.units_distance, self.units_temperature, self.units_pressure], wrap=True),
                          ft.Row([self.date_format, self.clock_format], wrap=True),
+                         self.start_mode, self.start_hint,
                          self.check_updates, self.update_beta,
                          ft.Row([ft.OutlinedButton(t("about"), icon=ft.Icons.INFO_OUTLINE,
                                                    on_click=lambda _e: self._about())])),
@@ -1090,6 +1101,21 @@ class SettingsView(View):
         self.gps_device.options = self._port_options(self.gps_device.value)
         self.app.page.update()
 
+    def _is_filters(self) -> str:
+        """The filters typed for each APRS-IS server, with the one in the form kept for the server in the form."""
+        c = Config(aprsis_host=(self.is_host.value or "").strip(), aprsis_filters=self.engine.config.aprsis_filters,
+                   aprsis_filter=" ".join((self.is_filter.value or "").split()))
+        c.keep_is_filter()
+        return c.aprsis_filters
+
+    def _is_host_changed(self, _e=None) -> None:
+        """Another APRS-IS server typed: its own filter (if one was typed for it before) comes into the field."""
+        host = (self.is_host.value or "").strip()
+        if host.lower() == (self.engine.config.aprsis_host or "").strip().lower():
+            return
+        self.is_filter.value = self.engine.config.is_filter_for(host)
+        self.app.page.update()
+
     def _open_bbs_settings(self) -> None:
         """BBS SERVER's own settings are on its screen (they live in the BBS folder, not in the app's config)."""
         if self.app.has_view("bbs"):
@@ -1141,6 +1167,7 @@ class SettingsView(View):
             "tak_uvcore": bool(self.tak_uvcore.value),
             "aprsis_enabled": self.aprsis.value, "aprsis_host": self.is_host.value, "aprsis_port": self.is_port.value,
             "aprsis_passcode": self.passcode.value, "aprsis_radius_km": self._radius_km(),
+            "aprsis_filter": self.is_filter.value or "", "aprsis_filters": self._is_filters(),
             "igate_rx": self.igate_rx.value, "igate_tx": self.igate_tx.value,
             "language": self.language.value or "",
             "units_distance": self.units_distance.value or "", "units_temperature": self.units_temperature.value or "",
@@ -1164,6 +1191,7 @@ class SettingsView(View):
             "telemetry_minutes": self.tel_minutes.value or "20",
             **self.backup.values(),
             "run_background": bool(self.run_bg.value), "keep_screen_on": self.keep_screen.value or "never",
+            "start_mode": self.start_mode.value or "last",
             "theme": self.theme.value or "auto", "menu_hidden": bool(self.menu_hidden.value),
         }
         return call, data

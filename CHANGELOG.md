@@ -4,6 +4,18 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.4 – 2026-12-02 (beta)
+
+- **Stations exactly where they are** (#14): *Spread out overlapping stations* in the map menu (on by default, as
+  before) can be switched off – every marker then stays on its station's position, over each other if need be, with
+  no grey lines. A tap on markers lying over each other lists every station there to pick from (your own included).
+- **Your own APRS-IS filter** (#13): Settings › APRS-IS takes a whole filter instead of the radius, e.g.
+  `m/100 p/OK t/n -p/CW`, sent to the server as it is; each server remembers its own (handy for special servers).
+- **After the start** (computers and the Raspberry Pi, Settings › App): as it was left, or straight into the tracker,
+  the digipeater, the iGate, both, or BBS SERVER – with Transmit on where it needs it. For one run only:
+  `aprs-kiss --start digi` (`tracker`, `igate`, `digigate`, `bbs`), also for `aprs-kiss-server` and through
+  `APRS_KISS_START`; such a run leaves the saved settings as they were.
+
 ## 1.19.3 – 2026-12-02 (beta)
 
 - **Backup and restore** (Settings › Backup and restore): one zip with everything the app keeps – settings and

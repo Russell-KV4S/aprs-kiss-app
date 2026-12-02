@@ -116,7 +116,8 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
   jinde LibreWXR (v Evropě radary EUMETNET OPERA); nový snímek každých 5 minut, dokud je mapa vidět, jeho čas v rohu mapy.
 - **Značky se nepřekrývají**: stanice na jednom místě nebo blízko sebe se rozestoupí, tenká šedá čára vede
   ze středu symbolu k tečce, kde stanice opravdu je – čáry se nekříží a žádná tečka se neschová pod symbol
-  jiné stanice. **Ocásky** (poslední půlhodina, i vaše vlastní z GPS),
+  jiné stanice. V nabídce mapy jde *Rozestavit překrývající se stanice* vypnout (každá značka přesně na svém místě);
+  klepnutí na značky ležící přes sebe nabídne seznam všech stanic na tom místě. **Ocásky** (poslední půlhodina, i vaše vlastní z GPS),
   APRS **objekty** jako samostatná místa, nesmyslné skoky se ignorují. **Měření vzdálenosti** podržením
   prstu na dvou bodech.
 - **Mapa jako navigace, když běží tracker**: jste uprostřed s přiblížením na ulice; posunete-li mapou,
@@ -190,7 +191,8 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
 - **Digipeater**: fill-in (WIDE1-1, pro domácí stanici) nebo plný (WIDEn-N s omezením počtu hopů),
   rámce adresované vaší značce nebo aliasům (např. RELAY), stejný paket jen jednou za 30 sekund.
 - **APRS-IS** (internet) s volitelným **iGate** pro příjem i vysílání; zprávy, které vám iGate pošle
-  rádiem, se přijmou a potvrdí.
+  rádiem, se přijmou a potvrdí. Místo okruhu kolem vás jde zadat **celý filtr APRS-IS** (např.
+  `m/100 p/OK t/n -p/CW`), každý server si pamatuje svůj.
 - **Telemetrie stanice** pro digipeater nebo iGate (Nastavení › Telemetrie stanice): každých 10–60 minut
   počet paketů přijatých rádiem, přeposlaných digipeaterem, poslaných z rádia na internet a z internetu do
   rádia a nejvzdálenější stanice slyšená přímo (km), jako APRS telemetrie internetem, rádiem nebo obojím –
@@ -227,7 +229,9 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
   nastavení a texty v obyčejných souborech (bbs.toml, welcome.txt, …), každá zpráva v jednom textovém
   souboru. Dokud běží, je všechno ostatní v aplikaci vypnuté (rádio je na kmitočtu BBS, nikdy ne na
   144.800); zapnutí vyžaduje napsat potvrzovací větu. Když jsou všechny linky obsazené, volající dostane
-  „All BBS lines are busy“. Viz **[návod k BBS SERVER](docs/BBS.cs.md)**.
+  „All BBS lines are busy“. Obrazovka BBS všechno nastaví bez textového editoru: **Nastavení** (bbs.toml jako
+  formulář), **Uživatelé** (práva sysopa, blokování) a **Soubory** (texty se zástupnými znaky a náhledem).
+  Viz **[návod k BBS SERVER](docs/BBS.cs.md)**.
 - **TAK**: aplikace jako TAK stanice přes rádio – polohy a GeoChat kompatibilní s ATAK (TAK Protocol v1
   v AX.25 UI rámcích), vlastní mapa se stanicemi barevně podle týmu, seznam stanic, zprávy všem nebo
   jedné stanici; tým, role a značka v Nastavení; kdo se objevil na mapě a kdo se posunul jak daleko,
@@ -238,6 +242,13 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
 
 ### Aplikace
 
+- **Záloha a obnova** (Nastavení › Záloha a obnova): vše, co si aplikace pamatuje, v jednom zipu; na počítači
+  uložená, kam řeknete, nebo **jednou denně sama** do složky (v cloudu, na NASu) s ponecháním nejnovějších; telefon
+  ji nabídne ke stažení. Obnova zálohu zkontroluje, zeptá se a spustí aplikaci znovu s jejími daty – i z počítače
+  do telefonu.
+- **Po spuštění** (počítač a Raspberry Pi, Nastavení › Aplikace): jak to bylo naposledy, nebo rovnou **tracker**,
+  **digipeater**, **iGate**, obojí, nebo **BBS SERVER** – případně pro jedno spuštění `aprs-kiss --start digi`
+  (i `aprs-kiss-server`, třeba v jednotce systemd).
 - **Menu v sekcích**: APRS (mapa, zprávy, nástěnka, APRS Thursday, stanice), packet radio (terminál, chat, soubory,
   monitor, BBS, TAK) a nastavení – nadpisy v menu telefonu, mezery na počítači.
 - **Horní lišta jako přístrojová deska**, na počítači i na telefonu: kontrolky **TNC**, **IS** a **GPS**

@@ -80,6 +80,18 @@ left). The Pi remembers transmitting over a restart.
 
 Done. From now on the Pi starts by itself – the station, the screen and the web.
 
+**One job after every start:** *Settings › App › After the start* – *Digipeater*, *iGate*, *Digipeater and iGate*,
+*Tracker* or *BBS SERVER* (with Transmit on; a receive-only iGate does not transmit). Or for the service alone:
+`sudo systemctl edit aprs-kiss`, add
+
+```
+[Service]
+ExecStart=
+ExecStart=/opt/aprs-kiss/venv/bin/aprs-kiss-server --port 8080 --start digigate
+```
+
+and `sudo systemctl restart aprs-kiss`. A mode given this way leaves the saved settings as they were.
+
 ## Updating
 
 Run the install command from step 4 again. Settings, messages and the password stay.
