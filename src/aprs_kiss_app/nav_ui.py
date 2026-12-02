@@ -8,6 +8,7 @@ The Routes window imports GPX/KML/KMZ files, shows or hides them, follows one, a
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
@@ -235,14 +236,21 @@ def open_routes(app: App) -> None:
     async def import_files(_e) -> None:
         try:
             # any file (a phone greys out .kmz and .gpx it has no type for); checked when read
-            picked = await ft.FilePicker().pick_files(dialog_title=t("routes_import"), allow_multiple=True,
-                                                      with_data=app.mobile)
+            picked = await ft.FilePicker().pick_files(
+                dialog_title=t("routes_import"), allow_multiple=True,
+                with_data=bool(app.mobile or getattr(app.page, "web", False)))
         except Exception as err:  # noqa: BLE001 - no picker here
             _LOGGER.info("Routes import: %s", err)
             return
         for f in picked or []:
             try:
-                data = f.bytes if getattr(f, "bytes", None) else Path(f.path).read_bytes()
+                raw = getattr(f, "bytes", None)
+                if raw is not None:
+                    data = bytes(raw)
+                elif f.path:
+                    data = await asyncio.to_thread(Path(f.path).read_bytes)
+                else:
+                    continue
                 item = lib.add(f.name, data)
                 app.toast(t("routes_added", name=item["name"]))
             except (OSError, routes.RouteError, TypeError) as err:

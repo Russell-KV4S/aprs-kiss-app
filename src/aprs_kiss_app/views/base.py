@@ -192,6 +192,7 @@ def adapt(control: ft.Control, fit_width: float | None = None) -> ft.Control:
                     and isinstance(parent, (ft.Column, ft.Row)) and c in parent.controls and not c.expand):
                 # a long label would wrap inside the border, over the value: above the field instead
                 c.label = None
+                c._adapted_label = label  # noqa: SLF001 - kept for error messages and pickers
                 parent.controls[parent.controls.index(c)] = ft.Column(
                     [ft.Text(label, size=12, color=ft.Colors.ON_SURFACE_VARIANT), c], spacing=2, visible=c.visible)
             if (isinstance(c, ft.Checkbox) and isinstance(c.label, str) and isinstance(parent, ft.Column)
@@ -199,6 +200,11 @@ def adapt(control: ft.Control, fit_width: float | None = None) -> ft.Control:
                 parent.controls[parent.controls.index(c)] = _wrapping(c)  # a long label wraps
         stack.extend((child, c) for child in _children(c))
     return control
+
+
+def field_label(field: ft.Control) -> str | None:
+    """A field's label, even after `adapt()` moved a long one above it on a phone."""
+    return getattr(field, "label", None) or getattr(field, "_adapted_label", None)
 
 
 def toggle(icon: str, selected_icon: str, selected: bool, tooltip: str, on_click) -> ft.IconButton:
