@@ -76,6 +76,8 @@ class OfflineMapTest(unittest.TestCase):
         self.assertEqual(bar.label.value, "5 km")
         bar.show(49.7, 16)
         self.assertEqual(bar.label.value, "100 m")
+        self.assertEqual(offline_map.ScaleBar.pick((1.0 - 1e-16) / 90, 90)[0], 0.5)
+        self.assertEqual(offline_map.ScaleBar.pick(0, 90), (0.0, 0.0))
 
     def test_clip_line_reaches_the_edge(self):
         if offline_map is None:

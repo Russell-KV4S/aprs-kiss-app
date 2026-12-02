@@ -447,9 +447,13 @@ class ScaleBar:
     @staticmethod
     def pick(metres_per_px: float, max_px: float) -> tuple[float, float]:
         """(metres, pixels): the longest round distance that fits in max_px."""
+        if metres_per_px <= 0 or max_px <= 0:
+            return 0.0, 0.0
         most = metres_per_px * max_px
         step = 10 ** math.floor(math.log10(most))
-        metres = max(m for m in (step, 2 * step, 5 * step) if m <= most)
+        if step > most:
+            step /= 10  # float rounding near a power of 10 (e.g. math.log10(1 - 1e-16) == 0.0)
+        metres = max((m for m in (step, 2 * step, 5 * step) if m <= most), default=step)
         return metres, metres / metres_per_px
 
     def show(self, lat: float, zoom: float) -> None:

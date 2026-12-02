@@ -1063,17 +1063,23 @@ class MapView(View):
         """Where the map looks now: the offline map and the markers follow it."""
         if delay:
             await asyncio.sleep(delay)
+            if self.app._closing or self not in self.app.views:
+                return
         if self._camera_busy:
             self._camera_again = True  # asked while asking: ask once more when this answer is in
             return
         self._camera_busy = True
         try:
             while True:
+                if self.app._closing or self not in self.app.views:
+                    return
                 self._camera_again = False
                 self._camera_asked = time.monotonic()
                 try:
                     camera = await self.map.get_camera()
                 except Exception:  # noqa: BLE001 - the map is not on screen (yet)
+                    return
+                if self.app._closing or self not in self.app.views:
                     return
                 lon = (camera.center.longitude + 180) % 360 - 180
                 seen = (round(camera.center.latitude, 6), round(lon, 6), round(camera.zoom, 3),
@@ -1363,7 +1369,7 @@ class MapView(View):
         signature = (len(heard), next(reversed(heard), None),
                      heard[next(reversed(heard))]["count"] if heard else 0, self.engine.my_position(),
                      int(now // 60),  # as time goes: standing stations, old ones and the tags' colours change
-                     conf.aprsis_radius_km, conf.map_rf_km)
+                     conf.aprsis_radius_km, conf.map_rf_km, conf.callsign, conf.symbol, conf.tracked_callsigns)
         if signature == self._signature or now - self._last_build < REBUILD_SECONDS:
             return
         self._signature = signature
@@ -1637,11 +1643,13 @@ class MapView(View):
                                            alignment=ft.MainAxisAlignment.START, spacing=0))
         await asyncio.sleep(0.4)  # the map has moved there
         for _ in range(FLASH_TIMES):
-            if run != self._flash_run:
+            if run != self._flash_run or self.app._closing or self not in self.app.views:
                 return
             self.flash.markers = [ring]
             self.app.page.update()
             await asyncio.sleep(FLASH_ON)
+            if run != self._flash_run or self.app._closing or self not in self.app.views:
+                return
             self.flash.markers = []
             self.app.page.update()
             await asyncio.sleep(FLASH_OFF)
@@ -1724,6 +1732,8 @@ class MapView(View):
         if left > 0 or now - self._followed < FOLLOW_OWN_MOVE_SECONDS:
             return
         fix = self.engine.gps_fix()
+        if fix is None:
+            return
         lat, lon, zoom, rot = self._camera_seen
         mx, my = to_px(fix.latitude, fix.longitude, FOLLOW_ZOOM)
         cx, cy = to_px(lat, lon, FOLLOW_ZOOM)
@@ -1736,12 +1746,14 @@ class MapView(View):
         if turn is None and abs(zoom - FOLLOW_ZOOM) < 0.05 and math.hypot(mx - cx, my - cy) < FOLLOW_SLACK_PX:
             return  # already there
         self._followed = time.monotonic()
+        new_lon = (fix.longitude + 180) % 360 - 180
         if turn is None:
             await self.centre(fix.latitude, fix.longitude, FOLLOW_ZOOM)
+            self._camera_seen = (round(fix.latitude, 6), round(new_lon, 6), round(float(FOLLOW_ZOOM), 3), round(rot, 1))
             return
         self._look(fix.latitude, fix.longitude, FOLLOW_ZOOM)
         await self.map.move_to(fm.MapLatitudeLongitude(fix.latitude, fix.longitude), FOLLOW_ZOOM, turn)
-        self._camera_seen = (lat, lon, zoom, turn)  # the arrows of moving stations turn with the map
+        self._camera_seen = (round(fix.latitude, 6), round(new_lon, 6), round(float(FOLLOW_ZOOM), 3), round(turn, 1))  # the arrows of moving stations turn with the map
         if self.engine.config.map_course_arrow:
             self._signature = None
         if self.controls.rotated(turn):
