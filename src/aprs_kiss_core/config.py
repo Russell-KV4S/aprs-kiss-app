@@ -157,6 +157,11 @@ class Config:
     tak_role: str = "Team Member"
     tak_uvcore: bool = True  # also in the UV-CORE plugin's packets (ATAK with a BTECH UV-PRO): heard, answered, sent
     tak_interval_min: int = 2  # own position every N minutes (0 = only when asked)
+    # TAK on the network (ATAK / WinTAK / iTAK, takgate): APRS stations out as CoT, TAK users in to the map
+    tak_net_out: bool = False  # send the heard APRS stations to TAK clients
+    tak_net_rf_only: bool = False  # …only those heard by radio (not over the internet)
+    tak_net_targets: str = ""  # "host:port …"; empty = ATAK on this phone (127.0.0.1:4242) / multicast on a computer
+    tak_net_in: bool = False  # show TAK users heard on the network (multicast 239.2.3.1:6969) on the map
     vara_host: str = ""  # VARA FM's address for the terminal (empty = no VARA)
     vara_port: int = 8300  # its command port; the data port is the next one
     bbs_enabled: bool = False  # run the BBS server (its own SSID, below)

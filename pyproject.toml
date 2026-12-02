@@ -93,6 +93,7 @@ dependencies = ["flet-ble-kiss", "flet-camera==1.1.2"]  # the camera: a photo to
 "android.permission.FOREGROUND_SERVICE" = true
 "android.permission.FOREGROUND_SERVICE_LOCATION" = true
 "android.permission.WAKE_LOCK" = true
+"android.permission.CHANGE_WIFI_MULTICAST_STATE" = true  # TAK on the network: hear ATAK / WinTAK (239.2.3.1)
 "android.permission.POST_NOTIFICATIONS" = true
 # Settings › Connection › TNC over Bluetooth: Android 12+ asks for "Nearby devices" (BLUETOOTH_CONNECT);
 # older Android versions need BLUETOOTH

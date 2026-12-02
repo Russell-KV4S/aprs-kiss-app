@@ -313,6 +313,14 @@ class SettingsView(View):
         self.tak_uvcore = ft.Checkbox(label=t("tak_uvcore"), value=c.tak_uvcore)
         self.tak_interval = ft.TextField(label=t("tak_interval"), value=str(c.tak_interval_min), width=440,
                                          keyboard_type=ft.KeyboardType.NUMBER, input_filter=ft.NumbersOnlyInputFilter())
+        # TAK on the network: APRS stations to ATAK / WinTAK as CoT, their users on our map
+        from aprs_kiss_core import takgate  # noqa: PLC0415
+        self.tak_net_out = ft.Checkbox(label=t("tak_net_out"), value=c.tak_net_out)
+        self.tak_net_rf_only = ft.Checkbox(label=t("tak_net_rf_only"), value=c.tak_net_rf_only)
+        self.tak_net_in = ft.Checkbox(label=t("tak_net_in"), value=c.tak_net_in)
+        default = takgate.targets("", self.app.mobile)[0]
+        self.tak_net_targets = ft.TextField(label=t("tak_net_targets"), value=c.tak_net_targets, width=440,
+                                            hint_text=f"{default[0]}:{default[1]}")
         lang_index = 3 if t.language == "cs" else 2
         # profiles: up to three SSIDs, each with its own symbol; the active one is picked in the top bar
         items = profiles.load(c)
@@ -599,7 +607,11 @@ class SettingsView(View):
                                                    ft.UrlLauncher().launch_url, DATA2G_DOCS))], wrap=True),
                          ft.Text(t("d2g_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
                 _section(t("tak"), ft.Icons.RADAR, ft.Row([self.tak_callsign, self.tak_team, self.tak_role], wrap=True),
-                         self.tak_interval, self.tak_uvcore),
+                         self.tak_interval, self.tak_uvcore, ft.Divider(height=8),
+                         ft.Text(t("tak_net_title"), weight=ft.FontWeight.BOLD),
+                         ft.Text(t("tak_net_hint_phone" if self.app.mobile else "tak_net_hint"), size=12,
+                                 color=ft.Colors.ON_SURFACE_VARIANT),
+                         self.tak_net_out, self.tak_net_rf_only, self.tak_net_targets, self.tak_net_in),
                 *([] if self.app.mobile else [_section(t("bbs"), ft.Icons.DNS, ft.Row([self.bbs_ssid]),
                          ft.Text(t("bbs_more"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          ft.Row([ft.OutlinedButton(t("bbs_more_open"), icon=ft.Icons.TUNE,
@@ -1184,6 +1196,8 @@ class SettingsView(View):
             "tak_callsign": (self.tak_callsign.value or "").strip().upper(), "tak_team": self.tak_team.value or "Cyan",
             "tak_role": self.tak_role.value or "Team Member", "tak_interval_min": self.tak_interval.value or "0",
             "tak_uvcore": bool(self.tak_uvcore.value),
+            "tak_net_out": bool(self.tak_net_out.value), "tak_net_rf_only": bool(self.tak_net_rf_only.value),
+            "tak_net_in": bool(self.tak_net_in.value), "tak_net_targets": (self.tak_net_targets.value or "").strip(),
             "aprsis_enabled": self.aprsis.value, "aprsis_host": self.is_host.value, "aprsis_port": self.is_port.value,
             "aprsis_passcode": self.passcode.value, "aprsis_radius_km": self._radius_km(),
             "aprsis_filter": self.is_filter.value or "", "aprsis_filters": self._is_filters(),

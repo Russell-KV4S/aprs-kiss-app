@@ -170,6 +170,7 @@ class App:
             self.engine = shared.engine()
             config = self.engine.config
         else:
+            Engine.on_phone = self.mobile  # TAK on the network: to ATAK on this phone, not the multicast group
             self.engine = Engine(config, self.folder)
         if config.map_paths:  # imported offline maps: opened before the map is drawn
             failed = await asyncio.to_thread(offline_map.set_custom_maps, config.map_paths)
@@ -1179,6 +1180,11 @@ class App:
                 if not self._notify_asked and self.android and self._foreground and self.engine.config.configured:
                     self._notify_asked = True  # Android 13+: notifications (new messages) need a yes
                     android_notify.ask_permission()
+                if self.android:  # TAK users on the network: Android drops multicast without a lock
+                    want = bool(self.engine.takgate and self.engine.config.tak_net_in)
+                    if want != self.__dict__.get("_multicast_on", False):
+                        self._multicast_on = want
+                        android_notify.multicast(want)
                 self._road_check()
                 self._drive_check()
                 self._stand_check()

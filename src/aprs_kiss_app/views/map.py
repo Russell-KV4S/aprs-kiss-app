@@ -148,6 +148,8 @@ class MapView(View):
         self.path_line = fm.PolylineLayer(polylines=[])
         self.path_pins = fm.MarkerLayer(markers=[], rotate=True)
         self.flash = fm.MarkerLayer(markers=[], rotate=True)  # a red ring blinking where "Show on map" points
+        self.tak_net = fm.MarkerLayer(markers=[], rotate=True)  # ATAK / WinTAK users heard on the network
+        self._tak_key: tuple | None = None
         self._flash_run = 0  # a position from a message or the chat, shown on request
         self._measure: list[tuple[float, float]] = []
         # imported routes (GPX, KML) and their points, and the line to where the navigation goes: under the stations
@@ -164,7 +166,7 @@ class MapView(View):
         self.packet_ways = fm.PolylineLayer(polylines=[])
         self._rf_key: tuple | None = None
         self.base = BaseMap(self.markers, center, self._zoom, MUTED_OPACITY if conf.map_muted else 1.0, self.trails,
-                            overlays=(self.packet_ways, self.path_line, self.measure_line, self.measure_pins,
+                            overlays=(self.tak_net, self.packet_ways, self.path_line, self.measure_line, self.measure_pins,
                                       self.path_pins, self.points, self.flash),
                             under=(self.grid_lines, self.grid_labels, self.rf_layer, self.routes_layer, self.nav_line,
                                    self.route_points))
@@ -1355,9 +1357,38 @@ class MapView(View):
                          content=ft.Container(width=10, height=10, border_radius=5, bgcolor=LEADER_COLOR,
                                               border=ft.Border.all(1.5, ft.Colors.WHITE)))
 
+    def _show_tak_net(self) -> None:
+        """TAK users heard on the network (Settings › TAK): a dot in the team's (or affiliation's) colour."""
+        from .tak import AFFILIATION_COLORS, TEAM_COLORS  # noqa: PLC0415
+
+        now = time.time()
+        net_units = [s for s in self.engine.tak_stations.values() if s.get("net")]
+        key = tuple((s["uid"], s["lat"], s["lon"], s["received"], bool(s["stale"] and now > s["stale"])) for s in net_units)
+        if key == self._tak_key:
+            return
+        self._tak_key = key
+        markers = []
+        for st in net_units:
+            if st["stale"] and now - st["stale"] > 3600:
+                continue  # gone for an hour: no longer shown
+            color = TEAM_COLORS.get(st.get("team") or "", AFFILIATION_COLORS.get(
+                st["type"].split("-")[1] if st["type"].count("-") else "", "#1E88E5"))
+            old = bool(st["stale"] and now > st["stale"])
+            dot = ft.Container(width=14, height=14, border_radius=3, bgcolor=color, opacity=0.45 if old else 1.0,
+                               border=ft.Border.all(2, ft.Colors.BLACK))
+            label = st["callsign"] + (f" · {st['team']}" if st.get("team") else "")
+            markers.append(fm.Marker(
+                coordinates=fm.MapLatitudeLongitude(st["lat"], st["lon"]), width=140, height=44,
+                content=ft.Semantics(ft.Column([dot, map_label(label, bold=True, opacity=0.6 if old else 1.0)],
+                                               spacing=2, tight=True,
+                                               horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                                     label=f"TAK {label}")))
+        self.tak_net.markers = markers
+
     def refresh(self) -> None:
         self._centre_on_first_fix()
         self._show_weather()
+        self._show_tak_net()
         if (self.app.current_key == self.key and not self._camera_busy
                 and time.monotonic() - self._camera_asked > CAMERA_SECONDS):
             self._camera_asked = time.monotonic()

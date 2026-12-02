@@ -40,5 +40,33 @@ Received events with a position (any `a-…` type, spot markers) are shown on th
 ## Compatibility
 
 The payload is TAK Protocol v1, so ATAK, WinTAK, iTAK, takproto and PyTAK read and write it. Between
-a TAK client and the radio a gateway is needed (APRS & Packet does not bridge to a network); the
+a TAK client and the radio a gateway is needed (TAK over the radio is not bridged to a network); the
 compact GeoChat is valid CoT that ATAK displays.
+
+## TAK on the network (ATAK, WinTAK, iTAK)
+
+Independently of TAK mode, APRS & Packet can send **the heard APRS stations to TAK clients on the network** and
+show **TAK users from the network on its map** (Settings › TAK › *TAK on the network*). Nothing of it goes over
+the radio – only the local network, as the separate [aprscot](https://github.com/snstac/aprscot) gateway does.
+
+| | Computer, Raspberry Pi | Phone (Android) |
+|---|---|---|
+| Where APRS stations go | multicast `239.2.3.1:6969` – WinTAK, ATAK and iTAK on the network hear it without setup | `127.0.0.1:4242` – ATAK on the same phone |
+| Where TAK users come from | multicast `239.2.3.1:6969` | the same over Wi-Fi (the app holds a multicast lock) |
+
+The *Where to* field overrides the usual place: one or more `host:port`, separated by commas (e.g. another
+computer with WinTAK `192.168.0.20:4242`, or the multicast group from a phone too).
+
+**APRS stations as CoT:** an XML event (TAK Protocol version 0, read by every TAK client), `uid`
+`APRS-<callsign>`, a **neutral** type by the APRS symbol – car `a-n-G-E-V-C`, plane `a-n-A-C-F`, helicopter
+`a-n-A-C-H`, ship `a-n-S-X`, weather station `a-n-G-E-S`, digipeater and iGate `a-n-G-U-U-S-R`, house `a-n-G-I`,
+anything else `a-n-G`. `detail`: `contact` (callsign), `track` (speed in m/s, course), `remarks` (the APRS comment
+and whether it was heard by radio or over APRS-IS). It is valid (`stale`) for 30 minutes after it was last heard –
+then TAK greys it out. A station goes out when it is heard again, and all valid ones every 2 minutes (so a TAK
+client started later gets them too); stations heard over an hour ago are not sent. *Only those heard by radio*
+leaves out internet-only stations.
+
+**TAK users on the map:** events with a position (`a-…`) from the multicast group, in XML or in TAK Protocol
+version 1 (`0xBF 0x01 0xBF` + protobuf), show as small squares in the team's (or affiliation's) colour with the
+callsign; they grey out when stale and go after an hour. Events whose `uid` starts with `APRS-` are skipped (APRS
+stations, already on the map). GeoChat and drawings not yet.
