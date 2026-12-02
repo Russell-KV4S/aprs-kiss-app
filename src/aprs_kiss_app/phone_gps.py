@@ -6,6 +6,9 @@ for the map and the beacon just like a USB GPS module.
 
 With another position source, "Keep running in the background" still needs the location stream: its
 foreground service keeps the app alive. That stream is then passive and its fixes are not used.
+
+To spare the battery, the service asks for fixes less often while neither the tracker nor navigation
+runs. Without background running, a stream nothing needs is stopped while the app is off screen.
 """
 
 from __future__ import annotations
@@ -23,6 +26,8 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 RETRY_SECONDS = 15  # location switched off or permission refused: look again this often
 IDLE_SECONDS = 600  # a stream that only holds the background service: how rarely it may report
+GUIDING_SECONDS = 10  # in the background service, the tracker or navigation running: a fix this often
+CALM_SECONDS = 20  # …neither of them: often enough for the map and to notice that you drive
 
 
 class PhoneGps:
@@ -32,7 +37,7 @@ class PhoneGps:
         self.running = False
         self.last: dict | None = None  # the last fix, handed again to a rebuilt engine
         self._task: asyncio.Task | None = None
-        self._mode_on: tuple[bool, bool] | None = None  # the mode the stream's settings were made for
+        self._mode_on: tuple[bool, ...] | None = None  # the mode the stream's settings were made for
 
     @property
     def background(self) -> bool:
@@ -45,12 +50,26 @@ class PhoneGps:
         return self.app.engine.config.gps_source == "phone"
 
     @property
+    def guiding(self) -> bool:
+        """The tracker or navigation runs: they want fixes close together."""
+        conf = self.app.engine.config
+        return bool(conf.tracker_on or conf.nav_target)
+
+    @property
+    def idle_off_screen(self) -> bool:
+        """Without background running: nothing would use a position while the app is off screen."""
+        conf = self.app.engine.config
+        return not (self.background or self.guiding or conf.beacon_minutes or conf.tak_enabled)
+
+    @property
     def wanted(self) -> bool:
         return (not self.app._closing and self.app.mobile and not self.app.engine.bbs_mode
                 and (self.following or self.background))
 
-    def _mode(self) -> tuple[bool, bool]:
-        return bool(self.background), self.following
+    def _mode(self) -> tuple[bool, ...]:
+        """What the stream's settings depend on."""
+        background = bool(self.background)
+        return background, self.following, background and self.following and self.guiding
 
     def _settings(self):
         import flet as ft  # noqa: PLC0415
@@ -61,9 +80,10 @@ class PhoneGps:
         t = self.app.t
         # not following: only the service is wanted, so passive (Android powers up no GPS for us) and rare
         accuracy = fg.GeolocatorPositionAccuracy.HIGH if self.following else fg.GeolocatorPositionAccuracy.LOWEST
+        seconds = IDLE_SECONDS if not self.following else GUIDING_SECONDS if self.guiding else CALM_SECONDS
         return background_settings(ft, fg)(
             accuracy=accuracy, distance_filter=0,
-            interval_duration=ft.Duration(seconds=10 if self.following else IDLE_SECONDS),
+            interval_duration=ft.Duration(seconds=seconds),
             foreground_notification_title="APRS & Packet",
             foreground_notification_text=t("bg_notification"),
             foreground_notification_channel_name=t("bg_channel"),
@@ -80,14 +100,8 @@ class PhoneGps:
         """After the start and after the settings change: start or stop following the location."""
         if not self.following:
             self.last = None  # another position source: an old phone fix must not come back later
-        if self.wanted and self.running and self.geo is not None and self._mode_on != self._mode():
-            was_following = bool(self._mode_on and self._mode_on[1])
-            self._configure()
-            self.geo.update()  # the stream starts again, with the new accuracy and with or without the service
-            self._restyle_soon()
-            if self.following and not was_following:
-                self.app.page.run_task(self._fix_now)
         if self.wanted:
+            self._apply_mode()
             target = self._target()
             if target and self.last and self.running:
                 target.push(**self.last)  # the engine was rebuilt: it gets the last fix at once
@@ -97,6 +111,33 @@ class PhoneGps:
             if self._task:
                 self._task.cancel()
             self._stop()
+
+    def _apply_mode(self) -> None:
+        """A running stream started again when what its settings depend on has changed."""
+        if not (self.running and self.geo is not None) or self._mode_on == self._mode():
+            return
+        was_following = bool(self._mode_on and self._mode_on[1])
+        self._configure()
+        self.geo.update()  # the stream starts again, with the new settings and with or without the service
+        self._restyle_soon()
+        if self.following and not was_following:
+            self.app.page.run_task(self._fix_now)
+
+    def check(self) -> None:
+        """Now and then: the tracker or navigation started or stopped meanwhile. Only while on screen:
+        Android may refuse to start the foreground service again from the background."""
+        if self.wanted and not self.app.screen_hidden():
+            self._apply_mode()
+
+    def screen_changed(self) -> None:
+        """The app left the screen or came back."""
+        if self.app.screen_hidden():
+            if self.running and self.idle_off_screen:  # not while still asking for the permission
+                self.stop()
+        elif self.running:
+            self.check()
+        else:
+            self.sync()
 
     def _state(self, ok: bool, error: str = "") -> None:
         target = self._target()
@@ -182,7 +223,7 @@ class PhoneGps:
         return None
 
     def stop(self) -> None:
-        """Called on app shutdown: cancel any retry task and detach geolocator handlers."""
+        """On app shutdown, or to rest off screen: cancel any retry task and detach geolocator handlers."""
         if self._task and not self._task.done():
             self._task.cancel()
         self._task = None

@@ -9,6 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
+from aprs_kiss_core.config import Config  # noqa: E402
 from aprs_kiss_core.gps import PushedGps  # noqa: E402
 from aprs_kiss_app import phone_gps  # noqa: E402
 
@@ -23,13 +24,17 @@ class FakeApp:
         self._closing = False
         self.mobile = True
         self.android = False
+        self.hidden = False
         self.page = FakePage()
         self.gps = PushedGps(lambda _f: None)
         self.engine = types.SimpleNamespace(
             bbs_mode=False,
             gps=self.gps,
-            config=types.SimpleNamespace(gps_source=gps_source, run_background=False),
+            config=Config(gps_source=gps_source, run_background=False),
         )
+
+    def screen_hidden(self):
+        return self.hidden
 
     def t(self, key):
         return key
@@ -182,13 +187,95 @@ class PhoneGpsTest(unittest.IsolatedAsyncioTestCase):
                     break
                 await asyncio.sleep(0.01)
             self.assertEqual(pg.geo.configuration.accuracy, "high")
-            self.assertEqual(pg.geo.configuration.interval_duration, 10)
+            self.assertEqual(pg.geo.configuration.interval_duration, phone_gps.CALM_SECONDS)
             self.assertEqual(app.gps.fix.latitude, 50.0)
 
             app.engine.config.gps_source = "manual"  # and back
             pg.sync()
             self.assertEqual(pg.geo.configuration.accuracy, "lowest")
             self.assertIsNone(pg.last)
+            pg.stop()
+
+    async def test_fixes_closer_only_while_tracker_or_navigation_runs(self):
+        app = FakeApp()
+        app.android = True
+        app.engine.config.run_background = True
+        pg = phone_gps.PhoneGps(app)
+        updates = []
+        pg.geo = types.SimpleNamespace(update=lambda: updates.append(1))
+        pg.running = True
+        settings = lambda ft, fg: lambda **kw: types.SimpleNamespace(**kw)  # noqa: E731
+
+        with mock.patch.dict(sys.modules, _fake_flet_modules(None)), \
+                mock.patch.object(phone_gps, "background_settings", settings), \
+                mock.patch.object(pg, "_restyle_soon", lambda: None):
+            pg._configure()
+            self.assertEqual(pg.geo.configuration.interval_duration, phone_gps.CALM_SECONDS)
+            pg.check()
+            self.assertEqual(updates, [])  # nothing changed: the stream is left alone
+
+            app.engine.config.tracker_on = True
+            pg.check()
+            self.assertEqual(pg.geo.configuration.interval_duration, phone_gps.GUIDING_SECONDS)
+
+            app.engine.config.tracker_on = False
+            app.hidden = True
+            pg.check()  # off screen the service is not started again
+            self.assertEqual(pg.geo.configuration.interval_duration, phone_gps.GUIDING_SECONDS)
+            app.hidden = False
+            pg.screen_changed()
+            self.assertEqual(pg.geo.configuration.interval_duration, phone_gps.CALM_SECONDS)
+
+            app.engine.config.nav_target = '{"kind": "place", "lat": 1, "lon": 2}'
+            pg.check()
+            self.assertEqual(pg.geo.configuration.interval_duration, phone_gps.GUIDING_SECONDS)
+            self.assertEqual(len(updates), 3)
+
+    async def test_stream_rests_off_screen_only_without_background_and_use(self):
+        class FakeGeolocator:
+            def __init__(self, configuration=None):
+                self.on_position_change = None
+                self.on_error = None
+
+            async def request_permission(self):
+                return "granted"
+
+            async def is_location_service_enabled(self):
+                return True
+
+            def update(self):
+                pass
+
+            async def get_last_known_position(self):
+                return None
+
+            async def get_current_position(self, _cfg):
+                return None
+
+        app = FakeApp()
+        pg = phone_gps.PhoneGps(app)
+        with mock.patch.dict(sys.modules, _fake_flet_modules(FakeGeolocator)):
+            pg.sync()
+            await pg._task
+            for name, value in (("tracker_on", True), ("beacon_minutes", 10), ("tak_enabled", True)):
+                default = getattr(app.engine.config, name)
+                setattr(app.engine.config, name, value)
+                app.hidden = True
+                pg.screen_changed()
+                self.assertTrue(pg.running, name)
+                app.hidden = False
+                pg.screen_changed()
+                setattr(app.engine.config, name, default)
+
+            app.hidden = True
+            pg.screen_changed()
+            self.assertFalse(pg.running)
+            self.assertIsNone(pg.geo.on_position_change)
+            app.hidden = False
+            pg.screen_changed()
+            await pg._task
+            self.assertTrue(pg.running)
+            self.assertIsNotNone(pg.geo.on_position_change)
             pg.stop()
 
 
