@@ -17,15 +17,6 @@ from aprs_kiss_core import objects_api
 from aprs_kiss_core import android_bt, android_usb, ble, direwolf, profiles, roadalert, telemetry, tilemaps, tracker, units, watch
 from aprs_kiss_core.aprs import AMBIGUITY_KM, MIC_E_STATUS
 from aprs_kiss_core.aprsis import licence_confirmed
-from aprs_kiss_core.bbs import BbsConfigError
-from aprs_kiss_core.bbs.storage import (
-    BbsSettings,
-    load_settings,
-    prepare_folder,
-    read_text,
-    update_settings,
-    write_text,
-)
 from aprs_kiss_core.config import Config
 
 from .. import distribution, i18n, manual, offline_map
@@ -290,7 +281,6 @@ class SettingsView(View):
                                  autofocus=not c.configured, on_change=lambda _e: self._mark_call())
         self.bbs_ssid = ft.Dropdown(label=t("bbs_ssid"), value=str(c.bbs_ssid), width=200,
                                     options=[ft.DropdownOption(key=str(i), text=str(i)) for i in range(1, 16)])
-        self._build_bbs_fields(t)
         # a phone: its own GPS; a computer: a USB GPS module
         sources = ("manual", "phone") if self.app.mobile else ("manual", "usb")
         self.gps_source = ft.Dropdown(label=t("gps_source"), value=c.gps_source if c.gps_source in sources
@@ -593,11 +583,10 @@ class SettingsView(View):
                          ft.Text(t("d2g_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
                 _section(t("tak"), ft.Icons.RADAR, ft.Row([self.tak_callsign, self.tak_team, self.tak_role], wrap=True),
                          self.tak_interval, self.tak_uvcore),
-                *([] if self.app.mobile else [_section(t("bbs"), ft.Icons.DNS, ft.Row([self.bbs_ssid, self.bbs_sessions], wrap=True),
-                         ft.Row([self.bbs_idle, self.bbs_tx, self.bbs_max], wrap=True),
-                         ft.Text(t("bbs_welcome"), size=12), ft.Row([self.bbs_welcome]),
+                *([] if self.app.mobile else [_section(t("bbs"), ft.Icons.DNS, ft.Row([self.bbs_ssid]),
                          ft.Text(t("bbs_more"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-                         ft.Text(short_path(self.engine.bbs_folder()), size=12, font_family="monospace", selectable=True))]),
+                         ft.Row([ft.OutlinedButton(t("bbs_more_open"), icon=ft.Icons.TUNE,
+                                                   on_click=lambda _e: self._open_bbs_settings())]))]),
                 self._maps_section(),
                 _section(t("bg_section"), ft.Icons.PHONELINK_LOCK,
                          *([self.run_bg, ft.Text(t("bg_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)]
@@ -1098,42 +1087,11 @@ class SettingsView(View):
         self.gps_device.options = self._port_options(self.gps_device.value)
         self.app.page.update()
 
-    # ─── BBS SERVER: these fields live in the BBS folder (bbs.toml, welcome.txt), not in the app's config
-
-    def _build_bbs_fields(self, t) -> None:
-        folder = self.engine.bbs_folder()
-        try:
-            prepare_folder(folder, t.language)
-            st = load_settings(folder)
-        except (BbsConfigError, OSError):
-            st = BbsSettings()
-        number = dict(width=200, keyboard_type=ft.KeyboardType.NUMBER, input_filter=ft.NumbersOnlyInputFilter())
-        self.bbs_sessions = ft.TextField(label=t("bbs_max_sessions"), value=str(st.max_sessions), **number)
-        self.bbs_idle = ft.TextField(label=t("bbs_idle_sec"), value=str(st.idle_timeout_sec), **{**number, "width": 260})
-        self.bbs_tx = ft.TextField(label=t("bbs_max_tx"), value=str(st.max_tx_min), **{**number, "width": 420})
-        self.bbs_max = ft.TextField(label=t("bbs_max_messages"), value=str(st.max_messages), **{**number, "width": 320})
-        self.bbs_welcome = ft.TextField(value=read_text(folder, "welcome.txt").rstrip("\n"), expand=True,
-                                        multiline=True, min_lines=5, max_lines=14,
-                                        text_style=ft.TextStyle(font_family="monospace"))
-
-    def _save_bbs(self) -> None:
-        def number(field: ft.TextField, low: int) -> int:
-            try:
-                value = int((field.value or "").strip())
-            except ValueError:
-                raise ValueError(field.label) from None
-            if value < low:
-                raise ValueError(f"{field.label} >= {low}")
-            return value
-
-        values = {("limits", "max_sessions"): number(self.bbs_sessions, 1),
-                  ("limits", "idle_timeout_sec"): number(self.bbs_idle, 10),
-                  ("limits", "max_tx_min"): number(self.bbs_tx, 0),
-                  ("limits", "max_messages"): number(self.bbs_max, 0)}
-        folder = self.engine.bbs_folder()
-        prepare_folder(folder, self.t.language)
-        update_settings(folder, values)
-        write_text(folder, "welcome.txt", self.bbs_welcome.value or "")
+    def _open_bbs_settings(self) -> None:
+        """BBS SERVER's own settings are on its screen (they live in the BBS folder, not in the app's config)."""
+        if self.app.has_view("bbs"):
+            self.app.select("bbs")
+            self.app.view("bbs").open_tab("settings")
 
     def _form(self) -> tuple[str, dict]:
         """(the callsign typed, the settings as the form shows them)."""
@@ -1289,11 +1247,6 @@ class SettingsView(View):
         if (data["gps_source"] == "usb" and data["connection"] == "serial"
                 and data["gps_device"] == data["device"]):
             self.error.value = f"{self.t('invalid')}: {self.t('gps_same_port')}"
-            return False
-        try:
-            await asyncio.to_thread(self._save_bbs)
-        except (BbsConfigError, OSError, ValueError) as err:
-            self.error.value = f"{self.t('invalid')}: {err}"
             return False
         await self.app.apply_config(conf)
         self._mark_call()

@@ -224,6 +224,11 @@ klientů a času vysílání. Dokud běží, je všechno ostatní vypnuté (rád
 vyžaduje opsat potvrzovací větu. Podrobně v návodu BBS.md. Když jsou všechny linky obsazené, volající dostane
 hlášení „All BBS lines are busy“ a spojení skončí.
 
+Obrazovka má čtyři karty: **Přehled** (kdo je připojený, zprávy, log), **Nastavení** (celé bbs.toml jako formulář:
+název, sysop, limity, jak dlouho držet zprávy, kdo se smí připojit, zablokované značky, maják), **Uživatelé** (přidat,
+práva sysopa, zablokovat, smazat) a **Soubory** (editor bbs.toml, welcome.txt, help.txt, info.txt a users.toml se
+zástupnými znaky a náhledem). Běžící BBS každou změnu hned převezme; soubor s chybou se neuloží.
+
 ## TAK
 
 Aplikace jako stanice TAK přes rádio: polohy a GeoChat kompatibilní s ATAK, mapa se stanicemi podle týmu, zprávy

@@ -4,6 +4,16 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.2 – 2026-12-02 (beta)
+
+- **BBS SERVER without a text editor**: the BBS screen has tabs. *Settings* is all of `bbs.toml` as a form (the name,
+  sysop, address, limits, how long messages are kept, who may connect, blocked callsigns, the beacon; the comments in
+  the file stay). *Users* lists everyone who has connected: add a callsign, give the sysop's rights, block, unblock or
+  delete. *Files* is an editor for `bbs.toml`, `welcome.txt`, `help.txt`, `info.txt` and `users.toml` – placeholders
+  put in at the cursor, a preview of what a caller sees, the default text back with one button, and a file with a
+  mistake is never saved. A running BBS takes every change at once, connected users stay. Settings › BBS SERVER keeps
+  the SSID and a button to these tabs.
+
 ## 1.19.1 – 2026-12-02 (beta)
 
 - **A first-start assistant**: after the language and the warning, four short steps – the callsign, where the station

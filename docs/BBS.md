@@ -34,25 +34,25 @@ and a log. Turn the switch off to get the rest of the app back.
 
 ## Settings in the app
 
-**Settings › BBS SERVER** writes straight into the BBS files, keeping their comments:
+**Settings › BBS SERVER** holds only the **SSID** (the BBS callsign is your callsign with it) and the button
+**BBS settings**. Everything else is on the BBS SERVER screen, in its tabs; they write straight into the BBS files
+and a running BBS takes the change at once (connected users stay connected):
 
-| Field | In the file | Meaning |
-|---|---|---|
-| SSID for BBS SERVER | app settings | the BBS callsign is your callsign with this SSID |
-| Clients at the same time | `max_sessions` | connections at once; the radio is one, so keep it small |
-| Inactivity timeout (seconds) | `idle_timeout_sec` | a user who sends nothing this long is disconnected |
-| Maximum TX time per connection | `max_tx_min` | minutes the BBS may transmit to one connection (estimated at 1200 Bd); then it says bye. 0 = no limit |
-| Maximum stored messages | `max_messages` | above this, new messages are refused. 0 = no limit |
-| Welcome message | `welcome.txt` | shown after connecting; ASCII art welcome |
-
-Everything else is set in `bbs.toml`.
-
-<picture><source media="(prefers-color-scheme: light)" srcset="../assets/bbs-settings-light.png"><img src="../assets/bbs-settings.png" alt="Settings › BBS SERVER" width="800"></picture>
+- **Settings**: all of `bbs.toml` as a form – the name, the sysop, the hierarchical address, the limits (clients at the
+  same time, inactivity timeout, TX time per connection, stored messages, the longest message), how long messages are
+  kept, who may connect (anyone, or only the users on the Users tab), blocked callsigns, asking for a name, and the
+  beacon to MAIL. The comments in the file stay.
+- **Users**: everyone who has connected (name, QTH, how many times and when last). Add a callsign (needed before its
+  first connection when only listed users may connect), give or take the sysop's rights, block, unblock or delete.
+- **Files**: an editor for `bbs.toml`, `welcome.txt`, `help.txt`, `info.txt` and `users.toml`. The placeholders
+  (`{call}`, `{name}`, `{new}`…) are put in at the cursor with a tap, **Preview** shows the text as a caller sees it,
+  **Default content** brings back the text a new BBS starts with. A file with a mistake is not saved: the app says
+  where the mistake is. An unsaved file has a `*` by its name.
 
 ## Where the files are
 
 The section BBS SERVER has the button **Open the settings folder**, and the path is shown under
-it and at the bottom of Settings › BBS SERVER. Typically:
+it. Typically:
 
 - Linux, Flatpak: `~/.var/app/io.github.michalsiman.aprs_kiss_app/data/io.github.michalsiman.aprs_kiss_app/data/bbs/`
 - Linux, .deb / tarball / Python: `~/.local/share/aprs-kiss/bbs/`
@@ -98,7 +98,7 @@ every_min = 0                # a UI frame to MAIL every N minutes (0 = off)
 text = "{bbs} {bbsname} - {total} msgs. Mail for: {mailfor}"
 ```
 
-After editing the file press **Reload settings** in the BBS SERVER section; connected users stay
+After editing the file outside the app press **Reload settings** in the BBS SERVER section; connected users stay
 connected. If the file has a mistake, the app says where and keeps the previous settings.
 
 ## Placeholders in the texts

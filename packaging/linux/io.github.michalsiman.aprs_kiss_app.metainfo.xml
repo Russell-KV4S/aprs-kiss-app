@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.19.2" date="2026-12-02" type="development">
+      <description>
+        <p>BBS SERVER settings, users and files edited right in the app: a form for the settings, a list of users with sysop rights and blocking, and an editor for the texts with a preview.</p>
+      </description>
+    </release>
     <release version="1.19.1" date="2026-12-02" type="development">
       <description>
         <p>A first-start assistant (callsign, position, connection, the TX button); pick your position on the map; the map opens where you left it; messages without accents for radios that show only plain letters; a sound when your message is acknowledged; 38400 baud suggested for Icom serial ports; many robustness fixes.</p>

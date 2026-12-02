@@ -13,6 +13,9 @@ from aprs_kiss_core.config import Config
 
 from ..i18n import TEXTS
 from .base import MONO, View, clock, short_path
+from .bbs_config import BbsConfig
+
+TABS = ("overview", "settings", "users", "files")
 
 
 GUIDE_EN = "https://github.com/michalsiman/aprs-kiss-app/blob/main/docs/BBS.md"
@@ -37,8 +40,12 @@ class BbsView(View):
     icon = ft.Icons.DNS_OUTLINED
     selected_icon = ft.Icons.DNS
 
+    tab = "overview"
+
     def build(self) -> ft.Control:
         self._signature = None
+        self._users_stamp = None
+        self.config = BbsConfig(self)
         self.switch = ft.Switch(label=self.t("bbs"), value=self.engine.bbs_mode, on_change=self._toggle)
         self.state = ft.Text(size=15, weight=ft.FontWeight.BOLD)
         self.hint = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT)
@@ -70,13 +77,48 @@ class BbsView(View):
                       expand=1),
             panel(self.t("bbs_messages"), self.messages, 2),
         ], expand=True, vertical_alignment=ft.CrossAxisAlignment.STRETCH)
-        return ft.Column([header, self.body], expand=True)
+        self.tabs = ft.SegmentedButton(
+            selected=[self.tab], show_selected_icon=False, on_change=lambda e: self.open_tab(
+                next(iter(e.control.selected), "overview")),
+            segments=[ft.Segment(value=k, label=ft.Text(self.t(f"bbs_tab_{k}")), icon=ft.Icon(icon))
+                      for k, icon in zip(TABS, (ft.Icons.DNS, ft.Icons.TUNE, ft.Icons.GROUP, ft.Icons.EDIT_NOTE))])
+        self.pages = {
+            "overview": self.body,
+            "settings": ft.Container(self.config.settings_panel, expand=True, padding=10),
+            "users": ft.Container(self.config.users_panel, expand=True, padding=10),
+            "files": ft.Container(self.config.files_panel, expand=True, padding=10),
+        }
+        self.page_box = ft.Container(expand=True)
+        self._show_tab()
+        return ft.Column([header, ft.Row([self.tabs]), self.page_box], expand=True)
+
+    def open_tab(self, tab: str) -> None:
+        """One of the tabs (also from Settings: "More BBS settings")."""
+        if tab not in TABS:
+            return
+        if getattr(self, "config", None) and self.tab == "files":
+            self.config._keep_draft()  # an unsaved text waits for the sysop
+        type(self).tab = tab
+        if getattr(self, "tabs", None) is None:
+            return  # not built yet: build() opens it
+        self.tabs.selected = [tab]
+        self._show_tab()
+        self.app.page.update()
+
+    def _show_tab(self) -> None:
+        if self.tab != "overview":
+            self.config.load(self.tab)
+            self._users_stamp = self.config.stamp()
+        self.page_box.content = self.pages[self.tab]
 
     def on_event(self, kind, data) -> None:
         if kind in ("bbs", "update"):
             self._signature = None
 
     def refresh(self) -> None:
+        if self.tab == "users" and self.engine.bbs and self.config.stamp() != self._users_stamp:
+            self._users_stamp = self.config.stamp()  # somebody connected or typed their name
+            self.config.load_users()
         eng = self.engine
         bbs = eng.bbs
         signature = (eng.bbs_mode, eng.bbs_error, eng.station.tx_enabled, int(time.time() // 30),
@@ -151,6 +193,8 @@ class BbsView(View):
             self.app.toast(self.t("bbs_reloaded"))
         except BbsConfigError as err:
             self.app.toast(str(err), error=True)
+        if self.tab != "overview":
+            self.config.load(self.tab)
         self._signature = None
         self.refresh()
         self.app.page.update()

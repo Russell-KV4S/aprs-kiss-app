@@ -229,6 +229,11 @@ limits on clients and transmit time. While it runs everything else is off (the r
 switching it on asks for a sentence to be typed. Details in the BBS.md guide. When every line is taken, a caller is told
 "All BBS lines are busy" before the link ends.
 
+The screen has four tabs: **Overview** (who is connected, messages, log), **Settings** (all of bbs.toml as a form:
+name, sysop, limits, how long messages are kept, who may connect, blocked callsigns, the beacon), **Users** (add,
+sysop's rights, block, delete) and **Files** (an editor for bbs.toml, welcome.txt, help.txt, info.txt and users.toml with
+the placeholders and a preview). A running BBS takes every change at once; a file with a mistake is not saved.
+
 ## TAK
 
 The app as a TAK station over the radio: positions and GeoChat that ATAK understands, a map with stations by team,

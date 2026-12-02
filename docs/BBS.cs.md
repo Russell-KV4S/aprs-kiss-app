@@ -34,25 +34,24 @@ Vypnutím přepínače se vrátí celá aplikace.
 
 ## Nastavení v aplikaci
 
-**Nastavení › BBS SERVER** zapisuje rovnou do souborů BBS a zachová v nich komentáře:
+V **Nastavení › BBS SERVER** zůstalo jen **SSID** (značka BBS je vaše značka s tímto SSID) a tlačítko
+**Nastavení BBS**. Všechno ostatní je na obrazovce BBS SERVER v kartách; zapisují rovnou do souborů BBS a běžící BBS
+změnu hned převezme (připojení uživatelé zůstanou připojení):
 
-| Pole | V souboru | Význam |
-|---|---|---|
-| SSID pro BBS SERVER | nastavení aplikace | značka BBS je vaše značka s tímto SSID |
-| Počet klientů najednou | `max_sessions` | kolik spojení najednou; rádio je jedno, takže málo |
-| Odpojit po nečinnosti (sekundy) | `idle_timeout_sec` | kdo tak dlouho nic nepošle, toho BBS odpojí |
-| Maximální TX čas na jedno spojení | `max_tx_min` | kolik minut smí BBS vysílat jednomu spojení (odhad při 1200 Bd); pak se rozloučí. 0 = bez omezení |
-| Maximum uložených zpráv | `max_messages` | nad tento počet BBS nové zprávy odmítne. 0 = bez omezení |
-| Uvítací zpráva | `welcome.txt` | zobrazí se po připojení; může být i ASCII art |
-
-Všechno ostatní se nastavuje v `bbs.toml`.
-
-<picture><source media="(prefers-color-scheme: light)" srcset="../assets/cs/bbs-settings-light.png"><img src="../assets/cs/bbs-settings.png" alt="Nastavení › BBS SERVER" width="800"></picture>
+- **Nastavení**: celé `bbs.toml` jako formulář – název, sysop, hierarchická adresa, limity (klientů najednou, odpojení
+  po nečinnosti, TX čas na spojení, uložených zpráv, nejdelší zpráva), jak dlouho držet zprávy, kdo se smí připojit
+  (kdokoliv, nebo jen uživatelé z karty Uživatelé), zablokované značky, dotaz na jméno a maják na MAIL. Komentáře
+  v souboru zůstanou.
+- **Uživatelé**: všichni, kdo se připojili (jméno, QTH, kolikrát a kdy naposledy). Přidání značky (potřeba před jejím
+  prvním připojením, když se smí připojit jen uživatelé ze seznamu), práva sysopa, zablokování, odblokování a smazání.
+- **Soubory**: editor pro `bbs.toml`, `welcome.txt`, `help.txt`, `info.txt` a `users.toml`. Zástupné znaky
+  (`{call}`, `{name}`, `{new}`…) se vloží na místo kurzoru kliknutím, **Náhled** ukáže text tak, jak ho uvidí volající,
+  **Výchozí obsah** vrátí text, se kterým nová BBS začíná. Soubor s chybou se neuloží: aplikace ukáže, kde chyba je.
+  Neuložený soubor má u jména `*`.
 
 ## Kde soubory najdete
 
-V sekci BBS SERVER je tlačítko **Otevřít složku s nastavením** a cesta je napsaná pod ním
-i dole v Nastavení › BBS SERVER. Obvykle:
+V sekci BBS SERVER je tlačítko **Otevřít složku s nastavením** a cesta je napsaná pod ním. Obvykle:
 
 - Linux, Flatpak: `~/.var/app/io.github.michalsiman.aprs_kiss_app/data/io.github.michalsiman.aprs_kiss_app/data/bbs/`
 - Linux, .deb / archiv / Python: `~/.local/share/aprs-kiss/bbs/`
@@ -98,7 +97,7 @@ every_min = 0                # UI rámec na MAIL každých N minut (0 = vypnuto)
 text = "{bbs} {bbsname} - {total} msgs. Mail for: {mailfor}"
 ```
 
-Po úpravě souboru stiskněte v sekci BBS SERVER **Načíst nastavení znovu**; připojení uživatelé
+Po úpravě souboru mimo aplikaci stiskněte v sekci BBS SERVER **Načíst nastavení znovu**; připojení uživatelé
 zůstanou připojení. Když je v souboru chyba, aplikace ukáže kde a ponechá předchozí nastavení.
 
 ## Zástupné znaky v textech
