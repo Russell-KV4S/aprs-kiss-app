@@ -53,6 +53,11 @@ class FilesView(View):
                                    capitalization=ft.TextCapitalization.CHARACTERS)
         self.path = ft.TextField(label=t("files_via"), width=190, dense=True, on_change=lambda _e: self._show_picked(),
                                  capitalization=ft.TextCapitalization.CHARACTERS)
+        # how it goes: AX.25 packet through the TNC, or a VARA session (VARA FM/HF, Data2G) when one is set up
+        self.over = ft.Dropdown(label=t("files_over"), width=200, dense=True, value="packet",
+                                options=[ft.DropdownOption(key="packet", text=t("files_over_packet")),
+                                         ft.DropdownOption(key="vara", text=t("files_over_vara"))],
+                                visible=bool(self.engine.vara), on_select=lambda _e: self._over_changed())
         # the file picked, shown with the estimated time before it goes
         self.picked: tuple[str, bytes] | None = None
         self.variants: list[shrink.Variant] = []  # a picture: the original and smaller ones; any file: zipped
@@ -70,7 +75,7 @@ class FilesView(View):
         self.refresh()
         return ft.Column([
             ft.Text(t("files_about"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-            ft.Row([self.remote, self.path,
+            ft.Row([self.remote, self.over, self.path,
                     ft.FilledTonalButton(t("files_pick"), icon=ft.Icons.ATTACH_FILE, on_click=self._pick),
                     # a phone: a photo straight from the camera, then made as small as wanted
                     *([ft.FilledTonalButton(t("files_camera"), icon=ft.Icons.PHOTO_CAMERA, on_click=self._camera)]
@@ -95,6 +100,7 @@ class FilesView(View):
         active = any(r["state"] in ACTIVE for r in rows)
         signature = (tuple((r["remote"], r["state"], eng.transfer_progress(r), r.get("name")) for r in rows),
                      int(now) if active else 0, eng.station.tx_enabled, eng.config.files_accept)
+        self.over.visible = bool(eng.vara)  # VARA set up (or not any more) in Settings
         if signature == self._signature:
             return
         self._signature = signature
@@ -240,6 +246,12 @@ class FilesView(View):
             self.app.page.pop_dialog()
             self.app.toast(f"{self.t('files_camera_none')} ({err})", error=True)
 
+    def _vara(self) -> bool:
+        return bool(self.engine.vara) and self.over.value == "vara"
+
+    def _over_changed(self) -> None:
+        self._show_picked()
+
     def _show_picked(self) -> None:
         """The picked file: its size, how long it will take, and Send."""
         if not self.picked:
@@ -278,9 +290,11 @@ class FilesView(View):
                     ft.Text(name, weight=ft.FontWeight.BOLD, expand=True, overflow=ft.TextOverflow.ELLIPSIS),
                     ft.Text(size_text(len(data)))], vertical_alignment=ft.CrossAxisAlignment.CENTER),
             *preview, *options,
-            ft.Text(t("files_estimate", t=est), weight=ft.FontWeight.BOLD,
-                    color=ft.Colors.ERROR if short > 30 * 60 else None),
-            ft.Text(t("files_estimate_hops", n=hops), size=12, color=ft.Colors.ON_SURFACE_VARIANT, visible=hops > 0),
+            *([ft.Text(t("files_vara_speed"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)] if self._vara() else [
+                ft.Text(t("files_estimate", t=est), weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.ERROR if short > 30 * 60 else None),
+                ft.Text(t("files_estimate_hops", n=hops), size=12, color=ft.Colors.ON_SURFACE_VARIANT,
+                        visible=hops > 0)]),
             ft.Row([ft.FilledButton(t("files_send_now"), icon=ft.Icons.SEND, on_click=self._send_picked),
                     ft.TextButton(t("cancel"), on_click=lambda _e: self._forget())], wrap=True),
         ], spacing=6, tight=True)
@@ -315,7 +329,8 @@ class FilesView(View):
         chosen = self._chosen()
         name, data = chosen.name, chosen.data
         try:
-            self.engine.send_file(remote, name, data, (self.path.value or "").strip())
+            self.engine.send_file(remote, name, data, (self.path.value or "").strip(),
+                                  over="vara" if self._vara() else "packet")
         except Exception as err:  # noqa: BLE001 - not connected, TX off, already sending
             self.app.toast(str(err), error=True)
             return
@@ -332,10 +347,18 @@ class FilesView(View):
     def _accept_changed(self, _e) -> None:
         self.engine.config.files_accept = bool(self.accept.value)
         self.engine.accept_incoming = self.engine.config.accept_incoming or self.engine.config.files_accept
+        if self.engine.vara:  # VARA answers connect requests only while files (or connections) are accepted
+            self.app.page.run_task(self._vara_listen, self.engine.accept_incoming)
         self.app.save_config_soon()
         self._signature = None
         self.refresh()
         self.app.page.update()
+
+    async def _vara_listen(self, on: bool) -> None:
+        try:
+            await self.engine.vara.set_listen(on)
+        except (ConnectionError, OSError):
+            pass  # VARA not reachable now: it is told when the link comes up
 
     async def _open_folder(self, _e) -> None:
         folder = self.engine.files_folder()

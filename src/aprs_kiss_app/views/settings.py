@@ -219,7 +219,10 @@ class SettingsView(View):
         # Data2G (a free HF modem, its KISS port 8100): one tap fills it in
         self.tcp_row = ft.Row([self.host, self.port,
                                ft.TextButton(t("d2g_tnc"), icon=ft.Icons.SETTINGS_INPUT_ANTENNA,
-                                             tooltip=t("d2g_hint"), on_click=lambda _e: self._data2g("tnc"))],
+                                             tooltip=t("d2g_hint"), on_click=lambda _e: self._data2g("tnc")),
+                               # VARA FM's KISS port: APRS and the packet chat over VARA
+                               ft.TextButton(t("vara_kiss_tnc"), icon=ft.Icons.SETTINGS_INPUT_ANTENNA,
+                                             tooltip=t("vara_kiss_hint"), on_click=lambda _e: self._data2g("vara_kiss"))],
                               wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)
         # Direwolf: the sound card and the PTT; the app writes direwolf.conf and starts it
         cards = direwolf.sound_cards()
@@ -600,6 +603,7 @@ class SettingsView(View):
                          ft.Text(t("tel_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), self.tel_last, self.tel_graphs),
                 _section("VARA · Data2G", walkie_talkie(ft.Colors.PRIMARY), ft.Row([self.vara_host, self.vara_port], wrap=True),
                          ft.Text(t("vara_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                         ft.Text(t("vara_kiss_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          ft.Row([ft.OutlinedButton(t("d2g_vara"), icon=ft.Icons.SETTINGS_INPUT_ANTENNA,
                                                    on_click=lambda _e: self._data2g("vara")),
                                  ft.TextButton(t("d2g_docs"), icon=ft.Icons.OPEN_IN_NEW,
@@ -850,9 +854,13 @@ class SettingsView(View):
 
     def _data2g(self, what: str) -> None:
         """Data2G on this computer, its default ports: KISS 8100 (APRS, broadcasts), VARA-compatible 8300 (sessions)."""
-        if what == "tnc":
+        if what in ("tnc", "vara_kiss"):
             self.connection.value, self.host.value, self.port.value = "tcp", "127.0.0.1", "8100"
             self._connection_changed(update=False)
+            if what == "vara_kiss":
+                self.app.toast(self.t("vara_kiss_set"), seconds=12)
+                self.app.page.update()
+                return
         else:
             self.vara_host.value, self.vara_port.value = "127.0.0.1", "8300"
         self.app.toast(self.t("d2g_set"))
