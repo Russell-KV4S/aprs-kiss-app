@@ -117,7 +117,7 @@
   <releases>
     <release version="1.19.5" date="2026-12-02" type="development">
       <description>
-        <p>Message delivery states incl. repeated by a digipeater; a packet log with hex and Wireshark captures; APRS nets from aprsnets.com; LoRa trackers over Bluetooth LE; a viscous fill-in digipeater; radio paths on the map; GPX and KML trails; ISS passes; EMERGENCY only with a real callsign.</p>
+        <p>Message delivery states incl. repeated by a digipeater; a packet log with hex and Wireshark captures; APRS nets from aprsnets.com; LoRa trackers over Bluetooth LE; a viscous fill-in digipeater; radio paths on the map; GPX and KML trails; ISS passes; EMERGENCY only with a real callsign; limits so the disk never fills up by itself; restore from a backup in the first-start assistant; unread messages kept in the phone's notifications.</p>
       </description>
     </release>
     <release version="1.19.4" date="2026-12-02" type="development">
