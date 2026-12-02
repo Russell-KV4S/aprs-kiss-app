@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .geo import Route
+from .geo import Route, Waypoint
 
 READY, RUNNING, PAUSED, FINISHED = "ready", "running", "paused", "finished"
 
@@ -177,14 +177,15 @@ class Mover:
             self.anchor_t = now
         self.speed_mps = mps
 
-    def waypoint_choices(self, now: float, only: str | None = None,
-                         slack_s: float = 120.0) -> list[tuple[float, str, int]]:
-        """The waypoints it can be at, as (distance along, name, pass) – in the order it meets them, the next one
+    def waypoint_choices(self, now: float, only: int | None = None,
+                         slack_s: float = 120.0) -> list[tuple[float, Waypoint, int]]:
+        """The waypoints it can be at, as (distance along, waypoint, pass) – in the order it meets them, the next one
         first, then the ones after it, then those behind it. The next one: the first ahead of where it should be
         now, less a little (up to slack_s of travel, at least 50 m: an object a little ahead of the real one has
-        not yet really passed the waypoint it just went by). Once started, never one at or before its start."""
-        passes = sorted((d, w.name, i) for w in self.route.waypoints for i, d in enumerate(w.at_m)
-                        if only in (None, w.name))
+        not yet really passed the waypoint it just went by). Once started, never one at or before its start.
+        `only`: that waypoint's passes (its number)."""
+        passes = sorted(((d, w, i) for w in self.route.waypoints for i, d in enumerate(w.at_m)
+                         if only in (None, w.number)), key=lambda p: (p[0], p[1].number))
         if not passes:
             return []
         since = self.at_m(now) - max(50.0, slack_s * self.speed_mps)

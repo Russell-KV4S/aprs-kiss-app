@@ -6,7 +6,8 @@ on the same platforms: Linux, Windows, macOS, Android, iOS, or as a web page.
 
 - **Load a GPX file**: each track and route in it is a way an object can follow. Its waypoints near a route (within
   250 m) are the places along it; named route points are too. A waypoint the route passes twice (an out-and-back
-  course, a lap) is known at both passes.
+  course, a lap) is known at both passes. They are numbered in the order the route first reaches them (1. Start,
+  2. Aid 1, ...): the number is on the map, on the cards and in the lists.
 - **Add objects**: a name (1-9 characters: the APRS object's name), the route, a speed (km/h, mph, knots) or a pace
   (min/km, min/mi, as `5:30`), the APRS symbol, a comment. As many as you like, on as many routes as you like.
   One tap fills in a typical **lead or tail** (sweep) of a club run or an organized ride - speed, symbol, comment

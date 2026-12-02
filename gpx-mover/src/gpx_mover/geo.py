@@ -40,6 +40,11 @@ class Waypoint:
     lat: float
     lon: float
     at_m: list[float] = field(default_factory=list)  # where along the route it is passed (sorted)
+    number: int = 0  # 1, 2, 3... in the order the route first passes them
+
+    @property
+    def label(self) -> str:
+        return f"{self.number}. {self.name}" if self.number else self.name
 
     def nearest_ahead(self, now_m: float, slack_m: float = 50.0) -> float:
         """The pass to jump to from `now_m`: the first one not (much) behind, else the last one."""
@@ -210,6 +215,8 @@ def parse_gpx(data: bytes, file: str = "route.gpx") -> list[Route]:
                 seen.add(key)
                 route.waypoints.append(Waypoint(w.name, w.lat, w.lon, at))
         route.waypoints.sort(key=lambda w: w.at_m[0])
+        for n, w in enumerate(route.waypoints, 1):
+            w.number = n
     return routes
 
 

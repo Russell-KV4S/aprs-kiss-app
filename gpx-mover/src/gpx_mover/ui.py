@@ -27,6 +27,7 @@ PANEL_W = 420
 ROUTE_COLORS = ("#7B1FA2", "#1565C0", "#E65100", "#2E7D32", "#C2185B", "#00838F", "#5D4037", "#283593")
 OBJECT_COLORS = ("#D32F2F", "#1976D2", "#388E3C", "#F57C00", "#7B1FA2", "#0097A7", "#5D4037", "#C2185B")
 DOT, NAME_H = 30, 20  # an object on the map: its dot, the name under it
+WP_DOT = 22  # a waypoint on the map: its number in the route's colour
 MAX_DRAWN = 2500  # points of one route drawn at most
 RETRY_S = 15  # after a failed send, again this soon
 SEND_EVERY = (15, 30, 60, 120, 300, 600)
@@ -151,9 +152,9 @@ class MoverCard:
             parts.append(f"to the end {sim.show_duration(rest)}")
             if m.state == sim.RUNNING:
                 parts.append("at " + time.strftime("%H:%M", time.localtime(now + rest)))
-        ahead = [(d, w.name) for w in m.route.waypoints for d in w.at_m if d > at + 1]
+        ahead = [(d, w.number, w.label) for w in m.route.waypoints for d in w.at_m if d > at + 1]
         if ahead and m.speed_mps > 0 and m.state != sim.FINISHED:
-            d, nxt = min(ahead)
+            d, _n, nxt = min(ahead)
             parts.append(f"next {nxt} in {km(d - at, m.unit)}")
         self.line2.value = " · ".join(parts) or "press ▶ to start"
         if m.error:
@@ -481,13 +482,17 @@ class MoverApp:
                                            stroke_width=4, border_color=ft.Colors.WHITE, border_stroke_width=1.5))
             for w in r.waypoints:
                 pins.append(fm.Marker(
-                    coordinates=ll(w.lat, w.lon), width=140, height=44, alignment=ft.Alignment.TOP_CENTER,
+                    coordinates=ll(w.lat, w.lon), width=140, height=WP_DOT + 2 * NAME_H,
                     content=ft.Container(ft.Column([
-                        ft.Icon(ft.Icons.FLAG, size=20, color=color),
+                        ft.Container(height=NAME_H),  # the dot on the place, the name under it
+                        ft.Container(
+                            ft.Text(str(w.number), size=11, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
+                            width=WP_DOT, height=WP_DOT, bgcolor=color, border_radius=WP_DOT / 2,
+                            border=ft.Border.all(2, ft.Colors.WHITE), alignment=ft.Alignment.CENTER),
                         label(w.name[:24]),
                     ], spacing=0, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
-                        on_click=lambda _e, k=key, wn=w.name, la=w.lat, lo=w.lon: self.waypoint_tapped(k, wn, la, lo),
-                        tooltip=f"{w.name} · " + ", ".join(f"{d / 1000:.2f} km" for d in w.at_m))))
+                        on_click=lambda _e, k=key, wp=w: self.waypoint_tapped(k, wp),
+                        tooltip=f"{w.label} · " + ", ".join(f"{d / 1000:.2f} km" for d in w.at_m))))
         self.route_lines.polylines = lines
         self.waypoint_pins.markers = pins
 
@@ -623,17 +628,17 @@ class MoverApp:
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Map move: %s", err)
 
-    def waypoint_tapped(self, route_key: str, name: str, lat: float, lon: float) -> None:
+    def waypoint_tapped(self, route_key: str, wp: geo.Waypoint) -> None:
         """A waypoint on the map: the selected object is there (or the only one on that route)."""
         on_route = [m for m in self.movers.values() if m.route.key == route_key]
         m = self.movers.get(self.selected or "")
         if m is None or m.route.key != route_key:
             m = on_route[0] if len(on_route) == 1 else None
         if m is None:
-            self.toast(f"{name}: select an object on this route first (tap it on the map or in the list)"
-                       if on_route else f"{name}: no object follows this route yet")
+            self.toast(f"{wp.label}: select an object on this route first (tap it on the map or in the list)"
+                       if on_route else f"{wp.label}: no object follows this route yet")
             return
-        self.jump_dialog(m, name)
+        self.jump_dialog(m, wp.number)
 
     # ─── what the user does with objects ─────────────────────────
 
@@ -819,7 +824,7 @@ class MoverApp:
             content=ft.Column([*fields, error], tight=True, spacing=10, width=420, scroll=ft.ScrollMode.AUTO),
             actions=[ft.TextButton("Cancel", on_click=self.close_dialog), ft.FilledButton("Save", on_click=ok)]))
 
-    def jump_dialog(self, m: sim.Mover, waypoint: str | None = None) -> None:
+    def jump_dialog(self, m: sim.Mover, waypoint: int | None = None) -> None:
         """It is at a waypoint: there now, on from there, at its real average pace."""
         route = m.route
         if not route.waypoints:
@@ -832,15 +837,15 @@ class MoverApp:
         if waypoint:
             mine = m.waypoint_choices(now, only=waypoint)
             passes = mine + [p for p in passes if p not in mine]
-        how_many = {w.name: len(w.at_m) for w in route.waypoints}
         options = []
-        for d, name, i in passes:
-            nth = f" (pass {i + 1})" if how_many[name] > 1 else ""
+        for d, w, i in passes:
+            nth = f" (pass {i + 1})" if len(w.at_m) > 1 else ""
             behind = " – behind" if d < at - 1 else ""
-            options.append((d, ft.DropdownOption(key=f"{name}\x00{i}",
-                                                 text=f"{name}{nth} · {km(d, m.unit)}{behind}")))
-        default = options[0][1].key
-        dist = {o.key: d for d, o in options}
+            options.append((d, w, ft.DropdownOption(key=f"{w.number}:{i}",
+                                                    text=f"{w.label}{nth} · {km(d, m.unit)}{behind}")))
+        default = options[0][2].key
+        dist = {o.key: d for d, _w, o in options}
+        wp_of = {o.key: w for _d, w, o in options}
         info = ft.Text("", size=13)
 
         def explain(_e=None) -> None:
@@ -860,11 +865,11 @@ class MoverApp:
             info.value = "\n".join(lines)
             self.page.update()
 
-        dd = ft.Dropdown(label="Waypoint", value=default, options=[o for _d, o in options], on_select=explain,
+        dd = ft.Dropdown(label="Waypoint", value=default, options=[o for _d, _w, o in options], on_select=explain,
                          width=420)
 
         def ok(_e) -> None:
-            name = dd.value.split("\x00")[0]
+            name = wp_of[dd.value].label
             j = m.jump(dist[dd.value], time.time(), name)
             self.close_dialog()
             if m.state != sim.READY:

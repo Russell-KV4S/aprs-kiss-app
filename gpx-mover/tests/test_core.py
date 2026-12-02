@@ -32,6 +32,7 @@ class GpxTest(unittest.TestCase):
         out = self.routes["Out and back 10K"]
         names = [w.name for w in out.waypoints]
         self.assertEqual(names, ["Start", "Aid 1", "Turn"])
+        self.assertEqual([w.label for w in out.waypoints], ["1. Start", "2. Aid 1", "3. Turn"])
         aid = out.waypoints[1]
         self.assertEqual(len(aid.at_m), 2)  # passed on the way out and on the way back
         self.assertAlmostEqual(aid.at_m[0], 1804, delta=30)
@@ -129,8 +130,8 @@ class MoverTest(unittest.TestCase):
     def test_waypoint_choices_in_the_order_met(self) -> None:
         m = self.m  # 2 m/s: Start 0 & 7311, Aid 1 1800 & 5511, Turn 3600
 
-        def order(now: float, only: str | None = None) -> list[tuple[str, int]]:
-            return [(name, i) for _d, name, i in m.waypoint_choices(now, only)]
+        def order(now: float, only: int | None = None) -> list[tuple[str, int]]:
+            return [(w.name, i) for _d, w, i in m.waypoint_choices(now, only)]
 
         self.assertEqual(order(0), [("Start", 0), ("Aid 1", 0), ("Turn", 0), ("Aid 1", 1), ("Start", 1)])
         m.start(0)
@@ -142,7 +143,7 @@ class MoverTest(unittest.TestCase):
         self.assertEqual(order(1000)[0], ("Aid 1", 0))
         # 600 m past: the Turn, Aid 1 behind it at the end
         self.assertEqual(order(1200), [("Turn", 0), ("Aid 1", 1), ("Start", 1), ("Start", 0), ("Aid 1", 0)])
-        self.assertEqual(order(1200, "Aid 1"), [("Aid 1", 1), ("Aid 1", 0)])
+        self.assertEqual(order(1200, 2), [("Aid 1", 1), ("Aid 1", 0)])
         # finished: the last one first
         self.assertEqual(order(99999)[0], ("Start", 1))
 
