@@ -4,6 +4,17 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.8 – 2026-12-02 (beta)
+
+- **TAK on the network (ATAK, WinTAK, iTAK)** – Settings › TAK › *TAK on the network*, without TAK mode:
+  - the heard APRS stations go to TAK clients as Cursor on Target: on a computer or a Raspberry Pi to the
+    multicast group 239.2.3.1:6969 (WinTAK, ATAK and iTAK on the network hear it without any setup), on a phone to
+    ATAK on the same phone (127.0.0.1:4242). Each one a neutral unit by its APRS symbol (car, plane, helicopter,
+    ship, weather station, digipeater, house) with its callsign, comment, speed and course; TAK greys it out
+    30 minutes after it was last heard. *Only those heard by radio* leaves out internet stations.
+  - TAK users on the network (their positions on the multicast group) show on the map as small squares in their
+    team's colour. Nothing of it goes over the radio. More in docs/TAK.md.
+
 ## 1.19.7 – 2026-12-02 (beta)
 
 - **APRS OTA is quicker and shows it is working**: *Chase* (and every command to the bot) puts a spinner on the

@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.19.8" date="2026-12-02" type="development">
+      <description>
+        <p>TAK on the network: heard APRS stations go to ATAK, WinTAK and iTAK as Cursor on Target, and TAK users on the network show on the map.</p>
+      </description>
+    </release>
     <release version="1.19.7" date="2026-12-02" type="development">
       <description>
         <p>Quicker APRS OTA with a spinner while sending; the position button only fills in; a bigger packet chat input with a count, saving and deleting the chat.</p>
