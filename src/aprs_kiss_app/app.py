@@ -269,6 +269,10 @@ class App:
         if getattr(self, "phone_gps", None):
             with contextlib.suppress(Exception):
                 self.phone_gps.stop()
+        if self.__dict__.get("_multicast_on"):
+            self._multicast_on = False
+            with contextlib.suppress(Exception):
+                android_notify.multicast(False)
         remove = getattr(self, "_remove_listener", None)
         if remove:
             self._remove_listener = None

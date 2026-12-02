@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from pathlib import Path
 
@@ -110,8 +111,8 @@ class ChatView(View):
                                                    file_name=f"packet-chat-{time.strftime('%Y-%m-%d-%H%M')}.txt",
                                                    allowed_extensions=["txt"], src_bytes=data)
             if path and not self.app.mobile:  # a computer: the picker only gives the place
-                Path(path).write_bytes(data)
-            if path:
+                await asyncio.to_thread(Path(path).write_bytes, data)
+            if path or self.app.mobile:
                 self.app.toast(self.t("routes_saved", path=path) if not self.app.mobile else self.t("chat_saved"))
         except Exception as err:  # noqa: BLE001
             self.app.toast(str(err), error=True)
