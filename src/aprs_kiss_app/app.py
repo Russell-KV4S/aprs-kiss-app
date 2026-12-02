@@ -96,6 +96,7 @@ class App:
         self._history: list[str] = []  # the screens shown before, for the back gesture
         self._flush_pending = False
         self._closing = False
+        self._save_lock = asyncio.Lock()
         self.update_state = updates.UpdateState()
         self._desktop_dark: bool | None = None
         self._building = False
@@ -146,15 +147,15 @@ class App:
             config = Config.from_dict({**config.to_dict(), "connection": "tcp"}).validate()
         if config.gps_source == "phone" and not self.mobile:  # settings copied from a phone
             config = Config.from_dict({**config.to_dict(), "gps_source": "manual"}).validate()
-        if self.mobile and config.gps_source == "manual" and not config.has_position:
-            # a phone with no position typed in: its own GPS, so the map and the beacon know where we are
-            config = Config.from_dict({**config.to_dict(), "gps_source": "phone"}).validate()
         if self.mobile and (config.bbs_enabled or config.connection == "serial" or config.gps_source == "usb"):
             # what a phone does not do: BBS SERVER, a USB GPS; a serial TNC is reached through USB instead
             config = Config.from_dict({**config.to_dict(), "bbs_enabled": False,
                                        "connection": ("usb" if android_usb.available() else "tcp")
                                        if config.connection == "serial" else config.connection,
-                                       "gps_source": "manual"}).validate()
+                                       "gps_source": "manual" if config.gps_source == "usb" else config.gps_source}).validate()
+        if self.mobile and config.gps_source == "manual" and not config.has_position:
+            # a phone with no position typed in: its own GPS, so the map and the beacon know where we are
+            config = Config.from_dict({**config.to_dict(), "gps_source": "phone"}).validate()
         start_tx = False
         if not self.mobile and not shared.engine() and not _STARTED:
             # computers: what runs after the start (Settings › App, or --start MODE for this run only)
@@ -163,7 +164,7 @@ class App:
             if once:
                 SESSION_ONLY.update(changed)
             if changed:
-                await asyncio.to_thread(save_config, config, self.folder)
+                await self._save_config(config)
             _STARTED.append(True)
         if shared.engine():  # the station server: one engine for every browser, running already
             self.engine = shared.engine()
@@ -264,9 +265,16 @@ class App:
         if self._closing:
             return
         self._closing = True
+        if getattr(self, "phone_gps", None):
+            with contextlib.suppress(Exception):
+                self.phone_gps.stop()
+        remove = getattr(self, "_remove_listener", None)
+        if remove:
+            self._remove_listener = None
+            with contextlib.suppress(Exception):
+                remove()
         if shared.engine():  # the station server: the engine goes on for the other browsers and the radio
             _LOGGER.info("Web session ends")
-            self._remove_listener()
             return
         _LOGGER.info("Session ends: stopping the engine")
         if self.engine:
@@ -292,14 +300,19 @@ class App:
         page.update()
         await App(page).start()
 
+    async def _save_config(self, config: Config) -> None:
+        async with self._save_lock:
+            await asyncio.to_thread(save_config, config, self.folder)
+
     async def apply_config(self, config: Config) -> None:
-        shown = ("language", "units_distance", "units_temperature", "units_pressure",  # the screens are built again
+        shown = ("language", "units_distance", "units_temperature", "units_pressure",
+                 "date_format", "clock_format",  # the screens are built again
                  "mic_e_status")  # the EMERGENCY chip in the top bar
         language_changed = any(getattr(config, k) != getattr(self.engine.config, k) for k in shown)
         old = self.engine.config
         mode_changed = (config.bbs_enabled, config.tak_enabled) != (old.bbs_enabled, old.tak_enabled)
         t0 = time.monotonic()
-        await asyncio.to_thread(save_config, config, self.folder)
+        await self._save_config(config)
         await self.engine.reconfigure(config)
         self.phone_gps.sync()
         await self.apply_screen()
@@ -307,7 +320,8 @@ class App:
         if language_changed or mode_changed:
             self.build()
             # stay in the section whose switch was turned (on or off)
-            self.select(("tak" if config.tak_enabled != old.tak_enabled else "bbs") if mode_changed else "settings")
+            target = ("tak" if config.tak_enabled != old.tak_enabled else "bbs") if mode_changed else "settings"
+            self.select(target if self.has_view(target) else "settings")
         self.toast(self.t("saved"))
         self.refresh_now()
         if shared.engine():  # the station server: other browsers show the new settings too
@@ -884,13 +898,15 @@ class App:
             else ft.Padding.symmetric(horizontal=16, vertical=6),
             bgcolor=ft.Colors.SURFACE_CONTAINER,
         )
+        self.rail_divider = ft.VerticalDivider(width=1)
+        self.rail_box.visible = self.rail_divider.visible = not self.side_menu
         self.page.controls.clear()
         self.page.add(
             ft.SafeArea(
                 ft.Row(
-                    ([] if self.side_menu else [self.rail_box, ft.VerticalDivider(width=1)])
-                    + [ft.Column([status, ft.Stack([self.holders[i] for i in stacked], expand=True)],
-                                 expand=True, spacing=0)],
+                    [self.rail_box, self.rail_divider,
+                     ft.Column([status, ft.Stack([self.holders[i] for i in stacked], expand=True)],
+                               expand=True, spacing=0)],
                     expand=True,
                     spacing=0,
                 ),
@@ -1009,7 +1025,10 @@ class App:
             if not self._building:  # a tap in the menu, not the screen being put together
                 self.toast(self.t("call_required"), error=True)
                 self.page.run_task(self.view("settings").require_call)
-        index = next(i for i, v in enumerate(self.views) if v.key == key)
+        index = next((i for i, v in enumerate(self.views) if v.key == key), None)
+        if index is None:
+            index = 0
+            key = self.views[0].key
         _LAST_SCREEN[:] = [key]
         self.current = index
         chosen = self._menu_index(self.views[index])
@@ -1176,14 +1195,18 @@ class App:
     def set_menu_hidden(self, hidden: bool) -> None:
         """From Settings (a computer): the menu behind ☰ or the rail, at once and saved."""
         self.engine.config.menu_hidden = bool(hidden)
-        self.page.run_task(asyncio.to_thread, save_config, self.engine.config, self.folder)
-        self.build()
+        self.side_menu = self.compact or bool(self.engine.config.menu_hidden)
+        self.page.drawer = self.drawer if self.side_menu else None
+        self.menu_btn.visible = self.side_menu
+        self.rail_box.visible = self.rail_divider.visible = not self.side_menu
+        self._show_update()
+        self.save_config_soon()
         self.refresh_now()
 
     def set_theme(self, choice: str) -> None:
         """From Settings: applied at once and saved."""
         self.engine.config.theme = choice if choice in theme.MODES else "auto"
-        self.page.run_task(asyncio.to_thread, save_config, self.engine.config, self.folder)
+        self.save_config_soon()
         self.page.run_task(self.apply_theme)
 
     def _update_status(self) -> None:
@@ -1297,11 +1320,12 @@ class App:
         value = getattr(state, "value", state)
         _LOGGER.info("Lifecycle: %s (screen %s)", value, getattr(self, "current", None))
         if value in ("resume", "show"):
-            if not self._foreground:
+            was_bg = not self._foreground
+            self._foreground = True
+            if was_bg:
                 self._resumed_at = time.monotonic()
                 with contextlib.suppress(Exception):  # back on screen: the whole screen sent again, fresh
                     self.refresh_now()
-            self._foreground = True
             with contextlib.suppress(Exception):  # a radio plugged in meanwhile: connect it now
                 self.engine.connection.retry_now()
             if getattr(self, "_open_pending", None):  # a message notification was tapped (or the app opened)
@@ -1336,6 +1360,8 @@ class App:
                 await asyncio.sleep(5)
                 continue
             up = await asyncio.to_thread(self._internet_up)
+            if self._closing:
+                return
             if self._checking_paused():
                 continue  # it went to the background while asking: the answer means nothing
             fails = 0 if up else fails + 1
@@ -1483,7 +1509,7 @@ class App:
 
     def save_config_soon(self) -> None:
         """Save a view-only choice in the background; the connection is not restarted."""
-        self.page.run_task(asyncio.to_thread, save_config, self.engine.config, self.folder)
+        self.page.run_task(self._save_config, self.engine.config)
 
     def set_show_internet(self, value: bool) -> None:
         """Map and station list share this choice; it is saved, the connection is not restarted."""
