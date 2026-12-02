@@ -1158,6 +1158,14 @@ class App:
             return
         if getattr(getattr(self.page, "session", None), "connection", True) is None:
             return  # the browser went away (web): nothing to draw until it reconnects
+        if self.screen_hidden():  # drawn again on resume; only what must go on meanwhile
+            for v in self.views:
+                if v.built:
+                    try:
+                        v.refresh_hidden()
+                    except Exception:  # noqa: BLE001
+                        _LOGGER.exception("Refreshing %s in the background failed", v.key)
+            return
         self._update_status()
         try:
             self.views[self.current].refresh()
@@ -1338,6 +1346,10 @@ class App:
                 self._resumed_at = time.monotonic()
                 with contextlib.suppress(Exception):  # back on screen: the whole screen sent again, fresh
                     self.refresh_now()
+                for v in getattr(self, "views", []):
+                    if v.built:
+                        with contextlib.suppress(Exception):
+                            v.resumed()
             with contextlib.suppress(Exception):  # a radio plugged in meanwhile: connect it now
                 self.engine.connection.retry_now()
             if getattr(self, "_open_pending", None):  # a message notification was tapped (or the app opened)
@@ -1358,6 +1370,11 @@ class App:
                 with contextlib.suppress(Exception):  # unread messages left on screen: they stay in the notifications
                     self._unread_notice()
             self._foreground = False
+
+    def screen_hidden(self) -> bool:
+        """A phone app not on screen: nothing drawn would be seen, and drawing it (with the background service
+        keeping the app running) only costs battery. A computer's window behind others goes on drawing."""
+        return self.mobile and not self._foreground
 
     def _checking_paused(self) -> bool:
         """In the background (or just back) a phone may cut the app off the network for a while

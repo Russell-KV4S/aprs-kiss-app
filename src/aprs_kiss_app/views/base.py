@@ -65,6 +65,13 @@ class View:
     def shown(self) -> None:
         self.refresh()
 
+    def refresh_hidden(self) -> None:
+        """Instead of `refresh` while the phone app is not on screen, for every built view: only what must go on
+        unseen (sounds, notifications). No drawing for its own sake, and no page.update()."""
+
+    def resumed(self) -> None:
+        """The phone app is back on screen: catch up on what was left alone meanwhile."""
+
     def can_back(self) -> bool:
         """Something inside the screen to go back from (an open conversation on a phone)."""
         return False
