@@ -18,6 +18,8 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 - **Messages without accents** (Settings › Station): for radios that show only plain letters – many Kenwoods and
   Yaesus turn "Děkuji" into garbage. With it on, messages, bulletins, APRS Thursday and OTA go as "Dekuji";
   Cyrillic and other scripts stay as they are. Off by default.
+- **Icom radios over a serial port**: picking a port whose name says ICOM (e.g. an ID-5200's Bluetooth port on a Mac)
+  fills in 38400 baud, with a note that this is only what worked with some Icom radios – not confirmed for every model.
 - **A sound when your message is acknowledged** (Settings › Sounds, on by default): a short high "ding-ding".
 
 ## 1.19.0 – 2026-12-01

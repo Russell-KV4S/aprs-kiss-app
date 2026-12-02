@@ -72,6 +72,16 @@ def serial_ports() -> list[tuple[str, str]]:
     return ports
 
 
+# Ports of Icom radios (macOS: "cu.ICOMBTID-5200") that sent KISS at 38400 baud, not 9600: the speed is filled in,
+# with a note that it is only what worked with some of them
+ICOM_BAUD = "38400"
+
+
+def suggested_baud(device: str, description: str = "") -> str | None:
+    """A speed to fill in for this port, or None to leave the one chosen."""
+    return ICOM_BAUD if "ICOM" in f"{device} {description}".upper() else None
+
+
 TEXT = 14
 
 
@@ -207,7 +217,9 @@ class SettingsView(View):
         self.host = ft.TextField(label=t("host"), value=c.host, width=240)
         self.port = ft.TextField(label=t("port"), value=str(c.port), width=110, input_filter=num, keyboard_type=ft.KeyboardType.NUMBER)
         self.device = ft.Dropdown(label=t("device"), value=c.device or None, editable=True, expand=True,
-                                  options=self._port_options(c.device))
+                                  options=self._port_options(c.device), on_select=lambda _e: self._device_chosen())
+        self.baud_note = ft.Text(t("baud_icom_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT,
+                                 visible=bool(suggested_baud(c.device or "")))
         self.baudrate = ft.Dropdown(label=t("baudrate"), value=str(c.baudrate), width=120 if self.app.compact else 150,
                                     editable=True,
                                     options=[ft.DropdownOption(key=b, text=b) for b in BAUDRATES])
@@ -548,7 +560,7 @@ class SettingsView(View):
         form = ft.Column(
             [
                 self.intro,
-                tnc := _section(t("tnc_section"), ft.Icons.CABLE, self.tnc_enabled, self.tnc_box, self.connection, self.tcp_row, self.serial_row, self.dw_box, self.txdelay, self.tx_on_start, self.radio_freq_row, expanded=first),
+                tnc := _section(t("tnc_section"), ft.Icons.CABLE, self.tnc_enabled, self.tnc_box, self.connection, self.tcp_row, self.serial_row, self.baud_note, self.dw_box, self.txdelay, self.tx_on_start, self.radio_freq_row, expanded=first),
                 station := _section(t("station"), ft.Icons.PERSON_PIN_CIRCLE, ft.Row([self.call]), self.profile_rows,
                          ft.Row([self.comment]), self.path,
                          ft.Row([self.lat, self.lon, self.pick_btn], wrap=True,
@@ -832,6 +844,7 @@ class SettingsView(View):
         self.tcp_row.visible = not serial and kind != "direwolf"
         self.serial_row.visible = serial
         self.baudrate.visible = kind not in ("bt", "ble")  # a Bluetooth link has no line speed
+        self.baud_note.visible = kind == "serial" and bool(suggested_baud(self.device.value or ""))
         self.radio_freq_row.visible = kind in ("bt", "ble")  # the radios with a KISS TNC talk Bluetooth
         self.device.label = {"bt": self.t("bt_device"), "ble": self.t("ble_device")}.get(kind, self.t("device"))
         if update:
@@ -1070,6 +1083,16 @@ class SettingsView(View):
             self.app.page.update()
 
         pickmap.show(self.app, start, picked)
+
+    def _device_chosen(self) -> None:
+        """A serial port picked: an Icom's gets 38400 baud filled in, with a note that it is only a suggestion."""
+        device = self.device.value or ""
+        desc = next((o.text or "" for o in self.device.options if o.key == device), "")
+        baud = suggested_baud(device, desc)
+        if baud:
+            self.baudrate.value = baud
+        self.baud_note.visible = bool(baud)
+        self.app.page.update()
 
     def _refresh_gps_ports(self) -> None:
         self.gps_device.options = self._port_options(self.gps_device.value)
