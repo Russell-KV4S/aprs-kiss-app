@@ -6,7 +6,10 @@ import pathlib
 import sys
 import tempfile
 import time
-import tty
+try:
+    import tty
+except ImportError:
+    tty = None
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
@@ -55,6 +58,7 @@ class NmeaTest(unittest.TestCase):
 
 
 class ReaderTest(unittest.IsolatedAsyncioTestCase):
+    @unittest.skipIf(tty is None or not hasattr(os, "openpty"), "POSIX pty required")
     async def test_reads_a_serial_port_and_finds_the_speed(self):
         master, slave = os.openpty()
         tty.setraw(slave)
@@ -80,6 +84,31 @@ class ReaderTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(fixes)
         self.assertAlmostEqual(fixes[-1], 49.620358, places=5)
         self.assertEqual(reader.speed, 9600)  # the first speed tried; a pty takes any
+
+    async def test_leading_whitespace_nmea_triggers_on_fix_and_start_restarts_done_task(self):
+        fixes = []
+
+        class DummyWriter:
+            def close(self):
+                pass
+
+        async def fake_open(device, baudrate):
+            sr = asyncio.StreamReader()
+            sr.feed_data(("  " + RMC + "\r\n").encode("ascii"))
+            sr.feed_eof()
+            return sr, DummyWriter()
+
+        reader = gps.GpsReader("fake", 9600, lambda f: fixes.append(f.latitude), opener=fake_open)
+        reader._task = asyncio.create_task(asyncio.sleep(0))
+        await reader._task
+        await reader.start()
+        for _ in range(50):
+            if fixes:
+                break
+            await asyncio.sleep(0.01)
+        await reader.stop()
+        self.assertEqual(len(fixes), 1)
+        self.assertAlmostEqual(fixes[0], 49.620358, places=5)
 
 
 class EngineGpsTest(unittest.TestCase):
