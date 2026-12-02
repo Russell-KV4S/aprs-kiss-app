@@ -71,8 +71,15 @@ def show(app: App, start: tuple[float, float] | None, on_pick: Callable[[float, 
 
     show_where()
     width = min(900, (app.page.width or 900) - (24 if app.compact else 120))
-    height = min(640, (app.page.height or 700) - (260 if app.compact else 220))
+    # room left for the title, the hint and the row with the buttons under the map (they must not cover it)
+    height = max(220, min(600, (app.page.height or 700) - (340 if app.compact else 330)))
     ok.on_click = done
+    buttons = [ft.TextButton(t("cancel"), on_click=cancel), ok]
+    if app.compact:  # a phone: the coordinates, the buttons under them
+        bottom = ft.Column([where, ft.Row(buttons, alignment=ft.MainAxisAlignment.END)], spacing=4, tight=True)
+    else:
+        bottom = ft.Row([ft.Container(where, expand=True), *buttons],
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER)
     app.page.show_dialog(ft.AlertDialog(
         modal=True,
         title=ft.Text(t("pick_title")),
@@ -81,7 +88,6 @@ def show(app: App, start: tuple[float, float] | None, on_pick: Callable[[float, 
             ft.Text(t("pick_hint"), size=13, color=ft.Colors.ON_SURFACE_VARIANT),
             ft.Container(ft.Stack([the_map, controls.control, base.credit], expand=True),
                          width=width, height=height, border_radius=8, clip_behavior=ft.ClipBehavior.HARD_EDGE),
-            where,
+            ft.Container(bottom, padding=ft.Padding.only(top=6)),
         ], tight=True, spacing=8),
-        actions=[ft.TextButton(t("cancel"), on_click=cancel), ok],
     ))
