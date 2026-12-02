@@ -336,14 +336,14 @@ class App:
         self.refresh_now()
 
     async def send_position_text(self, lat: float, lon: float, where: str, locator: bool = False) -> None:
-        """A position (picked on the map) to everybody in the chat, or into a message being written;
+        """A position (picked on the map) into the chat line or a message being written – never sent by itself;
         as coordinates, or as a Maidenhead locator ("LOC JO70XQ")."""
         from aprs_kiss_core.geotext import position_to_locator, write_position  # noqa: PLC0415
 
         text = f"LOC {position_to_locator(lat, lon)}" if locator else write_position(lat, lon)
         if where == "chat":
-            if await self.guard(self.engine.send_chat(text)):
-                self.toast(self.t("pos_sent_chat"))
+            self.select("chat")  # built first, then the text into its line
+            self.view("chat").insert_text(text)
         else:
             self.view("messages").insert_text(text)
             self.select("messages")

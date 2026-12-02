@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.19.7" date="2026-12-02" type="development">
+      <description>
+        <p>Quicker APRS OTA with a spinner while sending; the position button only fills in; a bigger packet chat input with a count, saving and deleting the chat.</p>
+      </description>
+    </release>
     <release version="1.19.6" date="2026-12-02" type="development">
       <description>
         <p>APRS OTA bot answers come as notifications; forget all heard stations at once; many fixes from a code review.</p>

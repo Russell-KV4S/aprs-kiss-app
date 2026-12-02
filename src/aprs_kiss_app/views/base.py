@@ -334,3 +334,30 @@ def confirm_link(app, url: str) -> None:
         actions=[ft.TextButton(t("cancel"), on_click=lambda _e: app.page.pop_dialog()),
                  ft.FilledButton(t("link_open"), icon=ft.Icons.OPEN_IN_NEW, on_click=go)],
     ))
+
+
+def position_menu(app, insert) -> ft.PopupMenuButton:
+    """The position button of the chat and of a message: it asks what to put in – where we are now, or a place
+    picked on the map – and only writes its coordinates into the text; sending stays with the user."""
+    t = app.t
+
+    def mine(_e) -> None:
+        here = app.engine.my_position()
+        if not here:
+            app.toast(t("no_position"), error=True)
+            return
+        from aprs_kiss_core.geotext import write_position  # noqa: PLC0415
+
+        insert(write_position(*here))
+
+    def on_map(_e) -> None:
+        from aprs_kiss_core.geotext import write_position  # noqa: PLC0415
+
+        from .. import pickmap  # noqa: PLC0415
+
+        pickmap.show(app, None, lambda lat, lon: insert(write_position(lat, lon)), title=t("pos_insert_map").rstrip("…"))
+
+    return ft.PopupMenuButton(icon=ft.Icons.MY_LOCATION, tooltip=t("pos_insert"), items=[
+        ft.PopupMenuItem(t("pos_insert_here"), icon=ft.Icons.GPS_FIXED, on_click=mine),
+        ft.PopupMenuItem(t("pos_insert_map"), icon=ft.Icons.MAP_OUTLINED, on_click=on_map),
+    ])

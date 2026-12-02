@@ -4,6 +4,19 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.7 – 2026-12-02 (beta)
+
+- **APRS OTA is quicker and shows it is working**: *Chase* (and every command to the bot) puts a spinner on the
+  button and in the header at once and locks the dialog, so a second tap sends nothing twice; the dialog closes
+  once the command went out, or stays with the reason when it could not. The screen no longer rebuilds its whole
+  feed and the list of ops on every bot answer and every 20 seconds – only what changed is sent to the phone.
+- **The position button only fills in, never sends**: in the packet chat and in Messages it asks *My current
+  position* or *Pick a place on the map…* and puts the coordinates into the text; you send it yourself. The map's
+  long-press *into the chat* items work the same way now.
+- **Packet chat**: a bigger input (two to five lines, the text wraps; Enter sends, Shift+Enter a new line) with a
+  character count – past one frame it says into how many frames the text goes. The ⋮ menu saves the conversation
+  as a .txt file and deletes the whole chat after a question (it cannot be undone).
+
 ## 1.19.6 – 2026-12-02 (beta)
 
 - **APRS OTA answers as notifications**: a chaser on your op, a QSL or an award from the OTA bot now comes as a
