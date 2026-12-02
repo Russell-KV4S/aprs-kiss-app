@@ -168,17 +168,25 @@ class FilesView(View):
 
     async def _pick(self, _e) -> None:
         try:
-            files = await ft.FilePicker().pick_files(dialog_title=self.t("files_send"))
+            files = await ft.FilePicker().pick_files(
+                dialog_title=self.t("files_send"),
+                with_data=bool(self.app.mobile or getattr(self.app.page, "web", False)))
         except Exception as err:  # noqa: BLE001 - no picker (some web setups)
             _LOGGER.warning("File picker failed: %s", err)
             files = None
-        if not files or not files[0].path:
+        if not files:
             return
         f = files[0]
-        try:
-            data = await asyncio.to_thread(Path(f.path).read_bytes)
-        except OSError as err:
-            self.app.toast(str(err), error=True)
+        raw = getattr(f, "bytes", None)
+        if raw is not None:
+            data = bytes(raw)
+        elif f.path:
+            try:
+                data = await asyncio.to_thread(Path(f.path).read_bytes)
+            except OSError as err:
+                self.app.toast(str(err), error=True)
+                return
+        else:
             return
         await self._take(f.name, data)
 
