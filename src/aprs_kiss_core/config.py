@@ -132,6 +132,7 @@ class Config:
     bulletin_km: int = 150  # the Bulletins screen: bulletins from stations this far (0 = all); heard by radio always
     winlink_password: str = ""  # Winlink (APRSLink, WLNK-1): only characters of it go on air, never the password
     stations_sort: str = "time"  # the Stations list: "time" (last heard first), "distance" (nearest first), "call"
+    map_spread: bool = True  # zoomed in (500 m): markers that would cover each other spread out, a grey line to the place
     map_count: bool = True  # under the map's buttons: how many stations are on the map
     map_weather: bool = True  # the map's corner shows the temperature from the weather stations around us
     map_radar: bool = False  # weather radar over the online map (NEXRAD in the US, LibreWXR elsewhere)

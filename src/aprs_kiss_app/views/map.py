@@ -80,6 +80,7 @@ GRID_TEXT = "#CCC62828"  # …and the squares' names
 PATH_COLOR = "#00897B"  # the way a packet came: station → digipeaters → iGate → us
 NAV_COLOR = "#0D47A1"  # the line to where the navigation goes, a followed station's way
 COURSE_COLOR = "#C62828"  # the arrow at a moving station's symbol
+OVERLAP_PX = 22  # markers closer than this (their symbols' discs touch) count as one place for a tap
 LEADER_COLOR = "#8E8E8E"  # from a spread-out marker to where the station really is
 FOLLOW_ZOOM = 13.0  # while the tracker runs the map follows us at this zoom…
 FOLLOW_IDLE_SECONDS = 15.0  # …and comes back to it this long after the map was last moved by hand
@@ -1008,6 +1009,8 @@ class MapView(View):
                                              self._toggle_count)
         tags, self.tags_check = check_item(self.t("map_tag_colors"), ft.Icons.PALETTE_OUTLINED,
                                            self.engine.config.map_tag_colors, self._toggle_tag_colors)
+        spread_item, self.spread_check = check_item(self.t("map_spread"), ft.Icons.SCATTER_PLOT_OUTLINED,
+                                                    self.engine.config.map_spread, self._toggle_spread)
         symbols, self.symbols_check = check_item(self.t("map_aprs_symbols"), ft.Icons.CATEGORY_OUTLINED,
                                                  self.engine.config.map_aprs_symbols, self._toggle_aprs_symbols)
         legend = ft.PopupMenuItem(self.t("legend"), icon=ft.Icons.HELP_OUTLINE,
@@ -1017,7 +1020,7 @@ class MapView(View):
                                        on_click=lambda _e: nav_ui.open_routes(self.app))
         locators, self.loc_check = check_item(self.t("map_locators"), ft.Icons.GRID_4X4, self.engine.config.map_locators,
                                               self._toggle_locators)
-        self.source_btn = MapSourceButton(self.app, [self.muted, tags, tag_lines, routes_item, locators, symbols, weather,
+        self.source_btn = MapSourceButton(self.app, [self.muted, tags, tag_lines, spread_item, routes_item, locators, symbols, weather,
                                                      self.radar_item, count, legend])
         return self.source_btn.control
 
@@ -1077,7 +1080,7 @@ class MapView(View):
         self._zoom = zoom
         # the markers' spread depends on the zoom, and is on only from a scale of 500 m in
         if (abs(zoom - getattr(self, "_layout_zoom", zoom)) >= 0.3
-                or spreads(zoom, lat) != getattr(self, "_layout_spread", None)):
+                or self._spreading(zoom, lat) != getattr(self, "_layout_spread", None)):
             self._signature = None
             self._last_build = 0
             self.refresh()
@@ -1184,6 +1187,66 @@ class MapView(View):
             ),
         )
 
+    def _spreading(self, zoom: float, lat: float) -> bool:
+        """Markers spread apart (with a grey line to the real place): only when zoomed in, and when not switched
+        off in the map's menu (then every marker is exactly where its station is, over each other)."""
+        return bool(self.engine.config.map_spread) and spreads(zoom, lat)
+
+    def overlapping(self, call: str | None) -> list[str | None]:
+        """The stations whose markers lie over the tapped one's (it first, then the nearest); None is our own."""
+        drawn = getattr(self, "_drawn", {})
+        if call not in drawn:
+            return [call]
+        zoom = self._zoom
+        x0, y0 = to_px(*drawn[call][0], zoom)
+        reach = OVERLAP_PX * max(1.0, self.text_scale)
+        near = []
+        for other, ((lat, lon), _icon) in drawn.items():
+            x, y = to_px(lat, lon, zoom)
+            d = math.hypot(x - x0, y - y0)
+            if d <= reach:
+                near.append((d if other != call else -1.0, other))
+        return [c for _d, c in sorted(near)]
+
+    def _station_tapped(self, call: str | None) -> None:
+        """A marker tapped: the station (our own: who hears us); markers over each other: a list to pick from."""
+        def open_one(c: str | None) -> None:
+            if c is None:
+                open_hearing(self.app)
+            else:
+                self.app.show_station(c)
+
+        calls = self.overlapping(call)
+        if len(calls) < 2:
+            open_one(call)
+            return
+
+        def pick(c: str | None):
+            def go(_e) -> None:
+                self.app.page.pop_dialog()
+                open_one(c)
+            return go
+
+        me = self.engine.status()["callsign"] or self.t("my_position")
+
+        drawn = self._drawn
+        self.app.show_dialog(ft.AlertDialog(
+            title=ft.Text(self.t("map_here_title", n=len(calls))),
+            content=ft.Column([
+                ft.ListTile(leading=ft.Container(self._symbol(drawn[c][1], None), width=32), title=ft.Text(c or me, weight=ft.FontWeight.BOLD if c is None else None),
+                            dense=True, on_click=pick(c))
+                for c in calls], tight=True, scroll=ft.ScrollMode.AUTO, width=340),
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+        ))
+
+    def _toggle_spread(self, _e) -> None:
+        conf = self.engine.config
+        conf.map_spread = not conf.map_spread
+        self.spread_check.value = conf.map_spread
+        self.app.save_config_soon()
+        self.force()
+        self.app.page.update()
+
     @staticmethod
     def _dot(lat: float, lon: float) -> fm.Marker:
         """Where a moved marker's station really is: a small grey dot at the end of its line."""
@@ -1258,7 +1321,7 @@ class MapView(View):
         self._layout_zoom = self._zoom
         me = len(wanted) - 1 if here else None  # our own station stays where it is
         # only from a scale of 500 m in: further out every marker is where its station is, over each other, no lines
-        self._layout_spread = spreads(self._zoom, self.base.center[0])
+        self._layout_spread = self._spreading(self._zoom, self.base.center[0])
         if self._layout_spread:
             shown = spread([(k[1], k[2]) for k in wanted], self._zoom, fixed=me,
                            sizes=[label_size(k[0], k[6], self.text_scale) for k in wanted], scale=self.text_scale)
@@ -1271,8 +1334,8 @@ class MapView(View):
             marker = self._cache.get(ckey)
             if marker is None:
                 call, _lat, _lon, icon, color, bold, freq, via, course = key[:9]
-                click = ((lambda _e: open_hearing(self.app)) if len(key) > 9  # our own: who hears us
-                         else (lambda _e, c=call: self.app.show_station(c)))
+                click = ((lambda _e: self._station_tapped(None)) if len(key) > 9  # our own: who hears us
+                         else (lambda _e, c=call: self._station_tapped(c)))
                 marker = self._marker(slat, slon, call, icon, color, on_click=click, bold=bold, freq=freq, via=via,
                                       course=course)
             if ckey in cache:
@@ -1290,6 +1353,8 @@ class MapView(View):
                     dots.append(cache[dkey])
         markers = markers + dots  # the dots on top: where a group really is must always show
         self._cache = cache
+        # where each station's marker is drawn now: a tap on markers lying over each other offers them all
+        self._drawn = {(key[0] if len(key) <= 9 else None): (pos, key[3]) for key, pos in zip(wanted, shown)}
         if [id(m) for m in markers] != [id(m) for m in self.markers.markers]:
             self.markers.markers = markers
         self._draw_trails(trails + leaders)
