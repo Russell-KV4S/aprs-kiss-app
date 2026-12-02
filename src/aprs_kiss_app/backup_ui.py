@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 
 import flet as ft
 
-from aprs_kiss_core import backup
+from aprs_kiss_core import backup, diskguard
 from aprs_kiss_core.config import VERSION
 
 if TYPE_CHECKING:
@@ -50,9 +50,11 @@ async def daily(app: App) -> None:
         if conf.backup_auto and not app.mobile:
             dest = folder_of(conf)
             try:
-                if await asyncio.to_thread(backup.due, dest, time.time(), DAILY_HOURS):
+                if diskguard.low(dest):
+                    pass  # the disk is nearly full: no new backup today (the old ones stay)
+                elif await asyncio.to_thread(backup.due, dest, time.time(), DAILY_HOURS):
                     path = await asyncio.to_thread(backup.write, app.folder, dest, VERSION)
-                    gone = await asyncio.to_thread(backup.prune, dest, conf.backup_keep)
+                    gone = await asyncio.to_thread(backup.prune, dest, conf.backup_keep or 365)  # never without end
                     _LOGGER.info("Daily backup %s (%d old ones removed)", path, len(gone))
             except OSError as err:
                 _LOGGER.warning("Daily backup into %s failed: %s", dest, err)
@@ -189,46 +191,55 @@ class BackupSection:
             self.app.toast(f"{self.t('copied')}: {dest}")
 
     async def _restore(self, _e) -> None:
-        t = self.t
-        if self.app.shared_station():
-            self._say(t("backup_restore_station"), error=True)
+        await restore(self.app, lambda text, error=False: self._say(text, error))
+
+
+async def restore(app: App, say=None) -> None:
+    """Pick a backup, check it, ask, put it aside and start the app again with it (Settings, the first-start
+    assistant). `say(text, error)` shows a problem where the user looks; else a message bar."""
+    t = app.t
+    if say is None:
+        def say(text: str, error: bool = False) -> None:
+            app.toast(text, error=error)
+    if app.shared_station():
+        say(t("backup_restore_station"), error=True)
+        return
+    try:
+        files = await ft.FilePicker().pick_files(dialog_title=t("backup_restore"), allowed_extensions=["zip"])
+    except Exception as err:  # noqa: BLE001
+        say(str(err), error=True)
+        return
+    if not files or not files[0].path:
+        return
+    source = Path(files[0].path)
+    try:
+        manifest = await asyncio.to_thread(backup.inspect, source)
+    except backup.BackupError as err:
+        say(f"{t('backup_bad')}: {err}", error=True)
+        return
+
+    async def go(_e) -> None:
+        app.page.pop_dialog()
+        try:
+            await asyncio.to_thread(backup.stage, app.folder, source)
+        except (backup.BackupError, OSError) as err:
+            say(f"{t('backup_bad')}: {err}", error=True)
             return
         try:
-            files = await ft.FilePicker().pick_files(dialog_title=t("backup_restore"), allowed_extensions=["zip"])
-        except Exception as err:  # noqa: BLE001
-            self._say(str(err), error=True)
-            return
-        if not files or not files[0].path:
-            return
-        source = Path(files[0].path)
-        try:
-            manifest = await asyncio.to_thread(backup.inspect, source)
-        except backup.BackupError as err:
-            self._say(f"{t('backup_bad')}: {err}", error=True)
-            return
+            await app.restart()
+        except Exception:  # noqa: BLE001 - the backup waits: it is restored at the next start anyway
+            _LOGGER.exception("Restart after the restore failed")
+            app.toast(t("backup_restart_needed"), seconds=30)
 
-        async def go(_e) -> None:
-            self.app.page.pop_dialog()
-            try:
-                await asyncio.to_thread(backup.stage, self.app.folder, source)
-            except (backup.BackupError, OSError) as err:
-                self._say(f"{t('backup_bad')}: {err}", error=True)
-                return
-            try:
-                await self.app.restart()
-            except Exception:  # noqa: BLE001 - the backup waits: it is restored at the next start anyway
-                _LOGGER.exception("Restart after the restore failed")
-                self.app.toast(t("backup_restart_needed"), seconds=30)
-
-        created = str(manifest.get("created", ""))[:16].replace("T", " ")
-        self.app.show_dialog(ft.AlertDialog(
-            modal=True,
-            title=ft.Text(t("backup_restore_title")),
-            content=ft.Column([
-                ft.Text(t("backup_restore_what", created=created, version=manifest.get("version", "?"),
-                          platform=manifest.get("platform", "?"), n=manifest.get("files", "?"))),
-                ft.Text(t("backup_restore_warn"), color=ft.Colors.ERROR),
-            ], tight=True, width=520),
-            actions=[ft.TextButton(t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
-                     ft.FilledButton(t("backup_restore_go"), icon=ft.Icons.SETTINGS_BACKUP_RESTORE, on_click=go)],
-        ))
+    created = str(manifest.get("created", ""))[:16].replace("T", " ")
+    app.show_dialog(ft.AlertDialog(
+        modal=True,
+        title=ft.Text(t("backup_restore_title")),
+        content=ft.Column([
+            ft.Text(t("backup_restore_what", created=created, version=manifest.get("version", "?"),
+                      platform=manifest.get("platform", "?"), n=manifest.get("files", "?"))),
+            ft.Text(t("backup_restore_warn"), color=ft.Colors.ERROR),
+        ], tight=True, width=520),
+        actions=[ft.TextButton(t("cancel"), on_click=lambda _e: app.page.pop_dialog()),
+                 ft.FilledButton(t("backup_restore_go"), icon=ft.Icons.SETTINGS_BACKUP_RESTORE, on_click=go)],
+    ))

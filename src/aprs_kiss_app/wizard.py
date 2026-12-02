@@ -115,6 +115,16 @@ class Wizard:
 
     # ─── the steps ──────────────────────────────────────────────────────
 
+    async def _restore(self, _e) -> None:
+        """A backup from before (this or another device): its settings, messages and the rest instead of the steps."""
+        from .backup_ui import restore  # noqa: PLC0415
+
+        def say(text: str, error: bool = False) -> None:
+            self.error.value, self.error.visible = text, True
+            self.app.page.update()
+
+        await restore(self.app, say)
+
     def _hint(self, key: str) -> ft.Text:
         return ft.Text(self.t(key), size=13, color=ft.Colors.ON_SURFACE_VARIANT)
 
@@ -124,7 +134,13 @@ class Wizard:
         self.error.visible = False
         if self.step == 1:
             self.body.controls = [ft.Text(t("wiz_call_title"), weight=ft.FontWeight.BOLD, size=16),
-                                  self._hint("wiz_call_hint"), self.call]
+                                  self._hint("wiz_call_hint"), self.call,
+                                  # moving from another computer or phone: everything back from its backup
+                                  ft.Container(ft.Column([
+                                      self._hint("wiz_restore_hint"),
+                                      ft.OutlinedButton(t("backup_restore"), icon=ft.Icons.SETTINGS_BACKUP_RESTORE,
+                                                        on_click=self._restore)], spacing=4, tight=True),
+                                      padding=ft.Padding.only(top=8))]
         elif self.step == 2:
             self.body.controls = [ft.Text(t("wiz_pos_title"), weight=ft.FontWeight.BOLD, size=16),
                                   self._hint("wiz_pos_hint"), self.source, self.gps_port,

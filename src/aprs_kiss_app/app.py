@@ -25,7 +25,7 @@ import flet as ft
 from aprs_kiss_core import android_bt, backup, android_usb, ble, deviceid, drivedetect, history, ota, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
 from . import android_notify, ble_flet, charts, desktop_notify, nav_ui
-from aprs_kiss_core import startmode
+from aprs_kiss_core import diskguard, startmode
 from aprs_kiss_core.config import SESSION_ONLY, VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
 
 from . import theme
@@ -77,7 +77,9 @@ THEME_EVERY = 6  # ticks: the desktop theme is looked at every 30 s
 
 
 _LIVE_APPS: "weakref.WeakSet[App]" = weakref.WeakSet()
-_STARTED: list[bool] = []  # the start mode is applied once per run (not again for a new window or after a restore)
+_STARTED: list[bool] = []
+_DISK_LOW: list[float] = []  # when writing by itself paused for a nearly full disk (diskguard.on_low)
+diskguard.on_low = lambda _path: _DISK_LOW.append(time.time())  # the start mode is applied once per run (not again for a new window or after a restore)
 _LAST_SCREEN: list[str] = []  # the screen on show, for a new session in the same process (Android restarts)  # the app's sessions still running (normally one)
 
 COMPACT_WIDTH = 700  # narrower than this (a phone): the compact layout
@@ -97,6 +99,7 @@ class App:
         self.update_state = updates.UpdateState()
         self._desktop_dark: bool | None = None
         self._building = False
+        self._disk_told = 0.0
         self.compact = False  # a phone: a menu sliding in from the side instead of the rail, a slimmer top bar
 
     # ─── start and stop ───────────────────────────────────────────────────
@@ -1146,6 +1149,9 @@ class App:
                 if n % THEME_EVERY == 0 and self.engine.config.theme == "auto":
                     await self.apply_theme()
                 self.refresh_now()
+                if _DISK_LOW and _DISK_LOW[-1] > self._disk_told:  # the disk is nearly full: said once an hour
+                    self._disk_told = _DISK_LOW[-1]
+                    self.toast(self.t("disk_low", mb=diskguard.MIN_FREE_MB), error=True, seconds=15)
             except Exception:  # noqa: BLE001
                 _LOGGER.exception("Tick")
             try:
@@ -1309,6 +1315,9 @@ class App:
                 android_notify.cancel()
                 self._offer_tracker_off()
         elif value in ("pause", "hide", "detach"):
+            if self._foreground:
+                with contextlib.suppress(Exception):  # unread messages left on screen: they stay in the notifications
+                    self._unread_notice()
             self._foreground = False
 
     def _checking_paused(self) -> bool:
@@ -1846,6 +1855,30 @@ class App:
                 and self.android:
             self._open_pending = ("chat", "")  # a tap on it brings the app back: to the chat
 
+    def _unread_notice(self) -> None:
+        """Android: unread messages as a quiet notification that stays until they are read (the red count on ☰
+        alone was easy to miss); gone when nothing is unread."""
+        if not self.android or not self.has_view("messages"):
+            return
+        total = self.view("messages").unread_total
+        if not total:
+            android_notify.cancel(android_notify.MESSAGE_ID)
+            return
+        sender, text = getattr(self, "_last_unread", ("", ""))
+        if not sender:
+            unread = self.view("messages").unread
+            sender = next(iter(unread), "") if unread else ""
+            text = ""
+        title = self.t("message_from", call=sender) if sender else self.t("unread_total", n=total)
+        if self._system_notify(title, text or self.t("unread_total", n=total), android_notify.MESSAGE_ID, total):
+            self._open_pending = ("messages", sender) if sender else None
+
+    def unread_changed(self) -> None:
+        """Messages read (or some new): the notification follows – gone once nothing is unread."""
+        if self.android and self.has_view("messages") and not self.view("messages").unread_total:
+            android_notify.cancel(android_notify.MESSAGE_ID)
+            self._last_unread = ("", "")
+
     def _open_notified(self) -> None:
         """Back on screen after a message or chat notification: that conversation, the notification gone."""
         pending, self._open_pending = self._open_pending, None
@@ -1939,6 +1972,8 @@ class App:
         if self.current_key == "messages" and self.view("messages").selected == message["from"].upper():
             return
         sender = message["from"]
+        self._last_unread = (sender, message.get("text", ""))
+        self._unread_notice()  # on a phone also in the notifications, where it stays until read
 
         def open_it(_e) -> None:
             self.page.pop_dialog()

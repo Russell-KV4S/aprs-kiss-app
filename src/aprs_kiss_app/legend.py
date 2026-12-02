@@ -92,6 +92,14 @@ def visible(app: App, entry: dict) -> bool:
     return bool(entry.get("last_rf")) or app.engine.config.show_internet
 
 
+def heard_at(app: App, entry: dict) -> float:
+    """When the station was last heard, as the map and the list count it: with the internet hidden, by radio only –
+    a station heard by radio yesterday and on APRS-IS now is not "heard 0 min ago" for someone without a radio."""
+    if app.engine.config.show_internet:
+        return entry.get("last_heard") or 0
+    return entry.get("last_rf") or 0
+
+
 def internet_checkbox(app: App) -> ft.Checkbox:
     """The same choice on the map and in the list; changing it saves it and updates both."""
     return ft.Checkbox(label=app.t("show_internet"), value=app.engine.config.show_internet,

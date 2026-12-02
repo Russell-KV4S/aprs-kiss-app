@@ -6,6 +6,8 @@ Při prvním spuštění provede základním nastavením **průvodce** ve čtyř
 výběr na mapě nebo GPS), připojení (internet APRS-IS s doporučeným serverem, TNC nebo obojí) a tlačítko **TX**: přes
 rádio aplikace vysílá, jen když je TX vpravo nahoře zapnuté (po startu je vypnuté). *Přeskočit* nechá vše na
 Nastavení, jak je popsáno níž.
+Přecházíš z jiného počítače nebo telefonu? Už v prvním kroku je **Obnovit ze zálohy…** – vrátí nastavení, zprávy i
+vše ostatní.
 
 Mapa se otevře tam, kde jsi ji naposledy nechal, ve stejném měřítku (s běžícím trackerem na tvé poloze). Poprvé
 a bez známé polohy se otevře nad zemí, kterou má nastavené zařízení.
@@ -126,6 +128,7 @@ samostatně, ne jako tvoje stanice.
 - **Poloha ve zprávě**: vlastní poloha nebo místo vybrané na mapě, jako souřadnice nebo lokátor. Poloha napsaná ve
   zprávě se otevře na mapě. Stanice zmíněné v textu nabídne malé tlačítko u zprávy.
 - **Spot**: ohlášení aktivace SOTA, POTA, WWFF, GMA, hradů, majáků… přes APRS2SOTA, Camillu nebo APSPOT.
+- **MAIL** (aprs.wiki/mail) ve Službách: pošta a skupiny mezi stanicemi APRS (@ZNAČKA text, APRSM, del, join).
 - **APRS nety** (nahoře ve Službách): seznam netů z aprsnets.com – které právě běží, kolik je přihlášených, kdy začíná
   další. *Přihlásit se* připraví zprávu netu do konverzace (místo „tvého města“ doplní lokátor), stačí ji odeslat.
 - **Služby**: FIND, REPEAT (nejbližší převaděče), WXNOW (počasí), UTC, přelety satelitů, MAILMY – klepnutím se příkaz
@@ -416,6 +419,13 @@ proměnnou prostředí `APRS_KISS_START`. Takové spuštění uložené nastaven
 
 Jen na počítači. REST API (JSON), přes které jiný program zakládá, mění, zapíná a maže tvé APRS objekty. Potřebuje **klíč** (Kopírovat
 klíč, Nový klíč); standardně jen z tohoto počítače, volitelně i ze sítě. Popis v API.md.
+
+## Místo na disku
+
+Co aplikace zapisuje sama, má meze: logy terminálu (180 dní, nejvýš 100 MB), log BBS (při 1 MB se otočí), zaznamenaná
+trasa (týden, nejvýš 50 000 bodů), přijaté soubory (odmítnou se, když by se nevešly), denní zálohy (nikdy bez konce).
+Když na disku zbývá méně než 300 MB, všechno to se pozastaví, stanice dál běží a aplikace na to upozorní – důležité pro
+bezobslužné stanice na starém PC nebo na Raspberry Pi.
 
 ## Řešení potíží
 

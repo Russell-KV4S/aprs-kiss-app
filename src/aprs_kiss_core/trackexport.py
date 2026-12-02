@@ -42,22 +42,15 @@ def to_gpx(name: str, track, creator: str = "APRS & Packet") -> str:
 def to_kml(name: str, track) -> str:
     pts = _points(track)
     coords = " ".join(f"{lon:.6f},{lat:.6f}" for _t, lat, lon in pts)
-    when = "\n".join(f"        <when>{_iso(t)}</when>" for t, _la, _lo in pts)
-    gx = "\n".join(f"        <gx:coord>{lon:.6f} {lat:.6f} 0</gx:coord>" for _t, lat, lon in pts)
+    span = (f"<TimeSpan><begin>{_iso(pts[0][0])}</begin><end>{_iso(pts[-1][0])}</end></TimeSpan>" if pts else "")
     return f"""<?xml version="1.0" encoding="UTF-8"?>
-<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">
+<kml xmlns="http://www.opengis.net/kml/2.2">
   <Document>
     <name>{escape(name)}</name>
     <Placemark>
       <name>{escape(name)}</name>
+      {span}
       <LineString><tessellate>1</tessellate><coordinates>{coords}</coordinates></LineString>
-    </Placemark>
-    <Placemark>
-      <name>{escape(name)} (time)</name>
-      <gx:Track>
-{when}
-{gx}
-      </gx:Track>
     </Placemark>
   </Document>
 </kml>

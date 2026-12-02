@@ -1382,9 +1382,13 @@ class MapView(View):
             lat, lon = e.get("latitude"), e.get("longitude")
             if lat is None or lon is None or not area.contains(lat, lon):
                 continue
+            if not visible(self.app, e):
+                continue
+            if not conf.show_internet and e.get("last_heard") != e.get("last_rf"):
+                e = {**e, "last_heard": e.get("last_rf") or 0}  # the internet hidden: its age by radio only
             if recent and now - e["last_heard"] > recent:
                 continue
-            if not visible(self.app, e) or not mapfilter.shown(e, kinds, now, conf.map_objects):
+            if not mapfilter.shown(e, kinds, now, conf.map_objects):
                 continue
             if not mapfilter.in_reach(e, here, conf.aprsis_radius_km, conf.map_rf_km):
                 continue

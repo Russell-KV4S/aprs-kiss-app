@@ -24,6 +24,17 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
   app (within seconds of the full SGP4 model).
 - **Safer EMERGENCY**: it cannot be switched on without a real callsign (not N0CALL). Map markers and the EMERGENCY
   chip carry labels for screen readers.
+- **The disk never fills up by itself**: what the app writes on its own has limits – terminal logs (180 days, 100 MB),
+  the BBS log (rotated at 1 MB), the recorded track (a week, 50,000 points), received files (refused when they would
+  not fit, cut off when bigger than announced), daily backups (never without end). Under 300 MB free all of it pauses,
+  the station goes on, and the app says so – for unattended stations on an old PC or a Raspberry Pi.
+- **Restore from a backup in the first-start assistant**: moving to a new computer or phone takes one button.
+- **Unread messages stay in the phone's notifications** until they are read (also those that came while the app was on
+  screen); the notification goes once everything is read.
+- **Fixed**: with internet stations hidden, a station heard by radio yesterday and on APRS-IS now showed as heard
+  minutes ago; the map and the list now count only what the radio heard.
+- **MAIL** (aprs.wiki/mail) in Messages › Services: mail and groups between APRS stations.
+- A KML trail is one line (it was imported back as two).
 
 ## 1.19.4 – 2026-12-02 (beta)
 

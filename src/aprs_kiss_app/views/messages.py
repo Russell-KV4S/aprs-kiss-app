@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import re
 import time
@@ -190,6 +191,8 @@ class MessagesView(View):
         return sum(self.unread.values())
 
     def _save_unread(self) -> None:
+        with contextlib.suppress(Exception):
+            self.app.unread_changed()  # the phone's notification goes when all is read
         try:
             path = self._unread_file()
             tmp = path.with_suffix(".tmp")

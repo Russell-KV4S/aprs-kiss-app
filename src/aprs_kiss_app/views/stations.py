@@ -108,9 +108,10 @@ class StationsView(View):
         self._signature = signature
         needle = (self.filter.value or "").strip().upper()
         max_age = int(self.engine.config.map_max_age_min or 0) * 60  # as on the map (its clock button)
-        entries = [e for e in reversed(heard.values())
-                   if (not needle or needle in e["call"].upper()) and visible(self.app, e)
-                   and (not max_age or now - (e.get("last_heard") or 0) <= max_age)]
+        hidden_is = not self.engine.config.show_internet
+        entries = [({**e, "last_heard": e.get("last_rf") or 0} if hidden_is else e) for e in reversed(heard.values())
+                   if (not needle or needle in e["call"].upper()) and visible(self.app, e)]  # internet hidden: by radio
+        entries = [e for e in entries if not max_age or now - (e.get("last_heard") or 0) <= max_age]
         if order == "time":
             entries.sort(key=lambda e: e.get("last_heard") or 0, reverse=True)
         elif order == "call":

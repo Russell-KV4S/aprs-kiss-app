@@ -6,6 +6,8 @@ On the first start an **assistant** sets up the basics in four steps: the callsi
 locator, a place picked on the map or a GPS), the connection (APRS-IS over the internet with a server suggested for
 your region, a TNC, or both) and the **TX** button: the app transmits by radio only while TX in the top right corner
 is on (it is off after every start). *Skip* leaves it all to Settings, as below.
+Moving from another computer or phone? The first step has **Restore from a backup…** – settings, messages and
+everything else come back.
 
 The map opens where you left it, at the same scale (with the tracker on, at your position). The first time, with no
 position known, it opens over the country the device is set to.
@@ -129,6 +131,7 @@ aprs.fi show it on its own, not as your station.
 - **A position in a message**: yours or a place picked on the map, as coordinates or a locator. A position written in
   a message opens on the map. Stations mentioned in the text are offered by a small button by the message.
 - **Spot**: announce a SOTA, POTA, WWFF, GMA, castle, lighthouse… activation via APRS2SOTA, Camilla or APSPOT.
+- **MAIL** (aprs.wiki/mail) in Services: mail and groups between APRS stations (@CALL text, APRSM, del, join).
 - **APRS nets** (at the top of Services): the nets of aprsnets.com – which are on now, how many checked in, when the
   next starts. *Check in* puts the net's message ready in the conversation (your locator for your town); just send it.
 - **Services**: FIND, REPEAT (nearest repeaters), WXNOW (weather), UTC, satellite passes, MAILMY – a tap puts the
@@ -424,6 +427,13 @@ tracker` (or `digi`, `igate`, `digigate`, `bbs`, `last`), the same for `aprs-kis
 
 Computers only. A REST API (JSON) through which another program makes, changes, switches and deletes your APRS objects. It needs the
 **key** (Copy key, New key); from this computer only by default, from the network if allowed. See API.md.
+
+## Disk space
+
+What the app writes by itself has limits: terminal logs (180 days, at most 100 MB), the BBS log (rotated at 1 MB), the
+recorded track (a week, at most 50,000 points), received files (refused when they would not fit), daily backups (never
+without end). With under 300 MB free all of it pauses, the station goes on and the app says so – what matters for
+unattended stations on an old PC or a Raspberry Pi.
 
 ## Troubleshooting
 

@@ -41,7 +41,7 @@ from .hearing import Hearing
 from .aprsis import AprsIsClient, gate_to_is, passcode, third_party
 from .ax25 import PF, U_DM, U_SABM, Address, Frame, frequency_command
 from .bbs import BbsConfigError, BbsServer
-from . import digipeater, netrom, packetlog, tak, uvcore, yapp
+from . import digipeater, diskguard, netrom, packetlog, tak, uvcore, yapp
 from .tracker import Tracker, course_speed, distance_m
 from . import routes
 from .station import _track as station_track
@@ -126,6 +126,10 @@ __all__ = ["Engine", "TransmitRefused"]
 RECENT_RF = 60  # packets heard by radio kept for the station server's display
 
 
+TERMINAL_LOG_DAYS = 180  # terminal logs (Settings › Terminal) are kept this long …
+TERMINAL_LOG_BYTES = 100 * 1_048_576  # … and at most this much in all (the oldest go first)
+
+
 class Engine:
     """One TNC with one callsign."""
 
@@ -175,6 +179,7 @@ class Engine:
         self.queried: dict[str, float] = {}  # our own general queries: when last sent
         self.digi_dedupe = digipeater.Dedupe()
         self.digipeated = 0
+        self._log_today = ""  # the terminal log file written last (a new one: old logs pruned)
         self.digi_quiet = 0  # fill-in: frames another digipeater repeated first (viscous delay)
         self.telemetry = telemetry.Counter()
         self._telemetry_task: asyncio.Task | None = None
@@ -2048,7 +2053,12 @@ class Engine:
             text = f"\n*** {time.strftime('%H:%M:%S', when)} {text.strip()}\n"
         try:
             folder = self.terminal_log_folder()
+            if diskguard.low(folder.parent):
+                return  # the disk is nearly full: the station goes on, the log waits
             folder.mkdir(parents=True, exist_ok=True)
+            if name != self._log_today:  # a new day's (or station's) file: old logs pruned first
+                self._log_today = name
+                diskguard.trim(folder, TERMINAL_LOG_DAYS, TERMINAL_LOG_BYTES, pattern="*.txt")
             with open(folder / name, "a", encoding="utf-8") as f:
                 f.write(text)
         except OSError as err:
