@@ -4,6 +4,19 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.6 – 2026-12-02 (beta)
+
+- **APRS OTA answers as notifications**: a chaser on your op, a QSL or an award from the OTA bot now comes as a
+  notification like a message (a tap opens APRS OTA; on Android it stays until APRS OTA is opened), and as a bar
+  when another screen is open. Before, only the count in the menu showed it.
+- **Forget all heard stations** (#38): a button in Stations clears the list and the map after a question – handy
+  at a new place or for a test. New stations fill in again as they are heard; messages, objects and history stay.
+- **Many fixes from a code review** (thanks to a contributor): config saves no longer race, the phone's GPS retries
+  after an error and stops on exit, the menu toggle no longer rebuilds the whole window, map follow and the scale
+  bar's edge case, TAK labels upright on a rotated map, missing screen refreshes, the terminal's `-0` SSID and VARA
+  choice, saving files on the desktop and the web, object delete dialogs, field labels kept; the low-disk notice
+  now also shows right after boot.
+
 ## 1.19.5 – 2026-12-02 (beta)
 
 - **Message delivery**: besides delivered / rejected / not delivered, a message now shows *sent* and *repeated by a

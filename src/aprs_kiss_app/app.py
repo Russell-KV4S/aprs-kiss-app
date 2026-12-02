@@ -1066,6 +1066,8 @@ class App:
             self._notify_message(data)
         elif kind == "chat" and not data.get("entry", {}).get("out"):
             self._notify_chat(data["entry"])
+        elif kind == "ota" and data.get("entry", {}).get("kind") == "in":
+            self._notify_ota(data["entry"])
         elif kind == "file_offer":
             self._file_offer(data)
         elif kind == "station_alert":
@@ -1340,6 +1342,9 @@ class App:
                 self._offer_tracker_off()
         elif value in ("pause", "hide", "detach"):
             if self._foreground:
+                with contextlib.suppress(Exception):  # the OTA bot's unread answers: in the notifications too
+                    if self.android and self.has_view("ota") and self.current_key != "ota":
+                        self._ota_notice()
                 with contextlib.suppress(Exception):  # unread messages left on screen: they stay in the notifications
                     self._unread_notice()
             self._foreground = False
@@ -1871,7 +1876,37 @@ class App:
         if self.mobile or getattr(self.page, "web", False):
             return False  # iOS: the app does not run in the background; a browser: no system of ours
         return desktop_notify.notify(title, f"{text}\n{sub}" if sub else text,
-                                     "chat" if nid == android_notify.CHAT_ID else "message")
+                                     {android_notify.CHAT_ID: "chat", android_notify.OTA_MSG_ID: "ota"}.get(nid, "message"))
+
+    def _notify_ota(self, entry: dict[str, Any]) -> None:
+        """The APRS OTA bot answered (a chaser on our op, a QSL, an award…): like a message – a notification
+        while nobody looks (a tap opens APRS OTA), a bar in the window when another screen is open."""
+        if not self.has_view("ota"):
+            return
+        if self._away():
+            self._ota_notice(entry.get("text", ""))
+            return
+        if self.current_key == "ota":
+            return
+        self.sounds.play("message")
+        self.toast(f"APRS OTA: {entry.get('text', '')}", seconds=8)
+
+    def _ota_notice(self, text: str = "") -> None:
+        """The bot's unread answers in the notifications (Android: it stays until APRS OTA is opened)."""
+        unread = self.engine.ota_unread()
+        if not unread:
+            if self.android:
+                android_notify.cancel(android_notify.OTA_MSG_ID)
+            return
+        if not text:
+            text = next((x.get("text", "") for x in reversed(self.engine.ota) if x.get("kind") == "in"), "")
+        if self._system_notify("APRS OTA", text, android_notify.OTA_MSG_ID, unread) and self.android:
+            self._open_pending = ("ota", "")
+
+    def ota_read(self) -> None:
+        """APRS OTA opened: its notification goes."""
+        if self.android:
+            android_notify.cancel(android_notify.OTA_MSG_ID)
 
     def _notify_chat(self, entry: dict[str, Any]) -> None:
         """A chat line while nobody looks: a notification (on screen the chat shows it)."""
@@ -1912,6 +1947,7 @@ class App:
             return
         android_notify.cancel(android_notify.MESSAGE_ID)
         android_notify.cancel(android_notify.CHAT_ID)
+        android_notify.cancel(android_notify.OTA_MSG_ID)
         key, call = pending
         if not self.has_view(key):
             return

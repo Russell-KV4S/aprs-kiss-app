@@ -60,9 +60,12 @@ class StationsView(View):
         ask = ft.PopupMenuButton(icon=ft.Icons.CAMPAIGN_OUTLINED, tooltip=self.t("q_menu"), items=[
             ft.PopupMenuItem(self.t("q_aprs"), icon=ft.Icons.RADAR, on_click=lambda _e: self._ask("?APRS?")),
             ft.PopupMenuItem(self.t("q_igate"), icon=ft.Icons.CELL_TOWER, on_click=lambda _e: self._ask("?IGATE?"))])
+        # all heard stations forgotten at once (a new place, a test): asked first
+        forget = ft.IconButton(ft.Icons.DELETE_SWEEP_OUTLINED, tooltip=self.t("forget_heard"),
+                               on_click=self._forget)
         return ft.Column(
             [
-                ft.Row([self.filter, self.count, self.sort_btn, ask, self.internet,
+                ft.Row([self.filter, self.count, self.sort_btn, ask, forget, self.internet,
                         ft.IconButton(ft.Icons.HELP_OUTLINE, tooltip=self.t("legend"),
                                       on_click=lambda _e: show_legend(self.app))],
                        vertical_alignment=ft.CrossAxisAlignment.CENTER, spacing=4),
@@ -77,6 +80,23 @@ class StationsView(View):
                 self.app.toast(self.t("q_sent"), seconds=6)
         self.app.page.run_task(go)
 
+    def _forget(self, _e=None) -> None:
+        app = self.app
+
+        def go(_e) -> None:
+            app.page.pop_dialog()
+            n = self.engine.forget_heard()
+            app.toast(self.t("forget_heard_done", n=n))
+
+        app.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=ft.Text(self.t("forget_heard")),
+            content=ft.Text(self.t("forget_heard_ask", n=len(self.engine.station.heard)), width=420),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: app.page.pop_dialog()),
+                     ft.FilledButton(self.t("forget_heard_go"), icon=ft.Icons.DELETE_SWEEP, on_click=go,
+                                     style=ft.ButtonStyle(bgcolor=ft.Colors.ERROR, color=ft.Colors.ON_ERROR))],
+        ))
+
     def _show_sort(self) -> None:
         chosen = self.engine.config.stations_sort
         for key, item in self.sort_items.items():
@@ -89,6 +109,10 @@ class StationsView(View):
         self._show_sort()
         self.force()
         self.app.page.update()
+
+    def on_event(self, kind, data) -> None:
+        if kind == "stations_cleared" and self.built:
+            self.force()
 
     def force(self) -> None:
         self._signature = None

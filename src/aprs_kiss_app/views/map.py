@@ -1133,7 +1133,7 @@ class MapView(View):
     def on_event(self, kind, data) -> None:
         if kind == "packet" and self.engine.config.map_packet_ways and self.built:
             self._packet_way(data)
-        if kind == "objects":  # ours made, moved or deleted: on the map at once, not with the next packet heard
+        if kind in ("objects", "stations_cleared"):  # ours made, moved or deleted: on the map at once, not with the next packet heard
             self.force()
         elif kind == "gps" and self.app.nav.target:  # each fix: the arrow and the distance anew
             self.update_nav()
