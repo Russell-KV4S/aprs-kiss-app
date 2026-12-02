@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 import contextlib
 import logging
 import logging.handlers
@@ -837,7 +838,9 @@ class App:
         self.position_btn = PositionButton(self, self.compact)
         # Mic-E EMERGENCY on: red in the top bar, a tap ends it
         self.sos_chip = ft.Container(
-            ft.Text("SOS" if self.compact else "🆘 EMERGENCY", size=12, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
+            ft.Semantics(label=self.t("mice_sos_on"), button=True, live_region=True,
+                         content=ft.Text("SOS" if self.compact else "🆘 EMERGENCY", size=12, weight=ft.FontWeight.BOLD,
+                                         color=ft.Colors.WHITE)),
             bgcolor=ft.Colors.RED, border_radius=6, padding=ft.Padding.symmetric(horizontal=6, vertical=4),
             tooltip=self.t("mice_sos_on"), on_click=self._end_emergency,
             visible=self.engine.config.mic_e_status == "emergency")
@@ -1994,6 +1997,24 @@ class App:
         return ft.Column([ft.Text(self.t("trail_color"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), box],
                          spacing=4, tight=True)
 
+    async def save_track(self, name: str, track, fmt: str) -> None:
+        """A trail as a GPX or KML file: a computer asks where, a phone offers it to save (Downloads, a drive…)."""
+        from aprs_kiss_core import trackexport  # noqa: PLC0415
+
+        data = trackexport.export(fmt, name, track)
+        file_name = trackexport.file_name(name, fmt)
+        try:
+            path = await ft.FilePicker().save_file(dialog_title=self.t(f"trail_save_{fmt}"), file_name=file_name,
+                                                   allowed_extensions=[fmt],
+                                                   **({"src_bytes": data} if self.mobile else {}))
+            if path and not self.mobile:
+                await asyncio.to_thread(Path(path).write_bytes, data)
+        except Exception as err:  # noqa: BLE001
+            self.toast(str(err), error=True)
+            return
+        if path or self.mobile:
+            self.toast(self.t("trail_saved", n=len(track or ())))
+
     def show_station(self, call: str) -> None:
         """A station's details: at first only what matters (its comment, how far and how long ago, the weather,
         how fast it goes) and the three things done most (map, navigate, message); the rest is behind More, and
@@ -2083,6 +2104,10 @@ class App:
             if len(entry.get("track") or ()) >= 2:  # where it went: a way to follow
                 more.append(ft.PopupMenuItem(self.t("nav_trail"), icon=ft.Icons.ROUTE,
                                              on_click=lambda _e: (self.page.pop_dialog(), self.nav.trail(call))))
+                more += [ft.PopupMenuItem(self.t(f"trail_save_{fmt}"), icon=ft.Icons.FILE_DOWNLOAD_OUTLINED,
+                                          on_click=lambda _e, f=fmt: self.page.run_task(
+                                              self.save_track, call, entry.get("track"), f))
+                         for fmt in ("gpx", "kml")]
         own = self.engine.objects.get(call) if entry.get("object_of") == str(self.engine.me) else None
         if own:  # one of our objects: change it or take it off the maps (no message to a place)
             from .views import objects as objects_ui  # noqa: PLC0415

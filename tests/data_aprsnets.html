@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>APRS Nets: live pages for APRS nets</title>
+    <meta name="description" content="APRS Nets listens to APRS and keeps a live page for any net. See the nets that are on now, when each meets, and how to check in." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="APRS Nets" />
+    <meta property="og:title" content="APRS Nets: live pages for APRS nets" />
+    <meta property="og:description" content="APRS Nets listens to APRS and keeps a live page for any net. See the nets that are on now, when each meets, and how to check in." />
+    <meta name="theme-color" content="#f3f5f9" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/site.css?v=V4na-dIoLKOueKgD724Fwr17awwgCiyklSiUiyGFIW0" />
+    <link rel="stylesheet" href="/css/admin.css?v=GStg8sZS-BYlR3Ca2R8rERgpoEr4ghYzBHW1clhQo6s" />
+    <link rel="stylesheet" href="/css/shell.css?v=NcQaeL5uHu1XyFrDX5YBpSQlZzmE2Pp__VC1rde7fII" />
+        <link rel="stylesheet" href="/css/map.css?v=LHtqV38OeDYJ0CduNbR3Wg5vY2j9RyTOrBkIwxm2yOo" />
+    
+    <link rel="canonical" href="https://aprsnets.com/" />
+<meta property="og:url" content="https://aprsnets.com/" />
+<meta property="og:image" content="https://aprsnets.com/img/og.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="The Earth at night with stations lit across it and lines between them. APRS Nets: live pages for APRS nets." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://aprsnets.com/img/og.jpg" />
+<meta name="twitter:image:alt" content="The Earth at night with stations lit across it and lines between them. APRS Nets: live pages for APRS nets." />
+
+    <link rel="stylesheet" href="/css/pages/home.css?v=xKMQbhgXt6LqfUZYoGildk4hqiWq3B0jW64YF4RE_hk" />
+
+</head>
+<body class="home-page " data-build="20261023001416" data-lang="en" data-pass="1796215550.1796214950.fIaOd8UL7YOvscN-pjeyBA.fXXbLi4vGLMeeEBpO7DoXg" data-pass-seconds="600" data-now="2026-12-02T12:35:50.418Z" data-net-slug="" data-net-name="" data-net-status="">
+    <header class="top">
+        <a class="brand" href="/">
+            <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 7.5A3.5 3.5 0 0 1 8.5 4h15A3.5 3.5 0 0 1 27 7.5v11a3.5 3.5 0 0 1-3.5 3.5H14l-6 5v-5H8.5A3.5 3.5 0 0 1 5 18.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><circle cx="11" cy="13" r="1.6" fill="currentColor" /><circle cx="16" cy="13" r="1.6" fill="currentColor" /><circle cx="21" cy="13" r="1.6" fill="currentColor" /></svg>
+            <span>APRS Nets</span>
+        </a>
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="siteNav">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+        </button>
+        <nav class="nav" id="siteNav" aria-label="Site">
+            <a href="/" class="on">Nets</a>
+            <a href="/manage/new" class="start ">Start a net</a>
+                <a href="/account/signin" class="push ">Sign in</a>
+                <a class="theme-link" href="/?theme=dark" rel="nofollow" title="Dark mode" aria-label="Dark mode">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.6 12.3A7 7 0 0 1 7.7 3.4a7 7 0 1 0 8.9 8.9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
+                    <span>Dark mode</span>
+                </a>
+        </nav>
+        <div class="top-end">
+                <a class="powered-top" href="https://aprsconnect.com" rel="noopener" target="_blank" data-campaign="header" data-content="powered-by">
+                    <img src="/img/aprs-connect-icon.png" alt="" width="26" height="26" />
+                    <span>Powered by</span> <b>APRS Connect</b>
+                </a>
+            <a class="listener" id="siteListener" href="/about#listening" data-state="on" aria-label="This site is listening to APRS.">
+                <span class="dot"></span><span class="label">Listening</span>
+            </a>
+        </div>
+    </header>
+    
+    <main class="home">
+        
+<section class="home-hero " id="homeHero" data-home-shape="319c4544c4a07301" data-now="2026-12-02T12:35:50Z" aria-label="The nets on a globe">
+    <div class="home-stage" id="homeStage">
+        <div class="map stage" id="homeGlobe"></div>
+            <nav class="home-key" id="homeKey" aria-label="Nets on the globe">
+                    <button type="button" class="home-key-item all" data-key-all hidden>All</button>
+                    <a class="home-key-item" href="/m7cov-aprs-check-in" data-key-net="m7cov-aprs-check-in" title="M7COV APRS Check-In: 19 operators, on now">
+                            <span class="home-dot tone-b"></span>
+                        <span class="home-key-name">M7COV APRS Check-In</span>
+                        <span class="home-key-num"><b data-key-count>19</b><span class="home-key-when on">On now</span></span>
+                    </a>
+                    <a class="home-key-item" href="/aprsph-daily" data-key-net="aprsph-daily" title="APRSPH Daily Net: 13 operators, on now">
+                            <span class="home-dot tone-other"></span>
+                        <span class="home-key-name">APRSPH Daily Net</span>
+                        <span class="home-key-num"><b data-key-count>13</b><span class="home-key-when on">On now</span></span>
+                    </a>
+                    <a class="home-key-item" href="/aprsmy" data-key-net="aprsmy" title="APRSMY Net: 8 operators, on now">
+                            <span class="home-dot tone-other"></span>
+                        <span class="home-key-name">APRSMY Net</span>
+                        <span class="home-key-num"><b data-key-count>8</b><span class="home-key-when on">On now</span></span>
+                    </a>
+                    <a class="home-key-item" href="/myanet" data-key-net="myanet" title="MYANET: 8 operators, on now">
+                            <span class="home-dot tone-other"></span>
+                        <span class="home-key-name">MYANET</span>
+                        <span class="home-key-num"><b data-key-count>8</b><span class="home-key-when on">On now</span></span>
+                    </a>
+                    <a class="home-key-item" href="/pktnet" data-key-net="pktnet" title="PKTNET: 3 operators, on now">
+                            <span class="home-dot tone-other"></span>
+                        <span class="home-key-name">PKTNET</span>
+                        <span class="home-key-num"><b data-key-count>3</b><span class="home-key-when on">On now</span></span>
+                    </a>
+                    <a class="home-key-item" href="/hamfinity-sunday" data-key-net="hamfinity-sunday" title="APRS Hamfinity Sunday: 2 operators, on now">
+                            <span class="home-dot tone-other"></span>
+                        <span class="home-key-name">APRS Hamfinity Sunday</span>
+                        <span class="home-key-num"><b data-key-count>2</b><span class="home-key-when on">On now</span></span>
+                    </a>
+                    <a class="home-key-item" href="/alliance-amateur-radio-network-weekly-ch" data-key-net="alliance-amateur-radio-network-weekly-ch" title="Alliance Amateur Radio Network Bi Weekly Check In: 1 operator, on now">
+                            <span class="home-dot tone-other"></span>
+                        <span class="home-key-name">Alliance Amateur Radio Network Bi Weekly Check In</span>
+                        <span class="home-key-num"><b data-key-count>1</b><span class="home-key-when on">On now</span></span>
+                    </a>
+                    <a class="home-key-item" href="/aprsthursday" data-key-net="aprsthursday" title="#APRSThursday: 656 operators, Thu 26 Nov 2026">
+                            <span class="home-dot tone-a"></span>
+                        <span class="home-key-name">#APRSThursday</span>
+                        <span class="home-key-num"><b data-key-count>656</b><span class="home-key-when">Thu 26 Nov</span></span>
+                    </a>
+                    <a class="home-key-item" href="/sares" data-key-net="sares" title="SARES APRS CommCheck (Tuesday Net): 20 operators, Tue 1 Dec 2026">
+                            <span class="home-dot tone-c"></span>
+                        <span class="home-key-name">SARES APRS CommCheck (Tuesday Net)</span>
+                        <span class="home-key-num"><b data-key-count>20</b><span class="home-key-when">Tue 1 Dec</span></span>
+                    </a>
+                    <a class="home-key-item" href="#lists" data-key-others title="The other nets on the globe">
+                            <span class="home-dot tone-other"></span>
+                        <span class="home-key-name">4 other nets</span>
+                    </a>
+            </nav>
+    </div>
+    <div class="home-title">
+        <h1>APRS nets</h1>
+        <p class="net-state">
+            <span class="net-light on"></span>
+            <span><b>7 nets are on now.</b> The globe also shows the other nets&#x27; last sessions.</span>
+            <button type="button" class="info-btn" popovertarget="info-globe" aria-label="More about the globe"></button>
+        </p>
+    </div>
+</section>
+<div id="info-globe" popover class="info-pop">
+    <h3>The globe</h3>
+    <p>Each symbol is a station that checked in to a net, drawn where it last sent its position. One that sent no position is on its net's list and not on the globe.</p>
+    <p>For each net the globe shows the session that is on now, or else its last session that had somebody.</p>
+    <p>The three nets with the most stations on the globe each have a colour. Other nets are grey. A net with no dot has no station on the globe.</p>
+    <p>At most 1,000 stations of one net are drawn, the ones heard last.</p>
+    <p>Left alone, the globe goes to each station that checks in to a net that is on, then goes back and turns again.</p>
+    <p>Tap a net in the key to go to its stations. Tap a station to open it on its net.</p>
+    <button type="button" class="info-close" popovertarget="info-globe" popovertargetaction="hide">Close</button>
+</div>
+
+<div class="page home-body" id="lists">
+            <section class="home-section" id="on-now" aria-labelledby="homeOnHead">
+                <h2 id="homeOnHead">On now</h2>
+                <ul class="net-list">
+        <li>
+            <div class="net-card on-now" data-net="m7cov-aprs-check-in" data-on="1" data-turns="2026-12-03T00:00:00Z">
+                <b>
+                        <span class="home-dot tone-b" title="This net's colour on the globe"></span>
+                    <a href="/m7cov-aprs-check-in">M7COV APRS Check-In</a>
+                        <span class="tag live">On now</span>
+                </b>
+                        <p class="home-count"><b data-count>19</b> <span data-count-unit>operators</span></p>
+                        <p class="now">Closes <time datetime="2026-12-03T00:00:00Z" data-rel-future>at 00:00 London time (00:00 UTC)</time>.</p>
+                        <p>Send an APRS message to M7COV: M7COV-CHECKIN hello from [your town]</p>
+                <p class="card-row">
+                    <a class="btn" href="/m7cov-aprs-check-in">See the net</a>
+                    <a class="btn ghost" href="/m7cov-aprs-check-in/checkin">How to check in</a>
+                </p>
+            </div>
+        </li>
+        <li>
+            <div class="net-card on-now" data-net="aprsph-daily" data-on="1" data-turns="2026-12-03T00:00:00Z">
+                <b>
+                        <span class="home-dot tone-other" title="This net's colour on the globe"></span>
+                    <a href="/aprsph-daily">APRSPH Daily Net</a>
+                        <span class="tag live">On now</span>
+                </b>
+                        <p class="home-count"><b data-count>13</b> <span data-count-unit>operators</span></p>
+                        <p class="now">Closes <time datetime="2026-12-03T00:00:00Z" data-rel-future>at 00:00 UTC</time>.</p>
+                        <p>Send an APRS message to APRSPH: CQ hello from [your town]</p>
+                <p class="card-row">
+                    <a class="btn" href="/aprsph-daily">See the net</a>
+                    <a class="btn ghost" href="/aprsph-daily/checkin">How to check in</a>
+                </p>
+            </div>
+        </li>
+        <li>
+            <div class="net-card on-now" data-net="aprsmy" data-on="1" data-turns="2026-12-02T16:00:00Z">
+                <b>
+                        <span class="home-dot tone-other" title="This net's colour on the globe"></span>
+                    <a href="/aprsmy">APRSMY Net</a>
+                        <span class="tag live">On now</span>
+                </b>
+                        <p class="home-count"><b data-count>8</b> <span data-count-unit>operators</span></p>
+                        <p class="now">Closes <time datetime="2026-12-02T16:00:00Z" data-rel-future>at 00:00 Kuala Lumpur time (Wed 16:00 UTC)</time>.</p>
+                        <p>Send an APRS message to APRSMY: CHECK hello from [your town]</p>
+                <p class="card-row">
+                    <a class="btn" href="/aprsmy">See the net</a>
+                    <a class="btn ghost" href="/aprsmy/checkin">How to check in</a>
+                </p>
+            </div>
+        </li>
+        <li>
+            <div class="net-card on-now" data-net="myanet" data-on="1" data-turns="2026-12-02T16:00:00Z">
+                <b>
+                        <span class="home-dot tone-other" title="This net's colour on the globe"></span>
+                    <a href="/myanet">MYANET</a>
+                        <span class="tag live">On now</span>
+                </b>
+                        <p class="home-count"><b data-count>8</b> <span data-count-unit>operators</span></p>
+                        <p class="now">Closes <time datetime="2026-12-02T16:00:00Z" data-rel-future>at 00:00 Kuala Lumpur time (Wed 16:00 UTC)</time>.</p>
+                        <p>Send an APRS message to MYANET: CQ MASUK hello from [your town]</p>
+                <p class="card-row">
+                    <a class="btn" href="/myanet">See the net</a>
+                    <a class="btn ghost" href="/myanet/checkin">How to check in</a>
+                </p>
+            </div>
+        </li>
+        <li>
+            <div class="net-card on-now" data-net="pktnet" data-on="1" data-turns="2026-12-03T00:00:00Z">
+                <b>
+                        <span class="home-dot tone-other" title="This net's colour on the globe"></span>
+                    <a href="/pktnet">PKTNET</a>
+                        <span class="tag live">On now</span>
+                </b>
+                        <p class="home-count"><b data-count>3</b> <span data-count-unit>operators</span></p>
+                        <p class="now">Closes <time datetime="2026-12-03T00:00:00Z" data-rel-future>at 00:00 UTC</time>.</p>
+                        <p>Send an APRS message to PKTNET: CHECK</p>
+                <p class="card-row">
+                    <a class="btn" href="/pktnet">See the net</a>
+                    <a class="btn ghost" href="/pktnet/checkin">How to check in</a>
+                </p>
+            </div>
+        </li>
+        <li>
+            <div class="net-card on-now" data-net="hamfinity-sunday" data-on="1" data-turns="2026-12-03T00:00:00Z">
+                <b>
+                        <span class="home-dot tone-other" title="This net's colour on the globe"></span>
+                    <a href="/hamfinity-sunday">APRS Hamfinity Sunday</a>
+                        <span class="tag live">On now</span>
+                </b>
+                        <p class="home-count"><b data-count>2</b> <span data-count-unit>operators</span></p>
+                        <p class="now">Closes <time datetime="2026-12-03T00:00:00Z" data-rel-future>at 00:00 UTC</time>.</p>
+                        <p>Send an APRS message to 9M4GKS: CQ HAMFINITY hello from [your town]</p>
+                <p class="card-row">
+                    <a class="btn" href="/hamfinity-sunday">See the net</a>
+                    <a class="btn ghost" href="/hamfinity-sunday/checkin">How to check in</a>
+                </p>
+            </div>
+        </li>
+        <li>
+            <div class="net-card on-now" data-net="alliance-amateur-radio-network-weekly-ch" data-on="1" data-turns="2026-12-03T05:00:00Z">
+                <b>
+                        <span class="home-dot tone-other" title="This net's colour on the globe"></span>
+                    <a href="/alliance-amateur-radio-network-weekly-ch">Alliance Amateur Radio Network Bi Weekly Check In</a>
+                        <span class="tag live">On now</span>
+                </b>
+                        <p class="home-count"><b data-count>1</b> <span data-count-unit>operator</span></p>
+                        <p class="now">Closes <time datetime="2026-12-03T05:00:00Z" data-rel-future>at 00:00 Eastern Time (05:00 UTC)</time>.</p>
+                        <p>Send an APRS message to ANSRVR: CQ AARN 73 AARN Thanks for checking in!</p>
+                <p class="card-row">
+                    <a class="btn" href="/alliance-amateur-radio-network-weekly-ch">See the net</a>
+                    <a class="btn ghost" href="/alliance-amateur-radio-network-weekly-ch/checkin">How to check in</a>
+                </p>
+            </div>
+        </li>
+                </ul>
+            </section>
+            <section class="home-section" id="nets" aria-labelledby="homeNetsHead">
+                <h2 id="homeNetsHead">Other nets</h2>
+                <ul class="net-list">
+        <li>
+            <div class="net-card " data-net="aprsthursday" data-on="0" data-turns="2026-12-03T00:00:00Z">
+                <b>
+                        <span class="home-dot tone-a" title="This net's colour on the globe"></span>
+                    <a href="/aprsthursday">#APRSThursday</a>
+                </b>
+                        <p class="about">A weekly text net on APRS.</p>
+                        <p class="now">
+                            Next opens <time datetime="2026-12-03T00:00:00Z" data-rel-future>on Thu 3 Dec 2026, 00:00 UTC</time><span data-own-wrap hidden> (<time datetime="2026-12-03T00:00:00Z" data-own>00:00 UTC</time>)</span>.
+                            
+                        </p>
+                        <p>Meets every Thursday, all day, UTC.</p>
+                <p class="card-row">
+                    <a class="btn" href="/aprsthursday">See the net</a>
+                    <a class="btn ghost" href="/aprsthursday/checkin">How to check in</a>
+                </p>
+            </div>
+        </li>
+        <li>
+            <div class="net-card " data-net="aprsday" data-on="0" data-turns="2026-12-03T06:00:00Z">
+                <b>
+                        <span class="home-dot tone-other" title="This net's colour on the globe"></span>
+                    <a href="/aprsday">APRSDAY</a>
+                </b>
+                        <p class="about">A Thursday check-in net on the TICANET bot in Costa Rica.</p>
+                        <p class="now">
+                            Next opens <time datetime="2026-12-03T06:00:00Z" data-rel-future>on Thu 3 Dec 2026, 00:00 Costa Rica time (06:00 UTC)</time><span data-own-wrap hidden> (<time datetime="2026-12-03T06:00:00Z" data-own>06:00 UTC</time>)</span>.
+                            
+                        </p>
+                        <p>Meets every Thursday, all day, Costa Rica time.</p>
+                <p class="card-row">
+                    <a class="btn" href="/aprsday">See the net</a>
+                    <a class="btn ghost" href="/aprsday/checkin">How to check in</a>
+                </p>
+            </div>
+        </li>
+        <li>
+            <div class="net-card " data-net="kv50s" data-on="0" data-turns="2026-12-04T00:00:00Z">
+                <b>
+                        <span class="home-dot tone-other" title="This net's colour on the globe"></span>
+                    <a href="/kv50s">KV50S APRS Friday Net</a>
+                </b>
+                        <p class="about">The weekly APRS net of KV50S, Komuniti V50 Samarahan, in Sarawak, Malaysia.</p>
+                        <p class="now">
+                            Next opens <time datetime="2026-12-04T00:00:00Z" data-rel-future>on Fri 4 Dec 2026, 00:00 UTC</time><span data-own-wrap hidden> (<time datetime="2026-12-04T00:00:00Z" data-own>00:00 UTC</time>)</span>.
+                            
+                        </p>
+                        <p>Meets every Friday, all day, UTC.</p>
+                <p class="card-row">
+                    <a class="btn" href="/kv50s">See the net</a>
+                    <a class="btn ghost" href="/kv50s/checkin">How to check in</a>
+                </p>
+            </div>
+        </li>
+        <li>
+            <div class="net-card " data-net="hf-aprs" data-on="0" data-turns="2026-12-05T08:00:00Z">
+                <b>
+                        <span class="home-dot tone-other" title="This net's colour on the globe"></span>
+                    <a href="/hf-aprs">APRS HF Net</a>
+                </b>
+                        <p class="about">APRS net for High Frequency, RF check-ins only!</p>
+                        <p class="now">
+                            Next opens <time datetime="2026-12-05T08:00:00Z" data-rel-future>on Sat 5 Dec 2026, 00:00 Pacific Time (08:00 UTC)</time><span data-own-wrap hidden> (<time datetime="2026-12-05T08:00:00Z" data-own>08:00 UTC</time>)</span>.
+                            
+                        </p>
+                        <p>Meets every Saturday and Sunday, all day, Pacific Time.</p>
+                <p class="card-row">
+                    <a class="btn" href="/hf-aprs">See the net</a>
+                    <a class="btn ghost" href="/hf-aprs/checkin">How to check in</a>
+                </p>
+            </div>
+        </li>
+        <li>
+            <div class="net-card " data-net="sares" data-on="0" data-turns="2026-12-08T00:00:00Z">
+                <b>
+                        <span class="home-dot tone-c" title="This net's colour on the globe"></span>
+                    <a href="/sares">SARES APRS CommCheck (Tuesday Net)</a>
+                </b>
+                        <p class="about">The weekly APRS comm check of the Sarawak Amateur Radio Emergency Services Society.</p>
+                        <p class="now">
+                            Next opens <time datetime="2026-12-08T00:00:00Z" data-rel-future>on Tue 8 Dec 2026, 00:00 UTC</time><span data-own-wrap hidden> (<time datetime="2026-12-08T00:00:00Z" data-own>00:00 UTC</time>)</span>.
+                            
+                        </p>
+                        <p>Meets every Tuesday, all day, UTC.</p>
+                <p class="card-row">
+                    <a class="btn" href="/sares">See the net</a>
+                    <a class="btn ghost" href="/sares/checkin">How to check in</a>
+                </p>
+            </div>
+        </li>
+        <li>
+            <div class="net-card " data-net="neaprs" data-on="0" data-turns="2026-12-14T11:00:00Z">
+                <b>
+                        <span class="home-dot tone-other" title="This net's colour on the globe"></span>
+                    <a href="/neaprs">New England APRS Net</a>
+                </b>
+                        <p class="about">The New England APRS net, on the second Monday of each month.</p>
+                        <p class="now">
+                            Next opens <time datetime="2026-12-14T11:00:00Z" data-rel-future>on Mon 14 Dec 2026, 06:00 Eastern Time (11:00 UTC)</time><span data-own-wrap hidden> (<time datetime="2026-12-14T11:00:00Z" data-own>11:00 UTC</time>)</span>.
+                            
+                        </p>
+                        <p>Meets on the second Monday of each month, 06:00 to 22:00, Eastern Time.</p>
+                <p class="card-row">
+                    <a class="btn" href="/neaprs">See the net</a>
+                    <a class="btn ghost" href="/neaprs/checkin">How to check in</a>
+                </p>
+            </div>
+        </li>
+                </ul>
+                
+            </section>
+        <section class="card home-start" id="start">
+            <h2>Start a net</h2>
+            <p>Set a net up with a short form. Nothing is public until you publish it.</p>
+                <p>No account? Email <a class="in-line" href="mailto:support@aprsconnect.com">support@aprsconnect.com</a> to ask for one.
+</p>
+            <p><a class="btn primary" href="/manage/new">Start a net</a></p>
+        </section>
+</div>
+
+    </main>
+    <footer class="foot">
+        <span class="legal">&copy; 2026 <a href="https://axelstack.com" rel="noopener" target="_blank">AxelStack LLC</a></span>
+            <nav class="foot-links" aria-label="About this site">
+                    <a href="/about">About</a>
+                    <a href="/privacy">Privacy</a>
+                    <a href="/terms">Terms</a>
+            </nav>
+        <span class="powered">Powered by <a href="https://aprsconnect.com" rel="noopener" target="_blank" data-campaign="footer" data-content="powered-by">APRS Connect</a></span>
+        <nav class="foot-langs" aria-label="Language">
+                    <span lang="en" aria-current="true">English</span>
+                    <a href="/?lang=de" lang="de" rel="nofollow">Deutsch</a>
+                    <a href="/?lang=es" lang="es" rel="nofollow">Espa&#xF1;ol</a>
+                    <a href="/?lang=fr" lang="fr" rel="nofollow">Fran&#xE7;ais</a>
+                    <a href="/?lang=it" lang="it" rel="nofollow">Italiano</a>
+                    <a href="/?lang=ja" lang="ja" rel="nofollow">&#x65E5;&#x672C;&#x8A9E;</a>
+                    <a href="/?lang=pt-BR" lang="pt-BR" rel="nofollow">Portugu&#xEA;s (Brasil)</a>
+                    <a href="/?lang=tr" lang="tr" rel="nofollow">T&#xFC;rk&#xE7;e</a>
+                    <a href="/?lang=ms" lang="ms" rel="nofollow">Bahasa Melayu</a>
+        </nav>
+    </footer>
+    <script src="/js/common.js?v=_KCSYRpGmK1A6qSr3BSUj1C9LhGilYS7D4vbjh-lvZ8"></script>
+        <script src="/js/shell.js?v=_DoGyyNw2YCsJjXQN2QzCirT-5YNJmuhFZVvmS_rm30" id="shellScript" data-status="/api/site/status" data-matomo="https://myanalytix.net/" data-matomo-site="65"></script>
+        <script src="/js/map/map.js?v=O-lzFmLba25Q54vpMjI99X-S51TDxFT55CawBtUbRkQ"></script>
+    
+    <script src="/js/public/nets.js?v=Gu-V1dJVWpqYk00DdhqLwjTGjzMltYvz_4jO7zurE9s"></script>
+    <script src="/js/public/home.js?v=1T4tBHjRO4sbo2jK0LNtavZ5i8k40XlhpQOwDg6cTH8"></script>
+
+</body>
+</html>

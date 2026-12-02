@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.19.5" date="2026-12-02" type="development">
+      <description>
+        <p>Message delivery states incl. repeated by a digipeater; a packet log with hex and Wireshark captures; APRS nets from aprsnets.com; LoRa trackers over Bluetooth LE; a viscous fill-in digipeater; radio paths on the map; GPX and KML trails; ISS passes; EMERGENCY only with a real callsign.</p>
+      </description>
+    </release>
     <release version="1.19.4" date="2026-12-02" type="development">
       <description>
         <p>Markers can stay exactly on their stations' positions, with a list of the stations under a tap; your own APRS-IS filter, remembered for each server; computers can start straight into the tracker, digipeater, iGate or BBS (also with --start).</p>

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import time
@@ -10,7 +11,9 @@ import unicodedata
 import flet as ft
 
 from aprs_kiss_core.aprs import MAX_MESSAGE_PARTS, message_parts
-from aprs_kiss_core.geotext import find_callsigns, find_positions, resolve_callsign, write_position
+from aprs_kiss_core.config import VERSION
+from aprs_kiss_core.geotext import find_callsigns, find_positions, position_to_locator, resolve_callsign, write_position
+from aprs_kiss_core import nets as nets_mod
 from aprs_kiss_core import units, winlink
 from aprs_kiss_core.services import SERVICES
 from aprs_kiss_core.spotting import CAMILLA, GATEWAY_NAMES, MODES, PROGRAMS, Spot, SpotError, build as build_spot, default_gateway, gateways_for
@@ -20,6 +23,8 @@ from .base import View, ViaPicker, bearing, clock, distance_km, distance_short, 
 MAX_TEXT = 67  # APRS message text limit
 STATE_ICONS = {
     "pending": (ft.Icons.SCHEDULE, ft.Colors.ON_SURFACE_VARIANT),
+    "sent": (ft.Icons.DONE, ft.Colors.ON_SURFACE_VARIANT),  # sent, nothing heard back yet
+    "digipeated": (ft.Icons.CELL_TOWER, ft.Colors.BLUE),  # a digipeater repeated it: on its way
     "acked": (ft.Icons.DONE_ALL, ft.Colors.GREEN),
     "rejected": (ft.Icons.BLOCK, ft.Colors.RED),
     "failed": (ft.Icons.ERROR_OUTLINE, ft.Colors.RED),
@@ -432,10 +437,16 @@ class MessagesView(View):
             meta.append(ft.Text(self.t(f"via_{m['via']}") if m["via"] in ("radio", "internet", "both") else m["via"],
                                 size=11, color=ft.Colors.ON_SURFACE_VARIANT))
         if out:
-            state = self.engine.message_state(m.get("msg_no"))
+            info = self.engine.message_info(m.get("msg_no"))
+            state = info["shown"] if info else self.engine.message_state(m.get("msg_no"))
             if state in STATE_ICONS:
                 icon, color = STATE_ICONS[state]
-                meta.append(ft.Icon(icon, size=14, color=color, tooltip=self.t(f"state_{state}")))
+                tip = self.t(f"state_{state}")
+                if info and info.get("digipeated_by"):
+                    tip += " · " + self.t("state_digi_by", digi=info["digipeated_by"])
+                if info and info.get("tries", 0) > 1:
+                    tip += " · " + self.t("state_tries", n=info["tries"])
+                meta.append(ft.Icon(icon, size=14, color=color, tooltip=tip))
         for p in find_positions(m["text"])[:1]:  # a position in the text: see it on the map
             who = m["from"] if not out else m["to"]
             meta.append(ft.IconButton(ft.Icons.MAP_OUTLINED, icon_size=16, tooltip=self.t("pos_on_map"),
@@ -642,13 +653,73 @@ class MessagesView(View):
                 ft.Text(t(svc.key), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                 ft.Row(buttons, wrap=True, spacing=6, run_spacing=4),
             ], tight=True, spacing=4))
+        nets_btn = ft.FilledTonalButton(t("nets_open"), icon=ft.Icons.GROUPS,
+                                        on_click=lambda _e: (self.app.page.pop_dialog(), self.app.page.run_task(self._nets)))
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Text(t("services_title")),
-            content=ft.Container(ft.Column([ft.Text(t("services_hint"), size=12), *rows], tight=True, spacing=14),
+            content=ft.Container(ft.Column([nets_btn, ft.Text(t("services_hint"), size=12), *rows], tight=True,
+                                           spacing=14),
                                  width=480),
             scrollable=True,
             actions=[ft.TextButton(t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
         ))
+
+    async def _nets(self) -> None:
+        """The APRS nets of aprsnets.com: which are on now, how many checked in; check in with one message."""
+        t = self.t
+        body = ft.Column([ft.Row([ft.ProgressRing(width=18, height=18), ft.Text(t("nets_loading"))])], tight=True,
+                         spacing=10, scroll=ft.ScrollMode.AUTO)
+        self.app.show_dialog(ft.AlertDialog(
+            title=ft.Text(t("nets_title")), content=ft.Container(body, width=520, height=460),
+            actions=[ft.TextButton("aprsnets.com", icon=ft.Icons.OPEN_IN_NEW, url=nets_mod.URL),
+                     ft.TextButton(t("close"), on_click=lambda _e: self.app.page.pop_dialog())]))
+        agent = f"aprs-kiss/{VERSION} (+https://github.com/michalsiman/aprs-kiss-app)"
+        try:
+            items = await asyncio.to_thread(nets_mod.fetch, agent)
+        except (OSError, ValueError) as err:
+            body.controls = [ft.Text(t("nets_error", error=str(err)), color=ft.Colors.ERROR)]
+            self.app.page.update()
+            return
+        here = self.engine.my_position()
+        place = position_to_locator(*here)[:6] if here else ""
+
+        def checkin(net):
+            async def go(_e) -> None:
+                if not net.to:
+                    try:
+                        await asyncio.to_thread(nets_mod.fetch_checkin, net, agent)
+                    except OSError as err:
+                        self.app.toast(str(err), error=True)
+                        return
+                if not net.to:
+                    self.app.toast(t("nets_no_checkin"), error=True)
+                    return
+                self.app.page.pop_dialog()
+                self.compose_to(net.to)
+                self.text.value = nets_mod.checkin_text(net, place)
+                self._count()
+                self.app.page.update()
+                await self.text.focus()
+            return go
+
+        rows: list[ft.Control] = []
+        for net in items:
+            tag = ft.Container(ft.Text(t("nets_on") if net.on else t("nets_later"), size=11,
+                                       color=ft.Colors.WHITE if net.on else None),
+                               bgcolor=ft.Colors.GREEN_700 if net.on else ft.Colors.SURFACE_CONTAINER_HIGHEST,
+                               padding=ft.Padding.symmetric(horizontal=6, vertical=1), border_radius=6)
+            info = [x for x in (t("nets_count", n=net.count) if net.count is not None else "", net.when) if x]
+            rows.append(ft.Column([
+                ft.Row([ft.Text(net.name, weight=ft.FontWeight.BOLD, expand=True), tag]),
+                *([ft.Text(net.about, size=12)] if net.about else []),
+                ft.Text(" · ".join(info), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                *([ft.Text(f"{net.to}: {net.text}", size=12, font_family="monospace", selectable=True)]
+                  if net.to else []),
+                ft.Row([ft.OutlinedButton(t("nets_checkin"), icon=ft.Icons.HOW_TO_REG, on_click=checkin(net)),
+                        ft.TextButton(t("nets_page"), icon=ft.Icons.OPEN_IN_NEW, url=net.url)], wrap=True),
+            ], tight=True, spacing=3))
+        body.controls = [ft.Text(t("nets_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), *rows]
+        self.app.page.update()
 
     def compose_to(self, call: str) -> None:
         if any(self._party(m) == call.upper() for m in self.engine.messages):

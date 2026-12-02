@@ -17,7 +17,7 @@ from aprs_kiss_core import objects_api
 from aprs_kiss_core import android_bt, android_usb, ble, direwolf, profiles, roadalert, telemetry, tilemaps, tracker, units, watch
 from aprs_kiss_core.aprs import AMBIGUITY_KM, MIC_E_STATUS
 from aprs_kiss_core.aprsis import licence_confirmed
-from aprs_kiss_core.config import Config
+from aprs_kiss_core.config import Config, is_placeholder_call
 from aprs_kiss_core.startmode import MODES as START_MODES
 
 from .. import distribution, i18n, manual, offline_map
@@ -435,6 +435,7 @@ class SettingsView(View):
                                    options=[ft.DropdownOption(key=str(n), text=units.current.choice(n))
                                             for n in roadalert.DISTANCES_KM])
         self._trk_changed(update=False)
+        self.digi_viscous = ft.Checkbox(label=t("digi_viscous"), value=c.digi_viscous)
         self.digi_mode = ft.Dropdown(label=t("digi_mode"), value=c.digi_mode if c.digi_mode in ("off", "fillin", "wide")
                                      else "off", width=340, on_select=lambda _e: self._digi_changed(),
                                      options=[ft.DropdownOption(key=k, text=t(f"digi_{k}")) for k in ("off", "fillin", "wide")])
@@ -535,6 +536,8 @@ class SettingsView(View):
 
         # Mic-E: the position shorter on air, with a status; EMERGENCY asks first (and always goes as Mic-E)
         self.message_ascii = ft.Checkbox(label=t("message_ascii"), value=c.message_ascii)
+        self.msg_retries = ft.TextField(label=t("msg_retries"), value=c.msg_retries, width=320,
+                                        helper=t("msg_retries_hint"))
         self.backup = BackupSection(self.app, c)
         self.mic_e = ft.Checkbox(label=t("mice_on"), value=c.mic_e)
         self.mic_e_status = ft.Dropdown(label=t("mice_status"), value=c.mic_e_status, width=300,
@@ -571,7 +574,7 @@ class SettingsView(View):
                          self.beacon,
                          self.mic_e, self.mic_e_status,
                          ft.Text(t("mice_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-                         self.tracked, self.watch_box, self.incoming, self.answer_queries, self.message_ascii,
+                         self.tracked, self.watch_box, self.incoming, self.answer_queries, self.message_ascii, self.msg_retries,
                          ft.Text(t("message_ascii_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), self.wl_password,
                          expanded=first),
                 _section(t("priv_section"), ft.Icons.PRIVACY_TIP_OUTLINED, self.ambiguity, self.send_motion,
@@ -581,7 +584,8 @@ class SettingsView(View):
                 _section(t("trk_section"), ft.Icons.ROUTE, self.trk_still, self.trk_hint,
                          self.offer_tracker, self.offer_tracker_off, self.road_alerts, self.meet_alerts, self.road_km,
                          ft.Text(t("road_alerts_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
-                _section(t("digi"), ft.Icons.REPEAT, self.digi_mode, self.digi_hops, self.digi_aliases, self.digi_hint),
+                _section(t("digi"), ft.Icons.REPEAT, self.digi_mode, self.digi_hops, self.digi_viscous, self.digi_aliases,
+                         self.digi_hint),
                 _section(t("aprsis"), ft.Icons.PUBLIC, self.aprsis, self.licence_box, self.is_fields, self.is_state),
                 _section(t("tel_section"), ft.Icons.QUERY_STATS, ft.Row([self.tel_via, self.tel_minutes], wrap=True),
                          ft.Text(t("tel_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), self.tel_last, self.tel_graphs),
@@ -918,6 +922,7 @@ class SettingsView(View):
 
     def _digi_changed(self, update: bool = True) -> None:
         self.digi_hops.visible = self.digi_mode.value == "wide"  # WIDE1-1 is always one hop
+        self.digi_viscous.visible = self.digi_mode.value == "fillin"
         if update:
             self.app.page.update()
 
@@ -1178,14 +1183,14 @@ class SettingsView(View):
             "winlink_password": (self.wl_password.value or "").strip(),
             "position_ambiguity": int(self.ambiguity.value or 0), "send_motion": bool(self.send_motion.value),
             "send_altitude": bool(self.send_altitude.value),
-            "mic_e": bool(self.mic_e.value), "message_ascii": bool(self.message_ascii.value), "mic_e_status": self.mic_e_status.value or "en_route",
+            "mic_e": bool(self.mic_e.value), "message_ascii": bool(self.message_ascii.value), "msg_retries": self.msg_retries.value or "", "mic_e_status": self.mic_e_status.value or "en_route",
             "check_updates": self.check_updates.value, "update_beta": bool(self.update_beta.value),
             **{key: box.value for key, box in self.sound_boxes.items()},
             "tracker_mode": items[active]["tracker_mode"], "tracker_minutes": items[active]["tracker_minutes"],
             "tracker_profile": items[active]["tracker_profile"], "tracker_still_minutes": self.trk_still.value or "60",
             "offer_tracker": bool(self.offer_tracker.value), "offer_tracker_off": bool(self.offer_tracker_off.value), "road_alerts": bool(self.road_alerts.value), "meet_alerts": bool(self.meet_alerts.value),
             "road_alert_km": self.road_km.value or "5",
-            "digi_mode": self.digi_mode.value or "off", "digi_max_hops": self.digi_hops.value or "2",
+            "digi_mode": self.digi_mode.value or "off", "digi_viscous": bool(self.digi_viscous.value), "digi_max_hops": self.digi_hops.value or "2",
             "digi_aliases": (self.digi_aliases.value or "").strip().upper(),
             "telemetry_via": "" if (self.tel_via.value or "off") == "off" else self.tel_via.value,
             "telemetry_minutes": self.tel_minutes.value or "20",
@@ -1200,6 +1205,11 @@ class SettingsView(View):
         """EMERGENCY only after a clear yes: everybody sees it, digipeaters spread it."""
         if e.control.value != "emergency":
             self._mic_e_last = e.control.value
+            return
+        if is_placeholder_call(self.call.value or ""):  # nobody could tell who needs help
+            self.mic_e_status.value = self._mic_e_last
+            self.app.toast(self.t("mice_sos_no_call"), error=True)
+            self.app.page.update()
             return
 
         def answer(yes: bool) -> None:

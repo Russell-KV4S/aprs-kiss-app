@@ -242,6 +242,15 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
 
 ### Aplikace
 
+- **Vidět doručení**: u zprávy odesláno, **zopakoval digipeater** (slyšeno zpátky), doručeno, odmítnuto nebo
+  nedoručeno; rozestupy opakování jdou nastavit.
+- **Log paketů** (Monitor › Pakety): každý rámec pole po poli s hex výpisem; uložení jako **.pcap pro Wireshark** a
+  otevření zpět k prohlížení.
+- **APRS nety** z aprsnets.com ve Zprávách › Služby: které běží, kdo je přihlášený, přihlášení jednou zprávou.
+- **Rádiové cesty na mapě**: stanice slyšené přímo, pokrytí každého digipeateru, cesty paketů hop po hopu.
+- **Přelety ISS** s odesláním polohy přes ISS jedním klepnutím (ARISS, 145,825 MHz); **trasy jako GPX / KML**.
+- **LoRa APRS trackery** přes Bluetooth LE (CA2RXU, Nordic UART; KISS i text); digipeater fill-in se **zdržením**.
+- NOUZE jen se skutečnou značkou; popisky pro čtečky obrazovky na mapě a v horní liště.
 - **Záloha a obnova** (Nastavení › Záloha a obnova): vše, co si aplikace pamatuje, v jednom zipu; na počítači
   uložená, kam řeknete, nebo **jednou denně sama** do složky (v cloudu, na NASu) s ponecháním nejnovějších; telefon
   ji nabídne ke stažení. Obnova zálohu zkontroluje, zeptá se a spustí aplikaci znovu s jejími daty – i z počítače

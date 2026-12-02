@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import math
 import logging
 import time
 
 import flet as ft
 import flet_map as fm
-from aprs_kiss_core import localwx, mapfilter, maptags, navigate, pktroute, radar, repeater, units
+from aprs_kiss_core import localwx, mapfilter, maptags, navigate, pktroute, radar, repeater, rfpaths, units
 from aprs_kiss_core.config import VERSION
 from aprs_kiss_core import locgrid
+from .. import iss_ui
 from aprs_kiss_core import routes as routes_mod
 
 from .. import nav_ui
@@ -80,6 +82,9 @@ GRID_TEXT = "#CCC62828"  # …and the squares' names
 PATH_COLOR = "#00897B"  # the way a packet came: station → digipeaters → iGate → us
 NAV_COLOR = "#0D47A1"  # the line to where the navigation goes, a followed station's way
 COURSE_COLOR = "#C62828"  # the arrow at a moving station's symbol
+WAY_SECONDS = 8  # how long a packet's way stays drawn
+COVER_COLORS = (ft.Colors.BLUE_700, ft.Colors.PURPLE_600, ft.Colors.ORANGE_800, ft.Colors.TEAL_700, ft.Colors.PINK_600,
+                ft.Colors.INDIGO_500, ft.Colors.BROWN_500, ft.Colors.CYAN_800)
 OVERLAP_PX = 22  # markers closer than this (their symbols' discs touch) count as one place for a tap
 LEADER_COLOR = "#8E8E8E"  # from a spread-out marker to where the station really is
 FOLLOW_ZOOM = 13.0  # while the tracker runs the map follows us at this zoom…
@@ -154,9 +159,15 @@ class MapView(View):
         self.grid_lines = fm.PolylineLayer(polylines=[])
         self.grid_labels = fm.MarkerLayer(markers=[], rotate=True)
         self._grid_key: tuple | None = None
+        # radio paths (map menu): stations heard straight, what each digipeater covers; a packet's way as it comes
+        self.rf_layer = fm.PolylineLayer(polylines=[])
+        self.packet_ways = fm.PolylineLayer(polylines=[])
+        self._rf_key: tuple | None = None
         self.base = BaseMap(self.markers, center, self._zoom, MUTED_OPACITY if conf.map_muted else 1.0, self.trails,
-                            overlays=(self.path_line, self.measure_line, self.measure_pins, self.path_pins, self.points, self.flash),
-                            under=(self.grid_lines, self.grid_labels, self.routes_layer, self.nav_line, self.route_points))
+                            overlays=(self.packet_ways, self.path_line, self.measure_line, self.measure_pins,
+                                      self.path_pins, self.points, self.flash),
+                            under=(self.grid_lines, self.grid_labels, self.rf_layer, self.routes_layer, self.nav_line,
+                                   self.route_points))
         self.tiles = self.base.tiles
         self.map = fm.Map(
             expand=True,
@@ -1009,6 +1020,15 @@ class MapView(View):
                                              self._toggle_count)
         tags, self.tags_check = check_item(self.t("map_tag_colors"), ft.Icons.PALETTE_OUTLINED,
                                            self.engine.config.map_tag_colors, self._toggle_tag_colors)
+        rf_direct, self.rf_direct_check = check_item(self.t("map_rf_direct"), ft.Icons.SETTINGS_INPUT_ANTENNA,
+                                                     self.engine.config.map_rf_direct,
+                                                     lambda _e: self._toggle_rf("map_rf_direct", self.rf_direct_check))
+        digi_cover, self.digi_cover_check = check_item(self.t("map_digi_cover"), ft.Icons.CELL_TOWER,
+                                                       self.engine.config.map_digi_cover,
+                                                       lambda _e: self._toggle_rf("map_digi_cover", self.digi_cover_check))
+        ways, self.ways_check = check_item(self.t("map_packet_ways"), ft.Icons.ROUTE_OUTLINED,
+                                           self.engine.config.map_packet_ways,
+                                           lambda _e: self._toggle_rf("map_packet_ways", self.ways_check))
         spread_item, self.spread_check = check_item(self.t("map_spread"), ft.Icons.SCATTER_PLOT_OUTLINED,
                                                     self.engine.config.map_spread, self._toggle_spread)
         symbols, self.symbols_check = check_item(self.t("map_aprs_symbols"), ft.Icons.CATEGORY_OUTLINED,
@@ -1016,11 +1036,13 @@ class MapView(View):
         legend = ft.PopupMenuItem(self.t("legend"), icon=ft.Icons.HELP_OUTLINE,
                                   on_click=lambda _e: show_legend(self.app))
         tag_lines = ft.PopupMenuItem(self.t("map_tags"), icon=ft.Icons.LABEL_OUTLINE, on_click=self._tags_dialog)
+        iss_item = ft.PopupMenuItem(self.t("iss_title"), icon=ft.Icons.SATELLITE_ALT,
+                                    on_click=lambda _e: self.app.page.run_task(iss_ui.show, self.app))
         routes_item = ft.PopupMenuItem(self.t("routes_menu"), icon=ft.Icons.ROUTE,
                                        on_click=lambda _e: nav_ui.open_routes(self.app))
         locators, self.loc_check = check_item(self.t("map_locators"), ft.Icons.GRID_4X4, self.engine.config.map_locators,
                                               self._toggle_locators)
-        self.source_btn = MapSourceButton(self.app, [self.muted, tags, tag_lines, spread_item, routes_item, locators, symbols, weather,
+        self.source_btn = MapSourceButton(self.app, [self.muted, tags, tag_lines, spread_item, rf_direct, digi_cover, ways, iss_item, routes_item, locators, symbols, weather,
                                                      self.radar_item, count, legend])
         return self.source_btn.control
 
@@ -1103,6 +1125,8 @@ class MapView(View):
             self.app.page.run_task(self.centre, here.latitude, here.longitude, 11)
 
     def on_event(self, kind, data) -> None:
+        if kind == "packet" and self.engine.config.map_packet_ways and self.built:
+            self._packet_way(data)
         if kind == "objects":  # ours made, moved or deleted: on the map at once, not with the next packet heard
             self.force()
         elif kind == "gps" and self.app.nav.target:  # each fix: the arrow and the distance anew
@@ -1172,7 +1196,9 @@ class MapView(View):
         return fm.Marker(
             coordinates=fm.MapLatitudeLongitude(lat, lon),
             width=round(max((110 if not freq else 130) * k, wide)), height=round(31 + 25 * k) + 2 * extra,
-            content=ft.Container(
+            # a screen reader (TalkBack, VoiceOver) reads the station's callsign (and its frequency) as a button
+            content=ft.Semantics(label=" ".join(x for x in (label, freq) if x), button=on_click is not None,
+                                 content=ft.Container(
                 padding=ft.Padding.only(top=extra),
                 content=ft.Column(
                     [
@@ -1184,8 +1210,77 @@ class MapView(View):
                     spacing=1, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
                 on_click=on_click,
-            ),
+            )),
         )
+
+    # ─── radio paths ──────────────────────────────────────────────────────
+
+    def _draw_rf(self, here) -> None:
+        """Map menu: green lines to the stations heard straight; each digipeater's reach as a fan in its colour."""
+        conf = self.engine.config
+        heard = self.engine.station.heard
+        now = time.time()
+        key = (conf.map_rf_direct, conf.map_digi_cover, here, int(now // 30), len(heard))
+        if key == self._rf_key:
+            return
+        self._rf_key = key
+        lines: list[fm.PolylineMarker] = []
+
+        def line(a, b, color, width):
+            return fm.PolylineMarker(coordinates=[fm.MapLatitudeLongitude(*a), fm.MapLatitudeLongitude(*b)],
+                                     color=color, stroke_width=width)
+
+        if conf.map_digi_cover:
+            for i, (digi, (where, reached)) in enumerate(sorted(rfpaths.coverage(heard, now).items())):
+                color = ft.Colors.with_opacity(0.45, COVER_COLORS[sum(map(ord, digi)) % len(COVER_COLORS)])
+                lines += [line(where, pos, color, 1.6) for pos in reached]
+        if conf.map_rf_direct and here:
+            color = ft.Colors.with_opacity(0.55, ft.Colors.GREEN_600)
+            lines += [line(here, pos, color, 1.8) for _call, pos in rfpaths.direct(heard, now)]
+        self.rf_layer.polylines = lines
+
+    def _packet_way(self, packet: dict) -> None:
+        """A packet heard through digipeaters: its way drawn hop by hop, then gone after a few seconds."""
+        hops = rfpaths.digis(packet.get("path"))
+        if not hops:
+            return
+        heard = self.engine.station.heard
+        entry = heard.get(packet.get("from") or "") or {}
+        lat = packet.get("latitude", entry.get("latitude"))
+        lon = packet.get("longitude", entry.get("longitude"))
+        if lat is None or lon is None:
+            return
+        points = rfpaths.route((float(lat), float(lon)), packet.get("path"), heard, self.engine.my_position())
+        if len(points) < 2:
+            return
+        self.app.page.run_task(self._animate_way, points)
+
+    async def _animate_way(self, points) -> None:
+        coords = [fm.MapLatitudeLongitude(*p) for p in points]
+        way = fm.PolylineMarker(coordinates=coords[:1], color=ft.Colors.with_opacity(0.9, ft.Colors.AMBER_700),
+                                stroke_width=3.5)
+        self.packet_ways.polylines = [*self.packet_ways.polylines[-5:], way]
+        for n in range(2, len(coords) + 1):  # one hop after another
+            way.coordinates = coords[:n]
+            with contextlib.suppress(Exception):
+                self.app.page.update()
+            await asyncio.sleep(0.6)
+        await asyncio.sleep(WAY_SECONDS)
+        if way in self.packet_ways.polylines:
+            self.packet_ways.polylines = [w for w in self.packet_ways.polylines if w is not way]
+            with contextlib.suppress(Exception):
+                self.app.page.update()
+
+    def _toggle_rf(self, name: str, check) -> None:
+        conf = self.engine.config
+        setattr(conf, name, not getattr(conf, name))
+        check.value = getattr(conf, name)
+        if name == "map_packet_ways" and not conf.map_packet_ways:
+            self.packet_ways.polylines = []
+        self._rf_key = None
+        self.app.save_config_soon()
+        self.force()
+        self.app.page.update()
 
     def _spreading(self, zoom: float, lat: float) -> bool:
         """Markers spread apart (with a grey line to the real place): only when zoomed in, and when not switched
@@ -1358,6 +1453,7 @@ class MapView(View):
         if [id(m) for m in markers] != [id(m) for m in self.markers.markers]:
             self.markers.markers = markers
         self._draw_trails(trails + leaders)
+        self._draw_rf(here)
         self.update_nav()  # a followed station has moved, or we have
 
     def _draw_trails(self, trails: list) -> None:

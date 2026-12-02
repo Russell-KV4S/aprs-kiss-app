@@ -26,6 +26,10 @@ const kissWrite = "00000002-ba2a-46c9-ae49-01b0961f68bb"; // to the TNC
 const kissNotify = "00000003-ba2a-46c9-ae49-01b0961f68bb"; // from the TNC
 const uartService = "0000ffe0-0000-1000-8000-00805f9b34fb"; // a BLE UART module (BT513 …): Ferrite
 const uartChar = "0000ffe1-0000-1000-8000-00805f9b34fb"; // both ways
+// the Nordic UART service: LoRa APRS trackers (CA2RXU firmware) and other BLE serial bridges; KISS or TNC2 text
+const nusService = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+const nusWrite = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"; // to the device
+const nusNotify = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"; // from the device
 const uartGap = Duration(milliseconds: 50); // after each 20 bytes: the module's UART runs at 9600 baud
 
 class BleKissService extends FletService {
@@ -123,7 +127,8 @@ class BleKissService extends FletService {
   }
 
   bool _offersKiss(BleDevice d) => d.services.any(
-      (s) => BleUuidParser.compareStrings(s, kissService) || BleUuidParser.compareStrings(s, uartService));
+      (s) => BleUuidParser.compareStrings(s, kissService) || BleUuidParser.compareStrings(s, uartService) ||
+          BleUuidParser.compareStrings(s, nusService));
 
   /// Finds the device by a short scan when this run has not seen it yet (iOS knows a device only so).
   Future<void> _find(String id) async {
@@ -156,6 +161,13 @@ class BleKissService extends FletService {
       for (final s in services) {
         if (BleUuidParser.compareStrings(s.uuid, kissService)) service = s;
       }
+      var nus = false;
+      if (service == null) {
+        for (final s in services) {
+          if (BleUuidParser.compareStrings(s.uuid, nusService)) service = s;
+        }
+        nus = service != null;
+      }
       final uart = service == null;
       if (uart) {
         for (final s in services) {
@@ -165,9 +177,9 @@ class BleKissService extends FletService {
       if (service == null) {
         throw Exception("The device offers no KISS over Bluetooth LE: switch KISS on in its Bluetooth settings");
       }
-      _service = uart ? uartService : kissService;
-      _out = uart ? uartChar : kissWrite;
-      _in = uart ? uartChar : kissNotify;
+      _service = nus ? nusService : uart ? uartService : kissService;
+      _out = nus ? nusWrite : uart ? uartChar : kissWrite;
+      _in = nus ? nusNotify : uart ? uartChar : kissNotify;
       BleCharacteristic? out;
       BleCharacteristic? inp;
       for (final c in service.characteristics) {
@@ -183,6 +195,15 @@ class BleKissService extends FletService {
         _withResponse = !out.properties.contains(CharacteristicProperty.writeWithoutResponse);
         _chunk = 20;
         _gap = uartGap;
+      } else if (nus) {
+        _withResponse = !out.properties.contains(CharacteristicProperty.writeWithoutResponse);
+        try {
+          mtu = await UniversalBle.requestMtu(id, 247);
+        } catch (e) {
+          debugPrint("BleKiss: MTU $e");
+        }
+        _chunk = max(20, mtu - 3);
+        _gap = null;
       } else {
         _withResponse = out.properties.contains(CharacteristicProperty.write);
         try {

@@ -30,6 +30,8 @@ Any setting is quickly found with **Search settings** at the top of Settings (e.
 - **TNC, IS and GPS lamps** are green when they work. A tap (on a computer, the mouse over them) tells their state.
   IS turns red for a second when something goes to the internet.
 - **The position button**: *Send my position now*, start or stop the **tracker** (▶ / ■), EMERGENCY (Mic-E).
+  EMERGENCY can be switched on only with a real callsign (not N0CALL or empty) – help has to know who calls. The map
+  and the top bar carry labels for screen readers (TalkBack, VoiceOver).
 - **TX** switches transmitting on and off. A red frame = transmitting is on; all red = a frame is going on air now.
 - **ⓘ** (on a computer) *About*: the version, what is new, copying the log for a bug report. On a phone *About* and
   *Help* are at the end of the ☰ menu.
@@ -67,6 +69,16 @@ Radio** (Terminal, Chat, Files, Monitor, BBS SERVER, TAK). Settings is always la
 - **A tag's colour** tells where the station's packets came from in the last hour: **green** by radio only, **light
   green** by radio and from the internet, **white** from the internet only; your own station's is **red** and a tracked callsign's **blue**, both with white letters (the legend
   in the Stations list). *Coloured tags* in the map's menu (the cloud) switches it off.
+- **Radio paths** (map menu): *Stations heard directly* – green lines from you to the stations your radio heard with
+  no digipeater (the last hour); *Digipeater coverage* – from each digipeater lines in its colour to the stations it
+  was the first to repeat (how far it reaches); *Packet paths* – a packet that came through digipeaters shows its
+  way hop by hop for a few seconds.
+- **ISS passes** (map menu): when the ISS passes over you in the next 48 hours (above 10°), how high and from where to
+  where; whether it is up now. The ISS digipeats APRS on **145.825 MHz with the path ARISS**: *Send my position via
+  the ISS* (radio only, TX on) and *Tune 145.825 MHz* (radios with the KISS frequency command). The orbit from
+  CelesTrak, once a day.
+- **A trail to a file**: on a station's card *More › Save the trail as GPX / KML*; your own GPS track in *Who hears me ›
+  My track (GPX)*.
 - **Stations close together**: zoomed in (a 500 m scale or less), markers that would cover each other are spread around
   the real place, and a grey line with a dot shows where the station really is. *Spread out overlapping stations* in the
   map's menu (the cloud) switches it off: every marker is then exactly where its station is, over each other if need be.
@@ -107,7 +119,9 @@ aprs.fi show it on its own, not as your station.
 - **Conversations** with a coloured circle and the number of unread messages; *All / Unread*, **search** in
   callsigns and text, *⋮ › Mark all as read*.
 - **A new message**: the round **+**. A message is repeated until the other side acknowledges it; its delivery state
-  shows by it. A longer text goes as several messages (1/2, 2/2…). When the other side acknowledges it, a short
+  shows by it: 🕓 waiting, ✓ sent, 📡 **repeated by a digipeater** (the app heard its message come back – it is on its
+  way; hover for which one and how many tries), ✓✓ delivered, ⛔ rejected, ⚠ not delivered. The retry gaps (30, 60,
+  120, 240 s by default) are set in *Settings › Station › Message retries*. A longer text goes as several messages (1/2, 2/2…). When the other side acknowledges it, a short
   "ding-ding" sounds (*Settings › Sounds*).
 - **Without accents**: radios like many Kenwoods and Yaesus garble accented letters. *Settings › Station › Send
   messages without accents* sends "Děkuji" as "Dekuji" (bulletins, APRS Thursday and OTA too).
@@ -115,6 +129,8 @@ aprs.fi show it on its own, not as your station.
 - **A position in a message**: yours or a place picked on the map, as coordinates or a locator. A position written in
   a message opens on the map. Stations mentioned in the text are offered by a small button by the message.
 - **Spot**: announce a SOTA, POTA, WWFF, GMA, castle, lighthouse… activation via APRS2SOTA, Camilla or APSPOT.
+- **APRS nets** (at the top of Services): the nets of aprsnets.com – which are on now, how many checked in, when the
+  next starts. *Check in* puts the net's message ready in the conversation (your locator for your town); just send it.
 - **Services**: FIND, REPEAT (nearest repeaters), WXNOW (weather), UTC, satellite passes, MAILMY – a tap puts the
   command in the message.
 - **Winlink over APRS (WLNK-1)**: log in with one button (the password in *Settings › Station*; only three of its
@@ -226,6 +242,11 @@ same frame from more digipeaters within 30 s), the nodes' NODES, BEACON and ID b
 acknowledgements (RR, RNR, REJ). TAK and NET/ROM frames
 (the nodes' route lists, network packets) are decoded.
 
+The **Packets** tab: every frame received and sent, raw; a tap shows it field by field (destination, source, path,
+type, PID, contents) and as a **hex dump**. **Save capture (.pcap)** saves up to the last 2,000 frames for
+**Wireshark** (it decodes AX.25 and APRS) – handy for finding faults and reporting problems. **Open capture** loads
+such a file back to look through only; nothing in it is transmitted or acted on.
+
 ## BBS SERVER
 
 Your own packet BBS on your callsign (computers only): W0RLI / MBL / FBB commands, personal messages and bulletins,
@@ -290,7 +311,8 @@ notification.
 - **Serial port (USB)**: pick the port and the speed; *Look for serial ports* refreshes the list. On Windows only one
   program at a time can have a port open – close others that use it.
 - **USB TNC (OTG cable)** on a phone, **Bluetooth** (a paired TNC, serial profile) and **Bluetooth LE** (KISS over BLE,
-  found by a scan).
+  found by a scan). Also **LoRa APRS trackers** with the CA2RXU firmware and other Nordic UART (BLE) devices – in KISS
+  or text (TNC2) mode, the app tells by itself.
 - **Sound-card modem (Direwolf)** on a computer: the sound card and PTT (VOX, CM108, serial port); the app sets
   Direwolf up and starts it. *Direwolf log* shows its output.
 - **TX delay** for the TNC; **Switch transmitting on after every start** (an unattended digipeater or iGate).
@@ -328,7 +350,8 @@ standing still for an hour and a half.
 
 Off, **fill-in** (WIDE1-1 – the right choice for a home station) or **full** (WIDEn-N up to the chosen hops – only as
 agreed with the local network). Aliases (e.g. RELAY). It repeats only while transmitting is on; the same packet at
-most once in 30 s.
+most once in 30 s. The **viscous delay** for fill-in (on by default): the digipeater waits 5 s, and when a wide
+digipeater repeats the packet meanwhile, it stays quiet – a calmer network.
 
 ## Settings › APRS-IS
 

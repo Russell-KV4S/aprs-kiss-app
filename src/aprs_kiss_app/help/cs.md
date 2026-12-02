@@ -30,6 +30,8 @@ Všechna nastavení najdeš rychle polem **Hledat v nastavení** nahoře v Nasta
 - **Kontrolky TNC, IS, GPS** svítí zeleně, když fungují. Klepnutí (na počítači najetí myší) řekne jejich stav.
   IS na vteřinu zčervená, když něco odchází na internet.
 - **Tlačítko polohy**: *Poslat polohu teď*, spustit nebo zastavit **tracker** (▶ / ■), NOUZE (Mic-E EMERGENCY).
+  NOUZE jde zapnout jen se skutečnou značkou (ne N0CALL ani prázdnou) – pomoc musí vědět, kdo volá. Mapa a horní
+  lišta mají popisky pro čtečky obrazovky (TalkBack, VoiceOver).
 - **TX**: zapíná a vypíná vysílání. Červený rámeček = vysílání zapnuté, celé červené = rámec právě odchází do éteru.
 - **ⓘ** (na počítači) *O aplikaci*: verze, novinky, zkopírování protokolu pro hledání chyb. Na telefonu je
   *O aplikaci* i *Nápověda* na konci menu ☰.
@@ -66,6 +68,15 @@ vysouvá tlačítkem ☰; na počítači je to pruh vlevo (v *Nastavení › Apl
   chatu, *Nastavit jako moji polohu*, *Umístit APRS objekt sem*, *Přesunout objekt sem*.
 - **Barva štítku** říká, odkud za poslední hodinu přišly pakety stanice: **zelený** jen rádiem, **světle zelený** rádiem
   i z internetu, **bílý** jen z internetu; tvoje vlastní stanice má štítek **červený** a sledované značky **modrý**, oba s bílým písmem (legenda v seznamu Stanice). Vypíná se v nabídce mapy (mráček) › *Barevné štítky*.
+- **Rádiové cesty** (nabídka mapy): *Stanice slyšené přímo* – zelené čáry od tebe ke stanicím, které tvoje rádio
+  slyšelo bez digipeateru (za poslední hodinu); *Pokrytí digipeaterů* – od každého digipeateru čáry v jeho barvě ke
+  stanicím, které zopakoval jako první (kam dosáhne); *Cesty paketů* – paket, který přišel přes digipeatery, ukáže
+  na pár sekund svou cestu hop po hopu.
+- **Přelety ISS** (nabídka mapy): kdy ISS přeletí nad tebou v příštích 48 hodinách (nad 10°), jak vysoko a odkud kam;
+  jestli je právě nad obzorem. ISS opakuje APRS na **145,825 MHz s cestou ARISS**: *Poslat polohu přes ISS* (jen
+  rádiem, se zapnutým TX) a *Naladit 145,825 MHz* (rádia s KISS příkazem pro kmitočet). Dráha z CelesTrak, jednou denně.
+- **Trasa do souboru**: v kartě stanice *Další › Uložit trasu jako GPX / KML*; vlastní trasu z GPS v okně *Kdo mě
+  slyší › Moje trasa (GPX)*.
 - **Stanice blízko u sebe**: při přiblížení (měřítko 500 m a méně) se ikony, které by se překrývaly, rozestaví kolem
   skutečného místa a šedá čára s tečkou ukazuje, kde stanice doopravdy je. V nabídce mapy (mráček) › *Rozestavit
   překrývající se stanice* jde vypnout: každá ikona je pak přesně na své poloze, i přes sebe. Klepnutí na ikony ležící
@@ -103,7 +114,10 @@ samostatně, ne jako tvoje stanice.
 
 - **Konverzace** s barevným kolečkem a počtem nepřečtených; filtr *Vše / Nepřečtené*, **hledání** ve značkách i
   textu, *⋮ › Označit vše jako přečtené*.
-- **Nová zpráva**: kulaté **+**. Zpráva se opakuje, dokud ji druhá strana nepotvrdí; u zprávy je vidět stav doručení.
+- **Nová zpráva**: kulaté **+**. Zpráva se opakuje, dokud ji druhá strana nepotvrdí; u zprávy je vidět stav doručení:
+  🕓 čeká, ✓ odesláno, 📡 **zopakoval digipeater** (aplikace slyšela svou zprávu zpátky – je na cestě; najetím ukáže
+  který a kolik bylo pokusů), ✓✓ doručeno, ⛔ odmítnuto, ⚠ nedoručeno. Rozestupy opakování (výchozí 30, 60, 120,
+  240 s) jdou změnit v *Nastavení › Stanice › Opakování zpráv*.
   Delší text odejde jako více zpráv (1/2, 2/2…). Když protistanice zprávu potvrdí, ozve se krátké „ding-ding“
   (*Nastavení › Zvuky*).
 - **Bez diakritiky**: rádia jako mnohé Kenwoody a Yaesu háčky a čárky zkomolí. *Nastavení › Stanice › Posílat zprávy
@@ -112,6 +126,8 @@ samostatně, ne jako tvoje stanice.
 - **Poloha ve zprávě**: vlastní poloha nebo místo vybrané na mapě, jako souřadnice nebo lokátor. Poloha napsaná ve
   zprávě se otevře na mapě. Stanice zmíněné v textu nabídne malé tlačítko u zprávy.
 - **Spot**: ohlášení aktivace SOTA, POTA, WWFF, GMA, hradů, majáků… přes APRS2SOTA, Camillu nebo APSPOT.
+- **APRS nety** (nahoře ve Službách): seznam netů z aprsnets.com – které právě běží, kolik je přihlášených, kdy začíná
+  další. *Přihlásit se* připraví zprávu netu do konverzace (místo „tvého města“ doplní lokátor), stačí ji odeslat.
 - **Služby**: FIND, REPEAT (nejbližší převaděče), WXNOW (počasí), UTC, přelety satelitů, MAILMY – klepnutím se příkaz
   vloží do zprávy.
 - **Winlink přes APRS (WLNK-1)**: přihlášení jedním tlačítkem (heslo v *Nastavení › Stanice*; do éteru jdou jen tři
@@ -221,6 +237,11 @@ kopie (stejný rámec z více digipeaterů do 30 s), vysílání uzlů NODES, BE
 (RR, RNR, REJ). TAK a NET/ROM rámce (seznamy
 tras uzlů, síťové pakety) jsou dekódované.
 
+Karta **Pakety**: každý přijatý a odeslaný rámec v surové podobě; klepnutím se ukáže pole po poli (cíl, zdroj, cesta,
+typ, PID, obsah) a **hex výpis**. **Uložit záznam (.pcap)** uloží posledních až 2 000 rámců pro **Wireshark** (ten
+AX.25 i APRS dekóduje) – hodí se pro hledání chyb a hlášení problémů. **Otevřít záznam** načte takový soubor zpět jen
+k prohlížení; nic z něj se nevysílá ani nezpracovává.
+
 ## BBS SERVER
 
 Vlastní packetová BBS na tvé značce (jen na počítači): příkazy W0RLI / MBL / FBB, osobní zprávy a bulletiny, limity
@@ -281,7 +302,8 @@ vypnutí – jednou za zastávku; na telefonu na pozadí jako upozornění.
 - **Sériový port (USB)**: vyber port a rychlost; *Hledat sériové porty* obnoví seznam. Na Windows smí port mít
   otevřený jen jeden program – zavři jiné programy, které ho používají.
 - **TNC na USB (OTG kabel)** na telefonu, **Bluetooth** (spárované TNC, sériový profil) a **Bluetooth LE** (KISS přes
-  BLE, najde se hledáním).
+  BLE, najde se hledáním). Také **LoRa APRS trackery** s firmwarem CA2RXU a jiná zařízení s Nordic UART (BLE) – v režimu
+  KISS i textovém (TNC2), aplikace to pozná sama.
 - **Zvukový modem (Direwolf)** na počítači: zvuková karta a PTT (VOX, CM108, sériový port); aplikace Direwolf nastaví a
   spustí. *Log Direwolfu* ukáže jeho výstup.
 - **TX delay** pro TNC; **Po každém startu zapnout vysílání** (digipeater nebo iGate bez obsluhy).
@@ -319,7 +341,8 @@ a půl stání.
 
 Vypnutý, **fill-in** (WIDE1-1 – správná volba pro domácí stanici) nebo **plný** (WIDEn-N, nejvýš zvolený počet hopů –
 jen po dohodě s místní sítí). Aliasy (např. RELAY). Přeposílá jen při zapnutém vysílání; stejný paket nejvýš jednou
-za 30 s.
+za 30 s. **Zdržení (viscous)** u fill-in (výchozí): digipeater počká 5 s, a když mezitím paket zopakuje velký
+digipeater, sám už ho nevysílá – síť je klidnější.
 
 ## Nastavení › APRS-IS
 

@@ -4,6 +4,27 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.5 – 2026-12-02 (beta)
+
+- **Message delivery**: besides delivered / rejected / not delivered, a message now shows *sent* and *repeated by a
+  digipeater* – the app heard its own message come back, so it is on its way (which digipeater, how many tries).
+  The retry gaps are set in Settings › Station (30, 60, 120, 240 s by default).
+- **Packet log** (Monitor › Packets): every frame heard and sent, field by field with a hex dump; *Save capture* writes
+  a .pcap that Wireshark decodes (AX.25, APRS), *Open capture* loads one back to look through – never transmitted.
+- **APRS nets** (Messages › Services): the nets of aprsnets.com – on now or next, how many checked in – and *Check in*
+  puts the net's message ready to send, with your locator for your town.
+- **LoRa APRS trackers over Bluetooth LE**: the Nordic UART service (CA2RXU firmware and other BLE bridges), in KISS or
+  TNC2 text – the app tells by itself. The **fill-in digipeater waits 5 s** and stays quiet when a wide digipeater
+  repeated the packet first (viscous delay, on by default).
+- **Radio paths on the map** (map menu): green lines to the stations heard directly, each digipeater's coverage in its
+  colour, and a packet's way through digipeaters drawn hop by hop for a few seconds.
+- **Trails as GPX or KML** from a station's card (More), your own GPS track from *Who hears me*.
+- **ISS passes** (map menu): the next 48 hours above 10° – when, how long, how high, from where to where; *Send my
+  position via the ISS* (path ARISS, radio only) and *Tune 145.825 MHz*. The orbit from CelesTrak, worked out in the
+  app (within seconds of the full SGP4 model).
+- **Safer EMERGENCY**: it cannot be switched on without a real callsign (not N0CALL). Map markers and the EMERGENCY
+  chip carry labels for screen readers.
+
 ## 1.19.4 – 2026-12-02 (beta)
 
 - **Stations exactly where they are** (#14): *Spread out overlapping stations* in the map menu (on by default, as

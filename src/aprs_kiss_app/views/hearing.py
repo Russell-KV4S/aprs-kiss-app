@@ -89,7 +89,11 @@ def open_hearing(app, seconds: int = PERIODS[0]) -> None:
     app.show_dialog(ft.AlertDialog(
         title=ft.Row([ft.Icon(ft.Icons.HEARING), ft.Text(t("hear_title"))], spacing=10),
         content=content,
-        actions=[ft.TextButton(t("hear_refresh"), icon=ft.Icons.REFRESH,
+        actions=[*([ft.TextButton(t("trail_mine"), icon=ft.Icons.FILE_DOWNLOAD_OUTLINED,
+                                  on_click=lambda _e: app.page.run_task(
+                                      app.save_track, str(app.engine.me), app.engine.my_track.get("track"), "gpx"))]
+                   if len(app.engine.my_track.get("track") or ()) >= 2 else []),
+                 ft.TextButton(t("hear_refresh"), icon=ft.Icons.REFRESH,
                                on_click=lambda _e: (app.page.pop_dialog(), open_hearing(app, seconds))),
                  ft.TextButton(t("close"), on_click=lambda _e: app.page.pop_dialog())],
     ))

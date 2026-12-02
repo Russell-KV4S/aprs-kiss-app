@@ -19,6 +19,7 @@ import logging
 from collections.abc import Callable
 from typing import Protocol
 
+from .ax25 import FEND, Frame, KissDecoder, kiss_frame
 from .connection import Streams, TncSettings, register_transport
 
 _LOGGER = logging.getLogger(__name__)
@@ -86,11 +87,58 @@ async def scan(seconds: float = 6) -> list[str]:
     return list(found)
 
 
+class TextBridge:
+    """Some LoRa APRS trackers (CA2RXU firmware, the Nordic UART service) send and take TNC2 text lines instead of
+    KISS. The first bytes tell: a KISS frame starts with FEND. Text lines are turned into KISS frames for the engine,
+    and our KISS frames into text lines for the tracker."""
+
+    def __init__(self) -> None:
+        self.text: bool | None = None  # not known until the device sends something
+        self._buf = b""
+
+    def incoming(self, data: bytes) -> bytes:
+        if self.text is None and data.strip():
+            self.text = not data.lstrip().startswith(bytes([FEND]))
+            _LOGGER.info("Bluetooth LE TNC talks %s", "TNC2 text (LoRa)" if self.text else "KISS")
+        if not self.text:
+            return data
+        self._buf += data
+        out = b""
+        while b"\n" in self._buf or b"\r" in self._buf:
+            cut = min(i for i in (self._buf.find(b"\n"), self._buf.find(b"\r")) if i >= 0)
+            line, self._buf = self._buf[:cut], self._buf[cut + 1:]
+            text = line.decode("utf-8", "replace").strip()
+            if text.startswith("<\xff\x01"):  # some LoRa firmwares prefix the radio's own header
+                text = text[3:]
+            if not text:
+                continue
+            try:
+                out += kiss_frame(Frame.from_tnc2(text).encode())
+            except ValueError as err:
+                _LOGGER.debug("LoRa text line not understood (%s): %s", err, text)
+        if len(self._buf) > 4096:
+            self._buf = b""
+        return out
+
+    def outgoing(self, data: bytes) -> bytes:
+        if not self.text:
+            return data
+        decoder = KissDecoder()
+        lines = b""
+        for payload in decoder.feed(data):
+            try:
+                lines += (Frame.decode(payload).tnc2() + "\n").encode("utf-8", "replace")
+            except ValueError:
+                continue
+        return lines
+
+
 class _Writer:
     """Just enough of asyncio.StreamWriter for KissConnection: write, drain, close."""
 
-    def __init__(self, backend: Backend) -> None:
+    def __init__(self, backend: Backend, bridge: TextBridge | None = None) -> None:
         self._backend = backend
+        self._bridge = bridge
         self._pending = bytearray()
         self._closed = False
 
@@ -100,7 +148,10 @@ class _Writer:
     async def drain(self) -> None:
         if self._pending and not self._closed:
             data, self._pending = bytes(self._pending), bytearray()
-            await self._backend.write(data)
+            if self._bridge is not None:
+                data = self._bridge.outgoing(data)
+            if data:
+                await self._backend.write(data)
 
     def close(self) -> None:
         global _active, _closing
@@ -126,10 +177,11 @@ async def open_ble(settings: TncSettings) -> Streams:
         with contextlib.suppress(Exception):
             await _closing
     reader = asyncio.StreamReader()
+    bridge = TextBridge()
 
     def on_data(data: bytes) -> None:
         if not reader.at_eof():
-            reader.feed_data(data)
+            reader.feed_data(bridge.incoming(data))
 
     def on_lost(reason: str) -> None:
         with contextlib.suppress(Exception):
@@ -137,6 +189,6 @@ async def open_ble(settings: TncSettings) -> Streams:
 
     info = await _backend.connect(wanted, on_data, on_lost)
     _LOGGER.info("Bluetooth LE TNC connected: %s (MTU %s)", settings.device, (info or {}).get("mtu"))
-    writer = _Writer(_backend)
+    writer = _Writer(_backend, bridge)
     _active = writer
     return reader, writer

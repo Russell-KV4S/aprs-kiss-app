@@ -247,6 +247,15 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 
 ### The app
 
+- **Delivery you can see**: a message shows sent, **repeated by a digipeater** (heard coming back), delivered,
+  rejected or not delivered; the retry gaps can be set.
+- **Packet log** (Monitor › Packets): every frame field by field with a hex dump; saved as a **.pcap for Wireshark**
+  and opened again to look through.
+- **APRS nets** from aprsnets.com in Messages › Services: which are on, who checked in, check in with one message.
+- **Radio paths on the map**: stations heard directly, each digipeater's coverage, packet paths drawn hop by hop.
+- **ISS passes** with a one-tap position via the ISS (ARISS, 145.825 MHz); **trails as GPX / KML**.
+- **LoRa APRS trackers** over Bluetooth LE (CA2RXU, Nordic UART; KISS or text); a **viscous** fill-in digipeater.
+- EMERGENCY only with a real callsign; screen-reader labels on the map and the top bar.
 - **Backup and restore** (Settings › Backup and restore): everything the app keeps in one zip; on a computer saved
   where you say or **once a day by itself** into a folder (a cloud or NAS folder), keeping the newest; a phone offers
   it to download. Restoring checks it, asks and starts the app again with its data – also from a computer to a phone.
