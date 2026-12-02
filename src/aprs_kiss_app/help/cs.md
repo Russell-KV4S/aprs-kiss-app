@@ -2,9 +2,13 @@
 
 ## Začínáme
 
-Při prvním spuštění provede základním nastavením **průvodce** ve třech krocích: značka, poloha (souřadnice, lokátor
-nebo GPS telefonu) a připojení (internet APRS-IS s doporučeným serverem, TNC nebo obojí). *Přeskočit* nechá vše na
+Při prvním spuštění provede základním nastavením **průvodce** ve čtyřech krocích: značka, poloha (souřadnice, lokátor,
+výběr na mapě nebo GPS), připojení (internet APRS-IS s doporučeným serverem, TNC nebo obojí) a tlačítko **TX**: přes
+rádio aplikace vysílá, jen když je TX vpravo nahoře zapnuté (po startu je vypnuté). *Přeskočit* nechá vše na
 Nastavení, jak je popsáno níž.
+
+Mapa se otevře tam, kde jsi ji naposledy nechal, ve stejném měřítku (s běžícím trackerem na tvé poloze). Poprvé
+a bez známé polohy se otevře nad zemí, kterou má nastavené zařízení.
 
 1. **Značka.** V *Nastavení › Stanice* vyplň svou volací značku a ulož. Bez ní aplikace nic nedělá (pole je
    orámované červeně, dokud není uložená).

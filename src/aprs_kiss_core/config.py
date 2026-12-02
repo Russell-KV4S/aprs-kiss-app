@@ -107,6 +107,7 @@ class Config:
     map_locators: bool = False  # the Maidenhead locator grid on the map (fields, squares, subsquares by the zoom)
     nav_target: str = ""  # navigation in the app: JSON {"kind": "place"|"station"|"route"|"trail", …} (nav_ui)
     nav_fit: bool = False  # navigating: the map keeps both us and the goal in view (zooms as they come closer)
+    map_view: str = ""  # where the map looked when last moved, "lat,lon,zoom": it opens there (not with the tracker on)
     map_heading_up: bool = False  # following us (the tracker on): the map turns so that where we go is up
     # APRS OTA: until this time (epoch, 0 = off) ask who is on the air every 30 minutes (over the internet) and
     # notify of new ops; switched on for 12 hours at most, so the bot is never asked for days on end

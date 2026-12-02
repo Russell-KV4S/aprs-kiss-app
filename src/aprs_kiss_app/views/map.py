@@ -25,7 +25,40 @@ from .hearing import open_hearing
 from .base import (STAY_WIDTH, View, bearing, bearing_deg, check_item, distance_km, distance_text, menu_line, stay_item, toggle,
                    walkie_talkie)
 
-DEFAULT_CENTER = (49.8, 15.5)  # Czechia
+DEFAULT_CENTER = (49.8, 15.5)  # Czechia: no position and no country known
+VIEW_SAVE_SECONDS = 3.0  # the map at rest this long: where it looks is remembered
+
+
+def saved_view(text: str) -> tuple[float, float, float] | None:
+    """The remembered view ("lat,lon,zoom"), or None."""
+    try:
+        lat, lon, zoom = (float(x) for x in (text or "").split(","))
+    except ValueError:
+        return None
+    return (lat, lon, zoom) if -90 <= lat <= 90 and -180 <= lon <= 180 and 1 <= zoom <= 20 else None
+
+
+def fallback_view() -> tuple[float, float, int]:
+    """Nothing known about where we are: over the country the device is set to."""
+    from aprs_kiss_core import countryview  # noqa: PLC0415
+
+    from .. import i18n  # noqa: PLC0415
+
+    return countryview.view(i18n.system_country()) or (*DEFAULT_CENTER, 7)
+
+
+def opening_view(conf, here: tuple[float, float] | None) -> tuple[tuple[float, float], float]:
+    """Where the map opens: with the tracker on, at us (it follows us); else where it was left; else at our
+    position; else over our country."""
+    saved = saved_view(conf.map_view)
+    if here and conf.tracker_on:
+        return here, 10
+    if saved:
+        return (saved[0], saved[1]), saved[2]
+    if here:
+        return here, 10
+    lat, lon, zoom = fallback_view()
+    return (lat, lon), zoom
 REBUILD_SECONDS = 2.0
 _LOGGER = logging.getLogger(__name__)
 PROBE_TEXT = "OK1ABC-10"  # the tag measured for the text size
@@ -81,10 +114,9 @@ class MapView(View):
         self._last_build = 0.0
         conf = self.engine.config
         here = self.engine.my_position()
-        center = here or DEFAULT_CENTER
+        center, self._zoom = opening_view(conf, here)
         # every marker layer is counter-rotated: symbols and names stay upright when the map is turned
         self.markers = fm.MarkerLayer(markers=[], rotate=True)
-        self._zoom = 10 if here else 7
         self._cache: dict[tuple, fm.Marker] = {}  # unchanged stations keep their marker: nothing to resend
         self._area = Region.around(*center, self._zoom)  # stations outside it are not put on the map
         self._camera_asked = 0.0
@@ -713,6 +745,25 @@ class MapView(View):
             self._show_radar(None)
         self.app.page.update()
 
+    def _remember_view(self, lat: float, lon: float, zoom: float) -> None:
+        """Where the map looks, kept for the next start; saved once it has been still for a moment."""
+        text = f"{lat:.5f},{lon:.5f},{zoom:.2f}"
+        if text == self.engine.config.map_view:
+            return
+        self.engine.config.map_view = text
+        self._view_changed = time.monotonic()
+        if not getattr(self, "_view_saving", False):
+            self._view_saving = True
+            self.app.page.run_task(self._save_view)
+
+    async def _save_view(self) -> None:
+        try:
+            while time.monotonic() - self._view_changed < VIEW_SAVE_SECONDS:
+                await asyncio.sleep(VIEW_SAVE_SECONDS)
+            self.app.save_config_soon()
+        finally:
+            self._view_saving = False
+
     def _radar_place(self) -> tuple[float, float]:
         """Where the map looks (the radar service depends on it), else where we are."""
         if self._camera_seen is not None:
@@ -1017,6 +1068,7 @@ class MapView(View):
 
     def _look(self, lat: float, lon: float, zoom: float) -> None:
         self._view_at = (lat, lon, zoom)
+        self._remember_view(lat, lon, zoom)
         self._show_count()
         self._draw_grid()
         self.base.moved(lat, lon, zoom, self.app.offline_map())

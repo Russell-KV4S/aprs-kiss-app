@@ -18,21 +18,24 @@ from .offline_map import LAND, MIN_ZOOM, BaseMap, gestures
 if TYPE_CHECKING:
     from .app import App
 
-NOWHERE = (49.8, 15.5)  # nothing known yet: Central Europe, a country in view
-
 
 def show(app: App, start: tuple[float, float] | None, on_pick: Callable[[float, float], None]) -> None:
     from .views.map import MapControls  # noqa: PLC0415 - the map screen's module is big; only when needed
 
     t = app.t
     start = start or app.engine.my_position()
+    if start:
+        center, zoom = start, 13
+    else:  # nothing known: where the map screen was left, else over the device's country
+        from .views.map import opening_view  # noqa: PLC0415
+
+        center, zoom = opening_view(app.engine.config, None)
     picked: list[tuple[float, float]] = [start] if start else []
     pin = fm.Marker(content=ft.Icon(ft.Icons.LOCATION_ON, size=40, color=ft.Colors.RED_600),
-                    coordinates=fm.MapLatitudeLongitude(*(start or NOWHERE)), width=40, height=40,
+                    coordinates=fm.MapLatitudeLongitude(*center), width=40, height=40,
                     alignment=ft.Alignment.TOP_CENTER)  # the pin's point on the place
     markers = fm.MarkerLayer(markers=[pin] if start else [])
-    zoom = 13 if start else 6
-    base = BaseMap(markers, start or NOWHERE, zoom)
+    base = BaseMap(markers, center, zoom)
     where = ft.Text(weight=ft.FontWeight.BOLD)
     ok = ft.FilledButton("OK", icon=ft.Icons.CHECK, disabled=not start)
 
@@ -53,7 +56,7 @@ def show(app: App, start: tuple[float, float] | None, on_pick: Callable[[float, 
         show_where()
         app.page.update()
 
-    the_map = fm.Map(expand=True, bgcolor=LAND, initial_center=fm.MapLatitudeLongitude(*(start or NOWHERE)),
+    the_map = fm.Map(expand=True, bgcolor=LAND, initial_center=fm.MapLatitudeLongitude(*center),
                      initial_zoom=zoom, min_zoom=MIN_ZOOM, on_tap=tapped, on_secondary_tap=tapped,
                      interaction_configuration=gestures(),
                      layers=base.layers(app.offline_map(), False, app.engine.config.map_online, False))

@@ -21,7 +21,7 @@ from . import i18n
 if TYPE_CHECKING:
     from .app import App
 
-STEPS = 3
+STEPS = 4
 
 # the aprs2.net region nearest to the country the device is set to (the rest: Europe, the default)
 _NOAM = {"US", "CA", "MX", "GT", "BZ", "HN", "SV", "NI", "CR", "PA", "CU", "DO", "HT", "JM", "PR", "BS", "TT"}
@@ -130,12 +130,33 @@ class Wizard:
                                   self._hint("wiz_pos_hint"), self.source, self.gps_port,
                                   ft.Row([self.pos, self.pick], wrap=True,
                                          vertical_alignment=ft.CrossAxisAlignment.CENTER), self.pos_note]
-        else:
+        elif self.step == 3:
             self.body.controls = [ft.Text(t("wiz_net_title"), weight=ft.FontWeight.BOLD, size=16),
                                   self._hint("wiz_net_hint"), self.use_is, self.is_box, self.use_tnc, self.tnc_hint]
+        else:
+            self.body.controls = [ft.Text(t("wiz_tx_title"), weight=ft.FontWeight.BOLD, size=16),
+                                  ft.Text(t("wiz_tx_hint")), self._tx_picture(),
+                                  self._hint("wiz_tx_more")]
         self.back.visible = self.step > 1
         self.next.content = t("wiz_done") if self.step == STEPS else t("wiz_next")
         self.next.icon = ft.Icons.CHECK if self.step == STEPS else ft.Icons.ARROW_FORWARD
+
+    def _tx_picture(self) -> ft.Control:
+        """The TX lamp of the top bar as it looks off (grey) and on (red), an arrow between them."""
+        def lamp(color: str) -> ft.Container:
+            return ft.Container(ft.Text("TX", size=15, weight=ft.FontWeight.BOLD, color=color), height=36,
+                                alignment=ft.Alignment.CENTER, padding=ft.Padding.symmetric(horizontal=12),
+                                border_radius=7, border=ft.Border.all(2.0, color))
+
+        def labelled(control: ft.Control, key: str) -> ft.Column:
+            return ft.Column([control, ft.Text(self.t(key), size=12, color=ft.Colors.ON_SURFACE_VARIANT)],
+                             horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=4, tight=True)
+
+        return ft.Container(ft.Row([labelled(lamp(ft.Colors.OUTLINE), "wiz_tx_off"),
+                                    ft.Icon(ft.Icons.ARROW_FORWARD, color=ft.Colors.PRIMARY, size=28),
+                                    labelled(lamp(ft.Colors.RED), "wiz_tx_on")],
+                                   alignment=ft.MainAxisAlignment.CENTER, spacing=20),
+                            padding=ft.Padding.symmetric(vertical=8))
 
     def _pos_changed(self, update: bool = True) -> None:
         text = (self.pos.value or "").strip()
@@ -200,19 +221,20 @@ class Wizard:
         if self.step == 2 and self.source.value == "usb" and not (self.gps_port.value or "").strip():
             self._fail("wiz_usb_port")
             return
+        if self.step == 3:
+            conf = self.app.engine.config
+            if self.use_is.value and not conf.licence_confirmed:
+                statements = [texts["licence_text"] for texts in i18n.TEXTS.values() if "licence_text" in texts]
+                if not licence_confirmed(self.licence.value, statements):
+                    self._fail("licence_required")
+                    return
+            if self.use_is.value and not (self.server.value or "").strip():
+                self._fail("wiz_server_bad")
+                return
         if self.step < STEPS:
             self.step += 1
             self._render()
             self.app.page.update()
-            return
-        conf = self.app.engine.config
-        if self.use_is.value and not conf.licence_confirmed:
-            statements = [texts["licence_text"] for texts in i18n.TEXTS.values() if "licence_text" in texts]
-            if not licence_confirmed(self.licence.value, statements):
-                self._fail("licence_required")
-                return
-        if self.use_is.value and not (self.server.value or "").strip():
-            self._fail("wiz_server_bad")
             return
         self.next.disabled = True  # one tap: saving restarts the radio side, it takes a moment
         self.app.page.update()

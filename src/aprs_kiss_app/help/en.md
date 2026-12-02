@@ -2,9 +2,13 @@
 
 ## Getting started
 
-On the first start an **assistant** sets up the basics in three steps: the callsign, the position (coordinates, a
-locator or the phone's GPS) and the connection (APRS-IS over the internet with a server suggested for your region, a
-TNC, or both). *Skip* leaves it all to Settings, as below.
+On the first start an **assistant** sets up the basics in four steps: the callsign, the position (coordinates, a
+locator, a place picked on the map or a GPS), the connection (APRS-IS over the internet with a server suggested for
+your region, a TNC, or both) and the **TX** button: the app transmits by radio only while TX in the top right corner
+is on (it is off after every start). *Skip* leaves it all to Settings, as below.
+
+The map opens where you left it, at the same scale (with the tracker on, at your position). The first time, with no
+position known, it opens over the country the device is set to.
 
 1. **Callsign.** Fill in your callsign in *Settings › Station* and save. Nothing works without it (the field is framed
    red until it is saved).
