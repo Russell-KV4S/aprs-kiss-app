@@ -4,6 +4,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Messages without accents** (Settings › Station): for radios that show only plain letters – many Kenwoods and
+  Yaesus turn "Děkuji" into garbage. With it on, messages, bulletins, APRS Thursday and OTA go as "Dekuji";
+  Cyrillic and other scripts stay as they are. Off by default.
+- **A sound when your message is acknowledged** (Settings › Sounds, on by default): a short high "ding-ding".
+
 ## 1.19.0 – 2026-12-01
 
 Everything from the 1.18.1 – 1.18.3 betas:

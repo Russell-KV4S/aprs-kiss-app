@@ -24,13 +24,14 @@ RATE = 22050
 TONES = {
     "tx": [(1200, 60)],  # a short click-like beep: the radio keyed up
     "message": [(660, 90), (0, 40), (990, 140)],  # rising two-tone: an APRS message for you
+    "acked": [(1047, 60), (0, 30), (1568, 90)],  # a quick high "ding-ding": our message was received
     "chat": [(880, 70), (0, 40), (880, 70)],  # two short beeps: someone on packet chat
     "tak": [(990, 70), (0, 30), (1320, 70), (0, 30), (1760, 110)],  # rising three: TAK GeoChat
     "road": [(880, 160), (0, 60), (660, 160), (0, 60), (880, 160), (0, 60), (660, 260)],  # hi-lo: road incident ahead
     "meet": [(784, 80), (0, 50), (1047, 80), (0, 50), (1319, 140)],  # a friendly rising chime: a station ahead
 }
-SETTING = {"tx": "sound_tx", "message": "sound_messages", "chat": "sound_chat", "tak": "sound_tak", "road": "sound_road", "meet": "sound_meet"}
-MIN_GAP = {"tx": 1.0, "message": 2.0, "chat": 2.0, "tak": 2.0, "road": 5.0, "meet": 5.0}  # seconds between two of the same kind
+SETTING = {"tx": "sound_tx", "message": "sound_messages", "acked": "sound_acked", "chat": "sound_chat", "tak": "sound_tak", "road": "sound_road", "meet": "sound_meet"}
+MIN_GAP = {"tx": 1.0, "message": 2.0, "acked": 1.0, "chat": 2.0, "tak": 2.0, "road": 5.0, "meet": 5.0}  # seconds between two of the same kind
 
 
 def wav(pieces: list[tuple[int, int]], volume: float = 0.5) -> bytes:
@@ -69,6 +70,8 @@ class Sounds:
                 self.play("tx")
         elif kind == "message":
             self.play("message")
+        elif kind == "acked":
+            self.play("acked")
         elif kind == "chat" and not data.get("entry", {}).get("out"):
             self.play("chat")
         elif kind == "tak" and data.get("chat") and not data["chat"].get("out"):

@@ -272,6 +272,8 @@ class Engine:
         self.station.on_own_sent = self.hearing.sent_packet
         self.station.on_own_heard = self._own_heard
         self.station.on_heard = self._station_heard
+        self.station.ascii_messages = conf.message_ascii
+        self.station.on_acked = lambda m: self._emit("acked", {"to": m.to, "msg_id": m.msg_id})
         self._build_bbs()
         self._build_gps()
         self.vara = None

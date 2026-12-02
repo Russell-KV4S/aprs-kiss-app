@@ -452,7 +452,7 @@ class SettingsView(View):
             "never", "tak", "always") else "never", width=320,
             options=[ft.DropdownOption(key=k, text=t(f"keep_{k}")) for k in ("never", "tak", "always")])
         self.sound_boxes = {key: ft.Checkbox(label=t(key), value=getattr(c, key))
-                            for key in ("sound_tx", "sound_messages", "sound_chat", "sound_tak", "sound_road", "sound_meet")}
+                            for key in ("sound_tx", "sound_messages", "sound_acked", "sound_chat", "sound_tak", "sound_road", "sound_meet")}
         self.check_updates = ft.Checkbox(label=t("check_updates"), value=c.check_updates,
                                          visible=not distribution.store_updates())  # Google Play updates it
         self.update_beta = ft.Checkbox(label=t("update_beta"), value=c.update_beta,
@@ -520,6 +520,7 @@ class SettingsView(View):
         self._api_changed(update=False)
 
         # Mic-E: the position shorter on air, with a status; EMERGENCY asks first (and always goes as Mic-E)
+        self.message_ascii = ft.Checkbox(label=t("message_ascii"), value=c.message_ascii)
         self.mic_e = ft.Checkbox(label=t("mice_on"), value=c.mic_e)
         self.mic_e_status = ft.Dropdown(label=t("mice_status"), value=c.mic_e_status, width=300,
                                         options=[ft.DropdownOption(key=k, text=t(f"mice_{k}")) for k in MIC_E_STATUS],
@@ -554,7 +555,8 @@ class SettingsView(View):
                          self.beacon,
                          self.mic_e, self.mic_e_status,
                          ft.Text(t("mice_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-                         self.tracked, self.watch_box, self.incoming, self.answer_queries, self.wl_password,
+                         self.tracked, self.watch_box, self.incoming, self.answer_queries, self.message_ascii,
+                         ft.Text(t("message_ascii_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), self.wl_password,
                          expanded=first),
                 _section(t("priv_section"), ft.Icons.PRIVACY_TIP_OUTLINED, self.ambiguity, self.send_motion,
                          self.send_altitude, ft.Text(t("priv_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
@@ -714,7 +716,7 @@ class SettingsView(View):
 
     async def _test_sounds(self, _e) -> None:
         """Each sound once, so they can be heard before choosing."""
-        for kind in ("tx", "message", "chat", "tak", "road", "meet"):
+        for kind in ("tx", "message", "acked", "chat", "tak", "road", "meet"):
             self.app.sounds.play(kind, force=True)
             await asyncio.sleep(0.8)
 
@@ -1140,7 +1142,7 @@ class SettingsView(View):
             "winlink_password": (self.wl_password.value or "").strip(),
             "position_ambiguity": int(self.ambiguity.value or 0), "send_motion": bool(self.send_motion.value),
             "send_altitude": bool(self.send_altitude.value),
-            "mic_e": bool(self.mic_e.value), "mic_e_status": self.mic_e_status.value or "en_route",
+            "mic_e": bool(self.mic_e.value), "message_ascii": bool(self.message_ascii.value), "mic_e_status": self.mic_e_status.value or "en_route",
             "check_updates": self.check_updates.value, "update_beta": bool(self.update_beta.value),
             **{key: box.value for key, box in self.sound_boxes.items()},
             "tracker_mode": items[active]["tracker_mode"], "tracker_minutes": items[active]["tracker_minutes"],

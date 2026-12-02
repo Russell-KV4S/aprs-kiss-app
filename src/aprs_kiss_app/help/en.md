@@ -95,7 +95,10 @@ aprs.fi show it on its own, not as your station.
 - **Conversations** with a coloured circle and the number of unread messages; *All / Unread*, **search** in
   callsigns and text, *⋮ › Mark all as read*.
 - **A new message**: the round **+**. A message is repeated until the other side acknowledges it; its delivery state
-  shows by it. A longer text goes as several messages (1/2, 2/2…).
+  shows by it. A longer text goes as several messages (1/2, 2/2…). When the other side acknowledges it, a short
+  "ding-ding" sounds (*Settings › Sounds*).
+- **Without accents**: radios like many Kenwoods and Yaesus garble accented letters. *Settings › Station › Send
+  messages without accents* sends "Děkuji" as "Dekuji" (bulletins, APRS Thursday and OTA too).
 - **By radio / over the internet**: two icons by the message field (a handheld and a globe), one or both; remembered.
 - **A position in a message**: yours or a place picked on the map, as coordinates or a locator. A position written in
   a message opens on the map. Stations mentioned in the text are offered by a small button by the message.

@@ -92,7 +92,10 @@ samostatně, ne jako tvoje stanice.
 - **Konverzace** s barevným kolečkem a počtem nepřečtených; filtr *Vše / Nepřečtené*, **hledání** ve značkách i
   textu, *⋮ › Označit vše jako přečtené*.
 - **Nová zpráva**: kulaté **+**. Zpráva se opakuje, dokud ji druhá strana nepotvrdí; u zprávy je vidět stav doručení.
-  Delší text odejde jako více zpráv (1/2, 2/2…).
+  Delší text odejde jako více zpráv (1/2, 2/2…). Když protistanice zprávu potvrdí, ozve se krátké „ding-ding“
+  (*Nastavení › Zvuky*).
+- **Bez diakritiky**: rádia jako mnohé Kenwoody a Yaesu háčky a čárky zkomolí. *Nastavení › Stanice › Posílat zprávy
+  bez diakritiky* pošle „Děkuji“ jako „Dekuji“ (i nástěnku, APRS Thursday a OTA).
 - **Rádiem / internetem**: dvě ikony u pole zprávy (ručka a zeměkoule), jedna nebo obě; volba se pamatuje.
 - **Poloha ve zprávě**: vlastní poloha nebo místo vybrané na mapě, jako souřadnice nebo lokátor. Poloha napsaná ve
   zprávě se otevře na mapě. Stanice zmíněné v textu nabídne malé tlačítko u zprávy.

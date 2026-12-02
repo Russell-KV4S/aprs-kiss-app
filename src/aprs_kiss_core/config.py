@@ -165,6 +165,8 @@ class Config:
     keep_screen_on: str = "never"  # "never", "tak" (while TAK runs) or "always": the screen does not go dark
     sound_tx: bool = False  # a short beep whenever the radio transmits
     sound_messages: bool = True  # a sound for a new APRS message
+    sound_acked: bool = True  # … when our message is acknowledged
+    message_ascii: bool = False  # send messages without accents (radios that show only ASCII)
     thursday_via: str = ""
     ota_via: str = ""  # how commands to the APRS OTA bot go (HOST and QSL always by radio)
     # Winlink over the internet (telnet): its screen hidden until the Winlink servers accept our client type
