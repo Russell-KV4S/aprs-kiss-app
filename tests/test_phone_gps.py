@@ -40,7 +40,7 @@ def _fake_flet_modules(geolocator_cls):
     fake_fg = types.SimpleNamespace(
         Geolocator=geolocator_cls,
         GeolocatorConfiguration=lambda **kw: types.SimpleNamespace(**kw),
-        GeolocatorPositionAccuracy=types.SimpleNamespace(HIGH="high"),
+        GeolocatorPositionAccuracy=types.SimpleNamespace(HIGH="high", LOWEST="lowest"),
         GeolocatorPermissionStatus=types.SimpleNamespace(DENIED="denied", DENIED_FOREVER="denied_forever", GRANTED="granted"),
     )
     return {"flet": fake_ft, "flet_geolocator": fake_fg}
@@ -130,6 +130,66 @@ class PhoneGpsTest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(pg.running)
         self.assertIsNone(pg.geo.on_position_change)
         self.assertIsNone(pg.geo.on_error)
+
+    async def test_background_service_without_phone_gps_is_passive(self):
+        """Another position source: the stream only holds the service - passive, rare, its fixes unused."""
+        asked = []
+
+        class FakeGeolocator:
+            def __init__(self, configuration=None):
+                self.configuration = configuration
+                self.on_position_change = None
+                self.on_error = None
+
+            async def request_permission(self):
+                return "granted"
+
+            async def is_location_service_enabled(self):
+                return True
+
+            def update(self):
+                pass
+
+            async def get_last_known_position(self):
+                asked.append("last")
+                return types.SimpleNamespace(
+                    latitude=50.0, longitude=14.0, altitude=200.0, speed=0.0, heading=0.0, accuracy=5.0)
+
+            async def get_current_position(self, _cfg):
+                return None
+
+        app = FakeApp(gps_source="manual")
+        app.android = True
+        app.engine.config.run_background = True
+        pg = phone_gps.PhoneGps(app)
+        settings = lambda ft, fg: lambda **kw: types.SimpleNamespace(**kw)  # noqa: E731
+
+        with mock.patch.dict(sys.modules, _fake_flet_modules(FakeGeolocator)),                 mock.patch.object(phone_gps, "background_settings", settings),                 mock.patch.object(pg, "_restyle_soon", lambda: None):
+            pg.sync()
+            await pg._task
+            self.assertTrue(pg.running)
+            self.assertEqual(pg.geo.configuration.accuracy, "lowest")
+            self.assertEqual(pg.geo.configuration.interval_duration, phone_gps.IDLE_SECONDS)
+            self.assertTrue(pg.geo.configuration.foreground_notification_enable_wake_lock)
+            pg._position(types.SimpleNamespace(position=await pg.geo.get_last_known_position()))
+            self.assertIsNone(pg.last)
+            self.assertEqual(asked, ["last"])  # only the call just above: no first fix asked for
+
+            app.engine.config.gps_source = "phone"  # chosen while the stream runs
+            pg.sync()
+            for _ in range(100):
+                if pg.last:
+                    break
+                await asyncio.sleep(0.01)
+            self.assertEqual(pg.geo.configuration.accuracy, "high")
+            self.assertEqual(pg.geo.configuration.interval_duration, 10)
+            self.assertEqual(app.gps.fix.latitude, 50.0)
+
+            app.engine.config.gps_source = "manual"  # and back
+            pg.sync()
+            self.assertEqual(pg.geo.configuration.accuracy, "lowest")
+            self.assertIsNone(pg.last)
+            pg.stop()
 
 
 if __name__ == "__main__":
