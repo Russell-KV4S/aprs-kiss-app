@@ -294,7 +294,8 @@ class Engine:
                 lambda: list(self.station.heard.values()), self._tak_net_event, send=conf.tak_net_out,
                 rf_only=conf.tak_net_rf_only)
         self.vara = None
-        if conf.vara_host and conf.configured and not self.exclusive_mode:
+        # VARA and Data2G run on a computer: a phone never talks to them (a setting from a computer's backup stays)
+        if conf.vara_host and conf.configured and not self.exclusive_mode and not self.on_phone:
             self.vara = vara_mod.VaraClient(conf.vara_host, int(conf.vara_port or vara_mod.DEFAULT_PORT), str(self.me),
                                             self._vara_state, self._vara_text, self._on_update)
             self.vara.listen = self.accept_incoming  # a file (or a chat) from another station over VARA too

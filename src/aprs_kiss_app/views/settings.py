@@ -217,12 +217,14 @@ class SettingsView(View):
                                     editable=True,
                                     options=[ft.DropdownOption(key=b, text=b) for b in BAUDRATES])
         # Data2G (a free HF modem, its KISS port 8100): one tap fills it in
-        self.tcp_row = ft.Row([self.host, self.port,
-                               ft.TextButton(t("d2g_tnc"), icon=ft.Icons.SETTINGS_INPUT_ANTENNA,
-                                             tooltip=t("d2g_hint"), on_click=lambda _e: self._data2g("tnc")),
-                               # VARA FM's KISS port: APRS and the packet chat over VARA
-                               ft.TextButton(t("vara_kiss_tnc"), icon=ft.Icons.SETTINGS_INPUT_ANTENNA,
-                                             tooltip=t("vara_kiss_hint"), on_click=lambda _e: self._data2g("vara_kiss"))],
+        # Data2G and VARA run on a computer only (no phone version): their buttons fill in this computer
+        modems = [] if self.app.mobile else [
+            ft.TextButton(t("d2g_tnc"), icon=ft.Icons.SETTINGS_INPUT_ANTENNA,
+                          tooltip=t("d2g_hint"), on_click=lambda _e: self._data2g("tnc")),
+            # VARA FM's KISS port: APRS and the packet chat over VARA
+            ft.TextButton(t("vara_kiss_tnc"), icon=ft.Icons.SETTINGS_INPUT_ANTENNA,
+                          tooltip=t("vara_kiss_hint"), on_click=lambda _e: self._data2g("vara_kiss"))]
+        self.tcp_row = ft.Row([self.host, self.port, *modems],
                               wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)
         # Direwolf: the sound card and the PTT; the app writes direwolf.conf and starts it
         cards = direwolf.sound_cards()
@@ -601,7 +603,8 @@ class SettingsView(View):
                 _section(t("aprsis"), ft.Icons.PUBLIC, self.aprsis, self.licence_box, self.is_fields, self.is_state),
                 _section(t("tel_section"), ft.Icons.QUERY_STATS, ft.Row([self.tel_via, self.tel_minutes], wrap=True),
                          ft.Text(t("tel_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), self.tel_last, self.tel_graphs),
-                _section("VARA · Data2G", walkie_talkie(ft.Colors.PRIMARY), ft.Row([self.vara_host, self.vara_port], wrap=True),
+                # VARA FM / HF and Data2G: programs for a computer – nothing of them on a phone
+                *([] if self.app.mobile else [_section("VARA · Data2G", walkie_talkie(ft.Colors.PRIMARY), ft.Row([self.vara_host, self.vara_port], wrap=True),
                          ft.Text(t("vara_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          ft.Text(t("vara_kiss_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          ft.Row([ft.OutlinedButton(t("d2g_vara"), icon=ft.Icons.SETTINGS_INPUT_ANTENNA,
@@ -609,7 +612,7 @@ class SettingsView(View):
                                  ft.TextButton(t("d2g_docs"), icon=ft.Icons.OPEN_IN_NEW,
                                                on_click=lambda _e: self.app.page.run_task(
                                                    ft.UrlLauncher().launch_url, DATA2G_DOCS))], wrap=True),
-                         ft.Text(t("d2g_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
+                         ft.Text(t("d2g_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT))]),
                 _section(t("tak"), ft.Icons.RADAR, ft.Row([self.tak_callsign, self.tak_team, self.tak_role], wrap=True),
                          self.tak_interval, self.tak_uvcore, ft.Divider(height=8),
                          ft.Text(t("tak_net_title"), weight=ft.FontWeight.BOLD),

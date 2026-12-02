@@ -4,6 +4,17 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.9 – 2026-12-02 (beta)
+
+- **Files over VARA and Data2G**: Files › *Connection* **VARA · Data2G** sends the file through a VARA session
+  (VARA FM, VARA HF or Data2G's VARA port) instead of AX.25 packet – the modem checks every block and repeats what
+  did not arrive, much faster than 1200 Bd. With *Accept files* on, the app also answers VARA connect requests, so
+  files and keyboard chats over VARA come in too.
+- **Packet chat over VARA FM**: Settings › TNC › *VARA FM (KISS)* connects the TNC to VARA FM's KISS port (check its
+  number in VARA FM), so the packet chat and APRS go over VARA FM; *Data2G (HF)* does the same for Data2G.
+- **No VARA or Data2G on phones**: they are programs for a computer, so the phone version no longer shows their
+  settings, buttons or connection choices (the generic TCP connection to a TNC stays).
+
 ## 1.19.8 – 2026-12-02 (beta)
 
 - **TAK on the network (ATAK, WinTAK, iTAK)** – Settings › TAK › *TAK on the network*, without TAK mode:

@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.19.9" date="2026-12-02" type="development">
+      <description>
+        <p>Files over VARA and Data2G sessions; the packet chat over VARA FM's KISS port; no VARA or Data2G settings on phones.</p>
+      </description>
+    </release>
     <release version="1.19.8" date="2026-12-02" type="development">
       <description>
         <p>TAK on the network: heard APRS stations go to ATAK, WinTAK and iTAK as Cursor on Target, and TAK users on the network show on the map.</p>
