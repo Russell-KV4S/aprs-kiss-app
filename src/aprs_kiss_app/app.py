@@ -25,7 +25,7 @@ import flet as ft
 from aprs_kiss_core import android_bt, backup, android_usb, ble, deviceid, drivedetect, history, ota, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
 from . import android_notify, ble_flet, charts, desktop_notify, nav_ui
-from aprs_kiss_core import diskguard, startmode
+from aprs_kiss_core import connection, diskguard, startmode
 from aprs_kiss_core.config import SESSION_ONLY, VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
 
 from . import theme
@@ -1202,8 +1202,25 @@ class App:
                 self._drive_check()
                 self._stand_check()
                 self._ota_watch()
+                self._bt_silent_check()
             except Exception:  # noqa: BLE001 - a warning is not worth stopping the app's clock
                 logging.getLogger(__name__).exception("Road alerts")
+
+    def _bt_silent_check(self) -> None:
+        """macOS: a Bluetooth serial port open for 30 s without a single byte – say what usually helps (#6).
+        Once per connection."""
+        conn, conf = self.engine.connection, self.engine.config
+        since = conn.connected_since
+        if (not since or conn.bytes_in or time.time() - since < connection.SILENT_BT_SECONDS
+                or self.__dict__.get("_bt_silent_told") == since
+                or not connection.mac_bluetooth_port(conf.connection, conf.device, sys.platform)):
+            return
+        self._bt_silent_told = since
+        self.show_dialog(ft.AlertDialog(
+            title=ft.Row([ft.Icon(ft.Icons.BLUETOOTH_DISABLED, color=ft.Colors.ERROR),
+                          ft.Text(self.t("bt_silent_title"))], spacing=8),
+            content=ft.Text(self.t("bt_silent_text", device=conf.device), width=460),
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.page.pop_dialog())]))
 
     async def apply_theme(self) -> None:
         if self.engine.config.theme == "auto":
