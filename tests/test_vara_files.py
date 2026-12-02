@@ -6,10 +6,13 @@ import sys
 import tempfile
 import unittest
 
+from unittest import mock
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 from aprs_kiss_core.config import Config  # noqa: E402
 from aprs_kiss_core.engine import Engine  # noqa: E402
+from aprs_kiss_core import vara as vara_mod  # noqa: E402
 
 
 class Modem:
@@ -114,6 +117,58 @@ class VaraFilesTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(b.transfers[-1]["state"], "done", b.transfers[-1])
         got = pathlib.Path(b.transfers[-1]["path"]).read_bytes()
         self.assertEqual(got, payload)
+
+    async def test_cancel_while_connecting_aborts_vara(self):
+        air = Air()
+        pa, servers = None, []
+        for _ in range(20):
+            try:
+                pa, servers = await serve(air.a)
+                break
+            except OSError:
+                continue
+        self.addAsyncCleanup(self._close, servers)
+        tmp_a = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp_a.cleanup)
+        a = Engine(Config(callsign="OK1SIM-1", vara_host="127.0.0.1", vara_port=pa).validate(), pathlib.Path(tmp_a.name))
+        a.station.tx_enabled = True
+        await a.vara.start()
+        self.addAsyncCleanup(a.vara.stop)
+        for _ in range(50):
+            if a.vara.link_up:
+                break
+            await asyncio.sleep(0.05)
+        a.vara.state = vara_mod.CONNECTING
+        a.vara.remote = "OK1SIM-2"
+        # Start a file transfer while simulating an in-progress connecting state
+        a.vara.state = vara_mod.IDLE
+        with mock.patch.object(a.vara, "connect", side_effect=lambda *args: setattr(a.vara, "state", vara_mod.CONNECTING)):
+            a.send_file("OK1SIM-2", "test.bin", b"hello", over="vara")
+            await asyncio.sleep(0)
+        self.assertEqual(a.vara.state, vara_mod.CONNECTING)
+        a.cancel_transfer("OK1SIM-2")
+        await asyncio.sleep(0.05)
+        self.assertEqual(a.transfers[-1]["state"], "cancelled")
+        self.assertEqual(a._yapp, {})
+        self.assertEqual(a.vara.state, vara_mod.IDLE)
+
+    async def test_connect_error_marks_transfer_failed(self):
+        tmp_a = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp_a.cleanup)
+        a = Engine(Config(callsign="OK1SIM-1", vara_host="127.0.0.1", vara_port=8300).validate(), pathlib.Path(tmp_a.name))
+        a.station.tx_enabled = True
+        a.vara.link_up = True
+        with mock.patch.object(a.vara, "connect", side_effect=ConnectionError("not reachable")):
+            a.send_file("OK1SIM-2", "test.bin", b"hello", over="vara")
+            await asyncio.sleep(0.05)
+        self.assertEqual(a.transfers[-1]["state"], "failed")
+        self.assertEqual(a._yapp, {})
+
+    def test_connected_strips_zero_ssid(self):
+        states = []
+        client = vara_mod.VaraClient("127.0.0.1", 8300, "OK1SIM", lambda s, r: states.append((s, r)), lambda t: None)
+        client._line("CONNECTED OK2ABC-0 OK1SIM-0 2300")
+        self.assertEqual(client.remote, "OK2ABC")
 
     @staticmethod
     async def _close(servers) -> None:
