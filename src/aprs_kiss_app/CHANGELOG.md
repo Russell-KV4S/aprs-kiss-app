@@ -4,10 +4,10 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
-## Unreleased
+## 1.19.1 – 2026-12-02 (beta)
 
 - **A first-start assistant**: after the language and the warning, four short steps – the callsign, where the station
-  is (coordinates, a locator or the phone's GPS) and how it connects (APRS-IS with a server suggested for your region,
+  is (coordinates, a locator, a place picked on the map or a GPS) and how it connects (APRS-IS with a server suggested for your region,
   the passcode worked out by itself; a TNC, whose settings then open; or both) and, last, the TX button: the app
   transmits by radio only while TX in the top right corner is on. *Skip* leaves Settings as before.
 - **The map opens where you left it**, at the same scale (with the tracker on, at you, as before). The first time,
@@ -21,6 +21,9 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 - **Icom radios over a serial port**: picking a port whose name says ICOM (e.g. an ID-5200's Bluetooth port on a Mac)
   fills in 38400 baud, with a note that this is only what worked with some Icom radios – not confirmed for every model.
 - **A sound when your message is acknowledged** (Settings › Sounds, on by default): a short high "ding-ding".
+- **Sturdier in many corners**, thanks to a contributor: the BBS server (a typo in its files, Ctrl-Z, `LL 0`), Winlink
+  (the telnet login, B2F proposals, the mailbox), Android USB and Bluetooth and Bluetooth LE reconnects, VARA after an
+  error, Direwolf, GPS sentences, YAPP file transfers, the APRSLink login challenge, notifications and update checks.
 
 ## 1.19.0 – 2026-12-01
 
