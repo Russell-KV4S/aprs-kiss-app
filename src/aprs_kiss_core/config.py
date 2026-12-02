@@ -15,7 +15,7 @@ from typing import Any
 
 from .aprsis import DEFAULT_PORT as DEFAULT_APRSIS_PORT
 from .aprsis import DEFAULT_SERVER as DEFAULT_APRSIS_HOST
-from . import aprs, mapfilter, profiles, roadalert, watch
+from . import aprs, mapfilter, profiles, radar, roadalert, watch
 from .ax25 import Address
 
 _LOGGER = logging.getLogger(__name__)
@@ -142,6 +142,12 @@ class Config:
     map_count: bool = True  # under the map's buttons: how many stations are on the map
     map_weather: bool = True  # the map's corner shows the temperature from the weather stations around us
     map_radar: bool = False  # weather radar over the online map (NEXRAD in the US, LibreWXR elsewhere)
+    map_radar_product: str = "n0q"  # RadarScope-style product id (radar.PRODUCT_IDS)
+    car_view_radius_mi: int = 15  # Android Auto default map view radius in miles (1–200)
+    car_radar: bool = False  # Android Auto map weather radar overlay
+    car_radar_product: str = "n0q"  # Android Auto radar product id (radar.PRODUCT_IDS)
+    car_stations_sort: str = "time"  # Android Auto Heard Stations sort: "time" or "distance"
+    car_quick_messages: str = "73 de {me}\nQSL / Roger\nOn my way\nMonitoring\nCopy, thanks!"
     map_max_age_min: int = 120  # the map and the station list show stations heard in the last … minutes (0 = all)
     map_objects: bool = True  # APRS objects on the map (the filter's "Show objects"); off hides them all
     map_filters: str = ""  # the map shows only these kinds of stations ("weather,moving,road"); empty = all
@@ -269,6 +275,13 @@ class Config:
         self.telemetry_minutes = minutes if minutes in (10, 20, 30, 60) else 20
         if self.stations_sort not in ("time", "distance", "call"):
             self.stations_sort = "time"
+        if self.map_radar_product not in radar.PRODUCT_IDS:
+            self.map_radar_product = radar.DEFAULT_PRODUCT
+        if self.car_radar_product not in radar.PRODUCT_IDS:
+            self.car_radar_product = radar.DEFAULT_PRODUCT
+        self.car_view_radius_mi = min(200, max(1, int(self.car_view_radius_mi or 15)))
+        if self.car_stations_sort not in ("time", "distance"):
+            self.car_stations_sort = "time"
         if self.units_distance not in ("", "km", "mi"):
             self.units_distance = ""
         if self.units_temperature not in ("", "C", "F"):
@@ -307,6 +320,20 @@ class Config:
             out = ()
         if not out or len(out) > 10 or any(not 10 <= x <= 3600 for x in out):
             return (30, 60, 120, 240)
+        return out
+
+    def car_quick_list(self, remote: str = "") -> list[str]:
+        """Preset quick-reply lines for Android Auto, with {me} and {remote} filled in."""
+        lines = [ln.strip() for ln in str(self.car_quick_messages or "").splitlines() if ln.strip()]
+        if not lines:
+            lines = ["73 de {me}", "QSL / Roger", "On my way", "Monitoring", "Copy, thanks!"]
+        me = self.callsign or "NOCALL"
+        rem = (remote or "").strip().upper()
+        out = []
+        for ln in lines:
+            text = ln.replace("{me}", me).replace("{remote}", rem).strip()
+            if text:
+                out.append(text)
         return out
 
     def is_filter_for(self, host: str) -> str:

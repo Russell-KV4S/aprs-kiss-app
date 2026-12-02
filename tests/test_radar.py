@@ -65,6 +65,30 @@ class RadarTest(unittest.TestCase):
         later = {"meta": {"valid": "2026-12-01T12:15:00Z"}}
         self.assertNotEqual(radar.iem_frame(IEM), radar.iem_frame(later))
 
+    def test_nexrad_sites_and_nearest(self):
+        sites = radar.load_nexrad_sites()
+        self.assertGreaterEqual(len(sites), 150)
+        bmx = radar.nearest_site(33.17, -86.77)  # Birmingham, AL -> BMX
+        self.assertIsNotNone(bmx)
+        self.assertEqual(bmx["id"], "BMX")
+        self.assertLess(bmx["km"], 10.0)
+        self.assertIsNone(radar.nearest_site(50.0, 14.4))  # Prague: outside NEXRAD
+
+    def test_radarscope_products(self):
+        self.assertEqual(len(radar.PRODUCTS), 7)
+        for pid in ("n0q", "hsr", "eet", "n1p"):
+            frame = radar.iem_frame(IEM, product=pid)
+            self.assertEqual(frame.product, pid)
+            self.assertEqual(frame.bounds, radar.US_BOUNDS)
+            self.assertIn("{z}/{x}/{y}", frame.url)
+        for pid, code in (("n0b", "N0B"), ("n0u", "N0U"), ("n0s", "N0S")):
+            frame = radar.iem_frame(IEM, product=pid, site="bmx")
+            self.assertEqual(frame.product, pid)
+            self.assertEqual(frame.site, "BMX")
+            self.assertIsNone(frame.bounds)
+            self.assertIn(f"ridge::BMX-{code}-0/{{z}}/{{x}}/{{y}}.png", frame.url)
+            self.assertTrue(frame.credit.startswith("BMX "))
+
 
 try:
     import flet_map as fm  # noqa: E402

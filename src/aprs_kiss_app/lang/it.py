@@ -198,6 +198,24 @@ TEXTS = {
     "about_licence": "Licenza MIT. Dati della mappa © contributori di OpenStreetMap. Analisi APRS: aprslib. "
                      "Firmware F4HWN di Armel F4HWN, app KISS TNC di F4WAT.",
     "about_data": "Impostazioni e cronologia",
+    'map_radar_view': 'Radar view',
+    'radar_prod_n0q': 'Base Reflectivity (Mosaic)',
+    'radar_prod_n0b': 'Super-Res Reflectivity',
+    'radar_prod_n0u': 'Base Velocity',
+    'radar_prod_n0s': 'Storm Relative Velocity',
+    'radar_prod_hsr': 'Composite Reflectivity (HSR)',
+    'radar_prod_eet': 'Echo Tops',
+    'radar_prod_n1p': '1-Hour Precipitation',
+    'car_section': 'Android Auto',
+    'car_hint': 'Map range, weather radar, station list order and quick replies shown on your car screen.',
+    'car_view_radius': 'Default map distance',
+    'car_radar': 'Show weather radar on car map',
+    'car_radar_product': 'Car radar view',
+    'car_sort': 'Heard stations order',
+    'car_quick_messages': 'Quick reply messages',
+    'car_quick_hint': "One per line. {me} is replaced with your callsign, {remote} with the station's callsign.",
+    'notif_reply': 'Reply',
+    'notif_mark_read': 'Mark as read',
 }
 
 SSIDS = [

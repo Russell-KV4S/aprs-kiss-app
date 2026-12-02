@@ -7,6 +7,7 @@ screen. Anywhere else this does nothing.
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 
@@ -145,6 +146,95 @@ def cancel(nid: int = NOTIFICATION_ID) -> None:
         manager.cancel(nid)
     except Exception:  # noqa: BLE001
         pass
+
+
+_HELPER_CLASS = "io.github.michalsiman.aprs_kiss_app.car.MessageNotificationHelper"
+_BRIDGE_CLASS = "io.github.michalsiman.aprs_kiss_app.car.CarBridge"
+
+
+def _car_pkg_class(activity, name: str, fallback: str) -> str:
+    try:
+        pkg = activity.getPackageName()
+        if pkg:
+            return f"{pkg}.car.{name}"
+    except Exception:  # noqa: BLE001
+        pass
+    return fallback
+
+
+def notify_message_thread(
+    call: str,
+    messages: list[dict],
+    my_call: str,
+    unread_total: int,
+    channel_name: str,
+    reply_label: str = "Reply",
+    mark_read_label: str = "Mark as read",
+    silent: bool = True,
+) -> bool:
+    """Show a MessagingStyle notification with voice/inline reply and Android Auto support."""
+    sender = (call or "").strip().upper()
+    if not sender:
+        return False
+    payload = [
+        {
+            "sender": my_call if m.get("direction") == "out" else sender,
+            "text": str(m.get("text") or ""),
+            "time_ms": int(float(m.get("time") or 0) * 1000),
+            "out": m.get("direction") == "out",
+        }
+        for m in messages[-6:]
+    ]
+    try:
+        jnius, activity = _activity()
+        helper = jnius.autoclass(_car_pkg_class(activity, "MessageNotificationHelper", _HELPER_CLASS))
+        helper.showMessageNotification(
+            activity,
+            sender,
+            str(my_call or "ME"),
+            json.dumps(payload, ensure_ascii=False),
+            int(unread_total),
+            str(channel_name),
+            str(reply_label),
+            str(mark_read_label),
+            bool(silent),
+        )
+        return True
+    except Exception as err:  # noqa: BLE001 - fall back to plain notification if helper not present
+        _LOGGER.debug("MessagingStyle notification fallback: %s", err)
+        last_text = payload[-1]["text"] if payload else ""
+        return notify(sender, last_text, channel_name, channel=MESSAGES_CHANNEL, nid=MESSAGE_ID,
+                      silent=silent, number=unread_total)
+
+
+def cancel_message_thread(call: str) -> None:
+    try:
+        jnius, activity = _activity()
+        jnius.autoclass(_car_pkg_class(activity, "MessageNotificationHelper", _HELPER_CLASS)).cancelThread(
+            activity, str(call or "").strip().upper(),
+        )
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def cancel_all_message_threads() -> None:
+    cancel(MESSAGE_ID)
+    try:
+        jnius, activity = _activity()
+        jnius.autoclass(_car_pkg_class(activity, "MessageNotificationHelper", _HELPER_CLASS)).cancelAllThreads(
+            activity,
+        )
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def take_pending_open_call() -> str | None:
+    try:
+        jnius, activity = _activity()
+        call = jnius.autoclass(_car_pkg_class(activity, "CarBridge", _BRIDGE_CLASS)).takePendingOpenCall()
+        return str(call).strip().upper() if call else None
+    except Exception:  # noqa: BLE001
+        return None
 
 
 _multicast_lock = None

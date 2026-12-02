@@ -759,6 +759,38 @@ class MapView(View):
             self._show_radar(None)
         self.app.page.update()
 
+    def _pick_radar_product(self, _e) -> None:
+        conf = self.engine.config
+        current = conf.map_radar_product if conf.map_radar_product in radar.PRODUCT_IDS else radar.DEFAULT_PRODUCT
+        group = ft.RadioGroup(
+            value=current,
+            content=ft.Column([
+                ft.Radio(value=pid, label=self.t(f"radar_prod_{pid}"))
+                for pid in radar.PRODUCT_IDS
+            ], tight=True, spacing=4),
+        )
+
+        def save(_ev) -> None:
+            chosen = group.value or radar.DEFAULT_PRODUCT
+            conf.map_radar_product = chosen if chosen in radar.PRODUCT_IDS else radar.DEFAULT_PRODUCT
+            conf.map_radar = True
+            self.radar_check.value = True
+            self._radar_wanted = 0.0
+            self.app.save_config_soon()
+            self.app.page.pop_dialog()
+            self.app.page.run_task(self._update_radar)
+            self.app.page.update()
+
+        self.app.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=ft.Text(self.t("map_radar_view")),
+            content=ft.Container(group, width=320),
+            actions=[
+                ft.TextButton(self.t("cancel"), on_click=lambda _ev: self.app.page.pop_dialog()),
+                ft.FilledButton(self.t("ok"), on_click=save),
+            ],
+        ))
+
     def _remember_view(self, lat: float, lon: float, zoom: float) -> None:
         """Where the map looks, kept for the next start; saved once it has been still for a moment."""
         text = f"{lat:.5f},{lon:.5f},{zoom:.2f}"
@@ -806,16 +838,34 @@ class MapView(View):
         if not conf.map_radar or self.app.offline_map():
             return
         mono = time.monotonic()
-        source = radar.source_for(*self._radar_place())
-        moved = self._radar is not None and self._radar.source != source
+        lat, lon = self._radar_place()
+        source = radar.source_for(lat, lon)
+        product = conf.map_radar_product if conf.map_radar_product in radar.PRODUCT_IDS else radar.DEFAULT_PRODUCT
+        spec = radar.PRODUCTS[product]
+        expected_site = ""
+        if spec["single_site"]:
+            nearest = radar.nearest_site(lat, lon)
+            expected_site = str(nearest["id"]) if nearest else ""
+        moved = (
+            self._radar is not None
+            and (
+                self._radar.source != source
+                or self._radar.product != product
+                or (bool(spec["single_site"]) and self._radar.site != expected_site)
+            )
+        )
         if not moved and mono < self._radar_wanted:
             return
         self._radar_wanted = mono + RADAR_RETRY_SECONDS  # not again while this one is on its way
         try:
-            frame = await asyncio.to_thread(radar.fetch, source, f"aprs-kiss/{VERSION}")
+            frame = await asyncio.to_thread(radar.fetch, source, f"aprs-kiss/{VERSION}", product, lat, lon)
         except (OSError, ValueError) as err:
             _LOGGER.info("Weather radar not available: %s", err)
-            if self._radar is not None and (self._radar.source != source or self._radar.stale(time.time())):
+            if self._radar is not None and (
+                self._radar.source != source
+                or self._radar.product != product
+                or self._radar.stale(time.time())
+            ):
                 self._show_radar(None)  # an old picture would pass for the weather now
                 self.app.page.update()
             return
@@ -1007,6 +1057,7 @@ class MapView(View):
             self.map.bgcolor = "#000000" if self.base.retro else LAND  # the APRSdos look: black like the DOS screen
             self.muted.disabled = self.app.offline_map()
             self.radar_item.disabled = self.app.offline_map()
+            self.radar_product_item.disabled = self.app.offline_map()
             self.source_btn.refresh()
 
     def _offline_btn(self) -> ft.Control:
@@ -1018,6 +1069,9 @@ class MapView(View):
         self.radar_item, self.radar_check = check_item(self.t("map_radar"), ft.Icons.THUNDERSTORM,
                                                        self.engine.config.map_radar, self._toggle_radar)
         self.radar_item.disabled = self.app.offline_map()
+        self.radar_product_item = ft.PopupMenuItem(self.t("map_radar_view"), icon=ft.Icons.LAYERS_OUTLINED,
+                                                   on_click=self._pick_radar_product)
+        self.radar_product_item.disabled = self.app.offline_map()
         count, self.count_check = check_item(self.t("map_count_show"), ft.Icons.PLACE, self.engine.config.map_count,
                                              self._toggle_count)
         tags, self.tags_check = check_item(self.t("map_tag_colors"), ft.Icons.PALETTE_OUTLINED,
@@ -1045,7 +1099,7 @@ class MapView(View):
         locators, self.loc_check = check_item(self.t("map_locators"), ft.Icons.GRID_4X4, self.engine.config.map_locators,
                                               self._toggle_locators)
         self.source_btn = MapSourceButton(self.app, [self.muted, tags, tag_lines, spread_item, rf_direct, digi_cover, ways, iss_item, routes_item, locators, symbols, weather,
-                                                     self.radar_item, count, legend])
+                                                     self.radar_item, self.radar_product_item, count, legend])
         return self.source_btn.control
 
     def _gesture_end(self, _e=None) -> None:

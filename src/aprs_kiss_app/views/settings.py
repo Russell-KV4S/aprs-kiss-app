@@ -14,7 +14,7 @@ from pathlib import Path
 import flet as ft
 
 from aprs_kiss_core import objects_api
-from aprs_kiss_core import android_bt, android_usb, ble, direwolf, profiles, roadalert, telemetry, tilemaps, tracker, units, watch
+from aprs_kiss_core import android_bt, android_usb, ble, direwolf, profiles, radar, roadalert, telemetry, tilemaps, tracker, units, watch
 from aprs_kiss_core.aprs import AMBIGUITY_KM, MIC_E_STATUS
 from aprs_kiss_core.aprsis import licence_confirmed
 from aprs_kiss_core.config import Config, is_placeholder_call
@@ -475,6 +475,47 @@ class SettingsView(View):
         self.keep_screen = ft.Dropdown(label=t("keep_screen"), value=c.keep_screen_on if c.keep_screen_on in (
             "never", "tak", "always") else "never", width=320,
             options=[ft.DropdownOption(key=k, text=t(f"keep_{k}")) for k in ("never", "tak", "always")])
+        # Android Auto
+        car_radii = (5, 10, 15, 20, 30, 50)
+        cur_rad = int(c.car_view_radius_mi or 15)
+        if cur_rad not in car_radii:
+            car_radii = tuple(sorted((*car_radii, cur_rad)))
+        self.car_radius = ft.Dropdown(
+            label=t("car_view_radius"),
+            value=str(cur_rad),
+            width=240,
+            options=[
+                ft.DropdownOption(
+                    key=str(mi),
+                    text=f"{mi} mi" if units.current.miles else f"{round(mi * units.KM_PER_MI)} km ({mi} mi)",
+                )
+                for mi in car_radii
+            ],
+        )
+        self.car_radar = ft.Checkbox(label=t("car_radar"), value=c.car_radar)
+        self.car_radar_product = ft.Dropdown(
+            label=t("car_radar_product"),
+            value=c.car_radar_product if c.car_radar_product in radar.PRODUCT_IDS else radar.DEFAULT_PRODUCT,
+            width=300,
+            options=[ft.DropdownOption(key=pid, text=t(f"radar_prod_{pid}")) for pid in radar.PRODUCT_IDS],
+        )
+        self.car_sort = ft.Dropdown(
+            label=t("car_sort"),
+            value=c.car_stations_sort if c.car_stations_sort in ("time", "distance") else "time",
+            width=240,
+            options=[
+                ft.DropdownOption(key="time", text=t("sort_time")),
+                ft.DropdownOption(key="distance", text=t("sort_distance")),
+            ],
+        )
+        self.car_quick = ft.TextField(
+            label=t("car_quick_messages"),
+            value=c.car_quick_messages,
+            multiline=True,
+            min_lines=3,
+            max_lines=6,
+            helper=t("car_quick_hint"),
+        )
         self.sound_boxes = {key: ft.Checkbox(label=t(key), value=getattr(c, key))
                             for key in ("sound_tx", "sound_messages", "sound_acked", "sound_chat", "sound_tak", "sound_road", "sound_meet")}
         self.check_updates = ft.Checkbox(label=t("check_updates"), value=c.check_updates,
@@ -628,6 +669,12 @@ class SettingsView(View):
                          *([self.run_bg, ft.Text(t("bg_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)]
                            if self.app.mobile else []),
                          self.keep_screen),
+                _section(t("car_section"), ft.Icons.DIRECTIONS_CAR,
+                         ft.Text(t("car_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                         ft.Row([self.car_radius, self.car_sort], wrap=True),
+                         self.car_radar,
+                         self.car_radar_product,
+                         self.car_quick),
                 _section(t("sounds"), ft.Icons.VOLUME_UP, *self.sound_boxes.values(),
                          ft.Row([ft.OutlinedButton(t("sound_test"), icon=ft.Icons.PLAY_ARROW,
                                                    on_click=self._test_sounds)])),
@@ -1235,6 +1282,11 @@ class SettingsView(View):
             "telemetry_minutes": self.tel_minutes.value or "20",
             **self.backup.values(),
             "run_background": bool(self.run_bg.value), "keep_screen_on": self.keep_screen.value or "never",
+            "car_view_radius_mi": int(self.car_radius.value or 15),
+            "car_radar": bool(self.car_radar.value),
+            "car_radar_product": self.car_radar_product.value or radar.DEFAULT_PRODUCT,
+            "car_stations_sort": self.car_sort.value or "time",
+            "car_quick_messages": self.car_quick.value or "",
             "start_mode": self.start_mode.value or "last",
             "theme": self.theme.value or "auto", "menu_hidden": bool(self.menu_hidden.value),
         }

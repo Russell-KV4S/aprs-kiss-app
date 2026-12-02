@@ -44,7 +44,7 @@ where = ["src"]
 [tool.setuptools.package-data]
 aprs_kiss_app = ["icon.png", "offline/world.json", "CHANGELOG.md", "web/*", "help/*.md", "aprs_symbols/*/*.png",
                  "aprs_symbols/COPYRIGHT.md"]
-aprs_kiss_core = ["tocalls.json"]
+aprs_kiss_core = ["tocalls.json", "nexrad_sites.json"]
 
 # ─── flet build (Linux now; Windows, macOS, Android, iOS from the same code) ───
 [tool.flet]
@@ -124,6 +124,7 @@ res_dir = "src/android_res"
 # shape), so no white margin around it; this colour is behind it, the blue of the icon's middle.
 adaptive_icon_background = "#3D46B2"
 # Google Play takes only apps aimed at a recent Android (API 36 = Android 16 in 2026)
+min_sdk_version = 24
 target_sdk_version = 36
 
 [tool.flet.android.feature]

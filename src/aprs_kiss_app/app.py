@@ -22,7 +22,7 @@ from typing import Any
 
 import flet as ft
 
-from aprs_kiss_core import android_bt, backup, android_usb, ble, deviceid, drivedetect, history, ota, profiles, roadalert, units, winlink
+from aprs_kiss_core import android_bt, backup, android_usb, ble, car_bridge, deviceid, drivedetect, history, ota, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
 from . import android_notify, ble_flet, charts, desktop_notify, nav_ui
 from aprs_kiss_core import diskguard, startmode
@@ -101,6 +101,8 @@ class App:
         self._desktop_dark: bool | None = None
         self._building = False
         self._disk_told = 0.0
+        self.car_bridge: car_bridge.CarBridgeServer | None = None
+        self._car_notify_handle: asyncio.TimerHandle | None = None
         self.compact = False  # a phone: a menu sliding in from the side instead of the rail, a slimmer top bar
 
     # ─── start and stop ───────────────────────────────────────────────────
@@ -208,6 +210,18 @@ class App:
             first_warning()
         whatsnew.check(self, first_start)  # after an update: what changed (a first start only remembers the version)
         self.phone_gps.sync()
+        if self.android and not shared.engine():
+            self.car_bridge = car_bridge.CarBridgeServer(
+                self.engine,
+                self.folder,
+                get_unread=lambda: dict(self.view("messages").unread) if self.has_view("messages") else {},
+                mark_read=self._car_mark_read,
+                on_config_changed=self.save_config_soon,
+                send_via=lambda: self.view("messages")._via_value() if self.has_view("messages") else (
+                    "both" if self.engine.config.beacon_is else "radio"
+                ),
+            )
+            await self.car_bridge.start()
         await self.apply_screen()
         page.run_task(self._tick)
         page.run_task(self._check_updates_later)
@@ -266,6 +280,9 @@ class App:
         if self._closing:
             return
         self._closing = True
+        if getattr(self, "car_bridge", None):
+            with contextlib.suppress(Exception):
+                await self.car_bridge.stop()
         if getattr(self, "phone_gps", None):
             with contextlib.suppress(Exception):
                 self.phone_gps.stop()
@@ -316,6 +333,9 @@ class App:
         await self._save_config(config)
         await self.engine.reconfigure(config)
         self.phone_gps.sync()
+        if getattr(self, "car_bridge", None):
+            self.car_bridge.invalidate_radar()
+            self._notify_car_soon("config")
         await self.apply_screen()
         t1 = time.monotonic()
         if language_changed or mode_changed:
@@ -1071,6 +1091,10 @@ class App:
             self._notify_ota(data["entry"])
         elif kind == "file_offer":
             self._file_offer(data)
+        if getattr(self, "car_bridge", None) and kind in (
+            "packet", "message", "aprs_message", "acked", "update", "stations_cleared",
+        ):
+            self._notify_car_soon(kind)
         elif kind == "station_alert":
             self._station_alert(data)
         elif kind == "bell":
@@ -1336,6 +1360,10 @@ class App:
                     self.refresh_now()
             with contextlib.suppress(Exception):  # a radio plugged in meanwhile: connect it now
                 self.engine.connection.retry_now()
+            if self.android:
+                pending_call = android_notify.take_pending_open_call()
+                if pending_call and self.has_view("messages"):
+                    self._open_pending = ("messages", pending_call)
             if getattr(self, "_open_pending", None):  # a message notification was tapped (or the app opened)
                 self._open_notified()
             if getattr(self, "_drive_pending", False):  # the notification was tapped (or the app opened): ask now
@@ -1937,13 +1965,54 @@ class App:
             sender = next(iter(unread), "") if unread else ""
             text = ""
         title = self.t("message_from", call=sender) if sender else self.t("unread_total", n=total)
-        if self._system_notify(title, text or self.t("unread_total", n=total), android_notify.MESSAGE_ID, total):
+        if sender:
+            self._notify_thread(sender, total)
+        elif self._system_notify(title, text or self.t("unread_total", n=total), android_notify.MESSAGE_ID, total):
             self._open_pending = ("messages", sender) if sender else None
+
+    def _car_mark_read(self, call: str) -> None:
+        target = (call or "").strip().upper()
+        if not target:
+            return
+        if self.has_view("messages"):
+            self.view("messages")._set_unread(target, False)
+        if self.android:
+            android_notify.cancel_message_thread(target)
+
+    def _notify_car_soon(self, reason: str) -> None:
+        if getattr(self, "_car_notify_handle", None) is not None:
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        self._car_notify_handle = loop.call_later(
+            0.35, lambda: (setattr(self, "_car_notify_handle", None), car_bridge.notify_android_bridge(reason)),
+        )
+
+    def _notify_thread(self, call: str, unread_total: int) -> bool:
+        sender = (call or "").strip().upper()
+        if not sender:
+            return False
+        msgs = [
+            m for m in self.engine.messages
+            if (m["from"] if m["direction"] == "in" else m["to"]).upper() == sender
+        ]
+        return android_notify.notify_message_thread(
+            sender,
+            msgs,
+            str(self.engine.me),
+            unread_total,
+            self.t("messages"),
+            self.t("notif_reply"),
+            self.t("notif_mark_read"),
+            silent=True,
+        )
 
     def unread_changed(self) -> None:
         """Messages read (or some new): the notification follows – gone once nothing is unread."""
         if self.android and self.has_view("messages") and not self.view("messages").unread_total:
-            android_notify.cancel(android_notify.MESSAGE_ID)
+            android_notify.cancel_all_message_threads()
             self._last_unread = ("", "")
 
     def _open_notified(self) -> None:
@@ -2033,9 +2102,12 @@ class App:
         if not self.has_view("messages"):
             return
         if self._away():  # the system's notification; on a phone a tap on it opens the conversation
-            if self._system_notify(self.t("message_from", call=message["from"]), message["text"],
-                                   android_notify.MESSAGE_ID, self.view("messages").unread_total) and self.android:
-                self._open_pending = ("messages", message["from"])
+            if self.android:
+                if self._notify_thread(message["from"], self.view("messages").unread_total):
+                    self._open_pending = ("messages", message["from"])
+                    return
+            elif self._system_notify(self.t("message_from", call=message["from"]), message["text"],
+                                     android_notify.MESSAGE_ID, self.view("messages").unread_total):
                 return  # a computer: the bar below waits in the window too
         if self.current_key == "messages" and self.view("messages").selected == message["from"].upper():
             return
@@ -2062,6 +2134,8 @@ class App:
 
     def message_read(self, call: str) -> None:
         """The conversation is on screen: the bar about its new message has nothing more to say."""
+        if self.android:
+            android_notify.cancel_message_thread(call)
         notice = self._message_notice
         if notice and notice[0] == call.upper():
             self._message_notice = None
