@@ -62,8 +62,8 @@ python3.12 -m venv .venv
 The first start downloads Flet's desktop client, once.
 
 As a web page (e.g. on the Raspberry Pi with the station server): `.venv/bin/pip install -e ".[web]"`, then
-`.venv/bin/aprs-gpx-mover --web --port 8550`. Each browser tab is a mover of its own, with its own objects: use
-one.
+`.venv/bin/aprs-gpx-mover --web --port 8550`. Each browser tab is a mover of its own, with its own objects, yet
+they keep their routes and objects in the same file: use one.
 
 Apps for phones and computers, as for APRS & Packet: `flet build apk` (Android), `flet build ipa` (iOS),
 `flet build macos`, `flet build windows`, `flet build linux`.
@@ -73,10 +73,16 @@ Apps for phones and computers, as for APRS & Packet: `flet build apk` (Android),
 - **Every position goes on the air.** On a shared radio channel send no more often than needed: five objects every
   minute are five packets a minute. *Sent: internet* keeps them off the radio.
 - The objects run while the mover runs. On a phone, keep it open: in the background the phone may stop it.
+- **Everything is kept between runs**: the settings, the GPX files loaded (a copy of each, so the original may
+  move), which routes are shown, and every object with where it is. A moving object keeps moving while the mover
+  is closed: started again, it is where it would be had the mover never stopped (and sends that at once). A
+  file loaded again that is there already is not loaded twice.
 - Closing the mover leaves the objects in the app where they were last sent; the app goes on repeating them until
   they are deleted there (or here with *Remove*).
-- The settings (with the key) are kept in `settings.json` in the app's data folder; nothing else is kept between
-  runs.
+- Where it keeps them: `settings.json` (with the key), `session.json` and `gpx/` in its data folder -
+  `~/Library/Application Support/aprs-gpx-mover` on a Mac, `~/.config/aprs-gpx-mover` on Linux,
+  `%APPDATA%\aprs-gpx-mover` on Windows (the app's own storage on a phone). Delete `session.json` to start
+  afresh.
 
 ## Tests
 

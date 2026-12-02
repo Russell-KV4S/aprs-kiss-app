@@ -286,6 +286,37 @@ class SettingsTest(unittest.TestCase):
             path.write_text('{"api_key": "x", "unknown": 1}')
             self.assertEqual(store.load(path).api_key, "x")
 
+    def test_session(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            self.assertEqual(store.load_session(base), {})
+            store.keep_gpx("abc", SAMPLE, base)
+            store.keep_gpx("abc", b"not again", base)  # the same content: kept once
+            self.assertEqual(store.read_gpx("abc", base), SAMPLE)
+            store.save_session_text(store.session_text({"files": [{"id": "abc"}]}), base)
+            self.assertEqual(store.load_session(base), {"version": 1, "files": [{"id": "abc"}]})
+            store.drop_gpx("abc", base)
+            store.drop_gpx("abc", base)  # gone already: fine
+            with self.assertRaises(OSError):
+                store.read_gpx("abc", base)
+            (base / "session.json").write_text("[broken")
+            self.assertEqual(store.load_session(base), {})
+
+    def test_mover_round_trip(self) -> None:
+        route = geo.parse_gpx(SAMPLE, "sample.gpx")[0]
+        m = sim.Mover("LEADRUN", route, 3.0, unit="min/mi", comment="Lead runner")
+        m.start(1000)
+        m.jump(1800, 1600, "Aid 1")
+        m.last_sent = 1600
+        d = json.loads(json.dumps(m.to_dict()))
+        self.assertEqual(d["route"], "sample.gpx#1")
+        back = sim.Mover.from_dict(d, route)
+        self.assertEqual(back.to_dict(), m.to_dict())
+        # after a restart it is where it would be had it never stopped
+        self.assertEqual(back.at_m(1700), m.at_m(1700))
+        self.assertEqual(back.state, sim.RUNNING)
+        self.assertEqual(sim.Mover.from_dict({**d, "state": "bogus"}, route).state, sim.READY)
+
 
 if __name__ == "__main__":
     unittest.main()

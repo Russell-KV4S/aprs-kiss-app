@@ -61,3 +61,60 @@ def save(settings: Settings, path: Path | None = None) -> None:
     if os.name != "nt":
         os.chmod(tmp, 0o600)  # the API key is in it
     tmp.replace(path)
+
+
+# ─── the routes and objects, between runs ─────────────────────────────────────
+#
+# session.json: the GPX files loaded (copies kept in gpx/, so the originals may move), which of their routes are
+# shown and in what colour, and every object with where it is. A moving object's place is worked out from the
+# clock, so after a restart it is where it would be had the mover never stopped.
+
+SESSION_VERSION = 1
+
+
+def gpx_dir(base: Path | None = None) -> Path:
+    return (base or data_dir()) / "gpx"
+
+
+def keep_gpx(file_id: str, data: bytes, base: Path | None = None) -> None:
+    """A copy of a loaded GPX file, named by its content's hash."""
+    folder = gpx_dir(base)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{file_id}.gpx"
+    if not path.exists():
+        path.write_bytes(data)
+
+
+def read_gpx(file_id: str, base: Path | None = None) -> bytes:
+    return (gpx_dir(base) / f"{file_id}.gpx").read_bytes()
+
+
+def drop_gpx(file_id: str, base: Path | None = None) -> None:
+    try:
+        (gpx_dir(base) / f"{file_id}.gpx").unlink()
+    except OSError:
+        pass
+
+
+def load_session(base: Path | None = None) -> dict:
+    path = (base or data_dir()) / "session.json"
+    try:
+        session = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as err:
+        _LOGGER.warning("Routes and objects not read (%s)", err)
+        return {}
+    return session if isinstance(session, dict) else {}
+
+
+def session_text(session: dict) -> str:
+    return json.dumps({"version": SESSION_VERSION, **session}, indent=1, ensure_ascii=False)
+
+
+def save_session_text(text: str, base: Path | None = None) -> None:
+    path = (base or data_dir()) / "session.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)

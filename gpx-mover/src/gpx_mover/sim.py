@@ -195,6 +195,24 @@ class Mover:
             self.state = RUNNING
         return Jump(waypoint, from_m, to_m, old, self.speed_mps, changed)
 
+    # ─── kept between runs ───────────────────────────────────────
+
+    SAVED = ("name", "speed_mps", "unit", "symbol", "comment", "via", "speed_in_comment", "state", "start_m",
+             "anchor_m", "anchor_t", "moved_s", "started_at", "last_sent")
+
+    def to_dict(self) -> dict:
+        return {"route": self.route.key, **{k: getattr(self, k) for k in self.SAVED}}
+
+    @classmethod
+    def from_dict(cls, d: dict, route: Route) -> Mover:
+        m = cls(d["name"], route, float(d["speed_mps"]))
+        for k in cls.SAVED[2:]:
+            if k in d:
+                setattr(m, k, d[k])
+        if m.state not in (READY, RUNNING, PAUSED, FINISHED):
+            m.state = READY
+        return m
+
     # ─── what goes to the app ────────────────────────────────────
 
     def aprs_comment(self, max_len: int = 43) -> str:

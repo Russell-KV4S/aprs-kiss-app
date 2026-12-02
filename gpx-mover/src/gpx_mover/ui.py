@@ -6,6 +6,7 @@ Wide screens (computers, tablets) have the panel beside the map; phones switch b
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import math
 import time
@@ -176,6 +177,9 @@ class MoverApp:
         self.settings = store.load()
         self.client = api.Client(self.settings.api_url, self.settings.api_key)
         self.routes: dict[str, geo.Route] = {}
+        self.files: dict[str, dict] = {}  # GPX files loaded, by their hash: name, and the key of each route (None: unloaded)
+        self.route_file: dict[str, str] = {}  # a route's file
+        self._saved = ""  # session.json as last written
         self.route_color: dict[str, str] = {}
         self.route_shown: dict[str, bool] = {}
         self.movers: dict[str, sim.Mover] = {}
@@ -232,6 +236,7 @@ class MoverApp:
         self.layout()
         self.refresh_routes()
         self.refresh_cards()
+        self.restore()
         page.run_task(self._loop)
         page.run_task(self.check_app)
         if OPEN_AT_START:
@@ -338,6 +343,7 @@ class MoverApp:
                 self.tick()
             except Exception:  # noqa: BLE001 - one bad tick must not stop them all
                 _LOGGER.exception("Tick")
+            self.persist()
 
     def tick(self) -> None:
         now = time.time()
@@ -381,20 +387,27 @@ class MoverApp:
     async def add_files(self, files: list[tuple[str, bytes]]) -> None:
         added: list[geo.Route] = []
         for name, data in files:
+            file_id = hashlib.sha256(data).hexdigest()[:16]
+            if file_id in self.files and any(self.files[file_id]["keys"]):
+                self.toast(f"{name} is loaded already")
+                continue
             try:
                 routes = geo.parse_gpx(data, name)
             except geo.GpxError as err:
                 self.toast(f"{name}: {err}", error=True, seconds=8)
                 continue
+            try:
+                store.keep_gpx(file_id, data)
+            except OSError as err:
+                self.toast(f"{name}: not kept for the next start ({err})", error=True, seconds=8)
+            keys = []
             for r in routes:
                 key, n = r.key, 2
                 while key in self.routes:
                     key, n = f"{r.key}~{n}", n + 1
-                r.key = key
-                self.routes[key] = r
-                self.route_color[key] = ROUTE_COLORS[(len(self.routes) - 1) % len(ROUTE_COLORS)]
-                self.route_shown[key] = True
+                keys.append(self._add_route(r, key, file_id))
                 added.append(r)
+            self.files[file_id] = {"name": name, "keys": keys}
         if not added:
             return
         self.toast(f"{len(added)} route{'s' if len(added) > 1 else ''} loaded: " + ", ".join(r.name for r in added))
@@ -431,6 +444,15 @@ class MoverApp:
         self.draw_routes()
         self.page.update()
 
+    def _add_route(self, r: geo.Route, key: str, file_id: str, color: str | None = None,
+                   shown: bool = True) -> str:
+        r.key = key
+        self.routes[key] = r
+        self.route_color[key] = color or ROUTE_COLORS[(len(self.routes) - 1) % len(ROUTE_COLORS)]
+        self.route_shown[key] = shown
+        self.route_file[key] = file_id
+        return key
+
     def unload(self, key: str) -> None:
         users = [m.name for m in self.movers.values() if m.route.key == key]
         if users:
@@ -438,6 +460,13 @@ class MoverApp:
             return
         for d in (self.routes, self.route_color, self.route_shown):
             d.pop(key, None)
+        file_id = self.route_file.pop(key, None)
+        f = self.files.get(file_id or "")
+        if f:
+            f["keys"] = [None if k == key else k for k in f["keys"]]
+            if not any(f["keys"]):  # none of its routes left: the file is not needed
+                del self.files[file_id]
+                store.drop_gpx(file_id)
         self.refresh_routes()
         self.draw_routes()
         self.page.update()
@@ -484,6 +513,69 @@ class MoverApp:
             await self.map.center_on(ll(lat, lon), zoom)
         except Exception as err:  # noqa: BLE001 - the map not shown yet
             _LOGGER.debug("Map move: %s", err)
+
+    # ─── kept between runs ───────────────────────────────────────
+
+    def session(self) -> dict:
+        return {
+            "files": [{"id": fid, "name": f["name"], "keys": f["keys"]} for fid, f in self.files.items()],
+            "routes": {k: {"color": self.route_color[k], "shown": self.route_shown[k]} for k in self.routes},
+            "objects": [{**m.to_dict(), "color": self.mover_color[n]} for n, m in self.movers.items()],
+            "selected": self.selected,
+        }
+
+    def persist(self) -> None:
+        """The routes and objects to session.json, when they changed."""
+        text = store.session_text(self.session())
+        if text == self._saved:
+            return
+        try:
+            store.save_session_text(text)
+            self._saved = text
+        except OSError as err:
+            _LOGGER.warning("Routes and objects not saved: %s", err)
+
+    def restore(self) -> None:
+        """The routes and objects of the last run. Moving ones are where they would be now."""
+        session = store.load_session()
+        looks = session.get("routes") or {}
+        for f in session.get("files") or []:
+            try:
+                fid, name, keys = f["id"], f["name"], f["keys"]
+                routes = geo.parse_gpx(store.read_gpx(fid), name)
+            except (KeyError, TypeError, OSError, geo.GpxError) as err:
+                _LOGGER.warning("A GPX file of the last run not loaded: %s", err)
+                continue
+            kept = []
+            for r, key in zip(routes, keys):
+                if key and key not in self.routes:
+                    look = looks.get(key) or {}
+                    kept.append(self._add_route(r, key, fid, look.get("color"), look.get("shown", True)))
+                else:
+                    kept.append(None)
+            if any(kept):
+                self.files[fid] = {"name": name, "keys": kept}
+        for d in session.get("objects") or []:
+            try:
+                route = self.routes[d["route"]]
+                m = sim.Mover.from_dict(d, route)
+            except (KeyError, TypeError, ValueError) as err:
+                _LOGGER.warning("An object of the last run not restored: %s", err)
+                continue
+            if m.name in self.movers:
+                continue
+            self.movers[m.name] = m
+            self.mover_color[m.name] = d.get("color") or OBJECT_COLORS[len(self.mover_color) % len(OBJECT_COLORS)]
+            self.cards[m.name] = MoverCard(self, m, self.mover_color[m.name])
+        if session.get("selected") in self.movers:
+            self.selected = session["selected"]
+        self._saved = store.session_text(self.session())
+        if self.routes:
+            self.refresh_routes()
+            self.refresh_cards()
+            self.draw_routes()
+            self.tick()
+            self.page.run_task(self.fit, [p for r in self.routes.values() for p in r.points])
 
     # ─── objects on the map ──────────────────────────────────────
 
