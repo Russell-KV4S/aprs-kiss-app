@@ -547,7 +547,7 @@ class SettingsView(View):
         form = ft.Column(
             [
                 self.intro,
-                _section(t("tnc_section"), ft.Icons.CABLE, self.tnc_enabled, self.tnc_box, self.connection, self.tcp_row, self.serial_row, self.dw_box, self.txdelay, self.tx_on_start, self.radio_freq_row, expanded=first),
+                tnc := _section(t("tnc_section"), ft.Icons.CABLE, self.tnc_enabled, self.tnc_box, self.connection, self.tcp_row, self.serial_row, self.dw_box, self.txdelay, self.tx_on_start, self.radio_freq_row, expanded=first),
                 station := _section(t("station"), ft.Icons.PERSON_PIN_CIRCLE, ft.Row([self.call]), self.profile_rows,
                          ft.Row([self.comment]), self.path,
                          ft.Row([self.lat, self.lon], wrap=True), self.gps_now,
@@ -635,6 +635,7 @@ class SettingsView(View):
         self.search_none = ft.Text(t("settings_search_none"), color=ft.Colors.ON_SURFACE_VARIANT, visible=False)
         form.controls[1:1] = [self.search_none]
         self.station_tile = station.content
+        self.tnc_tile = tnc.content
         self._mark_call()
         # the help, at the chapters about Settings (searched for what was typed here, if anything)
         help_btn = ft.IconButton(ft.Icons.HELP_OUTLINE, tooltip=t("help"),
@@ -700,6 +701,11 @@ class SettingsView(View):
             self.call.update()
         except RuntimeError:  # not on the screen yet: drawn with the rest
             pass
+
+    def open_tnc(self) -> None:
+        """The first start's assistant: a TNC is to be set up – its block open, the others folded."""
+        self.station_tile.expanded = False
+        self.tnc_tile.expanded = True
 
     async def require_call(self) -> None:
         """Someone wants to leave Settings with no callsign saved: back to its field."""

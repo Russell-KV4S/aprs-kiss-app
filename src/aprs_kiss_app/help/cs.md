@@ -2,6 +2,10 @@
 
 ## Začínáme
 
+Při prvním spuštění provede základním nastavením **průvodce** ve třech krocích: značka, poloha (souřadnice, lokátor
+nebo GPS telefonu) a připojení (internet APRS-IS s doporučeným serverem, TNC nebo obojí). *Přeskočit* nechá vše na
+Nastavení, jak je popsáno níž.
+
 1. **Značka.** V *Nastavení › Stanice* vyplň svou volací značku a ulož. Bez ní aplikace nic nedělá (pole je
    orámované červeně, dokud není uložená).
 2. **Spojení s rádiem.** V *Nastavení › Připojení k TNC* vyber, jak je TNC nebo rádio připojené: síť (KISS přes TCP),

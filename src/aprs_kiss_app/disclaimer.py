@@ -25,7 +25,8 @@ def needed(app: App) -> bool:
     return not app.engine.config.disclaimer_accepted
 
 
-def show(app: App) -> None:
+def show(app: App, then=None) -> None:
+    """The warning; `then` runs once it is accepted (the first start's assistant)."""
     t = app.t
     body = ft.Column(
         [ft.Text(t("disc_intro"))]
@@ -40,23 +41,25 @@ def show(app: App) -> None:
         title=ft.Text(t("disc_title"), text_align=ft.TextAlign.CENTER),
         content=ft.Container(body, width=560),
         actions=[
-            ft.TextButton(t("disc_decline"), on_click=lambda _e: app.page.run_task(_decline, app, dialog)),
+            ft.TextButton(t("disc_decline"), on_click=lambda _e: app.page.run_task(_decline, app, dialog, then)),
             ft.FilledButton(t("disc_accept"), icon=ft.Icons.CHECK,
-                            on_click=lambda _e: app.page.run_task(_accept, app, dialog)),
+                            on_click=lambda _e: app.page.run_task(_accept, app, dialog, then)),
         ],
         actions_alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
     )
     app.show_dialog(dialog)
 
 
-async def _accept(app: App, dialog: ft.AlertDialog) -> None:
+async def _accept(app: App, dialog: ft.AlertDialog, then=None) -> None:
     app.engine.config.disclaimer_accepted = True
     await asyncio.to_thread(save_config, app.engine.config, app.folder)
     app.page.pop_dialog()
     app.page.update()
+    if then:
+        then()
 
 
-async def _decline(app: App, dialog: ft.AlertDialog) -> None:
+async def _decline(app: App, dialog: ft.AlertDialog, then=None) -> None:
     """A computer: the app closes. A phone cannot close an app itself: it says so and asks again."""
     if not app.mobile:
         try:
@@ -70,6 +73,6 @@ async def _decline(app: App, dialog: ft.AlertDialog) -> None:
         modal=True,
         title=ft.Text(t("disc_title")),
         content=ft.Text(t("disc_declined")),
-        actions=[ft.FilledButton(t("disc_again"), on_click=lambda _e: (app.page.pop_dialog(), show(app)))],
+        actions=[ft.FilledButton(t("disc_again"), on_click=lambda _e: (app.page.pop_dialog(), show(app, then)))],
     )
     app.show_dialog(again)

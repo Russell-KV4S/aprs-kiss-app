@@ -6,6 +6,9 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 
 ## Unreleased
 
+- **A first-start assistant**: after the language and the warning, three short steps – the callsign, where the station
+  is (coordinates, a locator or the phone's GPS) and how it connects (APRS-IS with a server suggested for your region,
+  the passcode worked out by itself; a TNC, whose settings then open; or both). *Skip* leaves Settings as before.
 - **Messages without accents** (Settings › Station): for radios that show only plain letters – many Kenwoods and
   Yaesus turn "Děkuji" into garbage. With it on, messages, bulletins, APRS Thursday and OTA go as "Dekuji";
   Cyrillic and other scripts stay as they are. Off by default.

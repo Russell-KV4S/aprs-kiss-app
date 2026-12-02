@@ -2,6 +2,10 @@
 
 ## Getting started
 
+On the first start an **assistant** sets up the basics in three steps: the callsign, the position (coordinates, a
+locator or the phone's GPS) and the connection (APRS-IS over the internet with a server suggested for your region, a
+TNC, or both). *Skip* leaves it all to Settings, as below.
+
 1. **Callsign.** Fill in your callsign in *Settings › Station* and save. Nothing works without it (the field is framed
    red until it is saved).
 2. **The radio.** In *Settings › TNC connection* choose how the TNC or radio is connected: network (KISS over TCP),

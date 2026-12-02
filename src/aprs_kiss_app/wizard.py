@@ -1,0 +1,228 @@
+"""The first start's assistant: the callsign, where the station is, and how it connects (APRS-IS, a TNC).
+
+Shown after the language and the transmitting warning while no callsign is saved. Three short steps fill in
+what Settings would otherwise need first; everything else keeps its default and stays in Settings. "Skip"
+leaves Settings open, as before.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+from typing import TYPE_CHECKING
+
+import flet as ft
+
+from aprs_kiss_core import geotext
+from aprs_kiss_core.aprsis import DEFAULT_SERVER, licence_confirmed
+from aprs_kiss_core.ax25 import Address
+
+from . import i18n
+
+if TYPE_CHECKING:
+    from .app import App
+
+STEPS = 3
+
+# the aprs2.net region nearest to the country the device is set to (the rest: Europe, the default)
+_NOAM = {"US", "CA", "MX", "GT", "BZ", "HN", "SV", "NI", "CR", "PA", "CU", "DO", "HT", "JM", "PR", "BS", "TT"}
+_SOAM = {"BR", "AR", "CL", "UY", "PY", "BO", "PE", "EC", "CO", "VE", "GY", "SR"}
+_ASIA = {"JP", "KR", "CN", "TW", "HK", "TH", "VN", "MY", "SG", "ID", "PH", "IN", "PK", "BD", "LK", "NP", "MN", "KH",
+         "LA", "MM"}
+_AUNZ = {"AU", "NZ"}
+
+
+def suggested_server(country: str | None) -> str:
+    country = (country or "").upper()
+    for region, members in (("noam", _NOAM), ("soam", _SOAM), ("asia", _ASIA), ("aunz", _AUNZ)):
+        if country in members:
+            return f"{region}.aprs2.net"
+    return DEFAULT_SERVER
+
+
+def parse_callsign(text: str) -> str | None:
+    """The callsign as the app keeps it ("OK1SIM-7"), or None when it is not one."""
+    text = (text or "").strip().upper()
+    if not text or not any(c.isdigit() for c in text.split("-")[0]):
+        return None
+    try:
+        return str(Address.parse(text))
+    except ValueError:
+        return None
+
+
+def parse_position(text: str) -> tuple[float, float] | None:
+    """Coordinates or a Maidenhead locator typed by hand; None when there is none."""
+    text = (text or "").strip()
+    if not text:
+        return None
+    found = geotext.find_positions(text) or geotext.find_positions(text.upper())
+    return found[0] if found else None
+
+
+def needed(app: App) -> bool:
+    return not app.engine.config.configured
+
+
+def show(app: App) -> None:
+    Wizard(app).open()
+
+
+class Wizard:
+    def __init__(self, app: App) -> None:
+        self.app = app
+        t = self.t = app.t
+        conf = app.engine.config
+        self.step = 1
+        self.call = ft.TextField(label=t("callsign"), hint_text="N0CALL-7", value=conf.callsign, autofocus=True,
+                                 capitalization=ft.TextCapitalization.CHARACTERS, width=300,
+                                 on_submit=lambda _e: self._next(None))
+        self.pos = ft.TextField(label=t("wiz_pos_label"), hint_text="49.7475, 13.3776 · JO60UF", width=300,
+                                value=(f"{conf.latitude}, {conf.longitude}" if conf.has_position else ""),
+                                on_change=lambda _e: self._pos_changed(), on_submit=lambda _e: self._next(None))
+        self.pos_note = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        self.phone_gps = ft.Checkbox(label=t("wiz_pos_phone"), value=app.mobile, visible=app.mobile)
+        self.use_is = ft.Checkbox(label=t("wiz_is"), value=True, on_change=lambda _e: self._net_changed())
+        self.server = ft.TextField(label=t("wiz_server"), width=300,
+                                   value=suggested_server(i18n.system_country()))
+        self.licence = ft.TextField(hint_text=t("licence_text"), width=420)
+        self.licence_box = ft.Column([ft.Text(t("licence_ask"), size=13, color=ft.Colors.PRIMARY),
+                                      ft.Text(t("licence_text"), weight=ft.FontWeight.BOLD, selectable=True),
+                                      self.licence], spacing=4, visible=not conf.licence_confirmed)
+        self.is_box = ft.Column([self.server, ft.Text(t("wiz_passcode"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                                 self.licence_box], spacing=8)
+        self.use_tnc = ft.Checkbox(label=t("wiz_tnc"), value=False, on_change=lambda _e: self._net_changed())
+        self.tnc_hint = ft.Text(t("wiz_tnc_hint"), size=13, color=ft.Colors.ON_SURFACE_VARIANT, visible=False)
+        self.error = ft.Text(color=ft.Colors.ERROR, visible=False)
+        self.counter = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        self.body = ft.Column(tight=True, spacing=12, scroll=ft.ScrollMode.AUTO)
+        self.back = ft.TextButton(t("wiz_back"), on_click=self._back)
+        self.next = ft.FilledButton(t("wiz_next"), icon=ft.Icons.ARROW_FORWARD, on_click=self._next)
+        self.dialog = ft.AlertDialog(
+            modal=True,
+            icon=ft.Icon(ft.Icons.WAVING_HAND_OUTLINED, size=36, color=ft.Colors.PRIMARY),
+            title=ft.Text(t("wiz_title"), text_align=ft.TextAlign.CENTER),
+            content=ft.Container(ft.Column([self.counter, self.body, self.error], tight=True, spacing=10), width=460),
+            actions=[ft.TextButton(t("wiz_skip"), on_click=self._skip), self.back, self.next],
+        )
+        self._pos_changed(update=False)
+        self._net_changed(update=False)
+
+    # ─── the steps ──────────────────────────────────────────────────────
+
+    def _hint(self, key: str) -> ft.Text:
+        return ft.Text(self.t(key), size=13, color=ft.Colors.ON_SURFACE_VARIANT)
+
+    def _render(self) -> None:
+        t = self.t
+        self.counter.value = t("wiz_step", n=self.step, total=STEPS)
+        self.error.visible = False
+        if self.step == 1:
+            self.body.controls = [ft.Text(t("wiz_call_title"), weight=ft.FontWeight.BOLD, size=16),
+                                  self._hint("wiz_call_hint"), self.call]
+        elif self.step == 2:
+            self.body.controls = [ft.Text(t("wiz_pos_title"), weight=ft.FontWeight.BOLD, size=16),
+                                  self._hint("wiz_pos_hint"), self.phone_gps, self.pos, self.pos_note]
+        else:
+            self.body.controls = [ft.Text(t("wiz_net_title"), weight=ft.FontWeight.BOLD, size=16),
+                                  self._hint("wiz_net_hint"), self.use_is, self.is_box, self.use_tnc, self.tnc_hint]
+        self.back.visible = self.step > 1
+        self.next.content = t("wiz_done") if self.step == STEPS else t("wiz_next")
+        self.next.icon = ft.Icons.CHECK if self.step == STEPS else ft.Icons.ARROW_FORWARD
+
+    def _pos_changed(self, update: bool = True) -> None:
+        text = (self.pos.value or "").strip()
+        found = parse_position(text)
+        if not text:
+            self.pos_note.value = self.t("wiz_pos_later")
+        elif found:
+            lat, lon = found
+            self.pos_note.value = self.t("wiz_pos_found", where=f"{lat:.4f}, {lon:.4f} "
+                                                                 f"({geotext.position_to_locator(lat, lon)})")
+        else:
+            self.pos_note.value = self.t("wiz_pos_bad")
+        if update:
+            self.pos_note.update()
+
+    def _net_changed(self, update: bool = True) -> None:
+        self.is_box.visible = bool(self.use_is.value)
+        self.tnc_hint.visible = bool(self.use_tnc.value)
+        if update:
+            self.body.update()
+
+    def _fail(self, key: str) -> None:
+        self.error.value = self.t(key)
+        self.error.visible = True
+        self.app.page.update()
+
+    def open(self) -> None:
+        self._render()
+        self.app.show_dialog(self.dialog)
+
+    def _back(self, _e) -> None:
+        self.step = max(1, self.step - 1)
+        self._render()
+        self.app.page.update()
+
+    def _next(self, _e) -> None:
+        if self.step == 1 and not parse_callsign(self.call.value):
+            self._fail("wiz_call_bad")
+            return
+        if self.step == 2 and (self.pos.value or "").strip() and not parse_position(self.pos.value):
+            self._fail("wiz_pos_bad")
+            return
+        if self.step < STEPS:
+            self.step += 1
+            self._render()
+            self.app.page.update()
+            return
+        conf = self.app.engine.config
+        if self.use_is.value and not conf.licence_confirmed:
+            statements = [texts["licence_text"] for texts in i18n.TEXTS.values() if "licence_text" in texts]
+            if not licence_confirmed(self.licence.value, statements):
+                self._fail("licence_required")
+                return
+        if self.use_is.value and not (self.server.value or "").strip():
+            self._fail("wiz_server_bad")
+            return
+        self.next.disabled = True  # one tap: saving restarts the radio side, it takes a moment
+        self.app.page.update()
+        self.app.page.run_task(self._finish)
+
+    def _skip(self, _e) -> None:
+        self.app.page.pop_dialog()
+        self.app.page.update()
+
+    # ─── saving ─────────────────────────────────────────────────────────
+
+    def new_config(self):
+        """The config with what the assistant asked; the rest as it was."""
+        old = self.app.engine.config
+        pos = parse_position(self.pos.value)
+        changes = {"callsign": parse_callsign(self.call.value) or ""}
+        if pos:
+            changes["latitude"], changes["longitude"] = pos
+        if self.phone_gps.visible and self.phone_gps.value:
+            changes["gps_source"] = "phone"
+        if self.use_is.value:
+            changes.update(aprsis_enabled=True, licence_confirmed=True, aprsis_host=self.server.value.strip(),
+                           beacon_is=not self.use_tnc.value)  # no radio: our beacon goes over the internet
+        changes["tnc_enabled"] = bool(self.use_tnc.value)  # none: no attempts to reach a TNC that is not there
+        return dataclasses.replace(old, **changes).validate()
+
+    async def _finish(self) -> None:
+        try:
+            conf = self.new_config()
+        except ValueError as err:
+            self.next.disabled = False
+            self.error.value, self.error.visible = f"{self.t('invalid')}: {err}", True
+            self.app.page.update()
+            return
+        self.app.page.pop_dialog()
+        await self.app.apply_config(conf)
+        self.app.build()  # Settings and the rest show what was filled in
+        if self.use_tnc.value:
+            self.app.select("settings", force=True)
+            self.app.view("settings").open_tnc()
+        else:
+            self.app.select("map" if self.app.has_view("map") else "settings", force=True)
+        self.app.page.update()

@@ -30,7 +30,7 @@ from . import theme
 from aprs_kiss_core.engine import Engine, TransmitRefused
 
 from .about import show_about
-from . import disclaimer, distribution, drawer, i18n, language, manual, offline_map, updates, whatsnew
+from . import disclaimer, distribution, drawer, i18n, language, manual, offline_map, updates, whatsnew, wizard
 from .sounds import Sounds
 from .i18n import Translator
 from .phone_gps import PhoneGps
@@ -166,7 +166,16 @@ class App:
             config.language_asked = True  # an existing install: its language is set already
             self.save_config_soon()
         first_start = language.needed(self) or disclaimer.needed(self)
-        first_warning = lambda: disclaimer.show(self) if disclaimer.needed(self) else None  # noqa: E731
+        def assistant() -> None:  # no callsign yet: the first start's assistant (callsign, position, connection)
+            if wizard.needed(self):
+                wizard.show(self)
+
+        def first_warning() -> None:
+            if disclaimer.needed(self):
+                disclaimer.show(self, then=assistant)
+            else:
+                assistant()
+
         if language.needed(self):
             language.show(self, then=first_warning)  # the very first start: the language, then the warning
         else:
