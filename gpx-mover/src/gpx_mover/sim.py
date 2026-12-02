@@ -177,6 +177,22 @@ class Mover:
             self.anchor_t = now
         self.speed_mps = mps
 
+    def waypoint_choices(self, now: float, only: str | None = None,
+                         slack_s: float = 120.0) -> list[tuple[float, str, int]]:
+        """The waypoints it can be at, as (distance along, name, pass) – in the order it meets them, the next one
+        first, then the ones after it, then those behind it. The next one: the first ahead of where it should be
+        now, less a little (up to slack_s of travel, at least 50 m: an object a little ahead of the real one has
+        not yet really passed the waypoint it just went by). Once started, never one at or before its start."""
+        passes = sorted((d, w.name, i) for w in self.route.waypoints for i, d in enumerate(w.at_m)
+                        if only in (None, w.name))
+        if not passes:
+            return []
+        since = self.at_m(now) - max(50.0, slack_s * self.speed_mps)
+        if self.state != READY:
+            since = max(since, self.start_m + 1)
+        first = next((k for k, p in enumerate(passes) if p[0] >= since), len(passes) - 1)
+        return passes[first:] + passes[:first]
+
     def jump(self, to_m: float, now: float, waypoint: str = "", min_moving_s: float = 10.0) -> Jump:
         """To a place along the route (a waypoint it has reached, really), and on from there. Its speed becomes its
         average from the start to there – unless it has not been moving yet (then it only starts from there)."""

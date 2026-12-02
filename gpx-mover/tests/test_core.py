@@ -126,6 +126,26 @@ class MoverTest(unittest.TestCase):
         later = m.at_m(1200) + 3000
         self.assertEqual(aid.nearest_ahead(later), aid.at_m[1])
 
+    def test_waypoint_choices_in_the_order_met(self) -> None:
+        m = self.m  # 2 m/s: Start 0 & 7311, Aid 1 1800 & 5511, Turn 3600
+
+        def order(now: float, only: str | None = None) -> list[tuple[str, int]]:
+            return [(name, i) for _d, name, i in m.waypoint_choices(now, only)]
+
+        self.assertEqual(order(0), [("Start", 0), ("Aid 1", 0), ("Turn", 0), ("Aid 1", 1), ("Start", 1)])
+        m.start(0)
+        # started: not its start again
+        self.assertEqual(order(0)[0], ("Aid 1", 0))
+        self.assertEqual(order(0)[-1], ("Start", 0))
+        self.assertEqual(order(850), [("Aid 1", 0), ("Turn", 0), ("Aid 1", 1), ("Start", 1), ("Start", 0)])
+        # 200 m past Aid 1 (under 2 minutes): Aid 1 is still the next
+        self.assertEqual(order(1000)[0], ("Aid 1", 0))
+        # 600 m past: the Turn, Aid 1 behind it at the end
+        self.assertEqual(order(1200), [("Turn", 0), ("Aid 1", 1), ("Start", 1), ("Start", 0), ("Aid 1", 0)])
+        self.assertEqual(order(1200, "Aid 1"), [("Aid 1", 1), ("Aid 1", 0)])
+        # finished: the last one first
+        self.assertEqual(order(99999)[0], ("Start", 1))
+
     def test_jump_before_the_start_only_moves_it(self) -> None:
         m = self.m
         aid = self.route.waypoints[1]

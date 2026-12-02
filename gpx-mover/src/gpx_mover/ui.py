@@ -827,20 +827,19 @@ class MoverApp:
             return
         now = time.time()
         at = m.at_m(now)
-        options, default = [], None
-        for w in route.waypoints:
-            for i, d in enumerate(w.at_m):
-                key = f"{w.name}\x00{i}"
-                nth = f" (pass {i + 1})" if len(w.at_m) > 1 else ""
-                options.append((d, ft.DropdownOption(key=key, text=f"{w.name}{nth} · {km(d, m.unit)}")))
-        options.sort(key=lambda o: o[0])
-        # the likeliest: the pass nearest to where it should be now (once moving, not where it started)
-        passes = [(d, w.name, i) for w in route.waypoints for i, d in enumerate(w.at_m)
-                  if waypoint in (None, w.name)]
-        if m.state != sim.READY:
-            passes = [p for p in passes if p[0] > m.start_m + 1] or passes
-        _d, name0, i0 = min(passes, key=lambda p: abs(p[0] - at))
-        default = f"{name0}\x00{i0}"
+        # in the order it meets them, the next one first (a waypoint tapped on the map: its next pass first)
+        passes = m.waypoint_choices(now)
+        if waypoint:
+            mine = m.waypoint_choices(now, only=waypoint)
+            passes = mine + [p for p in passes if p not in mine]
+        how_many = {w.name: len(w.at_m) for w in route.waypoints}
+        options = []
+        for d, name, i in passes:
+            nth = f" (pass {i + 1})" if how_many[name] > 1 else ""
+            behind = " – behind" if d < at - 1 else ""
+            options.append((d, ft.DropdownOption(key=f"{name}\x00{i}",
+                                                 text=f"{name}{nth} · {km(d, m.unit)}{behind}")))
+        default = options[0][1].key
         dist = {o.key: d for d, o in options}
         info = ft.Text("", size=13)
 
