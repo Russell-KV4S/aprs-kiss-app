@@ -1,5 +1,6 @@
 """The Android Bluetooth (SPP) driver, against stand-ins for Android's Bluetooth classes."""
 
+import asyncio
 import pathlib
 import sys
 import unittest
@@ -99,6 +100,64 @@ class AndroidBtTest(unittest.TestCase):
             port = bt.BtSerial(Adapter(), dev)
         self.assertIs(port.socket, dev.insecure)
         self.assertTrue(dev.secure.closed)
+
+    def test_stream_error_in_init_closes_socket_and_close_is_idempotent(self):
+        closes = []
+
+        class BadStreamSocket(Socket):
+            def getOutputStream(self):
+                raise OSError("stream broken")
+
+            def close(self):
+                closes.append(1)
+                super().close()
+
+        class BadDevice(Device):
+            def __init__(self):
+                self.secure = BadStreamSocket()
+                self.insecure = BadStreamSocket()
+
+        with mock.patch.object(bt, "_jnius", return_value=Jnius), self.assertRaises(OSError):
+            bt.BtSerial(Adapter(), BadDevice())
+        self.assertEqual(len(closes), 1)
+
+        dev = Device()
+        with mock.patch.object(bt, "_jnius", return_value=Jnius):
+            port = bt.BtSerial(Adapter(), dev)
+        port.close()
+        port.close()
+        self.assertTrue(dev.secure.closed)
+
+    def test_open_bt_pump_handles_closed_loop(self):
+        class FakeAdapter(Adapter):
+            def isEnabled(self):
+                return True
+
+        class FakeBtSerial:
+            def read(self):
+                raise RuntimeError("boom")
+
+            def close(self):
+                pass
+
+        class FakeJnius:
+            @staticmethod
+            def detach():
+                pass
+
+        async def run():
+            with mock.patch.object(bt, "_permission", mock.AsyncMock()), \
+                    mock.patch.object(bt, "_adapter", return_value=FakeAdapter()), \
+                    mock.patch.object(bt, "_paired", return_value=[Device()]), \
+                    mock.patch.object(bt, "BtSerial", return_value=FakeBtSerial()), \
+                    mock.patch.object(bt, "_jnius", return_value=FakeJnius):
+                reader, writer = await bt.open_bt(bt.TncSettings(kind="bt", device="00:11:22:33:44:55"))
+                await asyncio.sleep(0.05)
+                writer.close()
+                return reader
+
+        reader = asyncio.run(run())
+        self.assertIsInstance(reader.exception(), ConnectionError)
 
 
 if __name__ == "__main__":

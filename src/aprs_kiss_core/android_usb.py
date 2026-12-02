@@ -125,17 +125,22 @@ class UsbSerial:
     def __init__(self, manager, device, kind, control, data, baudrate: int) -> None:
         self.manager, self.device, self.kind = manager, device, kind
         self.name = device.getDeviceName()
+        self._lock = threading.Lock()
+        self.interfaces = []
         self.conn = manager.openDevice(device)
         if self.conn is None:
             raise OSError(f"Could not open {_describe(device)}")
-        self.interfaces = [i for i in {id(x): x for x in (control, data) if x is not None}.values()]
-        for itf in self.interfaces:
-            if not self.conn.claimInterface(itf, True):
-                self.close()
-                raise OSError(f"{_describe(device)} is in use")
-        self.control_index = (control or data).getId()
-        self.ep_in, self.ep_out = _endpoints(data)
-        self._setup(baudrate)
+        try:
+            self.interfaces = [i for i in {id(x): x for x in (control, data) if x is not None}.values()]
+            for itf in self.interfaces:
+                if not self.conn.claimInterface(itf, True):
+                    raise OSError(f"{_describe(device)} is in use")
+            self.control_index = (control or data).getId()
+            self.ep_in, self.ep_out = _endpoints(data)
+            self._setup(baudrate)
+        except Exception:
+            self.close()
+            raise
 
     def _ctrl(self, request_type: int, request: int, value: int, payload: bytes | None = None,
               index: int | None = None) -> None:
@@ -162,9 +167,12 @@ class UsbSerial:
 
     def read(self) -> bytes | None:
         """Bytes received (b"" when nothing came within the timeout); None when the device is gone."""
+        conn = self.conn
+        if conn is None:
+            return None
         size = max(64, self.ep_in.getMaxPacketSize())
         buf = bytearray(size)
-        n = self.conn.bulkTransfer(self.ep_in, buf, size, READ_TIMEOUT_MS)
+        n = conn.bulkTransfer(self.ep_in, buf, size, READ_TIMEOUT_MS)
         if n and n > 0:
             if self.kind == "ftdi":  # every packet starts with two modem status bytes
                 packet = self.ep_in.getMaxPacketSize() or 64
@@ -173,11 +181,14 @@ class UsbSerial:
         return b"" if self.attached() else None
 
     def write(self, data: bytes) -> None:
+        conn = self.conn
+        if conn is None:
+            raise ConnectionError("USB TNC closed")
         view = memoryview(data)
         while view:
             chunk = bytes(view[:4096])
-            n = self.conn.bulkTransfer(self.ep_out, bytearray(chunk), len(chunk), 2000)
-            if n is None or n < 0:
+            n = conn.bulkTransfer(self.ep_out, bytearray(chunk), len(chunk), 2000)
+            if n is None or n <= 0:
                 raise ConnectionError("Writing to the USB TNC failed")
             view = view[n:]
 
@@ -187,10 +198,15 @@ class UsbSerial:
         return False
 
     def close(self) -> None:
+        with self._lock:
+            conn, self.conn = self.conn, None
+        if conn is None:
+            return
+        for itf in self.interfaces:
+            with contextlib.suppress(Exception):
+                conn.releaseInterface(itf)
         with contextlib.suppress(Exception):
-            for itf in self.interfaces:
-                self.conn.releaseInterface(itf)
-            self.conn.close()
+            conn.close()
 
 
 class _Writer:
@@ -210,6 +226,7 @@ class _Writer:
 
     def close(self) -> None:
         self._stop.set()
+        self._port.close()
 
 
 _last_request: dict[str, float] = {}
@@ -263,16 +280,23 @@ async def open_usb(settings: TncSettings) -> Streams:
     stop = threading.Event()
 
     def pump() -> None:
+        def post(fn, *args) -> None:
+            if not loop.is_closed():
+                with contextlib.suppress(RuntimeError):
+                    loop.call_soon_threadsafe(fn, *args)
+
         try:
             while not stop.is_set():
                 chunk = port.read()
                 if chunk is None:
-                    loop.call_soon_threadsafe(reader.set_exception, ConnectionResetError("USB TNC unplugged"))
+                    if not stop.is_set():
+                        post(reader.set_exception, ConnectionResetError("USB TNC unplugged"))
                     return
                 if chunk:
-                    loop.call_soon_threadsafe(reader.feed_data, chunk)
+                    post(reader.feed_data, chunk)
         except Exception as err:  # noqa: BLE001 - reported to the connection, which reconnects
-            loop.call_soon_threadsafe(reader.set_exception, ConnectionError(str(err) or type(err).__name__))
+            if not stop.is_set():
+                post(reader.set_exception, ConnectionError(str(err) or type(err).__name__))
         finally:
             port.close()
             with contextlib.suppress(Exception):

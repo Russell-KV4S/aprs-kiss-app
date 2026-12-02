@@ -99,6 +99,39 @@ class BleTest(unittest.IsolatedAsyncioTestCase):
             connection.RECONNECT_MIN = old
             await conn.stop()
 
+    async def test_reconnect_waits_for_slow_disconnect_and_ignores_stale_writer(self):
+        events = []
+
+        class SlowDisconnectBackend(FakeBackend):
+            async def connect(self, device_id, on_data, on_lost):
+                events.append("connect_start")
+                res = await super().connect(device_id, on_data, on_lost)
+                events.append("connect_done")
+                return res
+
+            async def disconnect(self):
+                events.append("disconnect_start")
+                await asyncio.sleep(0.05)
+                await super().disconnect()
+                events.append("disconnect_done")
+
+        backend = SlowDisconnectBackend()
+        ble.set_backend(backend)
+        _, w1 = await ble.open_ble(TncSettings(kind="ble", device="AA:BB"))
+        w1.close()
+        _, w2 = await ble.open_ble(TncSettings(kind="ble", device="AA:BB"))
+        self.assertEqual(
+            events,
+            ["connect_start", "connect_done", "disconnect_start", "disconnect_done", "connect_start", "connect_done"],
+        )
+        # Closing the already-closed older writer must not touch the new connection
+        w1.close()
+        await asyncio.sleep(0.02)
+        self.assertEqual(backend.disconnects, 1)
+        w2.close()
+        await asyncio.sleep(0.08)
+        self.assertEqual(backend.disconnects, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

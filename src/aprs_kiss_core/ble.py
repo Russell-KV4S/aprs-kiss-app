@@ -40,12 +40,16 @@ class Backend(Protocol):
 
 
 _backend: Backend | None = None
+_active: _Writer | None = None
+_closing: asyncio.Task | None = None
 found: list[str] = []  # the devices of the last scan, "name (id)", for the settings
 
 
 def set_backend(backend: Backend) -> None:
-    global _backend
+    global _backend, _active, _closing
     _backend = backend
+    _active = None
+    _closing = None
     register_transport("ble", open_ble)
 
 
@@ -99,18 +103,28 @@ class _Writer:
             await self._backend.write(data)
 
     def close(self) -> None:
+        global _active, _closing
         if not self._closed:
             self._closed = True
-            task = asyncio.ensure_future(self._backend.disconnect())
-            task.add_done_callback(lambda t: t.cancelled() or t.exception())
+            if _active is self:
+                _active = None
+                task = asyncio.ensure_future(self._backend.disconnect())
+                task.add_done_callback(lambda t: t.cancelled() or t.exception())
+                _closing = task
 
 
 async def open_ble(settings: TncSettings) -> Streams:
+    global _active
     if _backend is None or not await available():
         raise OSError("Bluetooth LE is not available in this version of the app")
     wanted = device_id(settings.device)
     if not wanted:
         raise OSError("No Bluetooth LE device chosen: pick one in Settings › Connection")
+    if _active is not None:
+        _active.close()
+    if _closing is not None and not _closing.done():
+        with contextlib.suppress(Exception):
+            await _closing
     reader = asyncio.StreamReader()
 
     def on_data(data: bytes) -> None:
@@ -123,4 +137,6 @@ async def open_ble(settings: TncSettings) -> Streams:
 
     info = await _backend.connect(wanted, on_data, on_lost)
     _LOGGER.info("Bluetooth LE TNC connected: %s (MTU %s)", settings.device, (info or {}).get("mtu"))
-    return reader, _Writer(_backend)
+    writer = _Writer(_backend)
+    _active = writer
+    return reader, writer

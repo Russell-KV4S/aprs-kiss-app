@@ -1,9 +1,12 @@
 """The Android USB serial driver, against stand-ins for Android's USB host classes."""
 
+import asyncio
 import pathlib
 import struct
 import sys
+import threading
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
@@ -146,6 +149,98 @@ class AndroidUsbTest(unittest.TestCase):
         self.assertEqual(au.ftdi_divisor(9600), (0x4138, 0))
         self.assertEqual(au.ftdi_divisor(115200), (0x1A, 0))
         self.assertEqual(au.ftdi_divisor(38400), (0xC04E, 0))
+
+    def test_write_zero_progress_raises_connection_error(self):
+        conn = Connection()
+        conn.bulkTransfer = lambda ep, buf, length, timeout: 0
+        dev = cdc_device()
+        port = au.UsbSerial(Manager(conn), dev, *au._pick(dev), 9600)
+        with self.assertRaises(ConnectionError):
+            port.write(b"abc")
+
+    def test_setup_failure_releases_interfaces_and_closes(self):
+        events = []
+
+        class FailingConn(Connection):
+            def releaseInterface(self, itf):
+                events.append(("release", itf.getId()))
+                return True
+
+            def close(self):
+                events.append(("close",))
+
+            def controlTransfer(self, *args):
+                raise OSError("setup failed")
+
+        dev = cdc_device()
+        with self.assertRaises(OSError):
+            au.UsbSerial(Manager(FailingConn()), dev, *au._pick(dev), 9600)
+        self.assertIn(("release", 0), events)
+        self.assertIn(("release", 1), events)
+        self.assertIn(("close",), events)
+
+    def test_writer_close_is_idempotent_and_pump_handles_closed_loop(self):
+        closes = []
+
+        class TrackingConn(Connection):
+            def releaseInterface(self, itf):
+                closes.append(("release", itf.getId()))
+                return True
+
+            def close(self):
+                closes.append(("close",))
+
+        dev = cdc_device()
+        port = au.UsbSerial(Manager(TrackingConn()), dev, *au._pick(dev), 9600)
+        stop = threading.Event()
+        writer = au._Writer(port, stop)
+        writer.close()
+        writer.close()
+        self.assertTrue(stop.is_set())
+        self.assertEqual(closes.count(("close",)), 1)
+        self.assertIsNone(port.read())
+
+    def test_open_usb_pump_ignores_closed_loop(self):
+        conn = Connection()
+        conn.bulkTransfer = lambda ep, buf, length, timeout: -1
+        dev = cdc_device()
+
+        class FakeDeviceList:
+            def values(self):
+                return self
+
+            def toArray(self):
+                return [dev]
+
+            def containsKey(self, name):
+                return False
+
+        class FakeManager(Manager):
+            def hasPermission(self, d):
+                return True
+
+            def getDeviceList(self):
+                return FakeDeviceList()
+
+        class FakeJnius:
+            @staticmethod
+            def cast(_cls, obj):
+                return obj
+
+            @staticmethod
+            def detach():
+                pass
+
+        async def run():
+            with mock.patch.object(au, "_usb_manager", return_value=FakeManager(conn)), \
+                    mock.patch.object(au, "_jnius", return_value=FakeJnius):
+                reader, writer = await au.open_usb(au.TncSettings(kind="usb"))
+                await asyncio.sleep(0.05)
+                writer.close()
+                return reader
+
+        reader = asyncio.run(run())
+        self.assertIsNotNone(reader.exception())
 
 
 if __name__ == "__main__":

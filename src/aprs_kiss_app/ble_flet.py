@@ -5,6 +5,7 @@ source (pip, the desktop client) has no such extension: `ready()` finds out with
 "Bluetooth LE" connection is offered only where it answered.
 """
 
+import asyncio
 import base64
 import logging
 from collections.abc import Callable
@@ -35,6 +36,7 @@ class FletBle:
         self._ready: bool | None = None  # None: not asked yet
         self._on_data: Callable[[bytes], None] | None = None
         self._on_lost: Callable[[str], None] | None = None
+        self._lock = asyncio.Lock()
 
     def _data(self, e) -> None:
         if self._on_data and e.data:
@@ -65,15 +67,21 @@ class FletBle:
         return list(await self._call("scan", {"seconds": seconds}, timeout=seconds + 30) or [])
 
     async def connect(self, device_id: str, on_data, on_lost) -> dict:
-        self._on_data, self._on_lost = on_data, on_lost
-        return await self._call("connect", {"id": device_id}, timeout=60) or {}
+        async with self._lock:
+            self._on_data, self._on_lost = on_data, on_lost
+            try:
+                return await self._call("connect", {"id": device_id}, timeout=60) or {}
+            except BaseException:
+                self._on_data = self._on_lost = None
+                raise
 
     async def write(self, data: bytes) -> None:
         await self._call("write", {"data": base64.b64encode(data).decode("ascii")}, timeout=30)
 
     async def disconnect(self) -> None:
-        self._on_data = self._on_lost = None
-        await self._call("disconnect", timeout=15)
+        async with self._lock:
+            self._on_data = self._on_lost = None
+            await self._call("disconnect", timeout=15)
 
 
 def setup() -> FletBle | None:
