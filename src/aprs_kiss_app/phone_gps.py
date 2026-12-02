@@ -8,6 +8,7 @@ for the map and the beacon just like a USB GPS module.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from typing import TYPE_CHECKING
 
@@ -37,7 +38,8 @@ class PhoneGps:
     @property
     def wanted(self) -> bool:
         conf = self.app.engine.config
-        return self.app.mobile and not self.app.engine.bbs_mode and (conf.gps_source == "phone" or self.background)
+        return (not self.app._closing and self.app.mobile and not self.app.engine.bbs_mode
+                and (conf.gps_source == "phone" or self.background))
 
     def _settings(self):
         import flet as ft  # noqa: PLC0415
@@ -108,6 +110,10 @@ class PhoneGps:
                     self._restyle_soon()
                     self._state(True)
                     first = await self._first_fix(ft, fg)
+                    if not self.running:
+                        # _error() fired while waiting for the first fix: stay in the retry loop
+                        await asyncio.sleep(RETRY_SECONDS)
+                        continue
                     if first:
                         self._push(first)
                     return
@@ -143,12 +149,20 @@ class PhoneGps:
                 return found
         return None
 
+    def stop(self) -> None:
+        """Called on app shutdown: cancel any retry task and detach geolocator handlers."""
+        if self._task and not self._task.done():
+            self._task.cancel()
+        self._task = None
+        self._stop()
+
     def _stop(self) -> None:
         self.running = False
         if self.geo is not None:
             self.geo.on_position_change = None
             self.geo.on_error = None
-            self.geo.update()  # no handlers: the phone stops sending
+            with contextlib.suppress(Exception):
+                self.geo.update()  # no handlers: the phone stops sending
 
     def _position(self, e) -> None:
         self._push(e.position)
