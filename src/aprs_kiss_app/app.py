@@ -21,7 +21,7 @@ from typing import Any
 
 import flet as ft
 
-from aprs_kiss_core import android_bt, android_usb, ble, deviceid, drivedetect, history, ota, profiles, roadalert, units, winlink
+from aprs_kiss_core import android_bt, backup, android_usb, ble, deviceid, drivedetect, history, ota, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
 from . import android_notify, ble_flet, charts, desktop_notify, nav_ui
 from aprs_kiss_core.config import VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
@@ -30,7 +30,7 @@ from . import theme
 from aprs_kiss_core.engine import Engine, TransmitRefused
 
 from .about import show_about
-from . import disclaimer, distribution, drawer, i18n, language, manual, offline_map, updates, whatsnew, wizard
+from . import backup_ui, disclaimer, distribution, drawer, i18n, language, manual, offline_map, updates, whatsnew, wizard
 from .sounds import Sounds
 from .i18n import Translator
 from .phone_gps import PhoneGps
@@ -108,6 +108,14 @@ class App:
                 _LOGGER.warning("A new session while an old one still runs: stopping the old one")
                 await old.shutdown()
         _LIVE_APPS.add(self)
+        if not shared.engine():  # a backup restored: it replaces the data before anything reads it
+            try:
+                restored = await asyncio.to_thread(backup.apply_pending, self.folder)
+            except (backup.BackupError, OSError) as err:
+                restored = None
+                _LOGGER.warning("The backup could not be restored: %s", err)
+            if restored:
+                _LOGGER.info("Backup from %s restored", restored.get("created"))
         page.title = "APRS & Packet"
         page.theme_mode = ft.ThemeMode.SYSTEM
         page.theme = self._theme()
@@ -187,6 +195,7 @@ class App:
         page.run_task(self._check_updates_later)
         page.run_task(self._device_db)
         page.run_task(self._watch_internet)
+        page.run_task(backup_ui.daily, self)
 
     async def _on_window_event(self, e: ft.WindowEvent) -> None:
         if e.type == ft.WindowEventType.CLOSE:
@@ -247,6 +256,25 @@ class App:
         if self.engine:
             with contextlib.suppress(Exception):
                 await self.engine.stop()
+
+    def shared_station(self) -> bool:
+        """The station server: one engine for several browsers (a restore would pull the data from under them)."""
+        return bool(shared.engine())
+
+    async def restart(self) -> None:
+        """The app's screens and engine started again on the same window (after a backup was put aside to restore)."""
+        await self.shutdown()
+        _LIVE_APPS.discard(self)
+        page = self.page
+        while True:  # dialogs left open
+            try:
+                if not page.pop_dialog():
+                    break
+            except Exception:  # noqa: BLE001
+                break
+        page.controls.clear()
+        page.update()
+        await App(page).start()
 
     async def apply_config(self, config: Config) -> None:
         shown = ("language", "units_distance", "units_temperature", "units_pressure",  # the screens are built again
@@ -1279,7 +1307,7 @@ class App:
         with a short notice."""
         await asyncio.sleep(3)  # let the window come up first, so the notice is seen
         fails, first = 0, True
-        while True:
+        while not self._closing:
             if self._checking_paused():
                 await asyncio.sleep(5)
                 continue

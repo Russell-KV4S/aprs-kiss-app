@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.19.3" date="2026-12-02" type="development">
+      <description>
+        <p>Backup and restore of everything the app keeps, in one zip; computers can make a backup once a day into a folder, phones offer it to download.</p>
+      </description>
+    </release>
     <release version="1.19.2" date="2026-12-02" type="development">
       <description>
         <p>BBS SERVER settings, users and files edited right in the app: a form for the settings, a list of users with sysop rights and blocking, and an editor for the texts with a preview.</p>

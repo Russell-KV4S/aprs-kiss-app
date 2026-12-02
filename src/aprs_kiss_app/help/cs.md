@@ -339,8 +339,7 @@ Značka v TAK (prázdné = tvoje), tým (barva), role a jak často posílat polo
 
 ## Nastavení › BBS SERVER
 
-SSID BBS, počet klientů najednou, odpojení po nečinnosti, nejdelší vysílání na spojení, nejvíc uložených zpráv,
-uvítací zpráva. Další volby v souboru bbs.toml.
+SSID BBS a tlačítko *Nastavení BBS*, které otevře karty na obrazovce BBS SERVER (nastavení, uživatelé, soubory).
 
 ## Nastavení › Offline mapy
 
@@ -357,6 +356,15 @@ baterii). **Nezhasínat obrazovku**: nikdy, když běží TAK, nebo vždy.
 
 Pípnutí při vysílání, nová zpráva, chat, TAK GeoChat, výstraha a jedoucí stanice před tebou – každý zvlášť, s
 tlačítkem *Přehrát*.
+
+## Nastavení › Záloha a obnova
+
+Jeden zip se vším, co si aplikace pamatuje (nastavení a profily, zprávy a historie, trasy, Winlink, BBS; bez offline
+map). Obsahuje i passcode a hesla, takže ho ulož na bezpečné místo. **Na počítači**: *Uložit zálohu…* do zvoleného
+souboru, a když zaškrtneš *Zálohovat jednou denně*, aplikace sama ukládá zálohu do vybrané složky (třeba do cloudu
+nebo na NAS) a nechá jen nejnovější (počet nastavíš). **Na telefonu**: *Stáhnout zálohu* nabídne zip k uložení (Stažené,
+cloudový disk). *Obnovit ze zálohy…* zálohu zkontroluje, zeptá se a aplikaci spustí znovu už s daty ze zálohy; to,
+co nahradila, zůstane v before-restore.zip ve složce s daty. Zálohu z počítače jde obnovit i v telefonu a naopak.
 
 ## Nastavení › Aplikace
 

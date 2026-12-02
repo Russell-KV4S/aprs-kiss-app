@@ -4,6 +4,15 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.3 – 2026-12-02 (beta)
+
+- **Backup and restore** (Settings › Backup and restore): one zip with everything the app keeps – settings and
+  profiles, messages and history, routes, Winlink, the BBS (offline maps are left out). On a computer it is saved where
+  you say, and with *A backup once a day* ticked the app saves one by itself into a folder you pick (a cloud or NAS
+  folder is best), keeping the newest ones. A phone offers the zip to download. *Restore from a backup…* checks the zip,
+  asks, and starts the app again with its data; what it replaced is kept in `before-restore.zip`. A backup from a
+  computer restores on a phone and back.
+
 ## 1.19.2 – 2026-12-02 (beta)
 
 - **BBS SERVER without a text editor**: the BBS screen has tabs. *Settings* is all of `bbs.toml` as a form (the name,

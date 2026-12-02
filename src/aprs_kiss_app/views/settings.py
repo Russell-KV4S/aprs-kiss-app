@@ -20,6 +20,7 @@ from aprs_kiss_core.aprsis import licence_confirmed
 from aprs_kiss_core.config import Config
 
 from .. import distribution, i18n, manual, offline_map
+from ..backup_ui import BackupSection
 from ..i18n import LANGUAGES, TEXTS, ssid_labels
 from ..symbols import SYMBOLS
 from .base import View, short_path, walkie_talkie
@@ -524,6 +525,7 @@ class SettingsView(View):
 
         # Mic-E: the position shorter on air, with a status; EMERGENCY asks first (and always goes as Mic-E)
         self.message_ascii = ft.Checkbox(label=t("message_ascii"), value=c.message_ascii)
+        self.backup = BackupSection(self.app, c)
         self.mic_e = ft.Checkbox(label=t("mice_on"), value=c.mic_e)
         self.mic_e_status = ft.Dropdown(label=t("mice_status"), value=c.mic_e_status, width=300,
                                         options=[ft.DropdownOption(key=k, text=t(f"mice_{k}")) for k in MIC_E_STATUS],
@@ -595,6 +597,7 @@ class SettingsView(View):
                 _section(t("sounds"), ft.Icons.VOLUME_UP, *self.sound_boxes.values(),
                          ft.Row([ft.OutlinedButton(t("sound_test"), icon=ft.Icons.PLAY_ARROW,
                                                    on_click=self._test_sounds)])),
+                _section(t("backup_section"), ft.Icons.BACKUP, *self.backup.controls()),
                 _section(t("app_section"), ft.Icons.TUNE, ft.Row([self.language, self.theme], wrap=True), self.menu_hidden,
                          ft.Row([self.units_distance, self.units_temperature, self.units_pressure], wrap=True),
                          ft.Row([self.date_format, self.clock_format], wrap=True),
@@ -1159,6 +1162,7 @@ class SettingsView(View):
             "digi_aliases": (self.digi_aliases.value or "").strip().upper(),
             "telemetry_via": "" if (self.tel_via.value or "off") == "off" else self.tel_via.value,
             "telemetry_minutes": self.tel_minutes.value or "20",
+            **self.backup.values(),
             "run_background": bool(self.run_bg.value), "keep_screen_on": self.keep_screen.value or "never",
             "theme": self.theme.value or "auto", "menu_hidden": bool(self.menu_hidden.value),
         }

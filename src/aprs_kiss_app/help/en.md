@@ -348,8 +348,7 @@ Your TAK callsign (empty = yours), team (colour), role and how often your positi
 
 ## Settings › BBS SERVER
 
-The BBS's SSID, clients at once, disconnect when idle, the longest transmit time per connection, the most messages
-kept, the welcome message. More options in the bbs.toml file.
+The BBS's SSID and the button *BBS settings*, which opens the tabs on the BBS SERVER screen (settings, users, files).
 
 ## Settings › Offline maps
 
@@ -366,6 +365,15 @@ notification; more battery). **Keep the screen on**: never, while TAK runs, or a
 
 A beep when transmitting, a new message, the chat, TAK GeoChat, a warning and a moving station ahead – each on its
 own, with *Play*.
+
+## Settings › Backup and restore
+
+One zip with everything the app keeps (settings and profiles, messages and history, routes, Winlink, the BBS; offline
+maps are left out). It holds the passcode and passwords too, so keep it safe. **On a computer**: *Save a backup…* into a
+file you pick, and with *A backup once a day* ticked the app saves one into the folder you choose (a cloud or NAS folder
+is best) and keeps only the newest (how many is up to you). **On a phone**: *Download a backup* offers the zip to save
+(Downloads, a cloud drive). *Restore from a backup…* checks it, asks, and starts the app again with the backup's data;
+what it replaced stays in before-restore.zip in the data folder. A computer's backup restores on a phone and back.
 
 ## Settings › App
 

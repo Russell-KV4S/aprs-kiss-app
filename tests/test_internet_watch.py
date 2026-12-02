@@ -28,6 +28,7 @@ class FakeApp:
     def __init__(self, answers):
         self.answers = list(answers)
         self.changes = []
+        self._closing = False
         self.engine = types.SimpleNamespace(config=types.SimpleNamespace(map_offline=False))
         self.page = types.SimpleNamespace(update=lambda: None)
 
