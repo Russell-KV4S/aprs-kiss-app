@@ -7,6 +7,7 @@ import time
 import flet as ft
 
 from aprs_kiss_core import units
+from aprs_kiss_core.ax25 import Address
 from aprs_kiss_core.engine import TransmitRefused
 
 from .base import MONO, View, capped_append, toggle
@@ -117,7 +118,13 @@ class TerminalView(View):
 
     @property
     def current(self) -> str:
-        return (self.remote.value or "").strip().upper()
+        raw = (self.remote.value or "").strip().upper()
+        if not raw:
+            return ""
+        try:
+            return str(Address.parse(raw))
+        except ValueError:
+            return raw
 
     def _add(self, e: dict) -> None:
         """Received text is a stream: a chunk (one I frame) continues the line the previous one left open."""
@@ -143,6 +150,9 @@ class TerminalView(View):
             self._add(data["entry"])
 
     def refresh(self) -> None:
+        self.via.visible = self.engine.vara is not None
+        if not self.via.visible:
+            self.via.value = "ax25"
         states = self.engine.session_states()
         state = states.get(self.current)
         if not self.current and len(states) == 1:
@@ -192,6 +202,7 @@ class TerminalView(View):
         self.remote.value = self.current
         self._reload_lines()
         self.refresh()
+        self.app.page.update()
 
     def _disconnect(self, _e) -> None:
         """Disconnect, or stop the connect attempts while the station has not answered yet."""
@@ -210,6 +221,7 @@ class TerminalView(View):
             self.app.toast(f"{self.t('not_sent')}: {err}", error=True)
             return
         self.input.value = ""
+        self.app.page.update()
         await self.input.focus()
 
     # ─── quick texts ──────────────────────────────────────────────────────

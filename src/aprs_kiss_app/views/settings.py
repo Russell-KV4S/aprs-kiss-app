@@ -554,6 +554,7 @@ class SettingsView(View):
         self.send_altitude = ft.Checkbox(label=t("priv_altitude"), value=c.send_altitude)
         self.wl_password = ft.TextField(label=self.t("wl_password"), value=c.winlink_password, width=420, password=True,
                                         can_reveal_password=True, helper=self.t("wl_password_help"))
+        self._wl_password_synced = c.winlink_password
 
         self.error = ft.Text(color=ft.Colors.ERROR)
         self.intro = ft.Text(t("first_run"), color=ft.Colors.PRIMARY, visible=not c.configured)
@@ -817,6 +818,7 @@ class SettingsView(View):
         self.device.options = self._port_options(self.device.value or "")
         if not self.device.options:
             self.app.toast(self.t("bt_none" if self.connection.value == "bt" else "no_ports"))
+        self.app.page.update()
 
     async def _scan_ble(self) -> None:
         """Bluetooth LE devices around (a few seconds), those offering KISS first."""
@@ -932,6 +934,8 @@ class SettingsView(View):
         # hidden does not appear when made visible later (Flet), so the sentence could not be typed
         self.licence_box.visible = on and not self.engine.config.licence_confirmed
         self.is_fields.visible = on
+        if update:
+            self.app.page.update()
 
     def _show_gps_now(self) -> None:
         if not self.gps_now.visible:
@@ -944,7 +948,17 @@ class SettingsView(View):
         else:
             self.gps_now.value = f"{source}: {self.t('gps_nofix')}"
 
+    def _sync_wl_password(self) -> None:
+        """Keep the password field in step when it was entered or cleared from Winlink/Messages."""
+        saved = self.engine.config.winlink_password
+        if saved == self._wl_password_synced:
+            return
+        if (self.wl_password.value or "").strip() == self._wl_password_synced:
+            self.wl_password.value = saved
+        self._wl_password_synced = saved
+
     def refresh(self) -> None:
+        self._sync_wl_password()
         self._show_gps_now()
         self._show_tnc()
         s = self.engine.status().get("aprsis")
@@ -1245,6 +1259,7 @@ class SettingsView(View):
         """Something changed in the form and not saved yet."""
         if not self.built:
             return False
+        self._sync_wl_password()
         _call, data = self._form()
         try:
             # both normalised: settings saved by an older version (profiles without their own comment)
@@ -1256,6 +1271,7 @@ class SettingsView(View):
 
     async def _save(self, _e) -> bool:
         """Check and apply the form; True when it was saved."""
+        self._sync_wl_password()
         old = self.engine.config
         call, data = self._form()
         try:
@@ -1274,10 +1290,12 @@ class SettingsView(View):
             conf = Config.from_dict(data).validate()
         except ValueError as err:
             self.error.value = f"{self.t('invalid')}: {err}"
+            self.app.page.update()
             return False
         self.error.value = ""
         if self._dup_ssid:
             self.error.value = self.t("profile_dup")
+            self.app.page.update()
             return False
         if not call:  # the one thing that is needed
             self.error.value = self.t("call_required")
@@ -1285,12 +1303,15 @@ class SettingsView(View):
             return False
         if data["gps_source"] == "usb" and not data["gps_device"]:
             self.error.value = f"{self.t('invalid')}: {self.t('gps_device')}"
+            self.app.page.update()
             return False
         if (data["gps_source"] == "usb" and data["connection"] == "serial"
                 and data["gps_device"] == data["device"]):
             self.error.value = f"{self.t('invalid')}: {self.t('gps_same_port')}"
+            self.app.page.update()
             return False
         await self.app.apply_config(conf)
+        self._wl_password_synced = conf.winlink_password
         self._mark_call()
         self._aprsis_changed()  # the licence sentence, once typed, goes away
         self._api_changed(update=False)  # running now (or why not)

@@ -115,6 +115,7 @@ class OtaView(View):
         """Opened: the bot's answers are read (the count in the menu goes)."""
         self.engine.ota_read()
         self._signature = None
+        self.refresh()
 
     def refresh(self) -> None:
         now = time.time()
