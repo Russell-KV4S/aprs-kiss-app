@@ -9,6 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
+from aprs_kiss_core.config import Config  # noqa: E402
 from aprs_kiss_core.gps import PushedGps  # noqa: E402
 from aprs_kiss_app import phone_gps  # noqa: E402
 
@@ -28,7 +29,7 @@ class FakeApp:
         self.engine = types.SimpleNamespace(
             bbs_mode=False,
             gps=self.gps,
-            config=types.SimpleNamespace(gps_source=gps_source, run_background=False),
+            config=Config(gps_source=gps_source, run_background=False),
         )
 
     def t(self, key):
@@ -190,6 +191,44 @@ class PhoneGpsTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(pg.geo.configuration.accuracy, "lowest")
             self.assertIsNone(pg.last)
             pg.stop()
+
+    async def test_wifi_lock_follows_the_settings(self):
+        app = FakeApp()
+        app.android = True
+        app.engine.config.run_background = True
+        app.engine.config.tnc_enabled = False
+        pg = phone_gps.PhoneGps(app)
+        updates = []
+        pg.geo = types.SimpleNamespace(update=lambda: updates.append(1))
+        pg.running = True
+        pg._task = asyncio.create_task(asyncio.sleep(10))
+        settings = lambda ft, fg: lambda **kw: types.SimpleNamespace(**kw)  # noqa: E731
+
+        built = mock.patch.object(phone_gps, "background_settings", settings)
+        quiet = mock.patch.object(pg, "_restyle_soon", lambda: None)
+        with mock.patch.dict(sys.modules, _fake_flet_modules(None)), built, quiet:
+            pg._configure()
+            self.assertFalse(pg.geo.configuration.foreground_notification_enable_wifi_lock)
+            app.engine.config.tak_net_in = True
+            pg.sync()
+            self.assertTrue(pg.geo.configuration.foreground_notification_enable_wifi_lock)
+            self.assertEqual(len(updates), 1)
+        pg.stop()
+
+    def test_wifi_lock_only_for_the_local_network(self):
+        def needs(**kw):
+            return phone_gps.needs_wifi_lock(Config(**kw))
+
+        self.assertFalse(needs(tnc_enabled=False, host="192.168.1.5"))
+        self.assertFalse(needs(connection="tcp", host="127.0.0.1"))
+        self.assertFalse(needs(connection="ble", host="192.168.1.5"))
+        self.assertFalse(needs(tnc_enabled=False, aprsis_enabled=True))
+        self.assertFalse(needs(tnc_enabled=False, tak_net_out=True))  # ATAK on this phone
+        self.assertFalse(needs(tnc_enabled=False, api_enabled=True))
+        self.assertTrue(needs(connection="tcp", host="192.168.1.5"))
+        self.assertTrue(needs(tnc_enabled=False, tak_net_in=True))
+        self.assertTrue(needs(tnc_enabled=False, tak_net_out=True, tak_net_targets="192.168.1.9:4242"))
+        self.assertTrue(needs(tnc_enabled=False, api_enabled=True, api_lan=True))
 
 
 if __name__ == "__main__":

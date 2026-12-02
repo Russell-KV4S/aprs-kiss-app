@@ -6,6 +6,8 @@ for the map and the beacon just like a USB GPS module.
 
 With another position source, "Keep running in the background" still needs the location stream: its
 foreground service keeps the app alive. That stream is then passive and its fixes are not used.
+
+To spare the battery, the service holds its Wi-Fi lock only for connections inside the local network.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ import contextlib
 import logging
 from typing import TYPE_CHECKING
 
+from aprs_kiss_core import takgate
 from aprs_kiss_core.gps import PushedGps
 
 if TYPE_CHECKING:
@@ -25,6 +28,23 @@ RETRY_SECONDS = 15  # location switched off or permission refused: look again th
 IDLE_SECONDS = 600  # a stream that only holds the background service: how rarely it may report
 
 
+def _on_this_phone(host: str) -> bool:
+    host = (host or "").strip().lower()
+    return host in ("", "localhost", "::1") or host.startswith("127.")
+
+
+def needs_wifi_lock(config) -> bool:
+    """Something talks inside the local network and must answer promptly with the screen off: a network
+    TNC, TAK users or clients on other devices, the API for other computers. Internet connections
+    (APRS-IS) do without: they put up with Wi-Fi's power saving."""
+    if config.tnc_enabled and config.connection == "tcp" and not _on_this_phone(config.host):
+        return True
+    if config.tak_net_in or (config.api_enabled and config.api_lan):
+        return True
+    return bool(config.tak_net_out) and any(
+        not _on_this_phone(host) for host, _port in takgate.targets(config.tak_net_targets, True))
+
+
 class PhoneGps:
     def __init__(self, app: App) -> None:
         self.app = app
@@ -32,7 +52,7 @@ class PhoneGps:
         self.running = False
         self.last: dict | None = None  # the last fix, handed again to a rebuilt engine
         self._task: asyncio.Task | None = None
-        self._mode_on: tuple[bool, bool] | None = None  # the mode the stream's settings were made for
+        self._mode_on: tuple[bool, ...] | None = None  # the mode the stream's settings were made for
 
     @property
     def background(self) -> bool:
@@ -49,8 +69,10 @@ class PhoneGps:
         return (not self.app._closing and self.app.mobile and not self.app.engine.bbs_mode
                 and (self.following or self.background))
 
-    def _mode(self) -> tuple[bool, bool]:
-        return bool(self.background), self.following
+    def _mode(self) -> tuple[bool, ...]:
+        """What the stream's settings depend on."""
+        background = bool(self.background)
+        return background, self.following, background and needs_wifi_lock(self.app.engine.config)
 
     def _settings(self):
         import flet as ft  # noqa: PLC0415
@@ -68,7 +90,7 @@ class PhoneGps:
             foreground_notification_text=t("bg_notification"),
             foreground_notification_channel_name=t("bg_channel"),
             foreground_notification_enable_wake_lock=True,  # the CPU keeps running: receiving, beacons, TAK
-            foreground_notification_enable_wifi_lock=True,
+            foreground_notification_enable_wifi_lock=needs_wifi_lock(self.app.engine.config),
             foreground_notification_set_ongoing=True,
         )
 
