@@ -80,7 +80,13 @@ class Wizard:
                                 value=(f"{conf.latitude}, {conf.longitude}" if conf.has_position else ""),
                                 on_change=lambda _e: self._pos_changed(), on_submit=lambda _e: self._next(None))
         self.pos_note = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT)
-        self.phone_gps = ft.Checkbox(label=t("wiz_pos_phone"), value=app.mobile, visible=app.mobile)
+        self.pick = ft.OutlinedButton(t("pick_on_map"), icon=ft.Icons.MAP_OUTLINED, on_click=self._pick_on_map)
+        # where the position comes from: typed or picked on the map, the phone's GPS, a USB GPS on a computer
+        gps = "phone" if app.mobile else "usb"
+        self.source = ft.RadioGroup(value=gps if app.mobile else "manual", on_change=lambda _e: self._source_changed(),
+                                    content=ft.Column([ft.Radio(value="manual", label=t("wiz_src_manual")),
+                                                       ft.Radio(value=gps, label=t(f"wiz_src_{gps}"))], spacing=0))
+        self.gps_port = ft.Dropdown(label=t("gps_device"), width=300, visible=False, editable=True)
         self.use_is = ft.Checkbox(label=t("wiz_is"), value=True, on_change=lambda _e: self._net_changed())
         self.server = ft.TextField(label=t("wiz_server"), width=300,
                                    value=suggested_server(i18n.system_country()))
@@ -121,7 +127,9 @@ class Wizard:
                                   self._hint("wiz_call_hint"), self.call]
         elif self.step == 2:
             self.body.controls = [ft.Text(t("wiz_pos_title"), weight=ft.FontWeight.BOLD, size=16),
-                                  self._hint("wiz_pos_hint"), self.phone_gps, self.pos, self.pos_note]
+                                  self._hint("wiz_pos_hint"), self.source, self.gps_port,
+                                  ft.Row([self.pos, self.pick], wrap=True,
+                                         vertical_alignment=ft.CrossAxisAlignment.CENTER), self.pos_note]
         else:
             self.body.controls = [ft.Text(t("wiz_net_title"), weight=ft.FontWeight.BOLD, size=16),
                                   self._hint("wiz_net_hint"), self.use_is, self.is_box, self.use_tnc, self.tnc_hint]
@@ -142,6 +150,25 @@ class Wizard:
             self.pos_note.value = self.t("wiz_pos_bad")
         if update:
             self.pos_note.update()
+
+    def _source_changed(self) -> None:
+        usb = self.source.value == "usb"
+        if usb and not self.gps_port.options:
+            from .views.settings import serial_ports  # noqa: PLC0415
+
+            self.gps_port.options = [ft.DropdownOption(key=port, text=desc) for port, desc in serial_ports()]
+        self.gps_port.visible = usb
+        self.app.page.update()
+
+    def _pick_on_map(self, _e=None) -> None:
+        from . import pickmap  # noqa: PLC0415
+
+        def picked(lat: float, lon: float) -> None:
+            self.pos.value = f"{lat:.5f}, {lon:.5f}"
+            self._pos_changed(update=False)
+            self.app.page.update()
+
+        pickmap.show(self.app, parse_position(self.pos.value), picked)
 
     def _net_changed(self, update: bool = True) -> None:
         self.is_box.visible = bool(self.use_is.value)
@@ -169,6 +196,9 @@ class Wizard:
             return
         if self.step == 2 and (self.pos.value or "").strip() and not parse_position(self.pos.value):
             self._fail("wiz_pos_bad")
+            return
+        if self.step == 2 and self.source.value == "usb" and not (self.gps_port.value or "").strip():
+            self._fail("wiz_usb_port")
             return
         if self.step < STEPS:
             self.step += 1
@@ -201,8 +231,10 @@ class Wizard:
         changes = {"callsign": parse_callsign(self.call.value) or ""}
         if pos:
             changes["latitude"], changes["longitude"] = pos
-        if self.phone_gps.visible and self.phone_gps.value:
+        if self.source.value == "phone":
             changes["gps_source"] = "phone"
+        elif self.source.value == "usb":
+            changes.update(gps_source="usb", gps_device=(self.gps_port.value or "").strip())
         if self.use_is.value:
             changes.update(aprsis_enabled=True, licence_confirmed=True, aprsis_host=self.server.value.strip(),
                            beacon_is=not self.use_tnc.value)  # no radio: our beacon goes over the internet

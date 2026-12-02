@@ -53,11 +53,22 @@ class ConfigTest(unittest.TestCase):
     def test_radio_only_with_phone_gps(self):
         w = wizard.Wizard(fake_app(mobile=True))
         w.call.value, w.use_is.value, w.use_tnc.value = "N0CALL-7", False, True
+        self.assertEqual(w.source.value, "phone")  # a phone: its GPS offered first
         conf = w.new_config()
         self.assertTrue(conf.tnc_enabled)
         self.assertFalse(conf.aprsis_enabled)
         self.assertFalse(conf.has_position)
         self.assertEqual(conf.gps_source, "phone")
+
+
+class UsbGpsTest(unittest.TestCase):
+    def test_usb_gps_on_a_computer(self):
+        w = wizard.Wizard(fake_app())
+        self.assertEqual(w.source.value, "manual")
+        w.call.value, w.use_is.value = "N0CALL", False
+        w.source.value, w.gps_port.value = "usb", "/dev/ttyACM0"
+        conf = w.new_config()
+        self.assertEqual((conf.gps_source, conf.gps_device), ("usb", "/dev/ttyACM0"))
 
 
 if __name__ == "__main__":

@@ -11,8 +11,8 @@ Nastavení, jak je popsáno níž.
 2. **Spojení s rádiem.** V *Nastavení › Připojení k TNC* vyber, jak je TNC nebo rádio připojené: síť (KISS přes TCP),
    USB / sériový port, Bluetooth, Bluetooth LE, zvukový modem Direwolf (na počítači) nebo Data2G. Kontrolka **TNC**
    v horní liště zezelená, jakmile je spojení navázané.
-3. **Poloha.** Zadej ji v *Nastavení › Stanice* (stupně, např. 49.7458 a 13.3772), vezmi ji z GPS (telefon, USB GPS),
-   nebo podrž prst (pravé tlačítko myši) na mapě › *Nastavit jako moji polohu*.
+3. **Poloha.** Zadej ji v *Nastavení › Stanice* (stupně, např. 49.7458 a 13.3772), tlačítkem *Vybrat na mapě*
+   (přibliž, klepni na místo, OK), vezmi ji z GPS (telefon, USB GPS), nebo podrž prst (pravé tlačítko myši) na mapě › *Nastavit jako moji polohu*.
 4. **Vysílání.** Je ve výchozím stavu **vypnuté** – aplikace jen poslouchá. Tlačítko **TX** v horní liště ho zapne;
    vysílat smí jen držitel radioamatérského oprávnění.
 5. **Internet (APRS-IS)** je volitelný: *Nastavení › APRS-IS*. Bez rádia funguje aplikace i jen přes internet.

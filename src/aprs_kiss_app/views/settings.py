@@ -371,6 +371,7 @@ class SettingsView(View):
         self.lat = ft.TextField(label=t("latitude"), value="" if c.latitude is None else str(c.latitude), width=160)
         self.lon = ft.TextField(label=t("longitude"), value="" if c.longitude is None else str(c.longitude), width=160)
         # with a GPS chosen: where it says we are, under the (then unused) typed-in fields
+        self.pick_btn = ft.OutlinedButton(t("pick_on_map"), icon=ft.Icons.MAP_OUTLINED, on_click=self._pick_on_map)
         self.gps_now = ft.Text(size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.PRIMARY, visible=False)
         self._gps_changed(update=False)
         self.beacon = ft.TextField(label=t("beacon"), value=str(c.beacon_minutes or 0), width=420, input_filter=num, keyboard_type=ft.KeyboardType.NUMBER)
@@ -550,7 +551,8 @@ class SettingsView(View):
                 tnc := _section(t("tnc_section"), ft.Icons.CABLE, self.tnc_enabled, self.tnc_box, self.connection, self.tcp_row, self.serial_row, self.dw_box, self.txdelay, self.tx_on_start, self.radio_freq_row, expanded=first),
                 station := _section(t("station"), ft.Icons.PERSON_PIN_CIRCLE, ft.Row([self.call]), self.profile_rows,
                          ft.Row([self.comment]), self.path,
-                         ft.Row([self.lat, self.lon], wrap=True), self.gps_now,
+                         ft.Row([self.lat, self.lon, self.pick_btn], wrap=True,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER), self.gps_now,
                          ft.Text(t("position_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          self.beacon,
                          self.mic_e, self.mic_e_status,
@@ -1046,11 +1048,28 @@ class SettingsView(View):
             return  # still building the form: called again once the position fields exist
         gps = self.gps_source.value in ("phone", "usb")
         self.lat.disabled = self.lon.disabled = gps
+        if hasattr(self, "pick_btn"):
+            self.pick_btn.disabled = gps
         self.lat.hint_text = self.lon.hint_text = "GPS" if gps else None
         self.gps_now.visible = gps
         self._show_gps_now()
         if update:
             self.app.page.update()
+
+    def _pick_on_map(self, _e=None) -> None:
+        """Our position picked on a map: its coordinates into the two fields (saved with the rest)."""
+        from .. import pickmap  # noqa: PLC0415
+
+        try:
+            start = (float(self.lat.value), float(self.lon.value))
+        except (TypeError, ValueError):
+            start = None
+
+        def picked(lat: float, lon: float) -> None:
+            self.lat.value, self.lon.value = f"{lat:.5f}", f"{lon:.5f}"
+            self.app.page.update()
+
+        pickmap.show(self.app, start, picked)
 
     def _refresh_gps_ports(self) -> None:
         self.gps_device.options = self._port_options(self.gps_device.value)

@@ -11,8 +11,8 @@ TNC, or both). *Skip* leaves it all to Settings, as below.
 2. **The radio.** In *Settings › TNC connection* choose how the TNC or radio is connected: network (KISS over TCP),
    USB / serial port, Bluetooth, Bluetooth LE, the Direwolf sound-card modem (on a computer) or Data2G. The **TNC** lamp
    in the top bar turns green once it is connected.
-3. **Your position.** Type it in *Settings › Station* (degrees, e.g. 49.7458 and 13.3772), take it from a GPS (the
-   phone's, a USB GPS), or long-press (right-click) the map › *Set as my position*.
+3. **Your position.** Type it in *Settings › Station* (degrees, e.g. 49.7458 and 13.3772), use *Pick on the map*
+   there (zoom, tap the place, OK), take it from a GPS (the phone's, a USB GPS), or long-press (right-click) the map › *Set as my position*.
 4. **Transmitting** is **off** at first – the app only listens. The **TX** button in the top bar switches it on; only
    licensed radio amateurs may transmit.
 5. **The internet (APRS-IS)** is optional: *Settings › APRS-IS*. Without a radio the app works over the internet alone.
