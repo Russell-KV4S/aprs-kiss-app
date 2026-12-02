@@ -6,7 +6,10 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
-from aprs_kiss_app.views.settings import suggested_baud  # noqa: E402
+try:
+    from aprs_kiss_app.views.settings import suggested_baud  # noqa: E402
+except ImportError:
+    raise unittest.SkipTest("flet is not installed")
 
 
 class IcomBaudTest(unittest.TestCase):

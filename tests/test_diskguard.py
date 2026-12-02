@@ -42,13 +42,27 @@ class GuardTest(unittest.TestCase):
     def test_low_pauses_writing(self):
         with mock.patch.object(diskguard, "free_mb", return_value=10):
             told = []
-            diskguard.on_low, diskguard._last_told = told.append, 0.0
+            diskguard.on_low, diskguard._last_told = told.append, None
             self.addCleanup(setattr, diskguard, "on_low", None)
+            self.addCleanup(setattr, diskguard, "_last_told", None)
             self.assertTrue(diskguard.low(self.dir))
             self.assertEqual(len(told), 1)
             rec = routes.WayRecorder(self.dir / "way.txt")
             self.assertFalse(rec.add(time.time(), 50.0, 13.0))
             self.assertFalse((self.dir / "way.txt").exists())
+
+    def test_low_notifies_early_after_boot(self):
+        with mock.patch.object(diskguard, "free_mb", return_value=10):
+            told = []
+            diskguard.on_low, diskguard._last_told = told.append, None
+            self.addCleanup(setattr, diskguard, "on_low", None)
+            self.addCleanup(setattr, diskguard, "_last_told", None)
+            self.assertTrue(diskguard.low(self.dir, now=10.0))
+            self.assertEqual(len(told), 1)
+            self.assertTrue(diskguard.low(self.dir, now=100.0))
+            self.assertEqual(len(told), 1)
+            self.assertTrue(diskguard.low(self.dir, now=3620.0))
+            self.assertEqual(len(told), 2)
 
     def test_yapp_refuses_a_file_that_would_fill_the_disk(self):
         sent, states = [], []

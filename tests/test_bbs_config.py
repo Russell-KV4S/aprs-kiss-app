@@ -80,7 +80,10 @@ class RunningBbsTest(unittest.TestCase):
 
 class DenyListTest(unittest.TestCase):
     def test_typed_callsigns(self):
-        from aprs_kiss_app.views.bbs_config import deny_list
+        try:
+            from aprs_kiss_app.views.bbs_config import deny_list
+        except ImportError:
+            self.skipTest("flet is not installed")
         self.assertEqual(deny_list("n0call-7, N1CALL;n0call\nN2CALL"), ["N0CALL", "N1CALL", "N2CALL"])
         self.assertEqual(deny_list(" , "), [])
 
