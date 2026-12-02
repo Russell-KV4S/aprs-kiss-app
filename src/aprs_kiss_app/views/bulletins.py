@@ -82,6 +82,7 @@ class BulletinsView(View):
         self._fresh = {(e["from"], e["addressee"]) for e in self.engine.bulletins_shown() if not e.get("read")}
         self.engine.bulletins_read()
         self._signature = None
+        self.refresh()
 
     def refresh(self) -> None:
         eng = self.engine

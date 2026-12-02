@@ -236,6 +236,7 @@ class MessagesView(View):
         self._set_unread(self.selected, False)
         self._signature = None
         self.refresh()
+        self.app.page.update()
 
     def refresh(self) -> None:
         if self.selected and self._reading(self.selected):
@@ -760,7 +761,7 @@ class MessagesView(View):
             await self.app.guard(self.engine.send_aprs_message(winlink.GATEWAY, command, self._via_value()))
             return
         self.text.value = command
-        self.text.update()
+        self._count()
         await self.text.focus()
 
     _sending = False  # a message is on its way
@@ -791,5 +792,5 @@ class MessagesView(View):
             self.open_conversation(to)
         else:
             self.text.value = text
-            self.count.value = f"{len(text)}/{MAX_TEXT}"
+            self._count()
         await self.text.focus()
