@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import time
 from pathlib import Path
 
@@ -447,22 +448,38 @@ class OtaView(View):
         field = ft.TextField(hint_text=hint, value=value, autofocus=True, dense=True, max_length=50)
 
         done = False
+        closed = False
         label = action or self.t("send")
         send_btn = ft.FilledButton(label)
-        cancel_btn = ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.page.pop_dialog())
+        cancel_btn = ft.TextButton(self.t("cancel"))
         dialog: ft.AlertDialog
+
+        def close_dialog(_e=None) -> None:
+            nonlocal closed
+            if not closed:
+                closed = True
+                self.app.page.pop_dialog()
+
+        def on_dismiss(_e=None) -> None:
+            nonlocal closed
+            closed = True
+
+        cancel_btn.on_click = close_dialog
 
         def working(on: bool) -> None:
             """A spinner on the button at once: the tap was seen, the command is on its way."""
+            if closed:
+                return
             field.disabled = cancel_btn.disabled = send_btn.disabled = on
             send_btn.content = (ft.Row([ft.ProgressRing(width=16, height=16, stroke_width=2),
                                         ft.Text(self.t("ota_sending"))], spacing=8, tight=True) if on else label)
-            dialog.update()
+            with contextlib.suppress(RuntimeError):
+                dialog.update()
 
         async def go(_e=None) -> None:
             """A second tap while it is being sent does nothing; the dialog closes once the command went out (or
             stays, with the spinner gone, when it could not – the reason in a bar)."""
-            nonlocal done
+            nonlocal done, closed
             if done:
                 return
             done = True
@@ -470,8 +487,10 @@ class OtaView(View):
             working(True)
             ok = await self._go(text)
             if ok:
-                self.app.page.pop_dialog()
-                self.app.page.update()
+                if not closed:
+                    closed = True
+                    self.app.page.pop_dialog()
+                    self.app.page.update()
                 return
             done = False
             working(False)
@@ -483,6 +502,7 @@ class OtaView(View):
             title=ft.Text(title),
             content=ft.Column(content, tight=True, spacing=8, width=440),
             actions=[cancel_btn, send_btn],
+            on_dismiss=on_dismiss,
         )
         self.app.show_dialog(dialog)
 

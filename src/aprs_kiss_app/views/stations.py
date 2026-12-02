@@ -86,7 +86,9 @@ class StationsView(View):
         def go(_e) -> None:
             app.page.pop_dialog()
             n = self.engine.forget_heard()
+            self.refresh()
             app.toast(self.t("forget_heard_done", n=n))
+            app.page.update()
 
         app.show_dialog(ft.AlertDialog(
             modal=True,
