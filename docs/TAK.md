@@ -66,6 +66,15 @@ then TAK greys it out. A station goes out when it is heard again, and all valid 
 client started later gets them too); stations heard over an hour ago are not sent. *Only those heard by radio*
 leaves out internet-only stations.
 
+**Our APRS icons in TAK:** *Save the icon set for TAK* writes `aprs-iconset.zip` – the APRS symbols of our map as
+an ATAK / WinTAK icon set (`iconset.xml` with the uid `472864a1-fe9b-45d0-8719-248d52ac0835`, the groups
+*Primary* `/`, *Alternate* `\` and *Overlay* for the alternate symbols with an overlay that mean something of
+their own, such as `I&` iGate or `L#` LoRa digi; other overlays use the plain alternate symbol). Import it once:
+ATAK *Import › Local SD* (or open the file), WinTAK by dragging it onto the map. With *Draw the stations with
+our APRS icons* (on by default) each event carries `<usericon iconsetpath="<uid>/Primary/3e.png"/>` (car), and
+TAK draws the same symbol as our map. A client without the set draws its usual marker of the CoT type, so it
+does no harm to leave it on. The pictures' origin and licences: `COPYRIGHT.md` in the ZIP.
+
 **TAK users on the map:** events with a position (`a-…`) from the multicast group, in XML or in TAK Protocol
 version 1 (`0xBF 0x01 0xBF` + protobuf), show as small squares in the team's (or affiliation's) colour with the
 callsign; they grey out when stale and go after an hour. Events whose `uid` starts with `APRS-` are skipped (APRS

@@ -20,7 +20,7 @@ from aprs_kiss_core.aprsis import licence_confirmed
 from aprs_kiss_core.config import Config, is_placeholder_call
 from aprs_kiss_core.startmode import MODES as START_MODES
 
-from .. import distribution, i18n, manual, offline_map
+from .. import distribution, i18n, manual, offline_map, tak_iconset
 from ..backup_ui import BackupSection
 from ..i18n import LANGUAGES, TEXTS, ssid_labels
 from ..symbols import SYMBOLS
@@ -323,6 +323,7 @@ class SettingsView(View):
         self.tak_net_out = ft.Checkbox(label=t("tak_net_out"), value=c.tak_net_out)
         self.tak_net_rf_only = ft.Checkbox(label=t("tak_net_rf_only"), value=c.tak_net_rf_only)
         self.tak_net_in = ft.Checkbox(label=t("tak_net_in"), value=c.tak_net_in)
+        self.tak_net_icons = ft.Checkbox(label=t("tak_net_icons"), value=c.tak_net_icons)
         default = takgate.targets("", self.app.mobile)[0]
         self.tak_net_targets = ft.TextField(label=t("tak_net_targets"), value=c.tak_net_targets, width=440,
                                             hint_text=f"{default[0]}:{default[1]}")
@@ -618,7 +619,11 @@ class SettingsView(View):
                          ft.Text(t("tak_net_title"), weight=ft.FontWeight.BOLD),
                          ft.Text(t("tak_net_hint_phone" if self.app.mobile else "tak_net_hint"), size=12,
                                  color=ft.Colors.ON_SURFACE_VARIANT),
-                         self.tak_net_out, self.tak_net_rf_only, self.tak_net_targets, self.tak_net_in),
+                         self.tak_net_out, self.tak_net_rf_only, self.tak_net_targets, self.tak_net_in,
+                         self.tak_net_icons,
+                         ft.Row([ft.OutlinedButton(t("tak_iconset_save"), icon=ft.Icons.DOWNLOAD,
+                                                   on_click=self._save_tak_iconset)]),
+                         ft.Text(t("tak_iconset_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
                 *([] if self.app.mobile else [_section(t("bbs"), ft.Icons.DNS, ft.Row([self.bbs_ssid]),
                          ft.Text(t("bbs_more"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          ft.Row([ft.OutlinedButton(t("bbs_more_open"), icon=ft.Icons.TUNE,
@@ -854,6 +859,20 @@ class SettingsView(View):
         elif not current or current not in found:
             self.device.value = found[0]  # the nearest one offering KISS (or the first one seen)
         self.app.page.update()
+
+    async def _save_tak_iconset(self, _e=None) -> None:
+        """Our APRS symbols as an icon set ZIP for ATAK / WinTAK (a computer writes it, a phone hands it over)."""
+        try:
+            data = await asyncio.to_thread(tak_iconset.build)
+            path = await ft.FilePicker().save_file(dialog_title=self.t("tak_iconset_save"),
+                                                   file_name="aprs-iconset.zip", allowed_extensions=["zip"],
+                                                   src_bytes=data)
+            if path and not self.app.mobile:  # a computer: the picker only gives the place
+                await asyncio.to_thread(Path(path).write_bytes, data)
+            if path or self.app.mobile:
+                self.app.toast(self.t("routes_saved", path=path) if path else self.t("tak_iconset_saved"))
+        except Exception as err:  # noqa: BLE001
+            self.app.toast(str(err), error=True)
 
     def _data2g(self, what: str) -> None:
         """Data2G on this computer, its default ports: KISS 8100 (APRS, broadcasts), VARA-compatible 8300 (sessions)."""
@@ -1208,7 +1227,7 @@ class SettingsView(View):
             "tak_role": self.tak_role.value or "Team Member", "tak_interval_min": self.tak_interval.value or "0",
             "tak_uvcore": bool(self.tak_uvcore.value),
             "tak_net_out": bool(self.tak_net_out.value), "tak_net_rf_only": bool(self.tak_net_rf_only.value),
-            "tak_net_in": bool(self.tak_net_in.value), "tak_net_targets": (self.tak_net_targets.value or "").strip(),
+            "tak_net_in": bool(self.tak_net_in.value), "tak_net_icons": bool(self.tak_net_icons.value), "tak_net_targets": (self.tak_net_targets.value or "").strip(),
             "aprsis_enabled": self.aprsis.value, "aprsis_host": self.is_host.value, "aprsis_port": self.is_port.value,
             "aprsis_passcode": self.passcode.value, "aprsis_radius_km": self._radius_km(),
             "aprsis_filter": self.is_filter.value or "", "aprsis_filters": self._is_filters(),

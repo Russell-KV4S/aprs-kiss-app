@@ -292,7 +292,7 @@ class Engine:
             self.takgate = takgate.TakGateway(
                 takgate.targets(conf.tak_net_targets, self.on_phone), conf.tak_net_in,
                 lambda: list(self.station.heard.values()), self._tak_net_event, send=conf.tak_net_out,
-                rf_only=conf.tak_net_rf_only)
+                rf_only=conf.tak_net_rf_only, icons=conf.tak_net_icons)
         self.vara = None
         # VARA and Data2G run on a computer: a phone never talks to them (a setting from a computer's backup stays)
         if conf.vara_host and conf.configured and not self.exclusive_mode and not self.on_phone:
