@@ -86,7 +86,7 @@ class TakView(View):
             padding=ft.Padding.symmetric(horizontal=4), border_radius=8, bgcolor=ft.Colors.SURFACE_CONTAINER,
         )
         here = self.engine.my_position()
-        self.markers = fm.MarkerLayer(markers=[])
+        self.markers = fm.MarkerLayer(markers=[], rotate=True)
         self._zoom = 12 if here else 7
         self.base = BaseMap(self.markers, here or (49.8, 15.5), self._zoom)
         self._camera_asked = 0.0
@@ -172,10 +172,14 @@ class TakView(View):
     async def _ask_camera(self, delay: float = 0) -> None:
         """Where the map looks (asked after a gesture, not sent for every frame): the offline map follows."""
         await asyncio.sleep(delay)
+        if self.app._closing or self not in self.app.views:
+            return
         self._camera_asked = time.monotonic()
         try:
             camera = await self.map.get_camera()
         except Exception:  # noqa: BLE001 - the map is not on screen
+            return
+        if self.app._closing or self not in self.app.views:
             return
         lon = (camera.center.longitude + 180) % 360 - 180
         self.controls.rotated(camera.rotation)
