@@ -46,24 +46,26 @@ the internet); red - the app does not answer or refused (the reason next to it).
 
 ## Running it
 
-It needs Python 3.10 or newer (Flet does). On a Mac the `python3` that comes with the system (or Xcode) is 3.9:
-install a newer one first, e.g. `brew install python@3.12`, and use it below as `python3.12`.
-
-From this folder, in a virtual environment of its own:
-
 ```sh
-python3.12 -m venv .venv
-.venv/bin/pip install -e ".[desktop]"
-.venv/bin/aprs-gpx-mover                      # the window
-.venv/bin/aprs-gpx-mover race.gpx bike.gpx    # with routes loaded
+./run.sh                       # the window
+./run.sh race.gpx bike.gpx     # with routes loaded
+./run.sh --web --port 8550     # as a web page
+./run.sh --rebuild             # make its environment again from scratch
 ```
 
-(On Windows: `py -3.12 -m venv .venv`, then `.venv\Scripts\pip` and `.venv\Scripts\aprs-gpx-mover`.)
-The first start downloads Flet's desktop client, once.
+`run.bat` does the same on Windows. The first time it makes a Python environment of its own (`.venv`, in this
+folder) and installs the mover in it, which takes a minute; after that it starts at once, and installs again only
+when `pyproject.toml` changed. The first start also downloads Flet's desktop client, once.
 
-As a web page (e.g. on the Raspberry Pi with the station server): `.venv/bin/pip install -e ".[web]"`, then
-`.venv/bin/aprs-gpx-mover --web --port 8550`. Each browser tab is a mover of its own, with its own objects, yet
-they keep their routes and objects in the same file: use one.
+It needs Python 3.10 or newer (Flet does) and finds one by itself: 3.12 first, Homebrew's too. On a Mac the
+`python3` that comes with the system (or Xcode) is 3.9; if there is no newer one, `brew install python@3.12`. To
+name one: `PYTHON=/path/to/python3.12 ./run.sh`.
+
+By hand, the same: `python3.12 -m venv .venv`, `.venv/bin/pip install -e ".[desktop]"` (`".[desktop,web]"` for
+the web page), `.venv/bin/aprs-gpx-mover`.
+
+As a web page (e.g. on the Raspberry Pi with the station server), each browser tab is a mover of its own, with its
+own objects, yet they keep their routes and objects in the same file: use one.
 
 Apps for phones and computers, as for APRS & Packet: `flet build apk` (Android), `flet build ipa` (iOS),
 `flet build macos`, `flet build windows`, `flet build linux`.
