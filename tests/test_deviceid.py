@@ -67,6 +67,31 @@ class DatabaseTest(unittest.TestCase):
         deviceid.load(self.folder)
         self.assertEqual(deviceid.from_raw("OK1ABC>APDR16:!.."), "APRSdroid")
 
+    def test_invalid_use_keeps_existing_tables_and_refresh_creates_folder(self):
+        deviceid.load()
+        with self.assertRaises(ValueError):
+            deviceid.use([])  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            deviceid.use({"tocalls": {"APXYZ1": {"vendor": "Acme", "model": "Box"}}, "mice": []})
+        self.assertEqual(deviceid.from_raw("OK1ABC>APDR16:!.."), "APRSdroid")
+
+        missing_dir = self.folder / "sub" / "cache"
+        payload = json.dumps({"tocalls": {"APNEW1": {"vendor": "Acme", "model": "New"}}}).encode("utf-8")
+
+        class FakeResp:
+            def read(self):
+                return payload
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+        with mock.patch.object(deviceid.urllib.request, "urlopen", return_value=FakeResp()):
+            self.assertTrue(deviceid.refresh(missing_dir))
+        self.assertTrue((missing_dir / deviceid.CACHE_NAME).exists())
+
 
 class StationTest(unittest.TestCase):
     def test_station_remembers_its_device_not_for_its_objects(self):

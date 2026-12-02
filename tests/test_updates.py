@@ -57,3 +57,26 @@ class BetaTest(unittest.TestCase):
         self.assertTrue(is_newer("1.0.1 beta", "1.0.0"))
         self.assertTrue(is_newer("1.1.0", "1.0.3"))
         self.assertFalse(is_newer("1.0.0", "1.0.2"))
+
+    def test_corrupt_state_clock_rollback_and_bad_github_payload(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = pathlib.Path(tmp)
+            (folder / "update.json").write_text("[]", encoding="utf-8")
+            self.assertEqual(updates.load(folder).last_check, 0.0)
+            (folder / "update.json").write_text('{"last_check": NaN}', encoding="utf-8")
+            self.assertEqual(updates.load(folder).last_check, 0.0)
+
+            with mock.patch.object(updates, "fetch_latest", return_value=("9.9.9", "https://x", "")) as fetch:
+                updates.check(folder, now=2000.0)
+                updates.check(folder, now=1000.0)  # clock rolled back: re-check
+                self.assertEqual(fetch.call_count, 2)
+
+            with mock.patch.object(updates, "_get", return_value=[]):
+                with self.assertRaises(ValueError):
+                    updates.fetch_latest(beta=False)
+            with mock.patch.object(updates, "_get", return_value={"tag_name": ""}):
+                with self.assertRaises(ValueError):
+                    updates.fetch_latest(beta=False)
+            with mock.patch.object(updates, "_get", return_value="bad"):
+                with self.assertRaises(ValueError):
+                    updates.fetch_latest(beta=True)
