@@ -1,11 +1,13 @@
 """TAK on the network: APRS stations out as CoT, TAK users in (takgate)."""
 
 import asyncio
+import math
 import pathlib
 import socket
 import sys
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
@@ -59,6 +61,28 @@ class EventTest(unittest.TestCase):
         self.assertEqual(takgate.targets("", mobile=True), [("127.0.0.1", 4242)])
         self.assertEqual(takgate.targets("", mobile=False), [("239.2.3.1", 6969)])
         self.assertEqual(takgate.targets("192.168.0.5:4242, 239.2.3.1"), [("192.168.0.5", 4242), ("239.2.3.1", 6969)])
+        self.assertEqual(takgate.targets(":4242 127.0.0.1:0 127.0.0.1:70000 127.0.0.1:-1", mobile=False),
+                         [("239.2.3.1", 6969)])
+
+    def test_non_finite_and_invalid_values(self):
+        for bad in (
+            entry(latitude=float("nan")),
+            entry(longitude=float("inf")),
+            entry(latitude=95.0),
+            entry(longitude=-181.0),
+            entry(latitude=True),
+        ):
+            self.assertIsNone(takgate.station_event(bad, NOW))
+        data = takgate.station_event(entry(altitude=float("nan"), speed=float("inf"), course=float("nan")), NOW)
+        self.assertIsNotNone(data)
+        self.assertNotIn(b"nan", data.lower())
+        self.assertNotIn(b"inf", data.lower())
+        xml = (b'<event version="2.0" uid="U1" type="a-f-G" how="h-e" time="2026-12-02T10:00:00Z" '
+               b'start="2026-12-02T10:00:00Z" stale="2026-12-02T10:06:00Z"><point lat="50.1" lon="14.4" '
+               b'hae="nan"/><detail><track speed="inf" course="nan"/><status battery="inf"/></detail></event>')
+        ev = takgate.parse_xml(xml)
+        self.assertEqual(ev.hae, tak.UNKNOWN)
+        self.assertEqual((ev.speed, ev.course, ev.battery), (0.0, 0.0, 0))
 
 
 class GatewayTest(unittest.IsolatedAsyncioTestCase):
@@ -83,6 +107,18 @@ class GatewayTest(unittest.IsolatedAsyncioTestCase):
         gw._heard(tak.pli("ANDROID-1", "N0CALL", 50.0, 14.0).encode(), ("192.168.0.9", 6969))
         gw._heard(takgate.station_event(entry(), NOW), ("192.168.0.9", 6969))  # an APRS station: skipped
         self.assertEqual([e.callsign for e in heard], ["N0CALL"])
+
+    async def test_listen_only_no_task_and_socket_closed_on_bind_error(self):
+        gw = takgate.TakGateway([], False, lambda: [], lambda ev, who: None, send=False)
+        await gw.start()
+        self.assertIsNone(gw._task)
+        await gw.stop()
+        sock = mock.Mock()
+        sock.bind.side_effect = OSError("in use")
+        with mock.patch("aprs_kiss_core.takgate.socket.socket", return_value=sock):
+            with self.assertRaises(OSError):
+                gw._multicast_socket()
+        sock.close.assert_called_once()
 
 
 if __name__ == "__main__":
