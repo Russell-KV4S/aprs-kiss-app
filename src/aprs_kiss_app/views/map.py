@@ -550,8 +550,9 @@ class MapView(View):
 
     def _count_details(self, _e=None) -> None:
         """What is on the map now: how many points, how many callsigns (with and without the SSID; an object
-        counts as its owner's), the nearest and the furthest one from us (a tap opens it)."""
-        points = self._on_screen()
+        counts as its owner's), the nearest and the furthest one from us (a tap opens it). All of the map, not
+        just the part on screen: the furthest station must not depend on the zoom."""
+        points = list(self._count_points)
         heard = self.engine.station.heard
         calls = set()
         for _lat, _lon, call in points:
