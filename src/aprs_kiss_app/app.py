@@ -522,11 +522,12 @@ class App:
     _on_air_until = 0.0
 
     _is_sent_until = 0.0
-    IS_FLASH_SECONDS = 1.0
+    IS_FLASH_SECONDS = 2.0  # (was 1 s: easy to miss)
+    TX_FLASH_FACTOR = 2.0  # the TX lamp stays red twice the time on air (at least 2 s): easy to miss otherwise
 
     def _on_air(self, line: str) -> None:
-        """A frame went out by radio: the TX lamp is all red for about as long as it takes on air.
-        Sent to APRS-IS: the IS lamp is all red for a second."""
+        """A frame went out by radio: the TX lamp is all red for twice as long as it takes on air.
+        Sent to APRS-IS: the IS lamp is all red for two seconds."""
         if " >> " not in line[:12]:
             return
         if "[IS] " in line[12:18]:
@@ -537,7 +538,7 @@ class App:
                 pass
             return
         conf = self.engine.config
-        seconds = max(1.0, (len(line) - 12) * 8 / 1200 + (conf.txdelay_ms or 300) / 1000)  # 1200 Bd packet
+        seconds = self.TX_FLASH_FACTOR * max(1.0, (len(line) - 12) * 8 / 1200 + (conf.txdelay_ms or 300) / 1000)  # 1200 Bd
         self._on_air_until = max(self._on_air_until, time.monotonic() + seconds)
         try:
             self.page.run_task(self._off_air, seconds)
