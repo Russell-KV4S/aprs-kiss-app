@@ -28,6 +28,31 @@ class ReconnectTest(unittest.IsolatedAsyncioTestCase):
             self.assertGreater(len(tries), before)
         await conn.stop()
 
+    async def test_bluetooth_tnc_backs_off_and_retries_on_request(self):
+        for kind in ("bt", "ble"):
+            tries = []
+
+            async def missing(_settings):
+                tries.append(asyncio.get_running_loop().time())
+                raise OSError("Bluetooth TNC unreachable")
+
+            connection.register_transport(kind, missing)
+            conn = KissConnection(TncSettings(kind=kind, device="TNC3"), lambda f: None)
+            with mock.patch.object(connection, "RECONNECT_MIN", 0.05), \
+                    mock.patch.object(connection, "RECONNECT_MAX", 0.4), \
+                    mock.patch.object(connection, "RECONNECT_LOCAL", 0.05):
+                await conn.start()
+                await asyncio.sleep(0.32)
+                # Exponential backoff: 0.05 -> 0.1 -> 0.2 means <= 4 tries in 0.32 s (vs ~7 at fixed 0.05 s)
+                self.assertLessEqual(len(tries), 4)
+                before = len(tries)
+            with mock.patch.object(connection, "RECONNECT_MIN", 30), \
+                    mock.patch.object(connection, "RECONNECT_MAX", 60):
+                conn.retry_now()
+                await asyncio.sleep(0.08)
+                self.assertGreater(len(tries), before)
+            await conn.stop()
+
     async def test_parameter_write_error_cleans_up_and_reconnects(self):
         attempts = 0
         closed = []
