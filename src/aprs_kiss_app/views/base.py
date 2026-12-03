@@ -378,7 +378,7 @@ class ViaPicker:
         button.selected = not button.selected
         setattr(self.app.engine.config, self.field, self.value())
         self.app.save_config_soon()  # remembered until changed
-        self.app.page.update()
+        self.app.update_shown()
 
 
 STAY_WIDTH = 250  # the tappable width of a menu line that keeps the menu open

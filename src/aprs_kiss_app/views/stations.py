@@ -92,7 +92,7 @@ class StationsView(View):
     def _search_open(self, _e=None) -> None:
         self.search_row.visible = True
         self.search_btn.selected = True
-        self.app.page.update()
+        self.app.update_shown()
         self.filter.focus()
 
     def _search_close(self, _e=None) -> None:
@@ -136,7 +136,7 @@ class StationsView(View):
         self.app.save_config_soon()
         self._show_sort()
         self.force()
-        self.app.page.update()
+        self.app.update_shown()
 
     def on_event(self, kind, data) -> None:
         if kind == "stations_cleared" and self.built:

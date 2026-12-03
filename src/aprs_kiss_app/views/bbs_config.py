@@ -97,7 +97,7 @@ class BbsConfig:
 
     def _done(self, status: ft.Text, text: str, error: bool = False) -> None:
         status.value, status.color = text, ft.Colors.ERROR if error else ft.Colors.GREEN
-        self.app.page.update()
+        self.app.update_shown()
 
     # ─── Settings (bbs.toml as a form) ────────────────────────────────────
 
@@ -367,7 +367,7 @@ class BbsConfig:
         self.file = name
         self.f_status.value = ""
         self.load_file()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _keep_draft(self) -> None:
         text = self.f_text.value or ""
@@ -382,7 +382,7 @@ class BbsConfig:
             self.f_pick.options = [ft.DropdownOption(key=n, text=n + (" *" if n in self.drafts else ""))
                                    for n in EDITABLE]
             self.f_status.value = ""
-            self.app.page.update()
+            self.app.update_shown()
         else:
             self.drafts[self.file] = self.f_text.value or ""
 
@@ -397,7 +397,7 @@ class BbsConfig:
         self.f_text.value = value[:at] + text + value[at:]
         self._cursor = at + len(text)
         self._edited(None)
-        self.app.page.update()
+        self.app.update_shown()
 
     def _save_file(self, _e=None) -> None:
         name, text = self.file, self.f_text.value or ""
@@ -419,7 +419,7 @@ class BbsConfig:
         self.drafts.pop(self.file, None)
         self.load_file()
         self.f_status.value = ""
-        self.app.page.update()
+        self.app.update_shown()
 
     def _default(self, _e=None) -> None:
         """The file as a new BBS has it, in the editor; saved only with Save."""

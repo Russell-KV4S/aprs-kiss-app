@@ -94,7 +94,7 @@ class TerminalView(View):
         self._reload_lines()
         self.refresh()
         self._show_new()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _save(self, _e) -> None:
         if not self.current:
@@ -104,7 +104,7 @@ class TerminalView(View):
         self.saved.value = self.current
         self._fill_saved()
         self.app.toast(self.t("bbs_saved_as", call=self.current))
-        self.app.page.update()
+        self.app.update_shown()
 
     def _remove(self, _e) -> None:
         if self.saved.value:
@@ -112,7 +112,7 @@ class TerminalView(View):
             self.app.save_config_soon()
             self.saved.value = None
             self._fill_saved()
-            self.app.page.update()
+            self.app.update_shown()
 
     @property
     def current(self) -> str:
@@ -200,7 +200,7 @@ class TerminalView(View):
         self.remote.value = self.current
         self._reload_lines()
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _disconnect(self, _e) -> None:
         """Disconnect, or stop the connect attempts while the station has not answered yet."""
@@ -209,7 +209,7 @@ class TerminalView(View):
         except ValueError as err:
             self.app.toast(str(err), error=True)
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     async def _send(self, _e) -> None:
         text = self.input.value or ""
@@ -219,7 +219,7 @@ class TerminalView(View):
             self.app.toast(f"{self.t('not_sent')}: {err}", error=True)
             return
         self.input.value = ""
-        self.app.page.update()
+        self.app.update_shown()
         await self.input.focus()
 
     # ─── quick texts ──────────────────────────────────────────────────────
@@ -233,7 +233,7 @@ class TerminalView(View):
             except (ConnectionError, ValueError) as err:
                 self.app.toast(f"{self.t('not_sent')}: {err}", error=True)
         self.input.value = text
-        self.app.page.update()
+        self.app.update_shown()
 
     # ─── the connection's text into a file ────────────────────────────────
 
@@ -247,7 +247,7 @@ class TerminalView(View):
         self.app.save_config_soon()
         if conf.terminal_log:
             self.app.toast(self._log_tip())
-        self.app.page.update()
+        self.app.update_shown()
 
     # ─── stations heard on packet (MHEARD) ────────────────────────────────
 
@@ -262,7 +262,7 @@ class TerminalView(View):
             self._reload_lines()
             self.refresh()
             self.app.page.pop_dialog()
-            self.app.page.update()
+            self.app.update_shown()
 
         tiles = []
         for e in heard:

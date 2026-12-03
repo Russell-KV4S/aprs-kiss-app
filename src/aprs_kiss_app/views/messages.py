@@ -161,7 +161,7 @@ class MessagesView(View):
             self.count.value = self.t("msg_parts", n=n, chars=len(text))
             self.count.color = ft.Colors.PRIMARY
         self.count.weight = ft.FontWeight.BOLD if n > 1 else None
-        self.app.page.update()
+        self.app.update_shown()
 
     # ─── data ─────────────────────────────────────────────────────────────
 
@@ -220,7 +220,7 @@ class MessagesView(View):
             self._save_unread()
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     # ─── events ───────────────────────────────────────────────────────────
 
@@ -241,7 +241,7 @@ class MessagesView(View):
         self._set_unread(self.selected, False)
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     def refresh(self) -> None:
         if self.selected and self._reading(self.selected):
@@ -306,7 +306,7 @@ class MessagesView(View):
         self.to.visible = False
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     # ─── the filter: all conversations, or only the unread ones; each with its count of conversations ───
 
@@ -335,7 +335,7 @@ class MessagesView(View):
     def _search_changed(self) -> None:
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     @staticmethod
     def _pill(text: str, on_click) -> tuple[ft.Container, ft.Text, ft.Container]:
@@ -366,7 +366,7 @@ class MessagesView(View):
         self.only_unread = value
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _conversation_tile(self, call: str, msgs: list[dict], hit: dict | None = None) -> ft.Control:
         last = hit or msgs[-1]  # when searching: the message with the text found
@@ -404,7 +404,7 @@ class MessagesView(View):
                 self.selected = None
             self._signature = None
             self.refresh()
-            self.app.page.update()
+            self.app.update_shown()
 
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Text(self.t("conv_delete_title", call=call)),
@@ -513,7 +513,7 @@ class MessagesView(View):
 
     def _insert_position(self, text: str) -> None:
         self.insert_text(text)
-        self.app.page.update()
+        self.app.update_shown()
 
     def insert_text(self, text: str) -> None:
         """Put a text (a position) into the message being written; a new message when no conversation is open."""
@@ -540,7 +540,7 @@ class MessagesView(View):
         self.thread.controls = []
         self.where.visible = self.on_map.visible = False
         self._sides()
-        self.app.page.update()
+        self.app.update_shown()
         await self.to.focus()
 
     # ─── self-spotting an activation (SOTA, POTA, WWFF, SIOTA) ─────────────
@@ -595,14 +595,14 @@ class MessagesView(View):
             hint.value = t({"APRS2SOTA": "spot_hint_aprs2sota", CAMILLA: "spot_hint_camilla"}.get(g, "spot_hint_apspot"))
             update_preview()
             if _e is not None:
-                self.app.page.update()
+                self.app.update_shown()
 
-        program.on_select = lambda e: (program_changed(), self.app.page.update())
+        program.on_select = lambda e: (program_changed(), self.app.update_shown())
         gateway.on_select = gateway_changed
-        mode.on_select = lambda _e: (update_preview(), self.app.page.update())
+        mode.on_select = lambda _e: (update_preview(), self.app.update_shown())
         for field in (ref, freq, comment):
-            field.on_change = lambda _e: (update_preview(), self.app.page.update())
-        test.on_change = lambda _e: (update_preview(), self.app.page.update())
+            field.on_change = lambda _e: (update_preview(), self.app.update_shown())
+        test.on_change = lambda _e: (update_preview(), self.app.update_shown())
         program_changed(keep_gateway=last.get("gateway", ""))
 
         async def send(_e) -> None:
@@ -611,7 +611,7 @@ class MessagesView(View):
                 to, text = build_spot(spot, str(self.engine.me))
             except SpotError as err:
                 error.value, error.visible = t(err.code, example=err.example), True
-                self.app.page.update()
+                self.app.update_shown()
                 return
             # by radio over APRS (an iGate in range takes it to the gateway); internet too only when chosen
             via = self._via_value()
@@ -631,7 +631,7 @@ class MessagesView(View):
                 ft.Row([ref, freq, mode], wrap=True, spacing=8),
                 ft.Row([ft.Container(comment, expand=True),
                         template_menu(self.app, lambda text: (insert_text(self.app, comment, text), update_preview(),
-                                                              self.app.page.update()))],
+                                                              self.app.update_shown()))],
                        vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 test, hint, preview, error,
             ], tight=True, spacing=10, horizontal_alignment=ft.CrossAxisAlignment.STRETCH), width=480),
@@ -691,7 +691,7 @@ class MessagesView(View):
             items = await asyncio.to_thread(nets_mod.fetch, agent)
         except (OSError, ValueError) as err:
             body.controls = [ft.Text(t("nets_error", error=str(err)), color=ft.Colors.ERROR)]
-            self.app.page.update()
+            self.app.update_shown()
             return
         here = self.engine.my_position()
         place = position_to_locator(*here)[:6] if here else ""
@@ -711,7 +711,7 @@ class MessagesView(View):
                 self.compose_to(net.to)
                 self.text.value = nets_mod.checkin_text(net, place)
                 self._count()
-                self.app.page.update()
+                self.app.update_shown()
                 await self.text.focus()
             return go
 
@@ -732,7 +732,7 @@ class MessagesView(View):
                         ft.TextButton(t("nets_page"), icon=ft.Icons.OPEN_IN_NEW, url=net.url)], wrap=True),
             ], tight=True, spacing=3))
         body.controls = [ft.Text(t("nets_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), *rows]
-        self.app.page.update()
+        self.app.update_shown()
 
     def compose_to(self, call: str) -> None:
         if any(self._party(m) == call.upper() for m in self.engine.messages):
@@ -763,7 +763,7 @@ class MessagesView(View):
     def _wl_login(self) -> None:
         self.app.winlink_login(self._via_value())
         self._wl_show()
-        self.app.page.update()
+        self.app.update_shown()
 
     async def _wl_command(self, command: str, at_once: bool) -> None:
         if at_once:
@@ -787,7 +787,7 @@ class MessagesView(View):
         # cleared at once, so the tap is seen to have worked (radio and internet take a moment); back if not sent
         self.text.value = ""
         self.count.value, self.count.color = f"0/{MAX_TEXT}", ft.Colors.ON_SURFACE_VARIANT
-        self.app.page.update()
+        self.app.update_shown()
         self._sending = True
         try:
             # one, or several numbered "1/3", "2/3", "3/3"; to Winlink each line a message, not numbered (e-mail lines)

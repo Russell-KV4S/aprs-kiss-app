@@ -737,7 +737,7 @@ class SettingsView(View):
         if not words:
             self.opened_by_search.clear()
         self.search_none.visible = bool(words) and not found
-        self.app.page.update()
+        self.app.update_shown()
 
     def _search_clear(self, _e=None) -> None:
         self.search.value = ""
@@ -767,7 +767,7 @@ class SettingsView(View):
             self._search_changed()
         self.station_tile.expanded = True
         self._mark_call()
-        self.app.page.update()
+        self.app.update_shown()
         try:
             await self.call.focus()
         except RuntimeError:
@@ -803,7 +803,7 @@ class SettingsView(View):
         else:
             self.api_state.value, self.api_state.color = (t("api_after_save") if on else ""), ft.Colors.ON_SURFACE_VARIANT
         if update:
-            self.app.page.update()
+            self.app.update_shown()
 
     async def _api_copy(self, _e) -> None:
         await ft.Clipboard().set(self.api_key.value or "")
@@ -813,7 +813,7 @@ class SettingsView(View):
         """A new key: the old one stops working after Save (the programs that use it need the new one)."""
         self.api_key.value = objects_api.new_key()
         self.api_state.value, self.api_state.color = self.t("api_after_save"), ft.Colors.ON_SURFACE_VARIANT
-        self.app.page.update()
+        self.app.update_shown()
 
     def _about(self) -> None:
         from ..about import show_about  # noqa: PLC0415
@@ -849,7 +849,7 @@ class SettingsView(View):
         self.device.options = self._port_options(self.device.value or "")
         if not self.device.options:
             self.app.toast(self.t("bt_none" if self.connection.value == "bt" else "no_ports"))
-        self.app.page.update()
+        self.app.update_shown()
 
     async def _scan_ble(self) -> None:
         """Bluetooth LE devices around (a few seconds), those offering KISS first."""
@@ -865,7 +865,7 @@ class SettingsView(View):
             self.app.toast(self.t("ble_none"))
         elif not current or current not in found:
             self.device.value = found[0]  # the nearest one offering KISS (or the first one seen)
-        self.app.page.update()
+        self.app.update_shown()
 
     async def _save_tak_iconset(self, _e=None) -> None:
         """Our APRS symbols as an icon set ZIP for ATAK / WinTAK (a computer writes it, a phone hands it over)."""
@@ -888,12 +888,12 @@ class SettingsView(View):
             self._connection_changed(update=False)
             if what == "vara_kiss":
                 self.app.toast(self.t("vara_kiss_set"), seconds=12)
-                self.app.page.update()
+                self.app.update_shown()
                 return
         else:
             self.vara_host.value, self.vara_port.value = "127.0.0.1", "8300"
         self.app.toast(self.t("d2g_set"))
-        self.app.page.update()
+        self.app.update_shown()
 
     def _connection_changed(self, update: bool = True) -> None:
         kind = self.connection.value
@@ -911,7 +911,7 @@ class SettingsView(View):
                 self.app.toast(self.t("bt_none"))
             if kind == "ble" and not ble.found:
                 self.app.page.run_task(self._scan_ble)
-            self.app.page.update()
+            self.app.update_shown()
 
     def _show_tnc(self) -> None:
         """How the TNC link is now (as saved, not as the form is), and what the buttons can do about it."""
@@ -938,7 +938,7 @@ class SettingsView(View):
         for control in (self.connection, self.tcp_row, self.serial_row, self.dw_box, self.txdelay):
             control.disabled = not on  # kept, not lost: greyed while no TNC is wanted
         if update:
-            self.app.page.update()
+            self.app.update_shown()
 
     async def _tnc_connect(self, _e=None) -> None:
         """Save (the whole form, as Save does) with the TNC on, and connect at once."""
@@ -946,7 +946,7 @@ class SettingsView(View):
         self._tnc_enabled_changed()
         if await self._save(None):
             self._show_tnc()
-            self.app.page.update()
+            self.app.update_shown()
 
     async def _tnc_disconnect(self, _e=None) -> None:
         """No TNC from now on (until Connect), its settings kept."""
@@ -954,7 +954,7 @@ class SettingsView(View):
         self._tnc_enabled_changed()
         if await self._save(None):
             self._show_tnc()
-            self.app.page.update()
+            self.app.update_shown()
 
     async def _radio_freq_set(self, _e) -> None:
         try:
@@ -975,7 +975,7 @@ class SettingsView(View):
         self.digi_hops.visible = self.digi_mode.value == "wide"  # WIDE1-1 is always one hop
         self.digi_viscous.visible = self.digi_mode.value == "fillin"
         if update:
-            self.app.page.update()
+            self.app.update_shown()
 
     def _aprsis_changed(self, update: bool = True) -> None:
         on = bool(self.aprsis.value)
@@ -984,7 +984,7 @@ class SettingsView(View):
         self.licence_box.visible = on and not self.engine.config.licence_confirmed
         self.is_fields.visible = on
         if update:
-            self.app.page.update()
+            self.app.update_shown()
 
     def _show_gps_now(self) -> None:
         if not self.gps_now.visible:
@@ -1026,14 +1026,14 @@ class SettingsView(View):
         # fixed interval or SmartBeaconing is chosen per profile (Station); here what is for all of them
         self.trk_hint.value = f"{self.t('trk_per_profile')} {self.t('trk_hint_smart')}"
         if update:
-            self.app.page.update()
+            self.app.update_shown()
 
     def _prof_trk_changed(self, i: int, update: bool = True) -> None:
         smart = self.prof_trk_mode[i].value == "smart"
         self.prof_trk_min[i].visible = not smart
         self.prof_trk_move[i].visible = smart
         if update:
-            self.app.page.update()
+            self.app.update_shown()
 
     # ─── imported offline maps: take effect at once, no Save needed ─────
 
@@ -1095,7 +1095,7 @@ class SettingsView(View):
             self.app.toast(self.t("maps_web"))
             return
         self.maps_busy.visible = True
-        self.app.page.update()
+        self.app.update_shown()
         added, errors = [], []
         folder = self.app.folder / "maps"
         for f in files:
@@ -1119,13 +1119,13 @@ class SettingsView(View):
             self.app.toast("\n".join(errors), seconds=12)
         elif added:
             self.app.toast(self.t("maps_added"), seconds=8)
-        self.app.page.update()
+        self.app.update_shown()
 
     async def _maps_auto_changed(self, e) -> None:
         self.engine.config.map_auto_order = bool(e.control.value)
         await self.app.set_map_files(self.engine.config.map_paths)
         self._list_maps()
-        self.app.page.update()
+        self.app.update_shown()
 
     async def _move_map(self, i: int, step: int) -> None:
         """The list's order is the drawing order when it is not automatic: the first map on top."""
@@ -1136,20 +1136,20 @@ class SettingsView(View):
         paths[i], paths[j] = paths[j], paths[i]
         await self.app.set_map_files(paths)
         self._list_maps()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _dos_retro_changed(self, e) -> None:
         self.engine.config.map_dos_retro = bool(e.control.value)
         self.app.save_config_soon()
         self.app.base_maps_changed()
-        self.app.page.update()
+        self.app.update_shown()
 
     async def _remove_map(self, path: str) -> None:
         paths = [p for p in self.engine.config.map_paths if p != path]
         await self.app.set_map_files(paths)
         await asyncio.to_thread(tilemaps.remove_map, path, self.app.folder / "maps")
         self._list_maps()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _pick_path(self, path: str) -> None:
         self.path.value = path
@@ -1169,7 +1169,7 @@ class SettingsView(View):
         self.gps_now.visible = gps
         self._show_gps_now()
         if update:
-            self.app.page.update()
+            self.app.update_shown()
 
     def _pick_on_map(self, _e=None) -> None:
         """Our position picked on a map: its coordinates into the two fields (saved with the rest)."""
@@ -1182,7 +1182,7 @@ class SettingsView(View):
 
         def picked(lat: float, lon: float) -> None:
             self.lat.value, self.lon.value = f"{lat:.5f}", f"{lon:.5f}"
-            self.app.page.update()
+            self.app.update_shown()
 
         pickmap.show(self.app, start, picked)
 
@@ -1194,11 +1194,11 @@ class SettingsView(View):
         if baud:
             self.baudrate.value = baud
         self.baud_note.visible = bool(baud)
-        self.app.page.update()
+        self.app.update_shown()
 
     def _refresh_gps_ports(self) -> None:
         self.gps_device.options = self._port_options(self.gps_device.value)
-        self.app.page.update()
+        self.app.update_shown()
 
     def _is_filters(self) -> str:
         """The filters typed for each APRS-IS server, with the one in the form kept for the server in the form."""
@@ -1213,7 +1213,7 @@ class SettingsView(View):
         if host.lower() == (self.engine.config.aprsis_host or "").strip().lower():
             return
         self.is_filter.value = self.engine.config.is_filter_for(host)
-        self.app.page.update()
+        self.app.update_shown()
 
     def _open_bbs_settings(self) -> None:
         """BBS SERVER's own settings are on its screen (they live in the BBS folder, not in the app's config)."""
@@ -1305,7 +1305,7 @@ class SettingsView(View):
         if is_placeholder_call(self.call.value or ""):  # nobody could tell who needs help
             self.mic_e_status.value = self._mic_e_last
             self.app.toast(self.t("mice_sos_no_call"), error=True)
-            self.app.page.update()
+            self.app.update_shown()
             return
 
         def answer(yes: bool) -> None:
@@ -1313,7 +1313,7 @@ class SettingsView(View):
             self.mic_e_status.value = "emergency" if yes else self._mic_e_last
             if yes:
                 self._mic_e_last = "emergency"
-            self.app.page.update()
+            self.app.update_shown()
 
         self.app.show_dialog(ft.AlertDialog(
             icon=ft.Icon(ft.Icons.EMERGENCY, color=ft.Colors.ERROR),
@@ -1377,12 +1377,12 @@ class SettingsView(View):
             conf = Config.from_dict(data).validate()
         except ValueError as err:
             self.error.value = f"{self.t('invalid')}: {err}"
-            self.app.page.update()
+            self.app.update_shown()
             return False
         self.error.value = ""
         if self._dup_ssid:
             self.error.value = self.t("profile_dup")
-            self.app.page.update()
+            self.app.update_shown()
             return False
         if not call:  # the one thing that is needed
             self.error.value = self.t("call_required")
@@ -1390,12 +1390,12 @@ class SettingsView(View):
             return False
         if data["gps_source"] == "usb" and not data["gps_device"]:
             self.error.value = f"{self.t('invalid')}: {self.t('gps_device')}"
-            self.app.page.update()
+            self.app.update_shown()
             return False
         if (data["gps_source"] == "usb" and data["connection"] == "serial"
                 and data["gps_device"] == data["device"]):
             self.error.value = f"{self.t('invalid')}: {self.t('gps_same_port')}"
-            self.app.page.update()
+            self.app.update_shown()
             return False
         await self.app.apply_config(conf)
         self.app.restore_look()  # the appearance and colours tried in the form are now the saved ones

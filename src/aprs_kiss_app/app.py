@@ -463,10 +463,10 @@ class App:
                 bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST, elevation=10, shadow_color=ft.Colors.BLACK, side=frame,
                 shape=ft.RoundedRectangleBorder(radius=10))),
             "dialog_theme": ft.DialogTheme(
-                elevation=10, shadow_color=ft.Colors.BLACK, shape=ft.RoundedRectangleBorder(radius=24, side=frame)),
+                elevation=10, shadow_color=ft.Colors.BLACK, shape=ft.RoundedRectangleBorder(radius=12, side=frame)),
             "bottom_sheet_theme": ft.BottomSheetTheme(
                 elevation=10, shadow_color=ft.Colors.BLACK,
-                shape=ft.RoundedRectangleBorder(radius=ft.BorderRadius.only(top_left=24, top_right=24), side=frame)),
+                shape=ft.RoundedRectangleBorder(radius=ft.BorderRadius.only(top_left=12, top_right=12), side=frame)),
             # the bars at the bottom (TX sent, TNC not connected, a new message, a hazard on the road)
             "snackbar_theme": ft.SnackBarTheme(
                 elevation=10, shape=ft.RoundedRectangleBorder(radius=10, side=frame)),
@@ -918,6 +918,7 @@ class App:
             else ft.Padding.symmetric(horizontal=16, vertical=6),
             bgcolor=ft.Colors.SURFACE_CONTAINER,
         )
+        self.status_bar = status
         self.rail_divider = ft.VerticalDivider(width=1)
         self.rail_box.visible = self.rail_divider.visible = not self.side_menu
         self.page.controls.clear()
@@ -1189,7 +1190,25 @@ class App:
             self.views[self.current].refresh()
         except Exception:  # noqa: BLE001 - a view error must not stop the updates
             _LOGGER.exception("Refreshing %s failed", self.current_key)
-        self.page.update()
+        self.update_shown()
+
+    def update_shown(self) -> None:
+        """Send the phone (or the browser) only what can have changed on screen: the top bar, the menu's badges and
+        the screen shown – not the whole app (the map with its hundreds of markers under the other screens, every
+        other screen): Flet compares every control it is given, and the whole page took tens of milliseconds a
+        time on a computer, many times that on a phone, while a tap waited behind it."""
+        holders = getattr(self, "holders", None)
+        parts = [getattr(self, "status_bar", None), holders[self.current] if holders else None]
+        if getattr(self, "rail_box", None) is not None and self.rail_box.visible:
+            parts.append(self.rail_box)
+        page = self.page
+        # what lies over the screen: open dialogs, bottom sheets and bars, the menu drawer
+        parts += [getattr(page, "_dialogs", None), getattr(page, "_overlay", None), getattr(page, "drawer", None)]
+        parts = [c for c in parts if c is not None and getattr(c, "page", None) is not None]
+        try:
+            self.page.update(*parts) if parts else self.page.update()
+        except RuntimeError:  # not on the page (yet): the whole page then
+            self.page.update()
 
     async def _tick(self) -> None:
         """Ages, map markers skipped by the rate limit and the like; on "auto", a changed desktop theme."""

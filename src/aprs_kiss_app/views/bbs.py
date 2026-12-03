@@ -103,7 +103,7 @@ class BbsView(View):
             return  # not built yet: build() opens it
         self.tabs.selected = [tab]
         self._show_tab()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _show_tab(self) -> None:
         if self.tab != "overview":
@@ -177,7 +177,7 @@ class BbsView(View):
             self.engine.bbs.sysop_delete(number)
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     async def _open_folder(self, _e) -> None:
         folder = self.engine.bbs_folder()
@@ -197,7 +197,7 @@ class BbsView(View):
             self.config.load(self.tab)
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     async def _toggle(self, e) -> None:
         if not e.control.value:
@@ -207,14 +207,14 @@ class BbsView(View):
             await self._apply(True)
             return
         e.control.value = False  # only after the sentence
-        self.app.page.update()
+        self.app.update_shown()
         field = ft.TextField(autofocus=True, width=520)
         error = ft.Text("", color=ft.Colors.ERROR, size=12)
 
         async def enable(_e) -> None:
             if not confirmed(field.value or ""):
                 error.value = self.t("bbs_confirm_wrong")
-                self.app.page.update()
+                self.app.update_shown()
                 return
             self.app.page.pop_dialog()
             self.engine.config.bbs_sentence_ok = True

@@ -393,7 +393,7 @@ class MapView(View):
         self.app.save_config_soon()
         self._grid_key = None
         self._draw_grid()
-        self.app.page.update()
+        self.app.update_shown()
 
     # ─── routes (GPX, KML) and the navigation in the app ─────
 
@@ -430,7 +430,7 @@ class MapView(View):
         self._routes_key = None
         self.routes_changed()
         self.update_nav()
-        self.app.page.update()
+        self.app.update_shown()
 
     def update_nav(self) -> None:
         """The bar and the line to the goal, after each GPS fix and each look at the stations."""
@@ -504,7 +504,7 @@ class MapView(View):
         self._touched = 0.0  # on: fit at once, even right after a move by hand
         self._nav_fitted = 0.0
         self.update_nav()
-        self.app.page.update()
+        self.app.update_shown()
 
     async def _fit_nav(self, here: tuple[float, float], goal: tuple[float, float]) -> None:
         """Us and the goal in view, clear of the bars at the top and the navigation bar at the bottom; not while
@@ -545,13 +545,13 @@ class MapView(View):
             self._signature = None
             self._last_build = 0
             self.refresh()
-            self.app.page.update()
+            self.app.update_shown()
 
     def _sized(self, e) -> None:
         self._map_size = (e.width, e.height)
         self._show_count()
         self._draw_grid()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _show_count(self) -> None:
         self.count_text.value = self.t("map_count", n=len(self._count_points))
@@ -606,7 +606,7 @@ class MapView(View):
         self.tags_check.value = conf.map_tag_colors
         self.app.save_config_soon()
         self.force()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _tags_dialog(self, _e=None) -> None:
         """What the tags say under the callsign, for every station alike, and the arrow of a moving station's way;
@@ -620,14 +620,14 @@ class MapView(View):
                 conf.map_tag_fields = maptags.joined(on)
                 self.app.save_config_soon()
                 self.force()
-                self.app.page.update()
+                self.app.update_shown()
             return ft.Checkbox(label=self.t(name), value=key in maptags.chosen(conf.map_tag_fields), on_change=changed)
 
         def arrow_changed(e) -> None:
             conf.map_course_arrow = bool(e.control.value)
             self.app.save_config_soon()
             self.force()
-            self.app.page.update()
+            self.app.update_shown()
 
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Row([ft.Icon(ft.Icons.LABEL_OUTLINE, color=ft.Colors.PRIMARY), ft.Text(self.t("map_tags_title"))],
@@ -647,7 +647,7 @@ class MapView(View):
         self.symbols_check.value = conf.map_aprs_symbols
         self.app.save_config_soon()
         self.force()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _toggle_wx_shapes(self, _e) -> None:
         conf = self.engine.config
@@ -657,7 +657,7 @@ class MapView(View):
         self._signature = None
         self._last_build = 0
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _toggle_count(self, _e) -> None:
         conf = self.engine.config
@@ -665,7 +665,7 @@ class MapView(View):
         self.count_check.value = conf.map_count
         self.count_box.visible = conf.map_count
         self.app.save_config_soon()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _show_tools(self, shown: bool) -> None:
         for button in self.tools:
@@ -719,7 +719,7 @@ class MapView(View):
         self._show_weather(force=True)  # as it is now: the ages from this moment, the box the same
         wx = self._wx
         if not wx:
-            self.app.page.update()
+            self.app.update_shown()
             return
         heard = self.engine.station.heard
         here = self.engine.my_position()
@@ -764,7 +764,7 @@ class MapView(View):
         self.wx_check.value = conf.map_weather
         self.app.save_config_soon()
         self._show_weather(force=True)
-        self.app.page.update()
+        self.app.update_shown()
 
     # ─── weather radar over the online map ─────
 
@@ -779,7 +779,7 @@ class MapView(View):
             self.app.page.run_task(self._update_radar)
         else:
             self._show_radar(None)
-        self.app.page.update()
+        self.app.update_shown()
 
     def _remember_view(self, lat: float, lon: float, zoom: float) -> None:
         """Where the map looks, kept for the next start; saved once it has been still for a moment."""
@@ -856,7 +856,7 @@ class MapView(View):
             _LOGGER.info("Weather radar not available: %s", err)
             if self._radar is not None and (self._radar.source != source or self._radar.stale(time.time())):
                 self._show_radar(None)  # an old picture would pass for the weather now
-                self.app.page.update()
+                self.app.update_shown()
             return
         self._radar_wanted = mono + radar.REFRESH_SECONDS
         if not conf.map_radar:  # switched off while it came
@@ -865,14 +865,14 @@ class MapView(View):
             frame = None
         if frame != self._radar:
             self._show_radar(frame)
-            self.app.page.update()
+            self.app.update_shown()
 
     def _toggle_tools(self, _e) -> None:
         conf = self.engine.config
         conf.map_tools_hidden = not conf.map_tools_hidden
         self._show_tools(not conf.map_tools_hidden)
         self.app.save_config_soon()
-        self.app.page.update()
+        self.app.update_shown()
 
     # ─── trails: off, or where stations went in the last 15 min … 24 h (remembered) ────────────────────
     TRAILS = (15, 30, 60, 180, 360, 540, 720, 1440)
@@ -912,7 +912,7 @@ class MapView(View):
         self.app.save_config_soon()
         self._show_trails()
         self.force()
-        self.app.page.update()
+        self.app.update_shown()
 
     # ─── how old a station may be to be shown: heard in the last 30 min … 24 h, or all (remembered) ────
     AGES = (30, 60, 120, 360, 1440, 0)
@@ -947,7 +947,7 @@ class MapView(View):
         self.force()
         if self.app.has_view("stations"):
             self.app.view("stations").force()
-        self.app.page.update()
+        self.app.update_shown()
 
     # ─── filters: only weather stations, moving stations, repeaters, road incidents (any mix); objects on or off ─────
 
@@ -1057,7 +1057,7 @@ class MapView(View):
         self._show_filters()
         self.app.save_config_soon()
         self.force()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _toggle_muted(self, _e) -> None:
         """Saved like the other view choices; only the tiles change, the markers keep their colours."""
@@ -1066,7 +1066,7 @@ class MapView(View):
         self.muted_box.value = conf.map_muted
         self.tiles.opacity = MUTED_OPACITY if conf.map_muted else 1.0
         self.app.save_config_soon()
-        self.app.page.update()
+        self.app.update_shown()
 
     # ─── base map: OpenStreetMap tiles, or the bundled offline map ─────
 
@@ -1197,7 +1197,7 @@ class MapView(View):
             self.refresh()
             changed = True
         if changed and self.app.current_key == self.key:
-            self.app.page.update()
+            self.app.update_shown()
 
     def _centre_on_first_fix(self) -> None:
         """The first GPS fix moves the map to where we are, once, while the map is on screen."""
@@ -1371,13 +1371,13 @@ class MapView(View):
         for n in range(2, len(coords) + 1):  # one hop after another
             way.coordinates = coords[:n]
             with contextlib.suppress(Exception):
-                self.app.page.update()
+                self.app.update_shown()
             await asyncio.sleep(0.6)
         await asyncio.sleep(WAY_SECONDS)
         if way in self.packet_ways.polylines:
             self.packet_ways.polylines = [w for w in self.packet_ways.polylines if w is not way]
             with contextlib.suppress(Exception):
-                self.app.page.update()
+                self.app.update_shown()
 
     def _toggle_rf(self, name: str, check) -> None:
         conf = self.engine.config
@@ -1388,7 +1388,7 @@ class MapView(View):
         self._rf_key = None
         self.app.save_config_soon()
         self.force()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _spreading(self, zoom: float, lat: float) -> bool:
         """Markers spread apart (with a grey line to the real place): only when zoomed in, and when not switched
@@ -1448,7 +1448,7 @@ class MapView(View):
         self.spread_check.value = conf.map_spread
         self.app.save_config_soon()
         self.force()
-        self.app.page.update()
+        self.app.update_shown()
 
     @staticmethod
     def _dot(lat: float, lon: float) -> fm.Marker:
@@ -1808,7 +1808,7 @@ class MapView(View):
         self.path_line.polylines = []
         self.path_pins.markers = []
         self.path_box.visible = False
-        self.app.page.update()
+        self.app.update_shown()
 
     async def _fit_points(self, points: list[tuple[float, float]]) -> None:
         """All the points in view, clear of the tool bar at the top and the box at the bottom."""
@@ -1849,12 +1849,12 @@ class MapView(View):
             if run != self._flash_run or self.app._closing or self not in self.app.views:
                 return
             self.flash.markers = [ring]
-            self.app.page.update()
+            self.app.update_shown()
             await asyncio.sleep(FLASH_ON)
             if run != self._flash_run or self.app._closing or self not in self.app.views:
                 return
             self.flash.markers = []
-            self.app.page.update()
+            self.app.update_shown()
             await asyncio.sleep(FLASH_OFF)
 
     async def show_point(self, lat: float, lon: float, label: str = "") -> None:
@@ -1891,7 +1891,7 @@ class MapView(View):
         elif points:
             self.measure_text.value = self.t("measure_hint")
         self.measure_box.visible = bool(points)
-        self.app.page.update()
+        self.app.update_shown()
 
     # ─── searching the map ─────
 
@@ -1905,7 +1905,7 @@ class MapView(View):
         self.search_field.value, self.search_found.value = "", ""
         self.search_box.visible = True
         self.search_btn.selected = True
-        self.app.page.update()
+        self.app.update_shown()
         self.search_field.focus()
 
     def can_back(self) -> bool:
@@ -1921,7 +1921,7 @@ class MapView(View):
         self._set_search("")
         if back:
             await self.centre(*back)
-        self.app.page.update()
+        self.app.update_shown()
 
     def _set_search(self, text: str) -> None:
         if text == self._search:
@@ -1935,12 +1935,12 @@ class MapView(View):
         if len(text) < self.SEARCH_MIN:
             self.search_found.value = ""
             self._set_search("")
-            self.app.page.update()
+            self.app.update_shown()
             return
         self._set_search(text)
         found = [(lat, lon) for lat, lon, call in self._count_points if text in call.upper()]
         self.search_found.value = self.t("map_search_found", n=len(found)) if found else self.t("map_search_none")
-        self.app.page.update()
+        self.app.update_shown()
         if found:
             await self._show_found(found)
 
@@ -2053,7 +2053,7 @@ class MapView(View):
         self.controls.mode(conf.map_heading_up)
         self.controls.rotated(self._map_rotation())
         self._signature = None
-        self.app.page.update()
+        self.app.update_shown()
         await self._follow()
 
     async def _pause_follow(self, _e) -> None:

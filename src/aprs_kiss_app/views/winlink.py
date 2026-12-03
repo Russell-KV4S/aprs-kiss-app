@@ -125,7 +125,7 @@ class WinlinkView(View):
         self.folder = folder
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _row(self, m: wl2k.Message) -> ft.Control:
         box = self.box
@@ -176,7 +176,7 @@ class WinlinkView(View):
                                   when=units.current.time_text()))
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _show_log(self, _e=None) -> None:
         lines = self.engine.winlink_log or [self.t("wm_no_log")]
@@ -223,12 +223,12 @@ class WinlinkView(View):
             ], tight=True, spacing=10, width=640, scroll=ft.ScrollMode.AUTO),
             actions=actions))
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _close(self) -> None:
         self.app.page.pop_dialog()
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     async def _save(self, f: wl2k.Attachment) -> None:
         try:
@@ -280,7 +280,7 @@ class WinlinkView(View):
         def show_files() -> None:
             chips.controls = [ft.Chip(label=ft.Text(f"{f.name} ({_size(len(f.data))})"),
                                       leading=ft.Icon(ft.Icons.ATTACH_FILE, size=16),
-                                      on_delete=lambda _e, f=f: (attached.remove(f), show_files(), self.app.page.update()))
+                                      on_delete=lambda _e, f=f: (attached.remove(f), show_files(), self.app.update_shown()))
                               for f in attached]
 
         async def attach(_e) -> None:
@@ -310,7 +310,7 @@ class WinlinkView(View):
                 return
             attached.append(wl2k.Attachment(f.name, data))
             show_files()
-            self.app.page.update()
+            self.app.update_shown()
 
         def queue(send_now: bool) -> None:
             try:
@@ -318,13 +318,13 @@ class WinlinkView(View):
                                             body_f.value or "", cc=addresses(cc_f.value or ""), files=attached)
             except ValueError:
                 error.value, error.visible = t("wm_missing"), True
-                self.app.page.update()
+                self.app.update_shown()
                 return
             self.app.page.pop_dialog()
             self.folder = wl2k.OUTBOX
             self._signature = None
             self.refresh()
-            self.app.page.update()
+            self.app.update_shown()
             if send_now:
                 self._exchange()
             else:

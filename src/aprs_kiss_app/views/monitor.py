@@ -80,7 +80,7 @@ class MonitorView(View):
         self.lines_box.visible, self.packets_box.visible = not packets, packets
         if packets:
             self._fill_packets()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _packet_row(self, entry: packetlog.Entry) -> ft.Control:
         when = dt.datetime.fromtimestamp(entry.time).strftime("%H:%M:%S") if self.capture is None else \
@@ -151,12 +151,12 @@ class MonitorView(View):
             self.app.toast(str(err), error=True)
             return
         self._fill_packets()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _live(self, _e) -> None:
         self.capture = None
         self._fill_packets()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _line(self, line: str) -> ft.Text:
         outgoing = " >> " in line[:12]
@@ -179,7 +179,7 @@ class MonitorView(View):
             self.lines.controls = self._all_lines()
             if self.packets_box.visible and self.capture is None:
                 self._fill_packets()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _wanted(self, line: str) -> bool:
         return (self.engine.config.monitor_internet or not is_internet(line)) and self.filter.wanted(line)
@@ -196,7 +196,7 @@ class MonitorView(View):
         self.app.save_config_soon()
         if not self.paused:
             self.lines.controls = self._all_lines()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _dedupe_changed(self, _e) -> None:
         """Copies of a frame heard again (from more digipeaters) left out, or shown."""
@@ -223,7 +223,7 @@ class MonitorView(View):
         self.app.save_config_soon()
         if not self.paused:
             self.lines.controls = self._all_lines()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _clear(self, _e) -> None:
         self.engine.monitor.clear()
@@ -231,4 +231,4 @@ class MonitorView(View):
         self.engine.packet_log.clear()
         self.lines.controls.clear()
         self.packets.controls.clear()
-        self.app.page.update()
+        self.app.update_shown()

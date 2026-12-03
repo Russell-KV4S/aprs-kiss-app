@@ -71,7 +71,7 @@ class BulletinsView(View):
         self.app.save_config_soon()
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     def on_event(self, kind, data) -> None:
         if kind == "bulletin":
@@ -183,13 +183,13 @@ class BulletinsView(View):
         self.engine.stop_bulletin(addr)
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _delete(self, sender: str, addr: str) -> None:
         self.engine.delete_bulletin(sender, addr)
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     # ─── a new one ───────────────────────────────────────────────────────
 
@@ -221,7 +221,7 @@ class BulletinsView(View):
             preview.value = (f":{a.ljust(9)}:{(text.value or '').strip()}\n"
                              + t("bln_copies", n=n, h=hours.value or 4)
                              + (f"\n{t('bln_replaces')}" if a in taken else ""))
-            self.app.page.update()
+            self.app.update_shown()
 
         def set_kind(_e=None, update=True) -> None:
             ann = kind.value == "announcement"
@@ -246,7 +246,7 @@ class BulletinsView(View):
             body = (text.value or "").strip()
             if not a or not body:
                 error.value, error.visible = t("bln_missing"), True
-                self.app.page.update()
+                self.app.update_shown()
                 return
             g = "" if kind.value == "announcement" else (group.value or "")
             ok = await self.app.guard(self.engine.send_bulletin(line.value, g, body, via.value(),
@@ -256,7 +256,7 @@ class BulletinsView(View):
                 self._signature = None
                 self.refresh()
                 self.app.toast(t("bln_sent", addr=a))
-                self.app.page.update()
+                self.app.update_shown()
 
         update_preview_text = t("bln_compose_hint")
         self.app.show_dialog(ft.AlertDialog(

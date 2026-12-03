@@ -176,7 +176,7 @@ class FilesView(View):
         self.engine.answer_file(remote, yes)
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     async def _pick(self, _e) -> None:
         try:
@@ -209,7 +209,7 @@ class FilesView(View):
         self.variants, self.choice = [], "original"
         self.picked_box.content = ft.Row([ft.ProgressRing(width=18, height=18), ft.Text(self.t("files_shrinking"))])
         self.picked_box.visible = True
-        self.app.page.update()
+        self.app.update_shown()
         variants = await asyncio.to_thread(shrink.picture_variants, name, data)
         if not variants:
             z = await asyncio.to_thread(shrink.zipped, name, data)
@@ -262,7 +262,7 @@ class FilesView(View):
         """The picked file: its size, how long it will take, and Send."""
         if not self.picked:
             self.picked_box.visible = False
-            self.app.page.update()
+            self.app.update_shown()
             return
         chosen = self._chosen()
         name, data = chosen.name, chosen.data
@@ -305,7 +305,7 @@ class FilesView(View):
                     ft.TextButton(t("cancel"), on_click=lambda _e: self._forget())], wrap=True),
         ], spacing=6, tight=True)
         self.picked_box.visible = True
-        self.app.page.update()
+        self.app.update_shown()
 
     @staticmethod
     def _time(seconds: float) -> str:
@@ -344,7 +344,7 @@ class FilesView(View):
         self.picked_box.visible = False
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _accept_tapped(self, _e) -> None:
         self.accept.value = not self.accept.value
@@ -358,7 +358,7 @@ class FilesView(View):
         self.app.save_config_soon()
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     async def _vara_listen(self, on: bool) -> None:
         try:

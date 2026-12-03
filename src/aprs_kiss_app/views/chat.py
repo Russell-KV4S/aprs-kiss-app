@@ -133,7 +133,7 @@ class ChatView(View):
         old = (self.input.value or "").rstrip()
         self.input.value = f"{old} {text}".strip()
         self._count()
-        self.app.page.update()
+        self.app.update_shown()
 
     async def _send(self, _e) -> None:
         text = (self.input.value or "").strip()
@@ -142,5 +142,5 @@ class ChatView(View):
         if await self.app.guard(self.engine.send_chat(text)):
             self.input.value = ""
             self._count()
-            self.app.page.update()
+            self.app.update_shown()
         await self.input.focus()

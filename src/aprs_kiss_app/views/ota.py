@@ -108,7 +108,7 @@ class OtaView(View):
         self.app.save_config_soon()
         self._show_watch()
         self.app.toast(self._watch_text(), seconds=6)
-        self.app.page.update()
+        self.app.update_shown()
 
     def on_event(self, kind, data) -> None:
         if kind == "ota":
@@ -274,7 +274,7 @@ class OtaView(View):
             return
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
 
     def _show_log(self, _e=None) -> None:
         """The log: what it adds up to, the awards, then every QSO, the newest first."""
@@ -420,7 +420,7 @@ class OtaView(View):
             self._sending = False
         self._signature = None
         self.refresh()
-        self.app.page.update()
+        self.app.update_shown()
         return ok
 
     def _show_busy(self) -> None:
@@ -429,7 +429,7 @@ class OtaView(View):
         if self._sending:
             self.status.value = self.t("ota_sending")
         if self.built:
-            self.app.page.update()
+            self.app.page.update(self.busy, self.status)
 
     def _send_now(self, text: str) -> None:
         self.app.page.run_task(self._go, text)
@@ -439,10 +439,10 @@ class OtaView(View):
         if not text or self._sending:
             return
         self.text.value = ""  # cleared at once: the tap is seen to have worked
-        self.app.page.update()
+        self.text.update()
         if not await self._go(text):
             self.text.value = text  # not sent: the text back, to try again
-            self.app.page.update()
+            self.text.update()
 
     def _ask(self, title: str, hint: str, command, note: str | None = None, value: str = "",
              action: str | None = None, call: str | None = None) -> None:
@@ -492,7 +492,7 @@ class OtaView(View):
                 if not closed:
                     closed = True
                     self.app.page.pop_dialog()
-                    self.app.page.update()
+                    self.app.update_shown()
                 return
             done = False
             working(False)

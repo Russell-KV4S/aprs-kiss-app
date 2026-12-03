@@ -151,13 +151,13 @@ class TakView(View):
         if tab == "chat":
             self.unread = 0
         self.chat_tab.badge = str(self.unread) if self.unread else None
-        self.app.page.update()
+        self.app.update_shown()
 
     def _typing(self, on: bool, update: bool = True) -> None:
         for control in getattr(self, "_typing_hides", ()):
             control.visible = not on
         if update:
-            self.app.page.update()
+            self.app.update_shown()
 
     def base_map_changed(self) -> None:
         """Called by the app when the internet goes away or returns."""
@@ -185,7 +185,7 @@ class TakView(View):
         self.controls.rotated(camera.rotation)
         self.scale.show(camera.center.latitude, camera.zoom)
         self.base.moved(camera.center.latitude, lon, camera.zoom, self.app.offline_map())
-        self.app.page.update()  # the needle, the scale, the offline map: only what changed is sent
+        self.app.update_shown()  # the needle, the scale, the offline map: only what changed is sent
 
     def on_event(self, kind, data) -> None:
         if kind in ("tak", "gps", "update"):
@@ -333,7 +333,7 @@ class TakView(View):
             self._typing(False, update=False)  # sent: the header back (the keyboard may stay up on Android)
             self._signature = None
             self.refresh()
-            self.app.page.update()
+            self.app.update_shown()
 
     async def _toggle(self, e) -> None:
         if not e.control.value:
@@ -343,14 +343,14 @@ class TakView(View):
             await self._apply(True)
             return
         e.control.value = False
-        self.app.page.update()
+        self.app.update_shown()
         field = ft.TextField(autofocus=True, width=520)
         error = ft.Text("", color=ft.Colors.ERROR, size=12)
 
         async def enable(_e) -> None:
             if not tak_confirmed(field.value or ""):
                 error.value = self.t("bbs_confirm_wrong")
-                self.app.page.update()
+                self.app.update_shown()
                 return
             self.app.page.pop_dialog()
             self.engine.config.tak_sentence_ok = True
