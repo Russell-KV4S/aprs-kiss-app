@@ -10,7 +10,7 @@ from aprs_kiss_core import units
 from aprs_kiss_core.ax25 import Address
 from aprs_kiss_core.engine import TransmitRefused
 
-from .base import MONO, View, capped_append, template_menu, toggle
+from .base import MONO, View, capped_append, composer, send_button, template_menu, toggle
 
 LIMIT = 2000
 NEW = "\x00new"  # the "New station…" item of the saved list
@@ -63,7 +63,7 @@ class TerminalView(View):
                 self.state,
                 ft.Container(ft.SelectionArea(self.lines), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
-                ft.Row([self.quick, self.input, ft.IconButton(ft.Icons.SEND, tooltip=self.t("send"), on_click=self._send)]),
+                composer(self.input, [self.quick], send_button(self.t("send"), self._send)),
             ],
             expand=True,
         )

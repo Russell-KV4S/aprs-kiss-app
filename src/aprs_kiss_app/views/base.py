@@ -102,6 +102,37 @@ def clock(ts: float | None) -> str:
     return units.current.time_text(ts, seconds=True)
 
 
+def send_button(tooltip: str, on_click) -> ft.IconButton:
+    """The send button of every message field: the same filled round button everywhere."""
+    return ft.IconButton(ft.Icons.SEND, tooltip=tooltip, on_click=on_click,
+                         style=ft.ButtonStyle(bgcolor=ft.Colors.PRIMARY, color=ft.Colors.ON_PRIMARY))
+
+
+def composer(field: ft.TextField, tools: list | tuple = (), send: ft.Control | None = None,
+             count: ft.Control | None = None) -> ft.Column:
+    """Where a message is written, the same on every screen (as in Messages): the field across the whole width,
+    under it a line with the icons on the left, the counter and the send button on the right. A field with a
+    max_length gets its counter in that line instead of under the field."""
+    field.expand = None  # in the column: as wide as the screen, not as tall
+    if count is None and field.max_length:
+        count = ft.Text(f"0/{field.max_length}", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        field.counter = ft.Container(width=0, height=0)  # the field's own counter: hidden, it is in the line
+        before = field.on_change
+
+        async def counted(e) -> None:
+            count.value = f"{len(field.value or '')}/{field.max_length}"
+            count.update()
+            if before:
+                result = before(e)
+                if inspect.isawaitable(result):
+                    await result
+
+        field.on_change = counted
+    line = [*tools, ft.Container(expand=True), *([count] if count else []), *([send] if send else [])]
+    return ft.Column([field, ft.Row(line, spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER)],
+                     spacing=6, tight=True, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+
+
 def day_of(ts: float | None) -> dt.date | None:
     return dt.date.fromtimestamp(ts) if ts else None
 

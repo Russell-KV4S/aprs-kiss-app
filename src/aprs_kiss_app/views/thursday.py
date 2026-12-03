@@ -8,7 +8,7 @@ import flet as ft
 
 from aprs_kiss_core import thursday, units
 
-from .base import View, ViaPicker, message_text, stamp, template_menu, with_days
+from .base import View, ViaPicker, composer, send_button, message_text, stamp, template_menu, with_days
 from .messages import STATE_ICONS
 
 
@@ -43,9 +43,7 @@ class ThursdayView(View):
         compact = self.app.compact
         self.via_picker = ViaPicker(self.app, "thursday_via", lambda: "internet")  # remembered, as in Messages
         self.via = self.via_picker.control
-        self.send_btn = (ft.IconButton(ft.Icons.SEND, tooltip=self.t("th_send"), on_click=self._send,
-                                       style=ft.ButtonStyle(bgcolor=ft.Colors.PRIMARY, color=ft.Colors.ON_PRIMARY))
-                         if compact else ft.FilledButton(self.t("th_send"), icon=ft.Icons.SEND, on_click=self._send))
+        self.send_btn = send_button(self.t("th_send"), self._send)
         self.leave_btn = ft.TextButton(self.t("th_leave"), icon=ft.Icons.LOGOUT, on_click=self._leave)
         # one short line: when it starts (or ends); what it is, the group and the map are behind the "i"
         header = ft.Container(
@@ -60,8 +58,7 @@ class ThursdayView(View):
                 header,
                 ft.Container(ft.SelectionArea(self.feed), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
-                ft.Row([template_menu(self.app, self.text), self.text, self.via, self.send_btn],
-                       vertical_alignment=ft.CrossAxisAlignment.START),
+                composer(self.text, [self.via, template_menu(self.app, self.text)], self.send_btn),
                 self.wait,
             ],
             expand=True,

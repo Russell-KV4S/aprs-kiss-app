@@ -11,7 +11,7 @@ import flet as ft
 from aprs_kiss_core.engine import CHAT_MAX_BYTES, chat_parts
 from aprs_kiss_core.geotext import find_positions
 
-from .base import View, capped_append, day_divider, day_of, message_text, stamp, position_menu, template_menu
+from .base import View, composer, send_button, capped_append, day_divider, day_of, message_text, stamp, position_menu, template_menu
 
 LIMIT = 500
 
@@ -40,10 +40,8 @@ class ChatView(View):
                        vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 ft.Container(ft.SelectionArea(self.lines), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
-                ft.Row([position_menu(self.app, self.insert_text), template_menu(self.app, self.insert_text),
-                        self.input, ft.IconButton(ft.Icons.SEND, tooltip=self.t("send"), on_click=self._send)],
-                       vertical_alignment=ft.CrossAxisAlignment.END),
-                ft.Row([self.count], alignment=ft.MainAxisAlignment.END),
+                composer(self.input, [position_menu(self.app, self.insert_text), template_menu(self.app, self.insert_text)],
+                         send_button(self.t("send"), self._send), self.count),
             ],
             expand=True,
         )

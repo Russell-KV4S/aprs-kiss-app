@@ -11,7 +11,7 @@ import flet as ft
 
 from aprs_kiss_core import ota, units
 
-from .base import View, ViaPicker, clock, stamp, with_days, distance_km, distance_short, message_text, template_menu
+from .base import View, ViaPicker, composer, send_button, clock, stamp, with_days, distance_km, distance_short, message_text, template_menu
 from .messages import STATE_ICONS
 from .thursday import duration
 
@@ -70,17 +70,14 @@ class OtaView(View):
         self.text = ft.TextField(hint_text=self.t("ota_command"), expand=True, dense=True, max_length=67,
                                  on_submit=self._send, capitalization=ft.TextCapitalization.CHARACTERS)
         self.via_picker = ViaPicker(self.app, "ota_via", lambda: "both")
-        send = (ft.IconButton(ft.Icons.SEND, tooltip=self.t("send"), on_click=self._send,
-                              style=ft.ButtonStyle(bgcolor=ft.Colors.PRIMARY, color=ft.Colors.ON_PRIMARY))
-                if compact else ft.FilledButton(self.t("send"), icon=ft.Icons.SEND, on_click=self._send))
+        send = send_button(self.t("send"), self._send)
         return ft.Column(
             [
                 header,
                 self.host_box,
                 ft.Container(ft.SelectionArea(self.feed), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
-                ft.Row([template_menu(self.app, self.text), self.text, self.via_picker.control, send],
-                       vertical_alignment=ft.CrossAxisAlignment.START),
+                composer(self.text, [self.via_picker.control, template_menu(self.app, self.text)], send),
             ],
             expand=True, spacing=8,
         )
