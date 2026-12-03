@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import contextlib
+import inspect
 import math
 import time
+import weakref
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 import flet as ft
+from aprs_kiss_core import templates as msg_templates
 from aprs_kiss_core import units
 
 if TYPE_CHECKING:
@@ -64,6 +69,13 @@ class View:
 
     def shown(self) -> None:
         self.refresh()
+
+    def refresh_hidden(self) -> None:
+        """Instead of `refresh` while the phone app is not on screen, for every built view: only what must go on
+        unseen (sounds, notifications). No drawing for its own sake, and no page.update()."""
+
+    def resumed(self) -> None:
+        """The phone app is back on screen: catch up on what was left alone meanwhile."""
 
     def can_back(self) -> bool:
         """Something inside the screen to go back from (an open conversation on a phone)."""
@@ -192,6 +204,7 @@ def adapt(control: ft.Control, fit_width: float | None = None) -> ft.Control:
                     and isinstance(parent, (ft.Column, ft.Row)) and c in parent.controls and not c.expand):
                 # a long label would wrap inside the border, over the value: above the field instead
                 c.label = None
+                c._adapted_label = label  # noqa: SLF001 - kept for error messages and pickers
                 parent.controls[parent.controls.index(c)] = ft.Column(
                     [ft.Text(label, size=12, color=ft.Colors.ON_SURFACE_VARIANT), c], spacing=2, visible=c.visible)
             if (isinstance(c, ft.Checkbox) and isinstance(c.label, str) and isinstance(parent, ft.Column)
@@ -199,6 +212,11 @@ def adapt(control: ft.Control, fit_width: float | None = None) -> ft.Control:
                 parent.controls[parent.controls.index(c)] = _wrapping(c)  # a long label wraps
         stack.extend((child, c) for child in _children(c))
     return control
+
+
+def field_label(field: ft.Control) -> str | None:
+    """A field's label, even after `adapt()` moved a long one above it on a phone."""
+    return getattr(field, "label", None) or getattr(field, "_adapted_label", None)
 
 
 def toggle(icon: str, selected_icon: str, selected: bool, tooltip: str, on_click) -> ft.IconButton:
@@ -328,3 +346,121 @@ def confirm_link(app, url: str) -> None:
         actions=[ft.TextButton(t("cancel"), on_click=lambda _e: app.page.pop_dialog()),
                  ft.FilledButton(t("link_open"), icon=ft.Icons.OPEN_IN_NEW, on_click=go)],
     ))
+
+
+def position_menu(app, insert) -> ft.PopupMenuButton:
+    """The position button of the chat and of a message: it asks what to put in – where we are now, or a place
+    picked on the map – and only writes its coordinates into the text; sending stays with the user."""
+    t = app.t
+
+    def mine(_e) -> None:
+        here = app.engine.my_position()
+        if not here:
+            app.toast(t("no_position"), error=True)
+            return
+        from aprs_kiss_core.geotext import write_position  # noqa: PLC0415
+
+        insert(write_position(*here))
+
+    def on_map(_e) -> None:
+        from aprs_kiss_core.geotext import write_position  # noqa: PLC0415
+
+        from .. import pickmap  # noqa: PLC0415
+
+        pickmap.show(app, None, lambda lat, lon: insert(write_position(lat, lon)), title=t("pos_insert_map").rstrip("…"))
+
+    return ft.PopupMenuButton(icon=ft.Icons.MY_LOCATION, tooltip=t("pos_insert"), items=[
+        ft.PopupMenuItem(t("pos_insert_here"), icon=ft.Icons.GPS_FIXED, on_click=mine),
+        ft.PopupMenuItem(t("pos_insert_map"), icon=ft.Icons.MAP_OUTLINED, on_click=on_map),
+    ])
+
+
+# ─── message templates (any field where a message is written) ─────────────────
+
+_TEMPLATE_MENUS: "weakref.WeakSet[ft.PopupMenuButton]" = weakref.WeakSet()
+
+
+def template_list(app) -> list[str]:
+    conf = app.engine.config
+    return msg_templates.templates(conf.msg_templates, conf.terminal_texts)
+
+
+def template_values(app, call: str | None = None) -> dict[str, str]:
+    """What the variables of a template stand for now ({call}: the station written to, when known)."""
+    eng = app.engine
+    here = eng.my_position()
+    grid = dist = None
+    if here:
+        from aprs_kiss_core.geotext import position_to_locator  # noqa: PLC0415
+
+        grid = position_to_locator(*here)[:6]
+        if call:
+            entry = eng.station.heard.get(call.upper()) or eng.station.heard.get(call) or {}
+            lat, lon = entry.get("latitude"), entry.get("longitude")
+            if lat is not None and lon is not None:
+                dist = distance_short(distance_km(here[0], here[1], lat, lon))
+    return msg_templates.context(str(eng.me), call, grid, dist)
+
+
+def insert_text(app, field: ft.TextField, text: str) -> None:
+    """A text put at the end of what is written in the field (nothing is sent)."""
+    old = (field.value or "").rstrip()
+    field.value = f"{old} {text}".strip() if old else text
+    app.page.update()
+    with contextlib.suppress(Exception):
+        app.page.run_task(field.focus)
+
+
+def template_menu(app, insert: Callable[[str], None] | ft.TextField,
+                  call: Callable[[], str | None] | None = None) -> ft.PopupMenuButton:
+    """The template button of a message field: the user's templates (variables filled in when picked) and
+    "Manage templates…". `insert` takes the filled text, or is the field itself (the text is added to its end)."""
+    put = (lambda text: insert_text(app, insert, text)) if isinstance(insert, ft.TextField) else insert
+    menu = ft.PopupMenuButton(icon=ft.Icons.TEXT_SNIPPET_OUTLINED, tooltip=app.t("tpl_button"))
+
+    def pick(template: str) -> None:
+        result = put(msg_templates.fill(template, template_values(app, call() if call else None)))
+        if inspect.isawaitable(result):  # an async insert (the terminal sends at once)
+            async def run() -> None:
+                await result
+            app.page.run_task(run)
+
+    def fill_items() -> None:
+        items = [ft.PopupMenuItem(content=ft.Text(text, max_lines=2, overflow=ft.TextOverflow.ELLIPSIS),
+                                  on_click=lambda _e, t=text: pick(t)) for text in template_list(app)]
+        if items:
+            items.append(ft.PopupMenuItem())  # a divider
+        items.append(ft.PopupMenuItem(content=ft.Text(app.t("tpl_manage")), icon=ft.Icons.EDIT_OUTLINED,
+                                      on_click=lambda _e: edit_templates(app)))
+        menu.items = items
+
+    menu.data = fill_items
+    fill_items()
+    _TEMPLATE_MENUS.add(menu)
+    return menu
+
+
+def edit_templates(app) -> None:
+    """The one list of templates for the whole app: one per line, with the variables explained."""
+    t = app.t
+    field = ft.TextField(value="\n".join(template_list(app)), multiline=True, min_lines=6, max_lines=14,
+                         hint_text="73 de {me}", width=520)
+    help_text = ft.Text(t("tpl_help"), size=12, color=ft.Colors.ON_SURFACE_VARIANT, selectable=True)
+
+    def save(_e) -> None:
+        lines = msg_templates.parse(field.value)
+        app.engine.config.msg_templates = "\n".join(lines) if lines else "\n"  # emptied on purpose: no defaults
+        app.save_config_soon()
+        for menu in list(_TEMPLATE_MENUS):
+            with contextlib.suppress(Exception):
+                menu.data()
+        app.page.pop_dialog()
+        app.toast(t("tpl_saved"))
+        app.page.update()
+
+    app.show_dialog(ft.AlertDialog(
+        title=ft.Row([ft.Icon(ft.Icons.TEXT_SNIPPET_OUTLINED, color=ft.Colors.PRIMARY), ft.Text(t("tpl_title"))],
+                     spacing=8),
+        content=ft.Column([field, help_text], tight=True, spacing=8, width=520, scroll=ft.ScrollMode.AUTO),
+        actions=[ft.TextButton(t("cancel"), on_click=lambda _e: app.page.pop_dialog()),
+                 ft.FilledButton(t("save"), on_click=save)]))

@@ -86,6 +86,7 @@ def restyle_service_notification() -> bool:
 MESSAGES_CHANNEL = "aprs_kiss_messages"  # a message or a chat line came in (the app beeps itself: silent channel)
 MESSAGE_ID = 4250
 CHAT_ID = 4251
+OTA_MSG_ID = 4252  # the APRS OTA bot answered (a chaser on our op, a QSL, an award…)
 WATCH_CHANNEL = "aprs_kiss_watch"  # a highlighted station came on the air, near, or is heard directly
 WATCH_ID = 4260
 OTA_CHANNEL = "aprs_kiss_ota"  # APRS OTA: a new op on the air
@@ -144,3 +145,27 @@ def cancel(nid: int = NOTIFICATION_ID) -> None:
         manager.cancel(nid)
     except Exception:  # noqa: BLE001
         pass
+
+
+_multicast_lock = None
+
+
+def multicast(on: bool) -> bool:
+    """Android drops multicast packets unless an app holds a Wi-Fi multicast lock: held while TAK users are
+    heard on the network (WinTAK, ATAK on other phones). False when it could not be taken."""
+    global _multicast_lock
+    try:
+        jnius, activity = _activity()
+        if on and _multicast_lock is None:
+            Context = jnius.autoclass("android.content.Context")
+            wifi = activity.getApplicationContext().getSystemService(Context.WIFI_SERVICE)
+            lock = wifi.createMulticastLock("aprs_kiss_tak")
+            lock.setReferenceCounted(False)
+            lock.acquire()
+            _multicast_lock = lock
+        elif not on and _multicast_lock is not None:
+            _multicast_lock.release()
+            _multicast_lock = None
+        return True
+    except Exception:  # noqa: BLE001 - not on Android, or no Wi-Fi service
+        return False

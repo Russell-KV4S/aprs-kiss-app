@@ -45,12 +45,13 @@ from . import digipeater, diskguard, netrom, packetlog, tak, uvcore, yapp
 from .tracker import Tracker, course_speed, distance_m
 from . import routes
 from .station import _track as station_track
+from . import takgate
 from . import vara as vara_mod
 from .gps import GpsFix, GpsReader, PushedGps
 from .config import MIN_BEACON_MINUTES, VERSION, Config, data_dir, load_heard, load_state, save_heard, save_state
 from .connection import KissConnection, TncSettings
 from .parser import parse
-from .session import CONNECT_ATTEMPTS, CONNECTED, DISCONNECTED, Session
+from .session import CONNECT_ATTEMPTS, CONNECTED, CONNECTING, DISCONNECTED, Session
 from .station import VIA as STATION_VIA
 from . import telemetry
 from . import wl2k
@@ -133,6 +134,8 @@ TERMINAL_LOG_BYTES = 100 * 1_048_576  # … and at most this much in all (the ol
 class Engine:
     """One TNC with one callsign."""
 
+    on_phone = False  # set by the app on Android / iOS (TAK on the network then goes to ATAK on the same phone)
+
     def __init__(self, config: Config, data_folder: Path | None = None) -> None:
         self.config = config
         self._folder = data_folder
@@ -190,6 +193,9 @@ class Engine:
         self._tasks: set[asyncio.Task] = set()
         self._beacon_task: asyncio.Task | None = None
         self._tracker_task: asyncio.Task | None = None
+        self._tracker_wake: asyncio.Event | None = None
+        self._bulletin_wake: asyncio.Event | None = None
+        self._heard_dirty = False
         self.tracker = Tracker()
         self.my_track: dict[str, Any] = {}  # where we went (GPS), the map's trail for our own station
         self.way_recorder = routes.WayRecorder((data_folder or data_dir()) / "my_way.csv")  # for "save my way"
@@ -284,10 +290,19 @@ class Engine:
         self.station.on_acked = lambda m: self._emit("acked", {"to": m.to, "msg_id": m.msg_id})
         self._build_bbs()
         self._build_gps()
+        self.takgate: takgate.TakGateway | None = None
+        if (conf.tak_net_out or conf.tak_net_in) and not self.bbs_mode:
+            self.takgate = takgate.TakGateway(
+                takgate.targets(conf.tak_net_targets, self.on_phone), conf.tak_net_in,
+                lambda: list(self.station.heard.values()), self._tak_net_event, send=conf.tak_net_out,
+                rf_only=conf.tak_net_rf_only, icons=conf.tak_net_icons)
         self.vara = None
-        if conf.vara_host and conf.configured and not self.exclusive_mode:
+        # VARA and Data2G run on a computer: a phone never talks to them (a setting from a computer's backup stays)
+        if conf.vara_host and conf.configured and not self.exclusive_mode and not self.on_phone:
             self.vara = vara_mod.VaraClient(conf.vara_host, int(conf.vara_port or vara_mod.DEFAULT_PORT), str(self.me),
                                             self._vara_state, self._vara_text, self._on_update)
+            self.vara.listen = self.accept_incoming  # a file (or a chat) from another station over VARA too
+            self.vara.on_data = self._vara_data
         self.aprsis: AprsIsClient | None = None
         if conf.aprsis_on and conf.callsign and not self.exclusive_mode:
             code = conf.aprsis_passcode or passcode(str(self.me))
@@ -441,6 +456,20 @@ class Engine:
                                      "hae": None if ev.hae >= tak.UNKNOWN else ev.hae, "speed": ev.speed,
                                      "course": ev.course, "battery": ev.battery, "stale": ev.stale_ms / 1000,
                                      "received": now, "via": str(frame.source)}
+        self._emit("tak", {"uid": ev.uid})
+        self._on_update()
+
+    def _tak_net_event(self, ev: tak.TakEvent, sender: str) -> None:
+        """A TAK user's position heard on the network (ATAK, WinTAK, iTAK): a TAK station on the map."""
+        if not ev.type.startswith("a-") or (ev.lat == 0.0 and ev.lon == 0.0):
+            return  # GeoChat, drawings, routes…: not shown (yet)
+        now = time.time()
+        self.tak_stations[ev.uid] = {"uid": ev.uid, "callsign": ev.callsign or ev.uid, "type": ev.type,
+                                     "team": ev.team, "role": ev.role, "lat": ev.lat, "lon": ev.lon,
+                                     "hae": None if ev.hae >= tak.UNKNOWN else ev.hae, "speed": ev.speed,
+                                     "course": ev.course, "battery": ev.battery,
+                                     "stale": ev.stale_ms / 1000 if ev.stale_ms else now + 10 * 60,
+                                     "received": now, "via": f"net {sender}".strip(), "net": True}
         self._emit("tak", {"uid": ev.uid})
         self._on_update()
 
@@ -759,6 +788,12 @@ class Engine:
             await self.gps.start()
         if self.vara:
             await self.vara.start()
+        if self.takgate:
+            try:
+                await self.takgate.start()
+            except OSError as err:
+                self.takgate.last_error = str(err)
+                _LOGGER.warning("TAK on the network not started: %s", err)
         if self.tak_mode:
             self._tak_task = asyncio.create_task(self._tak_loop(), name="aprs_kiss_tak")
         self._on_update()
@@ -778,6 +813,8 @@ class Engine:
             await self.gps.stop()
         if self.vara:
             await self.vara.stop()
+        if self.takgate:
+            await self.takgate.stop()
         if self._tak_task:
             self._tak_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -834,13 +871,25 @@ class Engine:
         self.station.heard = heard  # the stations heard stay on the map and in the list
         await self.start()
 
+    def forget_heard(self) -> int:
+        """All heard stations forgotten (a new place, a test, an event): the list and the map start empty and
+        fill again with what is heard from now on. Messages, objects and the history stay. Returns how many."""
+        n = len(self.station.heard)
+        self.station.heard.clear()
+        self._heard_dirty = True
+        self._spawn(self.save_heard())
+        self._emit("stations_cleared", {"count": n})
+        return n
+
     async def save_heard(self) -> None:
+        self._heard_dirty = False
         await asyncio.to_thread(save_heard, self.station.heard_state(), self._folder)
 
     async def _heard_save_loop(self) -> None:
         while True:
             await asyncio.sleep(HEARD_SAVE_SECONDS)
-            await self.save_heard()
+            if self._heard_dirty:
+                await self.save_heard()
 
     async def save(self) -> None:
         if self._save_handle:
@@ -907,6 +956,8 @@ class Engine:
                 "phone": isinstance(self.gps, PushedGps),
                 "error": self.gps.last_error,
             } if self.gps else ({"error": self.gps_error} if self.gps_error else None),
+            "takgate": {"sent": self.takgate.sent_count, "heard": self.takgate.heard_count,
+                        "error": self.takgate.last_error} if self.takgate else None,
             "vara": {"link": self.vara.link_up, "error": self.vara.last_error, "state": self.vara.state,
                      "ptt": self.vara.ptt, "busy": self.vara.busy} if self.vara else None,
         }
@@ -1155,6 +1206,9 @@ class Engine:
         """Start (the first position goes out at once) or stop the tracker."""
         self.config.tracker_on = bool(on)
         self.tracker.last_time = None
+        wake = getattr(self, "_tracker_wake", None)
+        if wake is not None:
+            wake.set()
         self._emit("tracker")
         self._on_update()
 
@@ -1180,6 +1234,14 @@ class Engine:
 
     async def _tracker_loop(self) -> None:
         while True:
+            if not self.config.tracker_on:
+                wake = getattr(self, "_tracker_wake", None)
+                if wake is None:
+                    wake = self._tracker_wake = asyncio.Event()
+                wake.clear()
+                if not self.config.tracker_on:
+                    await wake.wait()
+                continue
             await asyncio.sleep(self.TRACKER_TICK)
             try:
                 await self.tracker_tick()
@@ -1329,6 +1391,9 @@ class Engine:
 
     def _station_heard(self, entry: dict[str, Any], via: str, previous: float | None) -> None:
         """A packet of a tracked callsign: an alert when it came on the air, came near or is heard directly."""
+        self._heard_dirty = True
+        if self.takgate:
+            self.takgate.notify()
         conf = self.config
         if not (conf.watch_on_air or conf.watch_near_km or conf.watch_direct) or entry.get("object_of"):
             return
@@ -1380,6 +1445,7 @@ class Engine:
         entry = self.board.add(item, packet.get("received_at") or time.time(), via,
                                self._distance_to(item["from"]).get("km"))
         if entry:
+            self._wake_bulletin()
             self._schedule_save()
             self._emit("bulletin", {"entry": entry})
 
@@ -1423,6 +1489,7 @@ class Engine:
             self.board.mine.extend(old)
             raise
         self.board.sent(entry, now)
+        self._wake_bulletin()
         self._schedule_save()
         self._emit("bulletin", {"mine": entry})
         self._on_update()
@@ -1458,9 +1525,27 @@ class Engine:
             self._emit("bulletin", {})
         return sent
 
+    def _wake_bulletin(self) -> None:
+        wake = getattr(self, "_bulletin_wake", None)
+        if wake is not None:
+            wake.set()
+
+    BULLETIN_TICK = 15.0
+
     async def _bulletin_loop(self) -> None:
         while True:
-            await asyncio.sleep(15)
+            if not self.board.mine and not self.objects.items:
+                wake = getattr(self, "_bulletin_wake", None)
+                if wake is None:
+                    wake = self._bulletin_wake = asyncio.Event()
+                wake.clear()
+                if not self.board.mine and not self.objects.items:
+                    if self.board.heard:
+                        with contextlib.suppress(asyncio.TimeoutError):
+                            await asyncio.wait_for(wake.wait(), timeout=60.0)
+                    else:
+                        await wake.wait()
+            await asyncio.sleep(self.BULLETIN_TICK)
             try:
                 await self.bulletin_tick()
                 await self.object_tick()
@@ -1473,6 +1558,7 @@ class Engine:
         """Ours on our own map and list too (as others see it: "object of OUR-CALL"); a killed one off them."""
         if not self.config.configured:
             return
+        self._heard_dirty = True
         line = f"{self.me}>{aprs_build.TOCALL}:{objects_mod.entry_info(entry)}"
         packet = parse(line)
         packet.update(raw=line, path=[] if via == "rf" else ["TCPIP"])
@@ -1502,6 +1588,7 @@ class Engine:
         if entry["next"] is None or entry["next"] > now:  # it starts later (or is kept off): nothing on the air now
             if replaces and replaces.strip() != entry["name"]:
                 await self.object_tick(now)
+            self._wake_bulletin()
             self._schedule_save()
             self._emit("objects", {"entry": entry})
             self._on_update()
@@ -1514,6 +1601,7 @@ class Engine:
         self.objects.sent(entry, now)
         if replaces and replaces.strip() != entry["name"]:
             await self.object_tick(now)  # the old name's kill right away
+        self._wake_bulletin()
         self._schedule_save()
         self._emit("objects", {"entry": entry})
         self._on_update()
@@ -1524,6 +1612,7 @@ class Engine:
         if self.objects.switch(name, on) is None:
             return
         await self.object_tick()
+        self._wake_bulletin()
         self._schedule_save()
         self._emit("objects", {})
         self._on_update()
@@ -1534,6 +1623,7 @@ class Engine:
         if entry is None:
             return
         await self.object_tick()
+        self._wake_bulletin()
         self._schedule_save()
         self._emit("objects", {})
         self._on_update()
@@ -1932,17 +2022,22 @@ class Engine:
         self._emit("files", {"remote": key})
         self._on_update()
 
-    def send_file(self, remote: str, name: str, data: bytes, path: str = "") -> None:
-        """Connect to the station and send it a file (YAPP)."""
+    def send_file(self, remote: str, name: str, data: bytes, path: str = "", over: str = "packet") -> None:
+        """Connect to the station and send it a file (YAPP): over AX.25 packet through the TNC, or over a VARA
+        session (over="vara": VARA FM, VARA HF or Data2G's VARA port – faster, and the modem itself makes sure
+        everything arrives)."""
         self._not_in_bbs_mode()
         if not self.station.tx_enabled:
             raise TransmitRefused("Transmitting is switched off")
-        if not self.connection.connected:
-            raise ConnectionError("The TNC is not connected")
         addr = Address.parse(remote)
         key = str(addr)
         if key in self._yapp:
             raise ValueError(f"A file transfer with {key} is already running")
+        if over == "vara":
+            self._send_file_vara(key, yapp.safe_name(name), data, path)
+            return
+        if not self.connection.connected:
+            raise ConnectionError("The TNC is not connected")
         via = [Address.parse(p) for p in Config(path=path).paths()]
         name = yapp.safe_name(name)
         self.transfers.append({"remote": key, "direction": "out", "name": name, "size": len(data), "done": 0,
@@ -1962,8 +2057,45 @@ class Engine:
         self._yapp[key] = yapp.Sender(name, data, sess.send_bytes, on_state)
         sess.connect()
 
+    def _send_file_vara(self, key: str, name: str, data: bytes, path: str) -> None:
+        if not self.vara or not self.vara.link_up:
+            where = f"{self.config.vara_host}:{self.config.vara_port}" if self.config.vara_host else "(not set)"
+            raise ConnectionError(f"VARA is not reachable at {where}")
+        if self.vara.state != vara_mod.IDLE:
+            raise ConnectionError("VARA is already in a session")
+        via = Config(path=path).paths()
+        self.transfers.append({"remote": key, "direction": "out", "name": name, "size": len(data), "done": 0,
+                               "offset": 0, "state": "connecting", "started": time.time(), "detail": "", "vara": True})
+        vara = self.vara
+
+        def on_state(state: str, detail: str) -> None:
+            changes: dict[str, Any] = {"state": state, "detail": detail}
+            if state == "sending":
+                changes["offset"] = int(detail or 0)
+                changes["data_started"] = time.time()
+                changes["acked_at_start"] = vara.delivered()
+            self._transfer_update(key, **changes)
+            if state in ("done", "refused", "cancelled"):
+                self._spawn(self._hang_up(key))
+
+        self._yapp[key] = yapp.Sender(name, data, vara.write, on_state)
+        vara.remote = key
+        self._spawn(self._connect_vara_file(key, via))
+
+    async def _connect_vara_file(self, key: str, via: list[str]) -> None:
+        if not self.vara:
+            self._transfer_link_gone(key, "VARA is not available")
+            return
+        try:
+            await self.vara.connect(key, via)
+        except (ConnectionError, OSError) as err:
+            self._transfer_link_gone(key, f"VARA: {err}")
+
     def transfer_progress(self, t: dict[str, Any]) -> int:
         """Bytes of the file the other side has (sending: acknowledged by the link)."""
+        if t["direction"] == "out" and t["state"] == "sending" and t.get("vara") and self.vara:
+            sent = self.vara.delivered() - t.get("acked_at_start", 0)
+            return max(0, min(t["size"], t.get("offset", 0) + sent))
         if t["direction"] == "out" and t["state"] == "sending":
             sess = self.sessions.get(t["remote"])
             if sess is not None:
@@ -1971,8 +2103,8 @@ class Engine:
                 return max(0, min(t["size"], t.get("offset", 0) + sent))
         return t.get("done", 0) if t["state"] != "done" else t["size"]
 
-    def _start_receiving(self, key: str) -> None:
-        sess = self.sessions[key]
+    def _start_receiving(self, key: str, send: Callable[[bytes], None] | None = None) -> None:
+        send = send or self.sessions[key].send_bytes
         folder = self.files_folder()
         self.transfers.append({"remote": key, "direction": "in", "name": "", "size": 0, "done": 0, "offset": 0,
                                "state": "waiting", "started": time.time(), "detail": ""})
@@ -2004,7 +2136,7 @@ class Engine:
                 t["done"] = got
                 self._emit("files", {"remote": key})
 
-        self._yapp[key] = yapp.Receiver(folder, sess.send_bytes, ask, on_state, on_progress)
+        self._yapp[key] = yapp.Receiver(folder, send, ask, on_state, on_progress)
 
     def answer_file(self, remote: str, accept: bool) -> None:
         answer = self._offers.pop(remote, None)
@@ -2014,13 +2146,25 @@ class Engine:
     def cancel_transfer(self, remote: str) -> None:
         handler = self._yapp.get(remote)
         if handler is not None:
-            handler.cancel()
+            with contextlib.suppress(ConnectionError, OSError):
+                handler.cancel()
             self._spawn(self._hang_up(remote))
 
     async def _hang_up(self, key: str) -> None:
+        if self._vara_session(key) and self.vara.state == vara_mod.CONNECTING and key not in self._yapp:
+            with contextlib.suppress(ConnectionError, OSError):
+                await self.vara.disconnect()
+            return
         await asyncio.sleep(3)  # the last packets and their acknowledgements first
+        if self._vara_session(key):
+            if self.vara.state in (vara_mod.CONNECTING, vara_mod.CONNECTED) and key not in self._yapp:
+                while self.vara.buffer > 0 and self.vara.state == vara_mod.CONNECTED:
+                    await asyncio.sleep(1)  # VARA still sending the end: not cut off
+                with contextlib.suppress(ConnectionError, OSError):
+                    await self.vara.disconnect()
+            return
         sess = self.sessions.get(key)
-        if sess is not None and sess.state == CONNECTED and key not in self._yapp:
+        if sess is not None and sess.state in (CONNECTING, CONNECTED) and key not in self._yapp:
             sess.disconnect()
 
     def _transfer_link_gone(self, key: str, reason: str) -> None:
@@ -2138,10 +2282,31 @@ class Engine:
         return bool(self.vara and self.vara.state != vara_mod.IDLE and self.vara.remote == key)
 
     def _vara_state(self, state: str, reason: str) -> None:
-        if self.vara and self.vara.remote:
-            self._terminal(self.vara.remote, "state", f"VARA: {reason}")
-            self._emit("state", {"remote": self.vara.remote, "state": state})
+        key = self.vara.remote if self.vara else ""
+        if key and key in self._yapp:  # a file transfer's session
+            handler = self._yapp[key]
+            if state == vara_mod.CONNECTED and isinstance(handler, yapp.Sender) and handler.state == "new":
+                handler.start()
+            elif state == vara_mod.IDLE:
+                self._transfer_link_gone(key, f"VARA: {reason}")
+            self._emit("files", {"remote": key})
+        elif key:
+            self._terminal(key, "state", f"VARA: {reason}")
+            self._emit("state", {"remote": key, "state": state})
         self._on_update()
+
+    def _vara_data(self, data: bytes) -> bool:
+        """A VARA session's data: a file transfer once one starts (YAPP), else text for the terminal."""
+        key = self.vara.remote if self.vara else ""
+        if not key:
+            return False
+        if key not in self._yapp and data[:2] == yapp.SI and self.config.files_accept:
+            self._start_receiving(key, self.vara.write)
+        handler = self._yapp.get(key)
+        if handler is None:
+            return False
+        handler.feed(data)
+        return True
 
     def _vara_text(self, text: str) -> None:
         if self.vara and self.vara.remote:
@@ -2242,6 +2407,22 @@ class Engine:
     def _chat_add(self, entry: dict[str, Any]) -> None:
         self.chat.append(entry)
         self._emit("chat", {"entry": entry})
+
+    def clear_chat(self) -> int:
+        """The whole packet chat forgotten (it cannot be brought back); returns how many lines went."""
+        n = len(self.chat)
+        self.chat.clear()
+        self._emit("chat_cleared", {"count": n})
+        return n
+
+    def chat_text(self) -> str:
+        """The packet chat as plain text, one line per message (date, time, callsign, text), for a .txt file."""
+        out = []
+        for e in self.chat:
+            when = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(e.get("time", 0)))
+            text = str(e.get("text", "")).replace("\n", "\n" + " " * 22)
+            out.append(f"{when}  {e.get('from', '')}: {text}")
+        return "\n".join(out) + ("\n" if out else "")
 
     async def send_chat(self, text: str) -> None:
         """Packet chat: just the text in a UI frame to CQ, direct (no digipeaters, nothing of APRS)."""

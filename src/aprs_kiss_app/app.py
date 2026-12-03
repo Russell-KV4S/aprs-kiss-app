@@ -25,7 +25,7 @@ import flet as ft
 from aprs_kiss_core import android_bt, backup, android_usb, ble, deviceid, drivedetect, history, ota, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
 from . import android_notify, ble_flet, charts, desktop_notify, nav_ui
-from aprs_kiss_core import diskguard, startmode
+from aprs_kiss_core import connection, diskguard, startmode
 from aprs_kiss_core.config import SESSION_ONLY, VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
 
 from . import theme
@@ -85,6 +85,16 @@ _LAST_SCREEN: list[str] = []  # the screen on show, for a new session in the sam
 COMPACT_WIDTH = 700  # narrower than this (a phone): the compact layout
 COMPACT_HEIGHT = 640  # … or lower than this (a small screen on a Raspberry Pi)
 
+
+def _phone_gps_screen(app) -> None:
+    """The app left the screen or came back: the phone's location follows."""
+    if getattr(app, "phone_gps", None):
+        try:
+            app.phone_gps.screen_changed()
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Phone location")
+
+
 class App:
     def __init__(self, page: ft.Page) -> None:
         self.page = page
@@ -96,10 +106,12 @@ class App:
         self._history: list[str] = []  # the screens shown before, for the back gesture
         self._flush_pending = False
         self._closing = False
+        self._save_lock = asyncio.Lock()
         self.update_state = updates.UpdateState()
         self._desktop_dark: bool | None = None
         self._building = False
         self._disk_told = 0.0
+        _WATCH_PAUSED[:] = [self.screen_hidden]
         self.compact = False  # a phone: a menu sliding in from the side instead of the rail, a slimmer top bar
 
     # ─── start and stop ───────────────────────────────────────────────────
@@ -146,15 +158,15 @@ class App:
             config = Config.from_dict({**config.to_dict(), "connection": "tcp"}).validate()
         if config.gps_source == "phone" and not self.mobile:  # settings copied from a phone
             config = Config.from_dict({**config.to_dict(), "gps_source": "manual"}).validate()
-        if self.mobile and config.gps_source == "manual" and not config.has_position:
-            # a phone with no position typed in: its own GPS, so the map and the beacon know where we are
-            config = Config.from_dict({**config.to_dict(), "gps_source": "phone"}).validate()
         if self.mobile and (config.bbs_enabled or config.connection == "serial" or config.gps_source == "usb"):
             # what a phone does not do: BBS SERVER, a USB GPS; a serial TNC is reached through USB instead
             config = Config.from_dict({**config.to_dict(), "bbs_enabled": False,
                                        "connection": ("usb" if android_usb.available() else "tcp")
                                        if config.connection == "serial" else config.connection,
-                                       "gps_source": "manual"}).validate()
+                                       "gps_source": "manual" if config.gps_source == "usb" else config.gps_source}).validate()
+        if self.mobile and config.gps_source == "manual" and not config.has_position:
+            # a phone with no position typed in: its own GPS, so the map and the beacon know where we are
+            config = Config.from_dict({**config.to_dict(), "gps_source": "phone"}).validate()
         start_tx = False
         if not self.mobile and not shared.engine() and not _STARTED:
             # computers: what runs after the start (Settings › App, or --start MODE for this run only)
@@ -163,15 +175,16 @@ class App:
             if once:
                 SESSION_ONLY.update(changed)
             if changed:
-                await asyncio.to_thread(save_config, config, self.folder)
+                await self._save_config(config)
             _STARTED.append(True)
         if shared.engine():  # the station server: one engine for every browser, running already
             self.engine = shared.engine()
             config = self.engine.config
         else:
+            Engine.on_phone = self.mobile  # TAK on the network: to ATAK on this phone, not the multicast group
             self.engine = Engine(config, self.folder)
         if config.map_paths:  # imported offline maps: opened before the map is drawn
-            failed = await asyncio.to_thread(offline_map.set_custom_maps, config.map_paths)
+            failed = await asyncio.to_thread(offline_map.set_custom_maps, config.map_paths, config.map_auto_order)
             for path, err in failed:
                 _LOGGER.warning("Offline map %s cannot be used: %s", path, err)
         self.sounds = Sounds(self)
@@ -211,7 +224,8 @@ class App:
         page.run_task(self._check_updates_later)
         page.run_task(self._device_db)
         page.run_task(self._watch_internet)
-        page.run_task(backup_ui.daily, self)
+        if not self.mobile:
+            page.run_task(backup_ui.daily, self)
 
     async def _on_window_event(self, e: ft.WindowEvent) -> None:
         if e.type == ft.WindowEventType.CLOSE:
@@ -264,9 +278,20 @@ class App:
         if self._closing:
             return
         self._closing = True
+        if getattr(self, "phone_gps", None):
+            with contextlib.suppress(Exception):
+                self.phone_gps.stop()
+        if self.__dict__.get("_multicast_on"):
+            self._multicast_on = False
+            with contextlib.suppress(Exception):
+                android_notify.multicast(False)
+        remove = getattr(self, "_remove_listener", None)
+        if remove:
+            self._remove_listener = None
+            with contextlib.suppress(Exception):
+                remove()
         if shared.engine():  # the station server: the engine goes on for the other browsers and the radio
             _LOGGER.info("Web session ends")
-            self._remove_listener()
             return
         _LOGGER.info("Session ends: stopping the engine")
         if self.engine:
@@ -292,14 +317,19 @@ class App:
         page.update()
         await App(page).start()
 
+    async def _save_config(self, config: Config) -> None:
+        async with self._save_lock:
+            await asyncio.to_thread(save_config, config, self.folder)
+
     async def apply_config(self, config: Config) -> None:
-        shown = ("language", "units_distance", "units_temperature", "units_pressure",  # the screens are built again
+        shown = ("language", "units_distance", "units_temperature", "units_pressure",
+                 "date_format", "clock_format",  # the screens are built again
                  "mic_e_status")  # the EMERGENCY chip in the top bar
         language_changed = any(getattr(config, k) != getattr(self.engine.config, k) for k in shown)
         old = self.engine.config
         mode_changed = (config.bbs_enabled, config.tak_enabled) != (old.bbs_enabled, old.tak_enabled)
         t0 = time.monotonic()
-        await asyncio.to_thread(save_config, config, self.folder)
+        await self._save_config(config)
         await self.engine.reconfigure(config)
         self.phone_gps.sync()
         await self.apply_screen()
@@ -307,7 +337,8 @@ class App:
         if language_changed or mode_changed:
             self.build()
             # stay in the section whose switch was turned (on or off)
-            self.select(("tak" if config.tak_enabled != old.tak_enabled else "bbs") if mode_changed else "settings")
+            target = ("tak" if config.tak_enabled != old.tak_enabled else "bbs") if mode_changed else "settings"
+            self.select(target if self.has_view(target) else "settings")
         self.toast(self.t("saved"))
         self.refresh_now()
         if shared.engine():  # the station server: other browsers show the new settings too
@@ -322,14 +353,14 @@ class App:
         self.refresh_now()
 
     async def send_position_text(self, lat: float, lon: float, where: str, locator: bool = False) -> None:
-        """A position (picked on the map) to everybody in the chat, or into a message being written;
+        """A position (picked on the map) into the chat line or a message being written – never sent by itself;
         as coordinates, or as a Maidenhead locator ("LOC JO70XQ")."""
         from aprs_kiss_core.geotext import position_to_locator, write_position  # noqa: PLC0415
 
         text = f"LOC {position_to_locator(lat, lon)}" if locator else write_position(lat, lon)
         if where == "chat":
-            if await self.guard(self.engine.send_chat(text)):
-                self.toast(self.t("pos_sent_chat"))
+            self.select("chat")  # built first, then the text into its line
+            self.view("chat").insert_text(text)
         else:
             self.view("messages").insert_text(text)
             self.select("messages")
@@ -503,11 +534,12 @@ class App:
     _on_air_until = 0.0
 
     _is_sent_until = 0.0
-    IS_FLASH_SECONDS = 1.0
+    IS_FLASH_SECONDS = 2.0  # (was 1 s: easy to miss)
+    TX_FLASH_FACTOR = 2.0  # the TX lamp stays red twice the time on air (at least 2 s): easy to miss otherwise
 
     def _on_air(self, line: str) -> None:
-        """A frame went out by radio: the TX lamp is all red for about as long as it takes on air.
-        Sent to APRS-IS: the IS lamp is all red for a second."""
+        """A frame went out by radio: the TX lamp is all red for twice as long as it takes on air.
+        Sent to APRS-IS: the IS lamp is all red for two seconds."""
         if " >> " not in line[:12]:
             return
         if "[IS] " in line[12:18]:
@@ -518,7 +550,7 @@ class App:
                 pass
             return
         conf = self.engine.config
-        seconds = max(1.0, (len(line) - 12) * 8 / 1200 + (conf.txdelay_ms or 300) / 1000)  # 1200 Bd packet
+        seconds = self.TX_FLASH_FACTOR * max(1.0, (len(line) - 12) * 8 / 1200 + (conf.txdelay_ms or 300) / 1000)  # 1200 Bd
         self._on_air_until = max(self._on_air_until, time.monotonic() + seconds)
         try:
             self.page.run_task(self._off_air, seconds)
@@ -884,13 +916,15 @@ class App:
             else ft.Padding.symmetric(horizontal=16, vertical=6),
             bgcolor=ft.Colors.SURFACE_CONTAINER,
         )
+        self.rail_divider = ft.VerticalDivider(width=1)
+        self.rail_box.visible = self.rail_divider.visible = not self.side_menu
         self.page.controls.clear()
         self.page.add(
             ft.SafeArea(
                 ft.Row(
-                    ([] if self.side_menu else [self.rail_box, ft.VerticalDivider(width=1)])
-                    + [ft.Column([status, ft.Stack([self.holders[i] for i in stacked], expand=True)],
-                                 expand=True, spacing=0)],
+                    [self.rail_box, self.rail_divider,
+                     ft.Column([status, ft.Stack([self.holders[i] for i in stacked], expand=True)],
+                               expand=True, spacing=0)],
                     expand=True,
                     spacing=0,
                 ),
@@ -1009,7 +1043,10 @@ class App:
             if not self._building:  # a tap in the menu, not the screen being put together
                 self.toast(self.t("call_required"), error=True)
                 self.page.run_task(self.view("settings").require_call)
-        index = next(i for i, v in enumerate(self.views) if v.key == key)
+        index = next((i for i, v in enumerate(self.views) if v.key == key), None)
+        if index is None:
+            index = 0
+            key = self.views[0].key
         _LAST_SCREEN[:] = [key]
         self.current = index
         chosen = self._menu_index(self.views[index])
@@ -1047,6 +1084,8 @@ class App:
             self._notify_message(data)
         elif kind == "chat" and not data.get("entry", {}).get("out"):
             self._notify_chat(data["entry"])
+        elif kind == "ota" and data.get("entry", {}).get("kind") == "in":
+            self._notify_ota(data["entry"])
         elif kind == "file_offer":
             self._file_offer(data)
         elif kind == "station_alert":
@@ -1114,6 +1153,8 @@ class App:
     def _schedule_flush(self) -> None:
         if self._flush_pending or self._closing:
             return
+        if self.screen_hidden() and not getattr(getattr(self, "nav", None), "target", None):
+            return
         if getattr(getattr(self.page, "session", None), "connection", True) is None:
             return  # the browser went away (web): a task for it would never run (and warn)
         self._flush_pending = True
@@ -1132,6 +1173,15 @@ class App:
             return
         if getattr(getattr(self.page, "session", None), "connection", True) is None:
             return  # the browser went away (web): nothing to draw until it reconnects
+        if self.screen_hidden():  # drawn again on resume; only what must go on meanwhile
+            for v in self.views:
+                if v.built:
+                    try:
+                        v.refresh_hidden()
+                    except Exception:  # noqa: BLE001
+                        _LOGGER.exception("Refreshing %s in the background failed", v.key)
+            return
+        _WATCH_WAKE.set()
         self._update_status()
         try:
             self.views[self.current].refresh()
@@ -1146,7 +1196,7 @@ class App:
             await asyncio.sleep(TICK_SECONDS)
             n += 1
             try:  # the app's clock must never stop: an error is logged, the next tick comes anyway
-                if n % THEME_EVERY == 0 and self.engine.config.theme == "auto":
+                if n % THEME_EVERY == 0 and self.engine.config.theme == "auto" and not self.mobile:
                     await self.apply_theme()
                 self.refresh_now()
                 if _DISK_LOW and _DISK_LOW[-1] > self._disk_told:  # the disk is nearly full: said once an hour
@@ -1158,12 +1208,36 @@ class App:
                 if not self._notify_asked and self.android and self._foreground and self.engine.config.configured:
                     self._notify_asked = True  # Android 13+: notifications (new messages) need a yes
                     android_notify.ask_permission()
+                if self.android:  # TAK users on the network: Android drops multicast without a lock
+                    want = bool(self.engine.takgate and self.engine.config.tak_net_in)
+                    if want != self.__dict__.get("_multicast_on", False):
+                        self._multicast_on = want
+                        android_notify.multicast(want)
+                if getattr(self, "phone_gps", None):
+                    self.phone_gps.check()  # the tracker or navigation switched: fixes closer or further apart
                 self._road_check()
                 self._drive_check()
                 self._stand_check()
                 self._ota_watch()
+                self._bt_silent_check()
             except Exception:  # noqa: BLE001 - a warning is not worth stopping the app's clock
                 logging.getLogger(__name__).exception("Road alerts")
+
+    def _bt_silent_check(self) -> None:
+        """macOS: a Bluetooth serial port open for 30 s without a single byte – say what usually helps (#6).
+        Once per connection."""
+        conn, conf = self.engine.connection, self.engine.config
+        since = conn.connected_since
+        if (not since or conn.bytes_in or time.time() - since < connection.SILENT_BT_SECONDS
+                or self.__dict__.get("_bt_silent_told") == since
+                or not connection.mac_bluetooth_port(conf.connection, conf.device, sys.platform)):
+            return
+        self._bt_silent_told = since
+        self.show_dialog(ft.AlertDialog(
+            title=ft.Row([ft.Icon(ft.Icons.BLUETOOTH_DISABLED, color=ft.Colors.ERROR),
+                          ft.Text(self.t("bt_silent_title"))], spacing=8),
+            content=ft.Text(self.t("bt_silent_text", device=conf.device), width=460),
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.page.pop_dialog())]))
 
     async def apply_theme(self) -> None:
         if self.engine.config.theme == "auto":
@@ -1176,14 +1250,18 @@ class App:
     def set_menu_hidden(self, hidden: bool) -> None:
         """From Settings (a computer): the menu behind ☰ or the rail, at once and saved."""
         self.engine.config.menu_hidden = bool(hidden)
-        self.page.run_task(asyncio.to_thread, save_config, self.engine.config, self.folder)
-        self.build()
+        self.side_menu = self.compact or bool(self.engine.config.menu_hidden)
+        self.page.drawer = self.drawer if self.side_menu else None
+        self.menu_btn.visible = self.side_menu
+        self.rail_box.visible = self.rail_divider.visible = not self.side_menu
+        self._show_update()
+        self.save_config_soon()
         self.refresh_now()
 
     def set_theme(self, choice: str) -> None:
         """From Settings: applied at once and saved."""
         self.engine.config.theme = choice if choice in theme.MODES else "auto"
-        self.page.run_task(asyncio.to_thread, save_config, self.engine.config, self.folder)
+        self.save_config_soon()
         self.page.run_task(self.apply_theme)
 
     def _update_status(self) -> None:
@@ -1297,11 +1375,17 @@ class App:
         value = getattr(state, "value", state)
         _LOGGER.info("Lifecycle: %s (screen %s)", value, getattr(self, "current", None))
         if value in ("resume", "show"):
-            if not self._foreground:
+            was_bg = not self._foreground
+            self._foreground = True
+            if was_bg:
+                _phone_gps_screen(self)
                 self._resumed_at = time.monotonic()
                 with contextlib.suppress(Exception):  # back on screen: the whole screen sent again, fresh
                     self.refresh_now()
-            self._foreground = True
+                for v in getattr(self, "views", []):
+                    if v.built:
+                        with contextlib.suppress(Exception):
+                            v.resumed()
             with contextlib.suppress(Exception):  # a radio plugged in meanwhile: connect it now
                 self.engine.connection.retry_now()
             if getattr(self, "_open_pending", None):  # a message notification was tapped (or the app opened)
@@ -1316,9 +1400,18 @@ class App:
                 self._offer_tracker_off()
         elif value in ("pause", "hide", "detach"):
             if self._foreground:
+                with contextlib.suppress(Exception):  # the OTA bot's unread answers: in the notifications too
+                    if self.android and self.has_view("ota") and self.current_key != "ota":
+                        self._ota_notice()
                 with contextlib.suppress(Exception):  # unread messages left on screen: they stay in the notifications
                     self._unread_notice()
             self._foreground = False
+            _phone_gps_screen(self)
+
+    def screen_hidden(self) -> bool:
+        """A phone app not on screen: nothing drawn would be seen, and drawing it (with the background service
+        keeping the app running) only costs battery. A computer's window behind others goes on drawing."""
+        return self.mobile and not self._foreground
 
     def _checking_paused(self) -> bool:
         """In the background (or just back) a phone may cut the app off the network for a while
@@ -1333,9 +1426,11 @@ class App:
         fails, first = 0, True
         while not self._closing:
             if self._checking_paused():
-                await asyncio.sleep(5)
+                await asyncio.sleep(self.RESUME_GRACE if not self._foreground else 5)
                 continue
             up = await asyncio.to_thread(self._internet_up)
+            if self._closing:
+                return
             if self._checking_paused():
                 continue  # it went to the background while asking: the answer means nothing
             fails = 0 if up else fails + 1
@@ -1352,7 +1447,7 @@ class App:
     async def set_map_files(self, paths: list[str]) -> list:
         """The imported offline maps changed (settings): reopen them and redraw the maps."""
         self.engine.config.map_files = "\n".join(paths)
-        failed = await asyncio.to_thread(offline_map.set_custom_maps, paths)
+        failed = await asyncio.to_thread(offline_map.set_custom_maps, paths, self.engine.config.map_auto_order)
         self.base_maps_changed()
         self.save_config_soon()
         return failed
@@ -1402,6 +1497,10 @@ class App:
         """Once a day at most, a while after the start so it does not slow it down."""
         self.update_state = await asyncio.to_thread(updates.load, self.folder)
         self._show_update()
+        if self.android:  # a package of an update that went in only takes space now
+            from . import android_update  # noqa: PLC0415
+
+            await asyncio.to_thread(android_update.clean)
         await asyncio.sleep(10)
         if self.engine.config.check_updates and not self._closing and not distribution.store_updates():
             await self.check_updates(force=False)
@@ -1459,6 +1558,11 @@ class App:
         return st.apk_url if self.android and st.apk_url else st.url
 
     async def _open_release(self) -> None:
+        if self.android and self.update_state.apk_url and not distribution.store_updates():
+            from . import update_ui  # noqa: PLC0415 - downloaded and installed by the app itself
+
+            await update_ui.run(self)
+            return
         url = self.update_url()
         await ft.UrlLauncher().launch_url(url)
         if url.endswith(".apk"):
@@ -1483,7 +1587,7 @@ class App:
 
     def save_config_soon(self) -> None:
         """Save a view-only choice in the background; the connection is not restarted."""
-        self.page.run_task(asyncio.to_thread, save_config, self.engine.config, self.folder)
+        self.page.run_task(self._save_config, self.engine.config)
 
     def set_show_internet(self, value: bool) -> None:
         """Map and station list share this choice; it is saved, the connection is not restarted."""
@@ -1845,7 +1949,37 @@ class App:
         if self.mobile or getattr(self.page, "web", False):
             return False  # iOS: the app does not run in the background; a browser: no system of ours
         return desktop_notify.notify(title, f"{text}\n{sub}" if sub else text,
-                                     "chat" if nid == android_notify.CHAT_ID else "message")
+                                     {android_notify.CHAT_ID: "chat", android_notify.OTA_MSG_ID: "ota"}.get(nid, "message"))
+
+    def _notify_ota(self, entry: dict[str, Any]) -> None:
+        """The APRS OTA bot answered (a chaser on our op, a QSL, an award…): like a message – a notification
+        while nobody looks (a tap opens APRS OTA), a bar in the window when another screen is open."""
+        if not self.has_view("ota"):
+            return
+        if self._away():
+            self._ota_notice(entry.get("text", ""))
+            return
+        if self.current_key == "ota":
+            return
+        self.sounds.play("message")
+        self.toast(f"APRS OTA: {entry.get('text', '')}", seconds=8)
+
+    def _ota_notice(self, text: str = "") -> None:
+        """The bot's unread answers in the notifications (Android: it stays until APRS OTA is opened)."""
+        unread = self.engine.ota_unread()
+        if not unread:
+            if self.android:
+                android_notify.cancel(android_notify.OTA_MSG_ID)
+            return
+        if not text:
+            text = next((x.get("text", "") for x in reversed(self.engine.ota) if x.get("kind") == "in"), "")
+        if self._system_notify("APRS OTA", text, android_notify.OTA_MSG_ID, unread) and self.android:
+            self._open_pending = ("ota", "")
+
+    def ota_read(self) -> None:
+        """APRS OTA opened: its notification goes."""
+        if self.android:
+            android_notify.cancel(android_notify.OTA_MSG_ID)
 
     def _notify_chat(self, entry: dict[str, Any]) -> None:
         """A chat line while nobody looks: a notification (on screen the chat shows it)."""
@@ -1886,6 +2020,7 @@ class App:
             return
         android_notify.cancel(android_notify.MESSAGE_ID)
         android_notify.cancel(android_notify.CHAT_ID)
+        android_notify.cancel(android_notify.OTA_MSG_ID)
         key, call = pending
         if not self.has_view(key):
             return
@@ -2316,9 +2451,17 @@ def _log_to_file() -> None:
         threading.Thread(target=_watch_loop, args=(loop,), daemon=True, name="loop-watch").start()
 
 
-def _watch_loop(loop: asyncio.AbstractEventLoop, every: float = 5, stuck: float = 10) -> None:
+_WATCH_PAUSED: list[Callable[[], bool]] = []
+_WATCH_WAKE = threading.Event()
+
+
+def _watch_loop(loop: asyncio.AbstractEventLoop, every: float = 5, stuck: float = 10,
+                paused: Callable[[], bool] | None = None, wake: threading.Event | None = None,
+                idle_every: float = 60) -> None:
     """Is the app's event loop alive? Every few seconds it is asked to tick; when it has not for a while
     (something blocks it: then no tap, no back, no menu works), what every thread is doing goes to the log."""
+    paused_fn = paused if paused is not None else (lambda: bool(_WATCH_PAUSED and _WATCH_PAUSED[0]()))
+    wake_ev = wake if wake is not None else _WATCH_WAKE
     last = [time.monotonic()]
     reported = False
 
@@ -2326,6 +2469,13 @@ def _watch_loop(loop: asyncio.AbstractEventLoop, every: float = 5, stuck: float 
         last[0] = time.monotonic()
 
     while not loop.is_closed():
+        if paused_fn():
+            wake_ev.clear()
+            if paused_fn():
+                wake_ev.wait(timeout=idle_every)
+                last[0] = time.monotonic()
+                reported = False
+                continue
         with contextlib.suppress(RuntimeError):
             loop.call_soon_threadsafe(beat)
         time.sleep(every)

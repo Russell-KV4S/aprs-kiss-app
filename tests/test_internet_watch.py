@@ -91,6 +91,25 @@ class InternetWatchTest(unittest.IsolatedAsyncioTestCase):
         app._resumed_at = time.monotonic() - App.RESUME_GRACE - 1
         self.assertFalse(app._checking_paused())
 
+    async def test_lifecycle_resume_sets_foreground_before_refresh(self):
+        seen_fg = []
+        app = FakeApp([True])
+        app._foreground = False
+        app.refresh_now = lambda: seen_fg.append(app._foreground)
+        app._lifecycle(types.SimpleNamespace(state="resume"))
+        self.assertEqual(seen_fg, [True])
+
+    async def test_watch_internet_stops_cleanly_when_closing_during_check(self):
+        app = FakeApp([False])
+
+        def close_during_check():
+            app._closing = True
+            return False
+
+        app._internet_up = close_during_check
+        await run(app, 5)
+        self.assertEqual(app.changes, [])
+
 
 if __name__ == "__main__":
     unittest.main()

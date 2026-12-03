@@ -130,9 +130,9 @@ class BleKissService extends FletService {
       (s) => BleUuidParser.compareStrings(s, kissService) || BleUuidParser.compareStrings(s, uartService) ||
           BleUuidParser.compareStrings(s, nusService));
 
-  /// Finds the device by a short scan when this run has not seen it yet (iOS knows a device only so).
+  /// Finds the device by a short scan when this run has not seen it yet (iOS/macOS need this; Android connects by MAC).
   Future<void> _find(String id) async {
-    if (_seen.containsKey(id)) return;
+    if (defaultTargetPlatform == TargetPlatform.android || _seen.containsKey(id)) return;
     final done = Completer<void>();
     final sub = UniversalBle.scanStream.listen((d) {
       _seen[d.deviceId] = d;

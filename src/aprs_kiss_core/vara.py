@@ -22,6 +22,11 @@ RECONNECT_SECONDS = 10.0
 IDLE, CONNECTING, CONNECTED, DISCONNECTING = "idle", "connecting", "connected", "disconnecting"
 
 
+def _norm_call(call: str) -> str:
+    c = call.strip().upper()
+    return c[:-2] if c.endswith("-0") else c
+
+
 class VaraClient:
     """Keeps the TCP link to VARA up and runs one session through it.
 
@@ -40,6 +45,11 @@ class VaraClient:
         self.remote = ""
         self.busy = self.ptt = False
         self.buffer = 0
+        self.written = 0
+        self.listen = False  # answer connect requests (a file or a keyboard chat from another station)
+        # raw data of the session first (a file transfer, YAPP): True = taken, not text for the terminal
+        self.on_data: Callable[[bytes], bool] | None = None
+        self.written = 0  # bytes handed to VARA in this session (with BUFFER: how much went on the air)
         self._cmd_w: asyncio.StreamWriter | None = None
         self._data_w: asyncio.StreamWriter | None = None
         self._task: asyncio.Task | None = None
@@ -66,6 +76,7 @@ class VaraClient:
         self._cmd_w = self._data_w = None
         self.busy = self.ptt = False
         self.buffer = 0
+        self.written = 0
         if self.link_up:
             self.link_up = False
             self._status()
@@ -87,7 +98,7 @@ class VaraClient:
             readers: list[asyncio.Task] = []
             try:
                 await self.command(f"MYCALL {self.mycall}")
-                await self.command("LISTEN OFF")
+                await self.command(f"LISTEN {'ON' if self.listen else 'OFF'}")
                 readers = [asyncio.create_task(self._read_cmd(cmd_r)), asyncio.create_task(self._read_data(data_r))]
                 done, _ = await asyncio.wait(readers, return_when=asyncio.FIRST_COMPLETED)
                 for t in done:
@@ -123,6 +134,8 @@ class VaraClient:
             chunk = await reader.read(4096)
             if not chunk:
                 return
+            if self.on_data and self.on_data(chunk):
+                continue
             self._on_text(chunk.decode("utf-8", "replace"))
 
     # ─── VARA → us ────────────────────────────────────────────────────────
@@ -131,11 +144,17 @@ class VaraClient:
         word, _, rest = line.partition(" ")
         word = word.upper()
         if word == "CONNECTED":
-            parts = rest.split()
-            self.remote = parts[1] if len(parts) > 1 else self.remote
+            parts = [_norm_call(x) for x in rest.split()]  # CONNECTED <from> <to> [bandwidth]: the other one is them
+            me = _norm_call(self.mycall)
+            if len(parts) > 1:
+                self.remote = parts[0] if parts[1] == me and parts[0] != me else parts[1]
+            elif parts:
+                self.remote = parts[0]
+            self.written = 0
             self._set(CONNECTED, f"connected to {self.remote}")
         elif word == "DISCONNECTED":
             self.buffer = 0
+            self.written = 0
             self._set(IDLE, "disconnected")
         elif word == "PENDING":
             self._set(self.state, "connect request on the air")
@@ -192,6 +211,23 @@ class VaraClient:
         elif self.state == CONNECTED:
             await self.command("DISCONNECT")
             self._set(DISCONNECTING, "disconnecting")
+
+    async def set_listen(self, on: bool) -> None:
+        """Answer connect requests or not (said to VARA at once when it is reachable)."""
+        self.listen = on
+        if self._cmd_w:
+            await self.command(f"LISTEN {'ON' if on else 'OFF'}")
+
+    def write(self, data: bytes) -> None:
+        """Bytes into the session (a file transfer); VARA takes care of the delivery."""
+        if self.state != CONNECTED or not self._data_w:
+            raise ConnectionError("Not connected")
+        self._data_w.write(data)
+        self.written += len(data)
+
+    def delivered(self) -> int:
+        """Bytes of this session that left VARA's buffer (sent on the air)."""
+        return max(0, self.written - self.buffer)
 
     async def send(self, text: str) -> None:
         if self.state != CONNECTED or not self._data_w:

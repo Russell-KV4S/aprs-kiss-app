@@ -20,11 +20,11 @@ from aprs_kiss_core.aprsis import licence_confirmed
 from aprs_kiss_core.config import Config, is_placeholder_call
 from aprs_kiss_core.startmode import MODES as START_MODES
 
-from .. import distribution, i18n, manual, offline_map
+from .. import distribution, i18n, manual, offline_map, tak_iconset
 from ..backup_ui import BackupSection
 from ..i18n import LANGUAGES, TEXTS, ssid_labels
 from ..symbols import SYMBOLS
-from .base import View, short_path, walkie_talkie
+from .base import View, edit_templates, short_path, walkie_talkie
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -217,9 +217,14 @@ class SettingsView(View):
                                     editable=True,
                                     options=[ft.DropdownOption(key=b, text=b) for b in BAUDRATES])
         # Data2G (a free HF modem, its KISS port 8100): one tap fills it in
-        self.tcp_row = ft.Row([self.host, self.port,
-                               ft.TextButton(t("d2g_tnc"), icon=ft.Icons.SETTINGS_INPUT_ANTENNA,
-                                             tooltip=t("d2g_hint"), on_click=lambda _e: self._data2g("tnc"))],
+        # Data2G and VARA run on a computer only (no phone version): their buttons fill in this computer
+        modems = [] if self.app.mobile else [
+            ft.TextButton(t("d2g_tnc"), icon=ft.Icons.SETTINGS_INPUT_ANTENNA,
+                          tooltip=t("d2g_hint"), on_click=lambda _e: self._data2g("tnc")),
+            # VARA FM's KISS port: APRS and the packet chat over VARA
+            ft.TextButton(t("vara_kiss_tnc"), icon=ft.Icons.SETTINGS_INPUT_ANTENNA,
+                          tooltip=t("vara_kiss_hint"), on_click=lambda _e: self._data2g("vara_kiss"))]
+        self.tcp_row = ft.Row([self.host, self.port, *modems],
                               wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)
         # Direwolf: the sound card and the PTT; the app writes direwolf.conf and starts it
         cards = direwolf.sound_cards()
@@ -313,6 +318,15 @@ class SettingsView(View):
         self.tak_uvcore = ft.Checkbox(label=t("tak_uvcore"), value=c.tak_uvcore)
         self.tak_interval = ft.TextField(label=t("tak_interval"), value=str(c.tak_interval_min), width=440,
                                          keyboard_type=ft.KeyboardType.NUMBER, input_filter=ft.NumbersOnlyInputFilter())
+        # TAK on the network: APRS stations to ATAK / WinTAK as CoT, their users on our map
+        from aprs_kiss_core import takgate  # noqa: PLC0415
+        self.tak_net_out = ft.Checkbox(label=t("tak_net_out"), value=c.tak_net_out)
+        self.tak_net_rf_only = ft.Checkbox(label=t("tak_net_rf_only"), value=c.tak_net_rf_only)
+        self.tak_net_in = ft.Checkbox(label=t("tak_net_in"), value=c.tak_net_in)
+        self.tak_net_icons = ft.Checkbox(label=t("tak_net_icons"), value=c.tak_net_icons)
+        default = takgate.targets("", self.app.mobile)[0]
+        self.tak_net_targets = ft.TextField(label=t("tak_net_targets"), value=c.tak_net_targets, width=440,
+                                            hint_text=f"{default[0]}:{default[1]}")
         lang_index = 3 if t.language == "cs" else 2
         # profiles: up to three SSIDs, each with its own symbol; the active one is picked in the top bar
         items = profiles.load(c)
@@ -554,6 +568,7 @@ class SettingsView(View):
         self.send_altitude = ft.Checkbox(label=t("priv_altitude"), value=c.send_altitude)
         self.wl_password = ft.TextField(label=self.t("wl_password"), value=c.winlink_password, width=420, password=True,
                                         can_reveal_password=True, helper=self.t("wl_password_help"))
+        self._wl_password_synced = c.winlink_password
 
         self.error = ft.Text(color=ft.Colors.ERROR)
         self.intro = ft.Text(t("first_run"), color=ft.Colors.PRIMARY, visible=not c.configured)
@@ -589,16 +604,26 @@ class SettingsView(View):
                 _section(t("aprsis"), ft.Icons.PUBLIC, self.aprsis, self.licence_box, self.is_fields, self.is_state),
                 _section(t("tel_section"), ft.Icons.QUERY_STATS, ft.Row([self.tel_via, self.tel_minutes], wrap=True),
                          ft.Text(t("tel_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), self.tel_last, self.tel_graphs),
-                _section("VARA · Data2G", walkie_talkie(ft.Colors.PRIMARY), ft.Row([self.vara_host, self.vara_port], wrap=True),
+                # VARA FM / HF and Data2G: programs for a computer – nothing of them on a phone
+                *([] if self.app.mobile else [_section("VARA · Data2G", walkie_talkie(ft.Colors.PRIMARY), ft.Row([self.vara_host, self.vara_port], wrap=True),
                          ft.Text(t("vara_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                         ft.Text(t("vara_kiss_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          ft.Row([ft.OutlinedButton(t("d2g_vara"), icon=ft.Icons.SETTINGS_INPUT_ANTENNA,
                                                    on_click=lambda _e: self._data2g("vara")),
                                  ft.TextButton(t("d2g_docs"), icon=ft.Icons.OPEN_IN_NEW,
                                                on_click=lambda _e: self.app.page.run_task(
                                                    ft.UrlLauncher().launch_url, DATA2G_DOCS))], wrap=True),
-                         ft.Text(t("d2g_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
+                         ft.Text(t("d2g_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT))]),
                 _section(t("tak"), ft.Icons.RADAR, ft.Row([self.tak_callsign, self.tak_team, self.tak_role], wrap=True),
-                         self.tak_interval, self.tak_uvcore),
+                         self.tak_interval, self.tak_uvcore, ft.Divider(height=8),
+                         ft.Text(t("tak_net_title"), weight=ft.FontWeight.BOLD),
+                         ft.Text(t("tak_net_hint_phone" if self.app.mobile else "tak_net_hint"), size=12,
+                                 color=ft.Colors.ON_SURFACE_VARIANT),
+                         self.tak_net_out, self.tak_net_rf_only, self.tak_net_targets, self.tak_net_in,
+                         self.tak_net_icons,
+                         ft.Row([ft.OutlinedButton(t("tak_iconset_save"), icon=ft.Icons.DOWNLOAD,
+                                                   on_click=self._save_tak_iconset)]),
+                         ft.Text(t("tak_iconset_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
                 *([] if self.app.mobile else [_section(t("bbs"), ft.Icons.DNS, ft.Row([self.bbs_ssid]),
                          ft.Text(t("bbs_more"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          ft.Row([ft.OutlinedButton(t("bbs_more_open"), icon=ft.Icons.TUNE,
@@ -608,6 +633,10 @@ class SettingsView(View):
                          *([self.run_bg, ft.Text(t("bg_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)]
                            if self.app.mobile else []),
                          self.keep_screen),
+                _section(t("tpl_title"), ft.Icons.TEXT_SNIPPET_OUTLINED,
+                         ft.Text(t("tpl_settings_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                         ft.Row([ft.OutlinedButton(t("tpl_manage"), icon=ft.Icons.EDIT_OUTLINED,
+                                                   on_click=lambda _e: edit_templates(self.app))])),
                 _section(t("sounds"), ft.Icons.VOLUME_UP, *self.sound_boxes.values(),
                          ft.Row([ft.OutlinedButton(t("sound_test"), icon=ft.Icons.PLAY_ARROW,
                                                    on_click=self._test_sounds)])),
@@ -817,6 +846,7 @@ class SettingsView(View):
         self.device.options = self._port_options(self.device.value or "")
         if not self.device.options:
             self.app.toast(self.t("bt_none" if self.connection.value == "bt" else "no_ports"))
+        self.app.page.update()
 
     async def _scan_ble(self) -> None:
         """Bluetooth LE devices around (a few seconds), those offering KISS first."""
@@ -834,11 +864,29 @@ class SettingsView(View):
             self.device.value = found[0]  # the nearest one offering KISS (or the first one seen)
         self.app.page.update()
 
+    async def _save_tak_iconset(self, _e=None) -> None:
+        """Our APRS symbols as an icon set ZIP for ATAK / WinTAK (a computer writes it, a phone hands it over)."""
+        try:
+            data = await asyncio.to_thread(tak_iconset.build)
+            path = await ft.FilePicker().save_file(dialog_title=self.t("tak_iconset_save"),
+                                                   file_name="aprs-iconset.zip", allowed_extensions=["zip"],
+                                                   src_bytes=data)
+            if path and not self.app.mobile:  # a computer: the picker only gives the place
+                await asyncio.to_thread(Path(path).write_bytes, data)
+            if path or self.app.mobile:
+                self.app.toast(self.t("routes_saved", path=path) if path else self.t("tak_iconset_saved"))
+        except Exception as err:  # noqa: BLE001
+            self.app.toast(str(err), error=True)
+
     def _data2g(self, what: str) -> None:
         """Data2G on this computer, its default ports: KISS 8100 (APRS, broadcasts), VARA-compatible 8300 (sessions)."""
-        if what == "tnc":
+        if what in ("tnc", "vara_kiss"):
             self.connection.value, self.host.value, self.port.value = "tcp", "127.0.0.1", "8100"
             self._connection_changed(update=False)
+            if what == "vara_kiss":
+                self.app.toast(self.t("vara_kiss_set"), seconds=12)
+                self.app.page.update()
+                return
         else:
             self.vara_host.value, self.vara_port.value = "127.0.0.1", "8300"
         self.app.toast(self.t("d2g_set"))
@@ -932,6 +980,8 @@ class SettingsView(View):
         # hidden does not appear when made visible later (Flet), so the sentence could not be typed
         self.licence_box.visible = on and not self.engine.config.licence_confirmed
         self.is_fields.visible = on
+        if update:
+            self.app.page.update()
 
     def _show_gps_now(self) -> None:
         if not self.gps_now.visible:
@@ -944,7 +994,17 @@ class SettingsView(View):
         else:
             self.gps_now.value = f"{source}: {self.t('gps_nofix')}"
 
+    def _sync_wl_password(self) -> None:
+        """Keep the password field in step when it was entered or cleared from Winlink/Messages."""
+        saved = self.engine.config.winlink_password
+        if saved == self._wl_password_synced:
+            return
+        if (self.wl_password.value or "").strip() == self._wl_password_synced:
+            self.wl_password.value = saved
+        self._wl_password_synced = saved
+
     def refresh(self) -> None:
+        self._sync_wl_password()
         self._show_gps_now()
         self._show_tnc()
         s = self.engine.status().get("aprsis")
@@ -979,6 +1039,9 @@ class SettingsView(View):
         self.maps_list = ft.Column(spacing=0)
         self.maps_busy = ft.Row([ft.ProgressRing(width=16, height=16, stroke_width=2), ft.Text(t("maps_importing"))],
                                 visible=False)
+        # several maps over one place: the most detailed one on top by itself, or in the list's order (issue #1)
+        self.maps_auto = ft.Checkbox(label=t("maps_auto_order"), value=self.engine.config.map_auto_order,
+                                     on_change=self._maps_auto_changed)
         self._list_maps()
         # APRSdos maps drawn as APRSdos did: on black, with nothing else under them (applies at once)
         self.dos_retro = ft.Checkbox(label=t("maps_dos_retro"), value=self.engine.config.map_dos_retro,
@@ -986,7 +1049,9 @@ class SettingsView(View):
         return _section(t("maps_section"), ft.Icons.TERRAIN,
                         ft.Text(t("maps_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                         ft.Text(t("maps_dos_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-                        self.maps_list, self.maps_busy, self.dos_retro,
+                        self.maps_list, self.maps_busy, self.maps_auto,
+                        ft.Text(t("maps_auto_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                        self.dos_retro,
                         ft.Row([ft.OutlinedButton(t("maps_import"), icon=ft.Icons.FILE_OPEN, on_click=self._import_maps)],
                                wrap=True))
 
@@ -994,13 +1059,22 @@ class SettingsView(View):
         opened = {str(source.path): source for _, source in offline_map.custom_maps()}
         opened.update({str(m.path): m for m in offline_map.dos_maps()})  # APRSdos maps: describe() too
         rows = []
-        for path in self.engine.config.map_paths:
+        paths = self.engine.config.map_paths
+        manual = not self.engine.config.map_auto_order and len(paths) > 1
+        for i, path in enumerate(paths):
             source = opened.get(path)
+            arrows = [
+                ft.IconButton(ft.Icons.ARROW_UPWARD, tooltip=self.t("maps_up"), disabled=i == 0,
+                              on_click=lambda _e, i=i: self.app.page.run_task(self._move_map, i, -1)),
+                ft.IconButton(ft.Icons.ARROW_DOWNWARD, tooltip=self.t("maps_down"), disabled=i == len(paths) - 1,
+                              on_click=lambda _e, i=i: self.app.page.run_task(self._move_map, i, 1)),
+            ] if manual else []
             text = source.describe() if source else f"{Path(path).name} – {self.t('maps_broken')}"
             rows.append(ft.Row([
                 ft.Icon(ft.Icons.TERRAIN if source else ft.Icons.ERROR_OUTLINE, size=18,
                         color=ft.Colors.PRIMARY if source else ft.Colors.ERROR),
                 ft.Text(text, size=13, expand=True, tooltip=path),
+                *arrows,
                 ft.IconButton(ft.Icons.DELETE_OUTLINE, tooltip=self.t("maps_remove"),
                               on_click=lambda _e, p=path: self.app.page.run_task(self._remove_map, p)),
             ], vertical_alignment=ft.CrossAxisAlignment.CENTER))
@@ -1042,6 +1116,23 @@ class SettingsView(View):
             self.app.toast("\n".join(errors), seconds=12)
         elif added:
             self.app.toast(self.t("maps_added"), seconds=8)
+        self.app.page.update()
+
+    async def _maps_auto_changed(self, e) -> None:
+        self.engine.config.map_auto_order = bool(e.control.value)
+        await self.app.set_map_files(self.engine.config.map_paths)
+        self._list_maps()
+        self.app.page.update()
+
+    async def _move_map(self, i: int, step: int) -> None:
+        """The list's order is the drawing order when it is not automatic: the first map on top."""
+        paths = self.engine.config.map_paths
+        j = i + step
+        if not (0 <= i < len(paths) and 0 <= j < len(paths)):
+            return
+        paths[i], paths[j] = paths[j], paths[i]
+        await self.app.set_map_files(paths)
+        self._list_maps()
         self.app.page.update()
 
     def _dos_retro_changed(self, e) -> None:
@@ -1170,6 +1261,8 @@ class SettingsView(View):
             "tak_callsign": (self.tak_callsign.value or "").strip().upper(), "tak_team": self.tak_team.value or "Cyan",
             "tak_role": self.tak_role.value or "Team Member", "tak_interval_min": self.tak_interval.value or "0",
             "tak_uvcore": bool(self.tak_uvcore.value),
+            "tak_net_out": bool(self.tak_net_out.value), "tak_net_rf_only": bool(self.tak_net_rf_only.value),
+            "tak_net_in": bool(self.tak_net_in.value), "tak_net_icons": bool(self.tak_net_icons.value), "tak_net_targets": (self.tak_net_targets.value or "").strip(),
             "aprsis_enabled": self.aprsis.value, "aprsis_host": self.is_host.value, "aprsis_port": self.is_port.value,
             "aprsis_passcode": self.passcode.value, "aprsis_radius_km": self._radius_km(),
             "aprsis_filter": self.is_filter.value or "", "aprsis_filters": self._is_filters(),
@@ -1245,6 +1338,7 @@ class SettingsView(View):
         """Something changed in the form and not saved yet."""
         if not self.built:
             return False
+        self._sync_wl_password()
         _call, data = self._form()
         try:
             # both normalised: settings saved by an older version (profiles without their own comment)
@@ -1256,6 +1350,7 @@ class SettingsView(View):
 
     async def _save(self, _e) -> bool:
         """Check and apply the form; True when it was saved."""
+        self._sync_wl_password()
         old = self.engine.config
         call, data = self._form()
         try:
@@ -1274,10 +1369,12 @@ class SettingsView(View):
             conf = Config.from_dict(data).validate()
         except ValueError as err:
             self.error.value = f"{self.t('invalid')}: {err}"
+            self.app.page.update()
             return False
         self.error.value = ""
         if self._dup_ssid:
             self.error.value = self.t("profile_dup")
+            self.app.page.update()
             return False
         if not call:  # the one thing that is needed
             self.error.value = self.t("call_required")
@@ -1285,12 +1382,15 @@ class SettingsView(View):
             return False
         if data["gps_source"] == "usb" and not data["gps_device"]:
             self.error.value = f"{self.t('invalid')}: {self.t('gps_device')}"
+            self.app.page.update()
             return False
         if (data["gps_source"] == "usb" and data["connection"] == "serial"
                 and data["gps_device"] == data["device"]):
             self.error.value = f"{self.t('invalid')}: {self.t('gps_same_port')}"
+            self.app.page.update()
             return False
         await self.app.apply_config(conf)
+        self._wl_password_synced = conf.winlink_password
         self._mark_call()
         self._aprsis_changed()  # the licence sentence, once typed, goes away
         self._api_changed(update=False)  # running now (or why not)

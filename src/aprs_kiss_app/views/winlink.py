@@ -12,7 +12,7 @@ import flet as ft
 
 from aprs_kiss_core import units, wl2k
 
-from .base import View
+from .base import View, template_menu
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -232,7 +232,9 @@ class WinlinkView(View):
 
     async def _save(self, f: wl2k.Attachment) -> None:
         try:
-            await ft.FilePicker().save_file(file_name=f.name, src_bytes=f.data)
+            path = await ft.FilePicker().save_file(file_name=f.name, src_bytes=f.data)
+            if path and not self.app.mobile:
+                await asyncio.to_thread(Path(path).write_bytes, f.data)
         except Exception as err:  # noqa: BLE001 – no picker (some web setups)
             self.app.toast(str(err), error=True)
 
@@ -283,21 +285,30 @@ class WinlinkView(View):
 
         async def attach(_e) -> None:
             try:
-                picked = await ft.FilePicker().pick_files(dialog_title=t("wm_attach"))
+                picked = await ft.FilePicker().pick_files(
+                    dialog_title=t("wm_attach"),
+                    with_data=bool(self.app.mobile or getattr(self.app.page, "web", False)))
             except Exception as err:  # noqa: BLE001
                 _LOGGER.warning("File picker failed: %s", err)
                 picked = None
-            if not picked or not picked[0].path:
+            if not picked:
                 return
-            try:
-                data = await asyncio.to_thread(Path(picked[0].path).read_bytes)
-            except OSError as err:
-                self.app.toast(str(err), error=True)
+            f = picked[0]
+            raw = getattr(f, "bytes", None)
+            if raw is not None:
+                data = bytes(raw)
+            elif f.path:
+                try:
+                    data = await asyncio.to_thread(Path(f.path).read_bytes)
+                except OSError as err:
+                    self.app.toast(str(err), error=True)
+                    return
+            else:
                 return
             if len(data) > MAX_ATTACH:
                 self.app.toast(t("wm_too_big", size=_size(MAX_ATTACH)), error=True)
                 return
-            attached.append(wl2k.Attachment(picked[0].name, data))
+            attached.append(wl2k.Attachment(f.name, data))
             show_files()
             self.app.page.update()
 
@@ -323,7 +334,10 @@ class WinlinkView(View):
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Text(t("wm_new")),
             content=ft.Column([to_f, cc_f, subj_f, body_f,
-                               ft.Row([ft.TextButton(t("wm_attach"), icon=ft.Icons.ATTACH_FILE, on_click=attach)]),
+                               ft.Row([ft.TextButton(t("wm_attach"), icon=ft.Icons.ATTACH_FILE, on_click=attach),
+                                       template_menu(self.app, body_f, call=lambda: next(
+                                           iter(a.strip() for a in (to_f.value or "").split(",") if a.strip()),
+                                           None))]),
                                chips, error], tight=True, spacing=8, width=600, scroll=ft.ScrollMode.AUTO),
             actions=[ft.TextButton(t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
                      ft.TextButton(t("wm_later"), icon=ft.Icons.OUTBOX, on_click=lambda _e: queue(False)),

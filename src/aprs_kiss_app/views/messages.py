@@ -13,13 +13,14 @@ import flet as ft
 
 from aprs_kiss_core.aprs import MAX_MESSAGE_PARTS, message_parts
 from aprs_kiss_core.config import VERSION
-from aprs_kiss_core.geotext import find_callsigns, find_positions, position_to_locator, resolve_callsign, write_position
+from aprs_kiss_core.geotext import find_callsigns, find_positions, position_to_locator, resolve_callsign
 from aprs_kiss_core import nets as nets_mod
 from aprs_kiss_core import units, winlink
 from aprs_kiss_core.services import SERVICES
 from aprs_kiss_core.spotting import CAMILLA, GATEWAY_NAMES, MODES, PROGRAMS, Spot, SpotError, build as build_spot, default_gateway, gateways_for
 
-from .base import View, ViaPicker, bearing, clock, distance_km, distance_short, message_text
+from .base import (View, ViaPicker, bearing, clock, distance_km, distance_short, insert_text, message_text,
+                   position_menu, template_menu)
 
 MAX_TEXT = 67  # APRS message text limit
 STATE_ICONS = {
@@ -126,8 +127,9 @@ class MessagesView(View):
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
                 self.to,
                 self.text,
-                ft.Row([self.via, ft.IconButton(ft.Icons.MY_LOCATION, tooltip=self.t("pos_insert_mine"),
-                                                on_click=self._insert_mine),
+                ft.Row([self.via, position_menu(self.app, self._insert_position),
+                        template_menu(self.app, self._insert_position,
+                                      call=lambda: self.selected or (self.to.value or "").strip().upper() or None),
                         ft.Container(expand=True), self.count,
                         ft.IconButton(ft.Icons.SEND, tooltip=self.t("send"), on_click=self._send,
                                       style=ft.ButtonStyle(bgcolor=ft.Colors.PRIMARY, color=ft.Colors.ON_PRIMARY))],
@@ -236,6 +238,7 @@ class MessagesView(View):
         self._set_unread(self.selected, False)
         self._signature = None
         self.refresh()
+        self.app.page.update()
 
     def refresh(self) -> None:
         if self.selected and self._reading(self.selected):
@@ -502,12 +505,9 @@ class MessagesView(View):
 
     # ─── actions ──────────────────────────────────────────────────────────
 
-    def _insert_mine(self, _e) -> None:
-        here = self.engine.my_position()
-        if not here:
-            self.app.toast(self.t("no_position"), error=True)
-            return
-        self.insert_text(write_position(*here))
+    def _insert_position(self, text: str) -> None:
+        self.insert_text(text)
+        self.app.page.update()
 
     def insert_text(self, text: str) -> None:
         """Put a text (a position) into the message being written; a new message when no conversation is open."""
@@ -623,7 +623,11 @@ class MessagesView(View):
             content=ft.Container(ft.Column([
                 ft.Row([program, gateway], wrap=True, spacing=8),
                 ft.Row([ref, freq, mode], wrap=True, spacing=8),
-                comment, test, hint, preview, error,
+                ft.Row([ft.Container(comment, expand=True),
+                        template_menu(self.app, lambda text: (insert_text(self.app, comment, text), update_preview(),
+                                                              self.app.page.update()))],
+                       vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                test, hint, preview, error,
             ], tight=True, spacing=10, horizontal_alignment=ft.CrossAxisAlignment.STRETCH), width=480),
             scrollable=True,
             actions=[ft.TextButton(t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
@@ -760,7 +764,7 @@ class MessagesView(View):
             await self.app.guard(self.engine.send_aprs_message(winlink.GATEWAY, command, self._via_value()))
             return
         self.text.value = command
-        self.text.update()
+        self._count()
         await self.text.focus()
 
     _sending = False  # a message is on its way
@@ -791,5 +795,5 @@ class MessagesView(View):
             self.open_conversation(to)
         else:
             self.text.value = text
-            self.count.value = f"{len(text)}/{MAX_TEXT}"
+            self._count()
         await self.text.focus()

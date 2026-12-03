@@ -19,7 +19,8 @@ if TYPE_CHECKING:
     from .app import App
 
 
-def show(app: App, start: tuple[float, float] | None, on_pick: Callable[[float, float], None]) -> None:
+def show(app: App, start: tuple[float, float] | None, on_pick: Callable[[float, float], None],
+         title: str | None = None) -> None:
     from .views.map import MapControls  # noqa: PLC0415 - the map screen's module is big; only when needed
 
     t = app.t
@@ -85,7 +86,7 @@ def show(app: App, start: tuple[float, float] | None, on_pick: Callable[[float, 
                         vertical_alignment=ft.CrossAxisAlignment.CENTER)
     app.page.show_dialog(ft.AlertDialog(
         modal=True,
-        title=ft.Text(t("pick_title")),
+        title=ft.Text(title or t("pick_title")),
         inset_padding=ft.Padding.all(12 if app.compact else 32),
         content=ft.Column([
             ft.Text(t("pick_hint"), size=13, color=ft.Colors.ON_SURFACE_VARIANT),

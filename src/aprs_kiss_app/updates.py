@@ -45,6 +45,8 @@ class UpdateState:
     notified: str = ""  # version the user was already told about
     error: str = ""
     apk_url: str = ""  # the Android package of the latest release, downloaded straight away on a phone
+    apk_sha256: str = ""  # its SHA-256 as GitHub publishes it ("sha256:…"); the download is checked against it
+    apk_size: int = 0
 
     @property
     def available(self) -> bool:
@@ -110,21 +112,24 @@ def newest(releases: list) -> dict:
     return max(found, key=lambda r: parse_version(r["tag_name"]))
 
 
-def fetch_latest(beta: bool = False) -> tuple[str, str, str]:
-    """(version, page url, Android package url) of the latest release (with `beta`, of the newest one
-    including betas). Raises OSError/ValueError on failure."""
+def fetch_latest(beta: bool = False) -> tuple[str, str, str, str, int]:
+    """(version, page url, Android package url, its SHA-256, its size) of the latest release (with `beta`, of
+    the newest one including betas). Raises OSError/ValueError on failure."""
     data = newest(_get(ALL_URL)) if beta else _get(LATEST_URL)
     if not isinstance(data, dict):
         raise ValueError("unexpected response")
     assets = data.get("assets")
-    apk = next((str(a.get("browser_download_url") or "") for a in (assets if isinstance(assets, list) else [])
-                if isinstance(a, dict) and str(a.get("name", "")).endswith("-android.apk")), "")
+    found = next((a for a in (assets if isinstance(assets, list) else [])
+                  if isinstance(a, dict) and str(a.get("name", "")).endswith("-android.apk")), {})
+    apk = str(found.get("browser_download_url") or "")
+    sha = str(found.get("digest") or "")
+    size = found.get("size") if isinstance(found.get("size"), int) else 0
     tag = str(data.get("tag_name") or "").strip().lstrip("vV")
     parts = parse_version(tag)
     if not parts:
         raise ValueError("no release version")
     version = ".".join(str(n) for n in parts) + (" beta" if "beta" in tag else "")
-    return version, str(data.get("html_url") or RELEASES_URL), apk
+    return version, str(data.get("html_url") or RELEASES_URL), apk, sha if sha.startswith("sha256:") else "", size
 
 
 def check(folder: Path, force: bool = False, now: float | None = None, beta: bool = False) -> UpdateState:
@@ -134,7 +139,9 @@ def check(folder: Path, force: bool = False, now: float | None = None, beta: boo
     if not force and state.last_check and 0 <= now - state.last_check < CHECK_EVERY:
         return state
     try:
-        state.latest, state.url, state.apk_url = fetch_latest(beta)
+        found = fetch_latest(beta)
+        state.latest, state.url, state.apk_url = found[:3]
+        state.apk_sha256, state.apk_size = (found[3], found[4]) if len(found) > 4 else ("", 0)
         state.error = ""
     except (OSError, ValueError) as err:
         state.error = str(err) or type(err).__name__

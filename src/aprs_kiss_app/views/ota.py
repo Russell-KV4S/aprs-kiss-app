@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import time
 from pathlib import Path
 
@@ -10,7 +11,7 @@ import flet as ft
 
 from aprs_kiss_core import ota, units
 
-from .base import View, ViaPicker, clock, distance_km, distance_short, message_text
+from .base import View, ViaPicker, clock, distance_km, distance_short, message_text, template_menu
 from .messages import STATE_ICONS
 from .thursday import duration
 
@@ -24,16 +25,21 @@ class OtaView(View):
 
     def build(self) -> ft.Control:
         self._signature = None
+        self._feed_sig = None
+        self._ops_sig = None
+        self._op_rows: dict = {}  # what a row shows → the row, kept between refreshes
         self._bubbles: dict = {}  # (entry, its sent state) → its bubble, kept between refreshes
         compact = self.app.compact
         self.status = ft.Text(size=15, weight=ft.FontWeight.BOLD, expand=True)
+        # a command on its way to the bot (radio and internet take a moment): seen, so nobody taps again
+        self.busy = ft.ProgressRing(width=18, height=18, stroke_width=2, visible=self._sending)
         # every QSO kept, with what it adds up to: up here, the buttons below fill a phone's row already
         self.log_btn = ft.IconButton(ft.Icons.MENU_BOOK_OUTLINED, tooltip=self.t("ota_log_title"), on_click=self._show_log)
         # new ops on the air, also while the app is in the background: a notification (on/off)
         self.watch_btn = ft.IconButton(on_click=self._toggle_watch)
         self._show_watch()
         header = ft.Container(
-            ft.Row([ft.Icon(ft.Icons.TERRAIN, color=ft.Colors.PRIMARY), self.status, self.watch_btn, self.log_btn,
+            ft.Row([ft.Icon(ft.Icons.TERRAIN, color=ft.Colors.PRIMARY), self.status, self.busy, self.watch_btn, self.log_btn,
                     ft.IconButton(ft.Icons.INFO_OUTLINE, tooltip="APRS On The Air", on_click=self._info)],
                    spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             padding=ft.Padding.only(left=12, right=4, top=4, bottom=4), border_radius=8,
@@ -72,7 +78,8 @@ class OtaView(View):
                 self.host_box,
                 ft.Container(ft.SelectionArea(self.feed), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
-                ft.Row([self.text, self.via_picker.control, send], vertical_alignment=ft.CrossAxisAlignment.START),
+                ft.Row([template_menu(self.app, self.text), self.text, self.via_picker.control, send],
+                       vertical_alignment=ft.CrossAxisAlignment.START),
             ],
             expand=True, spacing=8,
         )
@@ -115,6 +122,8 @@ class OtaView(View):
         """Opened: the bot's answers are read (the count in the menu goes)."""
         self.engine.ota_read()
         self._signature = None
+        self.app.ota_read()
+        self.refresh()
 
     def refresh(self) -> None:
         now = time.time()
@@ -124,14 +133,9 @@ class OtaView(View):
         st = eng.ota_state
         st.expire(now)  # the op we called is over: no more waiting for its QSL (saved with the next change)
         hosting = eng.ota_hosting(now)
-        states = tuple(eng.message_state(e.get("msg_no")) for e in eng.ota if e.get("msg_no"))
-        signature = (len(eng.ota), states, int(now // 20), hosting, st.chasing, tuple(st.chasers),
-                     st.awaiting_beacon, eng.aprsis is not None, len(eng.ota_ops), eng.ota_ops_heard,
-                     tuple(sorted(st.worked)), len(eng.ota_log))
-        if signature == self._signature:
-            return
-        self._signature = signature
-        if st.awaiting_beacon:
+        if self._sending:
+            self.status.value = self.t("ota_sending")
+        elif st.awaiting_beacon:
             self.status.value = self.t("ota_beacon")
         elif hosting:
             self.status.value = self.t("ota_hosting", t=duration(st.host_until - now))
@@ -139,6 +143,14 @@ class OtaView(View):
             self.status.value = self.t("ota_chasing", call=st.chasing)
         else:
             self.status.value = self.t("ota_idle")
+        self.busy.visible = self._sending
+        # the rest only when something in it changed (not every few seconds: on a phone each rebuild of the lists
+        # was sent whole and made the screen slow to answer taps)
+        signature = (hosting, st.chasing, tuple(st.chasers), st.awaiting_beacon, eng.aprsis is not None,
+                     len(eng.ota_log), int(now // 60))
+        if signature == self._signature and not self._feed_changed():
+            return
+        self._signature = signature
         self.host_btn.visible = not hosting
         for b in (self.stay_btn, self.chasers_btn, self.done_btn):
             b.visible = hosting
@@ -149,6 +161,13 @@ class OtaView(View):
         self._fill_ops(now)
         self.via_picker.sync()
         self._fill_feed()
+
+    def _feed_changed(self) -> bool:
+        eng = self.engine
+        last = eng.ota[-1] if eng.ota else None
+        states = tuple(eng.message_state(e.get("msg_no")) for e in list(eng.ota)[-20:] if e.get("kind") == "out")
+        sig = (len(eng.ota), id(last), states, len(eng.ota_ops), eng.ota_ops_heard, tuple(sorted(eng.ota_state.worked)))
+        return sig != self._feed_sig
 
     def _fill_feed(self) -> None:
         """The talk with the bot: a bubble is built once and kept (rebuilt only when its sent state changes), so
@@ -162,7 +181,12 @@ class OtaView(View):
             cache[key] = control
             controls.append(control)
         self._bubbles = cache
-        self.feed.controls = controls or [ft.Text(self.t("ota_empty"), color=ft.Colors.ON_SURFACE_VARIANT)]
+        last = eng.ota[-1] if eng.ota else None
+        self._feed_sig = (len(eng.ota), id(last),
+                          tuple(eng.message_state(e.get("msg_no")) for e in list(eng.ota)[-20:] if e.get("kind") == "out"),
+                          len(eng.ota_ops), eng.ota_ops_heard, tuple(sorted(eng.ota_state.worked)))
+        if [id(c) for c in controls] != [id(c) for c in self.feed.controls]:  # nothing new: nothing sent
+            self.feed.controls = controls or [ft.Text(self.t("ota_empty"), color=ft.Colors.ON_SURFACE_VARIANT)]
 
     def _fill_ops(self, now: float) -> None:
         eng = self.engine
@@ -177,6 +201,7 @@ class OtaView(View):
         self.ops_btn.content = self.t("ota_refresh") + (f" ({len(ops)})" if heard else "")
         here = eng.my_position()
         rows: list[ft.Control] = []
+        kept: dict = {}
         for op in ops:
             where = (op.lat, op.lon) if op.lat is not None and op.lon is not None else ota.grid_to_latlon(op.grid)
             bits = [op.grid or ""]
@@ -188,17 +213,23 @@ class OtaView(View):
             chasing = self.engine.ota_state.chasing
             me = ota.base_call(op.station) == ota.base_call(chasing) if chasing else False
             done = worked(op.station, now)
+            logged = None if done else eng.ota_logged(op.station)
+            row_key = (op.station, tuple(bits), op.description, me, done, logged)
+            if row_key in self._op_rows:  # the same as shown: the same row (nothing sent again)
+                kept[row_key] = self._op_rows[row_key]
+                rows.append(kept[row_key])
+                continue
             name: list[ft.Control] = [ft.Text(op.station, weight=ft.FontWeight.BOLD,
                                               color=ft.Colors.PRIMARY if me else None)]
             if done:  # its QSL is in: worked already
                 name += [ft.Icon(ft.Icons.CHECK_CIRCLE, size=16, color=ft.Colors.GREEN),
                          ft.Text(self.t("ota_worked"), size=12, color=ft.Colors.GREEN)]
-            elif (logged := eng.ota_logged(op.station)) is not None:  # worked in an earlier op: this one scores again
+            elif logged is not None:  # worked in an earlier op: this one scores again
                 name.append(ft.Text(self.t("ota_in_log", date=units.current.date_text(logged)), size=12,
                                     color=ft.Colors.ON_SURFACE_VARIANT))
             chase = (ft.OutlinedButton if done else ft.FilledTonalButton)(
                 self.t("ota_chase"), icon=ft.Icons.CALL_MADE, on_click=lambda _e, s=op.station: self._chase_from_list(s))
-            rows.append(ft.Row([
+            kept[row_key] = ft.Row([
                 ft.Column([ft.Row(name, spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
                            ft.Text(" · ".join(b for b in bits if b) + (f" · {op.description}" if op.description else ""),
                                    size=12, color=ft.Colors.ON_SURFACE_VARIANT, max_lines=2,
@@ -207,10 +238,13 @@ class OtaView(View):
                 ft.IconButton(ft.Icons.INFO_OUTLINE, icon_size=20, tooltip=self.t("ota_info_tip"),  # answer: in the row
                               on_click=lambda _e, s=op.station: self._send_now(f"INFO! {s}")),
                 chase,
-            ], spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER))
+            ], spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+            rows.append(kept[row_key])
+        self._op_rows = kept
         if not rows:
             rows = [ft.Text(self.t("ota_none"), size=13, color=ft.Colors.ON_SURFACE_VARIANT)]
-        self.ops.controls = rows
+        if [id(c) for c in rows] != [id(c) for c in self.ops.controls]:
+            self.ops.controls = rows
         many = len(rows) > 5  # a scrolled list: only when long (else the window grows to the whole screen)
         self.ops.height = 380 if many else None
         self.ops.scroll = ft.ScrollMode.AUTO if many else None
@@ -378,15 +412,23 @@ class OtaView(View):
             self.app.toast(self.t("ota_wait", t=duration(wait)), error=True)
             return False
         self._sending = True
+        self._show_busy()
         try:
             ok = await self.app.guard(self.engine.send_ota(text, self.via_picker.value()))
         finally:
             self._sending = False
-        if ok:
-            self._signature = None
-            self.refresh()
-            self.app.page.update()
+        self._signature = None
+        self.refresh()
+        self.app.page.update()
         return ok
+
+    def _show_busy(self) -> None:
+        """The spinner and "Sending…" in the header at once, before the radio or the internet answers."""
+        self.busy.visible = self._sending
+        if self._sending:
+            self.status.value = self.t("ota_sending")
+        if self.built:
+            self.app.page.update()
 
     def _send_now(self, text: str) -> None:
         self.app.page.run_task(self._go, text)
@@ -402,37 +444,75 @@ class OtaView(View):
             self.app.page.update()
 
     def _ask(self, title: str, hint: str, command, note: str | None = None, value: str = "",
-             action: str | None = None) -> None:
+             action: str | None = None, call: str | None = None) -> None:
         """A small dialog: one line of text, then `command(text)` is sent."""
         field = ft.TextField(hint_text=hint, value=value, autofocus=True, dense=True, max_length=50)
 
         done = False
+        closed = False
+        label = action or self.t("send")
+        send_btn = ft.FilledButton(label)
+        cancel_btn = ft.TextButton(self.t("cancel"))
+        dialog: ft.AlertDialog
 
-        def go(_e=None) -> None:
-            """The dialog closes at once and the command goes out on its own: a tap is answered right away, and a
-            second tap while it is being sent does nothing."""
-            nonlocal done
+        def close_dialog(_e=None) -> None:
+            nonlocal closed
+            if not closed:
+                closed = True
+                self.app.page.pop_dialog()
+
+        def on_dismiss(_e=None) -> None:
+            nonlocal closed
+            closed = True
+
+        cancel_btn.on_click = close_dialog
+
+        def working(on: bool) -> None:
+            """A spinner on the button at once: the tap was seen, the command is on its way."""
+            if closed:
+                return
+            field.disabled = cancel_btn.disabled = send_btn.disabled = on
+            send_btn.content = (ft.Row([ft.ProgressRing(width=16, height=16, stroke_width=2),
+                                        ft.Text(self.t("ota_sending"))], spacing=8, tight=True) if on else label)
+            with contextlib.suppress(RuntimeError):
+                dialog.update()
+
+        async def go(_e=None) -> None:
+            """A second tap while it is being sent does nothing; the dialog closes once the command went out (or
+            stays, with the spinner gone, when it could not – the reason in a bar)."""
+            nonlocal done, closed
             if done:
                 return
             done = True
             text = command((field.value or "").strip())
-            self.app.page.pop_dialog()
-            self.app.page.update()
-            self.app.page.run_task(self._go, text)
+            working(True)
+            ok = await self._go(text)
+            if ok:
+                if not closed:
+                    closed = True
+                    self.app.page.pop_dialog()
+                    self.app.page.update()
+                return
+            done = False
+            working(False)
 
+        send_btn.on_click = go
         field.on_submit = go
-        content = [field] + ([ft.Text(note, size=12, color=ft.Colors.ON_SURFACE_VARIANT)] if note else [])
-        self.app.show_dialog(ft.AlertDialog(
+        line = ft.Row([ft.Container(field, expand=True), template_menu(self.app, field, call=lambda: call)],
+                      vertical_alignment=ft.CrossAxisAlignment.START)
+        content = [line] + ([ft.Text(note, size=12, color=ft.Colors.ON_SURFACE_VARIANT)] if note else [])
+        dialog = ft.AlertDialog(
             title=ft.Text(title),
             content=ft.Column(content, tight=True, spacing=8, width=440),
-            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
-                     ft.FilledButton(action or self.t("send"), on_click=go)],
-        ))
+            actions=[cancel_btn, send_btn],
+            on_dismiss=on_dismiss,
+        )
+        self.app.show_dialog(dialog)
 
     def _chase(self, station: str) -> None:
         self._ask(self.t("ota_chase_title", call=station), self.t("ota_chase_hint"),
                   lambda text: f"CHASE {station} {text}".strip(), self.t("ota_chase_note"),
-                  action=self.t("ota_chase"))
+                  action=self.t("ota_chase"), call=station)
 
     def _host(self, _e=None) -> None:
         self._ask(self.t("ota_host"), self.t("ota_host_hint"), lambda text: f"HOST {text}".strip(),
@@ -440,7 +520,7 @@ class OtaView(View):
 
     def _qsl(self, call: str) -> None:
         self._ask(self.t("ota_qsl_title", call=call), self.t("ota_qsl_hint"),
-                  lambda text: f"QSL {call} {text}".strip(), value="73", action=self.t("ota_qsl"))
+                  lambda text: f"QSL {call} {text}".strip(), value="73", action=self.t("ota_qsl"), call=call)
 
     def _done(self, _e=None) -> None:
         self._ask(self.t("ota_done_title"), self.t("ota_done_hint"), lambda text: f"DONE {text}".strip(),

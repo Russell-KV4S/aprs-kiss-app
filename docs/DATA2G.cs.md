@@ -44,6 +44,15 @@ Kontrolka TNC zezelená, jakmile je aplikace připojená k Data2G; zapni vysíl�
 **Nastavení › VARA · Data2G**: klepni na **Vyplnit pro Data2G** (`127.0.0.1`, `8300`), **Uložit**. V Terminálu
 zvol *Připojení: VARA* a připoj se na značku druhé stanice.
 
+## 3a. Soubory a packet chat přes Data2G nebo VARA
+
+- **Soubory**: Soubory › *Spojení* **VARA · Data2G** pošle soubor (YAPP) přes spojení na VARA portu místo AX.25
+  packetu – modem sám kontroluje každý blok a opakuje, co nedošlo, a je mnohem rychlejší než 1200Bd packet.
+  Druhá stanice musí mít zapnuté *Přijímat soubory* (aplikace pak přijímá žádosti o spojení přes VARA:
+  `LISTEN ON`). Stejně to funguje s VARA FM i VARA HF.
+- **Packet chat** (i APRS) jde přes KISS port: Nastavení › TNC › *Data2G (KV)*, nebo *VARA FM (KISS)* pro vlastní
+  KISS port VARA FM (jeho číslo zkontroluj ve VARA FM: Settings › VARA Setup › KISS port).
+
 ## 4. Winlink
 
 Data2G funguje s klientem Pat jako „VARA HF“, stanice se stanicí (Winlink brána s Data2G zatím neběží).

@@ -7,7 +7,10 @@ from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
-from aprs_kiss_app.views import map as map_view  # noqa: E402
+try:
+    from aprs_kiss_app.views import map as map_view  # noqa: E402
+except ImportError:
+    map_view = None
 from aprs_kiss_core import countryview  # noqa: E402
 from aprs_kiss_core.config import Config  # noqa: E402
 
@@ -15,14 +18,17 @@ HERE = (50.0, 14.0)
 
 
 class OpeningViewTest(unittest.TestCase):
+    @unittest.skipIf(map_view is None, "flet is not installed")
     def test_saved_view_wins_without_the_tracker(self):
         conf = Config(map_view="-23.55,-46.63,12.5")
         self.assertEqual(map_view.opening_view(conf, HERE), ((-23.55, -46.63), 12.5))
 
+    @unittest.skipIf(map_view is None, "flet is not installed")
     def test_tracker_follows_us(self):
         conf = Config(map_view="-23.55,-46.63,12.5", tracker_on=True)
         self.assertEqual(map_view.opening_view(conf, HERE), (HERE, 10))
 
+    @unittest.skipIf(map_view is None, "flet is not installed")
     def test_our_position_then_our_country(self):
         self.assertEqual(map_view.opening_view(Config(), HERE), (HERE, 10))
         with mock.patch("aprs_kiss_app.i18n.system_country", return_value="BR"):
@@ -30,6 +36,7 @@ class OpeningViewTest(unittest.TestCase):
         with mock.patch("aprs_kiss_app.i18n.system_country", return_value=None):
             self.assertEqual(map_view.opening_view(Config(), None), ((49.8, 15.5), 7))
 
+    @unittest.skipIf(map_view is None, "flet is not installed")
     def test_broken_saved_view_is_ignored(self):
         for text in ("", "abc", "91,0,10", "50,14", "50,14,0"):
             self.assertIsNone(map_view.saved_view(text), text)

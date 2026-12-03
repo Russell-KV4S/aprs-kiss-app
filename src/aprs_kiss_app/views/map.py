@@ -10,7 +10,7 @@ import time
 
 import flet as ft
 import flet_map as fm
-from aprs_kiss_core import localwx, mapfilter, maptags, navigate, pktroute, radar, repeater, rfpaths, units
+from aprs_kiss_core import localwx, mapfilter, maptags, multiline, navigate, pktroute, radar, repeater, rfpaths, units
 from aprs_kiss_core.config import VERSION
 from aprs_kiss_core import locgrid
 from .. import iss_ui
@@ -24,7 +24,7 @@ from ..declutter import label_size, from_px, spread, spreads, to_px
 from .map_source import MapSourceButton, _label
 from . import objects as objects_ui
 from .hearing import open_hearing
-from .base import (STAY_WIDTH, View, bearing, bearing_deg, check_item, distance_km, distance_text, menu_line, stay_item, toggle,
+from .base import (STAY_WIDTH, View, bearing, bearing_deg, check_item, clock, distance_km, distance_text, menu_line, stay_item, toggle,
                    walkie_talkie)
 
 DEFAULT_CENTER = (49.8, 15.5)  # Czechia: no position and no country known
@@ -79,6 +79,7 @@ FLASH_TIMES, FLASH_ON, FLASH_OFF = 5, 0.45, 0.3  # …blinking five times, some 
 NAV_STALE_SECONDS = 15 * 60  # a station navigated to, heard longer ago: its place shown in orange
 GRID_LABEL_PX = (64, 18)  # a locator name's room on screen (JN69qr, 11 pt bold)
 GRID_TEXT = "#CCC62828"  # …and the squares' names
+SHAPE_COLORS = {"red": "#E53935", "yellow": "#FDD835", "blue": "#1E88E5", "green": "#43A047"}  # warning areas
 PATH_COLOR = "#00897B"  # the way a packet came: station → digipeaters → iGate → us
 NAV_COLOR = "#0D47A1"  # the line to where the navigation goes, a followed station's way
 COURSE_COLOR = "#C62828"  # the arrow at a moving station's symbol
@@ -133,6 +134,7 @@ class MapView(View):
         self._heading: float | None = None  # the map's rotation while where we go is up (map_heading_up)
         self._follow_paused = False  # the countdown back to us stopped by its pause: the map stays where it is
         self._followed = 0.0  # when the map last moved itself to follow us
+        self._watch_wake: asyncio.Event | None = None
         self.app.page.run_task(self._watch_camera)
         self._radar: radar.Frame | None = None  # the radar picture shown
         self._radar_asked = 0.0  # when a picture was last asked for (monotonic)
@@ -148,6 +150,8 @@ class MapView(View):
         self.path_line = fm.PolylineLayer(polylines=[])
         self.path_pins = fm.MarkerLayer(markers=[], rotate=True)
         self.flash = fm.MarkerLayer(markers=[], rotate=True)  # a red ring blinking where "Show on map" points
+        self.tak_net = fm.MarkerLayer(markers=[], rotate=True)  # ATAK / WinTAK users heard on the network
+        self._tak_key: tuple | None = None
         self._flash_run = 0  # a position from a message or the chat, shown on request
         self._measure: list[tuple[float, float]] = []
         # imported routes (GPX, KML) and their points, and the line to where the navigation goes: under the stations
@@ -163,10 +167,16 @@ class MapView(View):
         self.rf_layer = fm.PolylineLayer(polylines=[])
         self.packet_ways = fm.PolylineLayer(polylines=[])
         self._rf_key: tuple | None = None
+        # weather warnings' areas (multiline objects of the NWS servers, issue #27): a faint fill, the outline
+        self.wx_fill = fm.PolygonLayer(polygons=[], polygon_labels=False)
+        self.wx_lines = fm.PolylineLayer(polylines=[])
+        self._wx_shapes: list[dict] = []  # the entries drawn, for a tap into one
+        self._wx_key: tuple | None = None
         self.base = BaseMap(self.markers, center, self._zoom, MUTED_OPACITY if conf.map_muted else 1.0, self.trails,
-                            overlays=(self.packet_ways, self.path_line, self.measure_line, self.measure_pins,
+                            overlays=(self.tak_net, self.packet_ways, self.path_line, self.measure_line, self.measure_pins,
                                       self.path_pins, self.points, self.flash),
-                            under=(self.grid_lines, self.grid_labels, self.rf_layer, self.routes_layer, self.nav_line,
+                            under=(self.grid_lines, self.grid_labels, self.wx_fill, self.wx_lines, self.rf_layer,
+                                   self.routes_layer, self.nav_line,
                                    self.route_points))
         self.tiles = self.base.tiles
         self.map = fm.Map(
@@ -484,6 +494,8 @@ class MapView(View):
     async def _fit_nav(self, here: tuple[float, float], goal: tuple[float, float]) -> None:
         """Us and the goal in view, clear of the bars at the top and the navigation bar at the bottom; not while
         the map was moved by hand a moment ago (it comes back as following us does), and not for a small change."""
+        if self.app.screen_hidden():
+            return
         now = time.monotonic()
         if not self._map_size or now - self._touched < FOLLOW_IDLE_SECONDS or now - self._nav_fitted < 3:
             return
@@ -526,28 +538,14 @@ class MapView(View):
         self._draw_grid()
         self.app.page.update()
 
-    def _on_screen(self) -> list[tuple[float, float, str]]:
-        """The stations inside the part of the map on screen (our own position not counted)."""
-        points = self._count_points
-        if not self._map_size:
-            return list(points)
-        lat, lon, zoom = self._view_at
-        cx, cy = to_px(lat, lon, zoom)
-        half_w, half_h = self._map_size[0] / 2, self._map_size[1] / 2
-        shown = []
-        for point in points:
-            x, y = to_px(point[0], point[1], zoom)
-            if abs(x - cx) <= half_w and abs(y - cy) <= half_h:
-                shown.append(point)
-        return shown
-
     def _show_count(self) -> None:
-        self.count_text.value = self.t("map_count", n=len(self._on_screen()))
+        self.count_text.value = self.t("map_count", n=len(self._count_points))
 
     def _count_details(self, _e=None) -> None:
         """What is on the map now: how many points, how many callsigns (with and without the SSID; an object
-        counts as its owner's), the nearest and the furthest one from us (a tap opens it)."""
-        points = self._on_screen()
+        counts as its owner's), the nearest and the furthest one from us (a tap opens it). All of the map, not
+        just the part on screen: the furthest station must not depend on the zoom."""
+        points = list(self._count_points)
         heard = self.engine.station.heard
         calls = set()
         for _lat, _lon, call in points:
@@ -634,6 +632,16 @@ class MapView(View):
         self.symbols_check.value = conf.map_aprs_symbols
         self.app.save_config_soon()
         self.force()
+        self.app.page.update()
+
+    def _toggle_wx_shapes(self, _e) -> None:
+        conf = self.engine.config
+        conf.map_wx_shapes = not conf.map_wx_shapes
+        self.wx_shapes_check.value = conf.map_wx_shapes
+        self.app.save_config_soon()
+        self._signature = None
+        self._last_build = 0
+        self.refresh()
         self.app.page.update()
 
     def _toggle_count(self, _e) -> None:
@@ -752,6 +760,7 @@ class MapView(View):
         self.app.save_config_soon()
         if conf.map_radar:
             self._radar_wanted = 0.0  # a picture now, not at the next check
+            self._wake_watchers()
             self.app.page.run_task(self._update_radar)
         else:
             self._show_radar(None)
@@ -789,14 +798,31 @@ class MapView(View):
                                          time=time.strftime("%H:%M", time.localtime(frame.time))) if frame else "")
         self.base_map_changed()
 
+    def _wake_watchers(self) -> None:
+        wake = getattr(self, "_watch_wake", None)
+        if wake is not None:
+            wake.set()
+
+    async def _sleep_watch(self, seconds: float) -> None:
+        wake = getattr(self, "_watch_wake", None)
+        if wake is None:
+            wake = self._watch_wake = asyncio.Event()
+        wake.clear()
+        with contextlib.suppress(asyncio.TimeoutError):
+            await asyncio.wait_for(wake.wait(), timeout=seconds)
+
     async def _watch_radar(self) -> None:
         """While the map is on screen with the radar on, a newer picture every few minutes; none is asked for while
         the map is hidden or offline."""
         delay = 3.0  # soon after the start: the radar was left on
         while not self.app._closing and self.built and self in self.app.views:
+            if (self.app.current_key != self.key or self.app.screen_hidden()
+                    or not self.engine.config.map_radar):
+                await self._sleep_watch(300.0)
+                continue
             await asyncio.sleep(delay)
             delay = RADAR_CHECK_SECONDS
-            if self.app.current_key == self.key:
+            if self.app.current_key == self.key and not self.app.screen_hidden():
                 await self._update_radar()
 
     async def _update_radar(self) -> None:
@@ -1018,6 +1044,8 @@ class MapView(View):
         self.radar_item.disabled = self.app.offline_map()
         count, self.count_check = check_item(self.t("map_count_show"), ft.Icons.PLACE, self.engine.config.map_count,
                                              self._toggle_count)
+        wx_shapes, self.wx_shapes_check = check_item(self.t("map_wx_shapes"), ft.Icons.WARNING_AMBER,
+                                                     self.engine.config.map_wx_shapes, self._toggle_wx_shapes)
         tags, self.tags_check = check_item(self.t("map_tag_colors"), ft.Icons.PALETTE_OUTLINED,
                                            self.engine.config.map_tag_colors, self._toggle_tag_colors)
         rf_direct, self.rf_direct_check = check_item(self.t("map_rf_direct"), ft.Icons.SETTINGS_INPUT_ANTENNA,
@@ -1043,7 +1071,7 @@ class MapView(View):
         locators, self.loc_check = check_item(self.t("map_locators"), ft.Icons.GRID_4X4, self.engine.config.map_locators,
                                               self._toggle_locators)
         self.source_btn = MapSourceButton(self.app, [self.muted, tags, tag_lines, spread_item, rf_direct, digi_cover, ways, iss_item, routes_item, locators, symbols, weather,
-                                                     self.radar_item, count, legend])
+                                                     self.radar_item, wx_shapes, count, legend])
         return self.source_btn.control
 
     def _gesture_end(self, _e=None) -> None:
@@ -1054,8 +1082,11 @@ class MapView(View):
         mouse wheel then always ends with the markers, the lines and the scale redrawn for the new zoom
         (asking only when the fingers lift missed zooms that went on after it)."""
         while not self.app._closing and self.built and self in self.app.views:  # a rebuilt app: this view is gone
+            if self.app.current_key != self.key or self.app.screen_hidden():
+                await self._sleep_watch(30.0)
+                continue
             await asyncio.sleep(CAMERA_WATCH_SECONDS)
-            if self.app.current_key == self.key:
+            if self.app.current_key == self.key and not self.app.screen_hidden():
                 await self._ask_camera()
                 await self._follow()
 
@@ -1063,17 +1094,23 @@ class MapView(View):
         """Where the map looks now: the offline map and the markers follow it."""
         if delay:
             await asyncio.sleep(delay)
+            if self.app._closing or self not in self.app.views:
+                return
         if self._camera_busy:
             self._camera_again = True  # asked while asking: ask once more when this answer is in
             return
         self._camera_busy = True
         try:
             while True:
+                if self.app._closing or self not in self.app.views:
+                    return
                 self._camera_again = False
                 self._camera_asked = time.monotonic()
                 try:
                     camera = await self.map.get_camera()
                 except Exception:  # noqa: BLE001 - the map is not on screen (yet)
+                    return
+                if self.app._closing or self not in self.app.views:
                     return
                 lon = (camera.center.longitude + 180) % 360 - 180
                 seen = (round(camera.center.latitude, 6), round(lon, 6), round(camera.zoom, 3),
@@ -1125,12 +1162,36 @@ class MapView(View):
             self.app.page.run_task(self.centre, here.latitude, here.longitude, 11)
 
     def on_event(self, kind, data) -> None:
-        if kind == "packet" and self.engine.config.map_packet_ways and self.built:
+        hidden = self.app.screen_hidden()
+        if kind == "packet" and self.engine.config.map_packet_ways and self.built and not hidden:
             self._packet_way(data)
-        if kind == "objects":  # ours made, moved or deleted: on the map at once, not with the next packet heard
-            self.force()
+        if kind in ("objects", "stations_cleared"):  # ours made, moved or deleted: on the map at once, not with the next packet heard
+            if hidden:
+                self._signature, self._last_build = None, 0  # drawn anew on resume
+            else:
+                self.force()
         elif kind == "gps" and self.app.nav.target:  # each fix: the arrow and the distance anew
             self.update_nav()
+
+    def refresh_hidden(self) -> None:
+        """Navigating to a station or along its trail: it moves without our GPS saying so, and arriving or
+        leaving the way must still be told."""
+        goal = self.app.nav.goal() if self.app.nav.target else None
+        if goal is not None and goal != self._hidden_goal:
+            self._hidden_goal = goal
+            self.update_nav()
+
+    def shown(self) -> None:
+        self._wake_watchers()
+        super().shown()
+
+    def resumed(self) -> None:
+        self._hidden_goal = None
+        self._wake_watchers()
+        if self.app.current_key == self.key:
+            self.app.page.run_task(self._update_radar)  # not only at the watch's next look
+
+    _hidden_goal: tuple | None = None
 
     def force(self) -> None:
         self.internet.selected = self.engine.config.show_internet
@@ -1349,9 +1410,38 @@ class MapView(View):
                          content=ft.Container(width=10, height=10, border_radius=5, bgcolor=LEADER_COLOR,
                                               border=ft.Border.all(1.5, ft.Colors.WHITE)))
 
+    def _show_tak_net(self) -> None:
+        """TAK users heard on the network (Settings › TAK): a dot in the team's (or affiliation's) colour."""
+        from .tak import AFFILIATION_COLORS, TEAM_COLORS  # noqa: PLC0415
+
+        now = time.time()
+        net_units = [s for s in self.engine.tak_stations.values() if s.get("net")]
+        key = tuple((s["uid"], s["lat"], s["lon"], s["received"], bool(s["stale"] and now > s["stale"])) for s in net_units)
+        if key == self._tak_key:
+            return
+        self._tak_key = key
+        markers = []
+        for st in net_units:
+            if st["stale"] and now - st["stale"] > 3600:
+                continue  # gone for an hour: no longer shown
+            color = TEAM_COLORS.get(st.get("team") or "", AFFILIATION_COLORS.get(
+                st["type"].split("-")[1] if st["type"].count("-") else "", "#1E88E5"))
+            old = bool(st["stale"] and now > st["stale"])
+            dot = ft.Container(width=14, height=14, border_radius=3, bgcolor=color, opacity=0.45 if old else 1.0,
+                               border=ft.Border.all(2, ft.Colors.BLACK))
+            label = st["callsign"] + (f" · {st['team']}" if st.get("team") else "")
+            markers.append(fm.Marker(
+                coordinates=fm.MapLatitudeLongitude(st["lat"], st["lon"]), width=140, height=44,
+                content=ft.Semantics(ft.Column([dot, map_label(label, bold=True, opacity=0.6 if old else 1.0)],
+                                               spacing=2, tight=True,
+                                               horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                                     label=f"TAK {label}")))
+        self.tak_net.markers = markers
+
     def refresh(self) -> None:
         self._centre_on_first_fix()
         self._show_weather()
+        self._show_tak_net()
         if (self.app.current_key == self.key and not self._camera_busy
                 and time.monotonic() - self._camera_asked > CAMERA_SECONDS):
             self._camera_asked = time.monotonic()
@@ -1363,7 +1453,7 @@ class MapView(View):
         signature = (len(heard), next(reversed(heard), None),
                      heard[next(reversed(heard))]["count"] if heard else 0, self.engine.my_position(),
                      int(now // 60),  # as time goes: standing stations, old ones and the tags' colours change
-                     conf.aprsis_radius_km, conf.map_rf_km)
+                     conf.aprsis_radius_km, conf.map_rf_km, conf.callsign, conf.symbol, conf.tracked_callsigns)
         if signature == self._signature or now - self._last_build < REBUILD_SECONDS:
             return
         self._signature = signature
@@ -1374,13 +1464,15 @@ class MapView(View):
         limit = MAX_MARKERS_PHONE if self.app.mobile else MAX_MARKERS
         wanted = []
         trails = []
+        shapes = []
+        everywhere: list[tuple[float, float, str]] = []
         colors = self.app.trail_colors()
         tracked = self.app.tracked()  # callsigns highlighted on the map (Settings): a blue tag
         coloured = conf.map_tag_colors  # off: every tag white, as before
         fields = maptags.chosen(conf.map_tag_fields)  # what the tags say under the callsign (Station tags)
         for e in reversed(heard.values()):
             lat, lon = e.get("latitude"), e.get("longitude")
-            if lat is None or lon is None or not area.contains(lat, lon):
+            if lat is None or lon is None:
                 continue
             if not visible(self.app, e):
                 continue
@@ -1392,6 +1484,12 @@ class MapView(View):
                 continue
             if not mapfilter.in_reach(e, here, conf.aprsis_radius_km, conf.map_rf_km):
                 continue
+            if e.get("shape") and conf.map_wx_shapes:
+                shapes.append(e)
+            # the counter and the overview: everything the filters let onto the map, wherever the map looks
+            everywhere.append((lat, lon, e["call"]))
+            if len(wanted) >= limit or not area.contains(lat, lon):
+                continue  # only what is around the part on screen is sent to the map (and at most `limit`)
             wanted.append((e["call"], lat, lon, self._icon(e.get("symbol_table"), e.get("symbol")),
                            station_color(self.app, e), bool(e.get("last_rf")),
                            "🆘 EMERGENCY" if emergency(e) else repeater.label(e) or maptags.line(e, fields, now),
@@ -1403,10 +1501,9 @@ class MapView(View):
                 points = tuple((p[1], p[2]) for p in e.get("track", ()) if now - p[0] <= TRAIL_SECONDS)
                 if len(points) >= 2:
                     trails.append((e["call"], points, own_color or TRAIL_COLOR))
-            if len(wanted) >= limit:
-                break
         wanted.sort()  # a steady order: the list changes only where stations come, go or move
-        self._count_points = [(k[1], k[2], k[0]) for k in wanted]
+        self._draw_shapes(shapes)
+        self._count_points = everywhere
         self._show_count()
         if conf.map_trails:  # our own trail too, from the GPS
             points = tuple((p[1], p[2]) for p in self.engine.my_track.get("track", ()) if now - p[0] <= TRAIL_SECONDS)
@@ -1564,9 +1661,71 @@ class MapView(View):
 
     # ─── measuring a distance ─────────────────────────────────────────────
 
+    def _draw_shapes(self, entries: list[dict]) -> None:
+        """The areas of weather warnings and other multiline objects: drawn again only when they changed."""
+        key = tuple((e["call"], e["last_heard"], e["shape"]["style"], tuple(map(tuple, e["shape"]["points"])))
+                    for e in entries)
+        if key == self._wx_key:
+            return
+        self._wx_key = key
+        self._wx_shapes = entries
+        fills, lines = [], []
+        for e in entries:
+            shape = e["shape"]
+            color, pattern = SHAPE_COLORS.get(multiline.LINE_STYLES.get(shape["style"], ("red", ""))[0]), \
+                multiline.LINE_STYLES.get(shape["style"], ("", "solid"))[1]
+            points = [fm.MapLatitudeLongitude(lat, lon) for lat, lon in shape["points"]]
+            if shape["closed"]:
+                fills.append(fm.PolygonMarker(coordinates=points, color=ft.Colors.with_opacity(0.12, color),
+                                              border_stroke_width=0))
+                points = points + points[:1]
+            lines.append(fm.PolylineMarker(
+                coordinates=points, color=color, stroke_width=3, border_color=ft.Colors.with_opacity(0.6, "#000000"),
+                border_stroke_width=1,
+                stroke_pattern=(fm.DashedStrokePattern(segments=[14, 8]) if pattern == "dashed"
+                                else fm.DashedStrokePattern(segments=[14, 4, 4, 4]) if pattern == "double"
+                                else fm.SolidStrokePattern())))
+        self.wx_fill.polygons = fills
+        self.wx_lines.polylines = lines
+
+    def _shape_at(self, lat: float, lon: float) -> dict | None:
+        """The smallest drawn area the place is in (warnings overlap: the most local one)."""
+        hits = [e for e in self._wx_shapes if e["shape"]["closed"]
+                and multiline.contains([tuple(p) for p in e["shape"]["points"]], lat, lon)]
+        if not hits:
+            return None
+        def size(e):
+            lats = [p[0] for p in e["shape"]["points"]]
+            lons = [p[1] for p in e["shape"]["points"]]
+            return (max(lats) - min(lats)) * (max(lons) - min(lons))
+        return min(hits, key=size)
+
+    def _show_shape(self, e: dict) -> None:
+        t = self.t
+        lines = [ft.Text(e.get("comment") or e["call"], weight=ft.FontWeight.BOLD, selectable=True)]
+        if e.get("object_of"):
+            lines.append(ft.Text(t("wx_shape_from", call=e["object_of"], ago=clock(e["last_heard"])), size=12,
+                                 color=ft.Colors.ON_SURFACE_VARIANT))
+
+        def station(_e) -> None:
+            self.app.page.pop_dialog()
+            self.app.show_station(e["call"])
+        self.app.show_dialog(ft.AlertDialog(
+            title=ft.Row([ft.Icon(ft.Icons.WARNING_AMBER, color=SHAPE_COLORS.get(
+                multiline.LINE_STYLES.get(e["shape"]["style"], ("red", ""))[0])), ft.Text(e["call"])], spacing=8),
+            content=ft.Column(lines, tight=True, spacing=6, width=420),
+            actions=[ft.TextButton(t("wx_shape_station"), on_click=station),
+                     ft.TextButton(t("close"), on_click=lambda _e: self.app.page.pop_dialog())]))
+
     def _tap(self, e) -> None:
-        """While measuring: a tap puts (or moves) the far end there."""
-        if not self._measure or getattr(e, "coordinates", None) is None:
+        """While measuring: a tap puts (or moves) the far end there. Otherwise a tap into a warning's area says
+        what it is."""
+        if getattr(e, "coordinates", None) is None:
+            return
+        if not self._measure:
+            hit = self._shape_at(e.coordinates.latitude, (e.coordinates.longitude + 180) % 360 - 180)
+            if hit:
+                self._show_shape(hit)
             return
         lon = (e.coordinates.longitude + 180) % 360 - 180
         self._measure = [self._measure[0], (e.coordinates.latitude, lon)]
@@ -1637,11 +1796,13 @@ class MapView(View):
                                            alignment=ft.MainAxisAlignment.START, spacing=0))
         await asyncio.sleep(0.4)  # the map has moved there
         for _ in range(FLASH_TIMES):
-            if run != self._flash_run:
+            if run != self._flash_run or self.app._closing or self not in self.app.views:
                 return
             self.flash.markers = [ring]
             self.app.page.update()
             await asyncio.sleep(FLASH_ON)
+            if run != self._flash_run or self.app._closing or self not in self.app.views:
+                return
             self.flash.markers = []
             self.app.page.update()
             await asyncio.sleep(FLASH_OFF)
@@ -1724,6 +1885,8 @@ class MapView(View):
         if left > 0 or now - self._followed < FOLLOW_OWN_MOVE_SECONDS:
             return
         fix = self.engine.gps_fix()
+        if fix is None:
+            return
         lat, lon, zoom, rot = self._camera_seen
         mx, my = to_px(fix.latitude, fix.longitude, FOLLOW_ZOOM)
         cx, cy = to_px(lat, lon, FOLLOW_ZOOM)
@@ -1736,12 +1899,14 @@ class MapView(View):
         if turn is None and abs(zoom - FOLLOW_ZOOM) < 0.05 and math.hypot(mx - cx, my - cy) < FOLLOW_SLACK_PX:
             return  # already there
         self._followed = time.monotonic()
+        new_lon = (fix.longitude + 180) % 360 - 180
         if turn is None:
             await self.centre(fix.latitude, fix.longitude, FOLLOW_ZOOM)
+            self._camera_seen = (round(fix.latitude, 6), round(new_lon, 6), round(float(FOLLOW_ZOOM), 3), round(rot, 1))
             return
         self._look(fix.latitude, fix.longitude, FOLLOW_ZOOM)
         await self.map.move_to(fm.MapLatitudeLongitude(fix.latitude, fix.longitude), FOLLOW_ZOOM, turn)
-        self._camera_seen = (lat, lon, zoom, turn)  # the arrows of moving stations turn with the map
+        self._camera_seen = (round(fix.latitude, 6), round(new_lon, 6), round(float(FOLLOW_ZOOM), 3), round(turn, 1))  # the arrows of moving stations turn with the map
         if self.engine.config.map_course_arrow:
             self._signature = None
         if self.controls.rotated(turn):

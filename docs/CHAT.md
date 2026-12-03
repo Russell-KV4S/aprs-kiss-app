@@ -75,6 +75,11 @@ Then:
   sent to your own callsign, so other software can address one station.
 - No encryption; amateur radio rules apply.
 
+## Over VARA FM or Data2G
+
+The chat is UI frames through the KISS TNC, so it goes over any modem with a KISS port: Settings › TNC ›
+*VARA FM (KISS)* (VARA FM's KISS port) or *Data2G (HF)* (port 8100). Everybody in the chat needs the same modem.
+
 ## Compatibility
 
 - Works through any KISS TNC that passes UI frames, including the KISS TNC app of the F4HWN firmware

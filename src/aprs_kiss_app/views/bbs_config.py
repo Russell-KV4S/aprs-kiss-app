@@ -30,7 +30,7 @@ from aprs_kiss_core.bbs.storage import (
     update_settings,
 )
 
-from .base import MONO, clock
+from .base import MONO, clock, field_label
 
 if TYPE_CHECKING:
     from .bbs import BbsView
@@ -39,12 +39,13 @@ SAMPLE_CALL = "N0CALL"  # the caller the preview shows
 
 
 def _number(field: ft.TextField, low: int = 0) -> int:
+    name = field_label(field)
     try:
         value = int((field.value or "").strip())
     except ValueError:
-        raise ValueError(field.label) from None
+        raise ValueError(name) from None
     if value < low:
-        raise ValueError(f"{field.label} >= {low}")
+        raise ValueError(f"{name} >= {low}")
     return value
 
 

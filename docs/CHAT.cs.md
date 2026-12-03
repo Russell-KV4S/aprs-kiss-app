@@ -74,6 +74,11 @@ Pak:
   značku ale zobrazí, takže jiný software může psát jedné stanici.
 - Žádné šifrování; platí pravidla radioamatérského provozu.
 
+## Přes VARA FM nebo Data2G
+
+Chat jsou UI rámce přes KISS TNC, takže jde přes každý modem s KISS portem: Nastavení › TNC › *VARA FM (KISS)*
+(KISS port VARA FM) nebo *Data2G (KV)* (port 8100). Všichni v chatu potřebují stejný modem.
+
 ## Kompatibilita
 
 - Funguje přes jakékoliv KISS TNC, které propouští UI rámce, včetně aplikace KISS TNC ve firmwaru

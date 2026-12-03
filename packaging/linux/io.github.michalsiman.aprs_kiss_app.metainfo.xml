@@ -115,6 +115,56 @@
   </requires>
 
   <releases>
+    <release version="1.19.15" date="2026-12-03" type="development">
+      <description>
+        <p>The map counter and overview count every station on the map, whatever part is on screen.</p>
+      </description>
+    </release>
+    <release version="1.19.14" date="2026-12-03" type="development">
+      <description>
+        <p>The areas of weather warnings (APRS multiline objects) drawn on the map, a tap says what they are.</p>
+      </description>
+    </release>
+    <release version="1.19.13" date="2026-12-03" type="development">
+      <description>
+        <p>Imported offline maps: the most detailed one is drawn on top, or the order of the list.</p>
+      </description>
+    </release>
+    <release version="1.19.12" date="2026-12-03" type="development">
+      <description>
+        <p>Message templates with variables in every message field; on Android the app updates itself and runs only once.</p>
+      </description>
+    </release>
+    <release version="1.19.11" date="2026-12-03" type="development">
+      <description>
+        <p>Longer battery life on phones: fewer GPS fixes and wake-ups in the background, the Wi-Fi lock only for local network connections, slower retries for an unreachable Bluetooth TNC.</p>
+      </description>
+    </release>
+    <release version="1.19.10" date="2026-12-03" type="development">
+      <description>
+        <p>Our APRS icons in ATAK and WinTAK (an icon set to import); the map overview counts the whole map; TX and IS lamps stay red longer; a macOS hint for silent Bluetooth serial ports; fixes for the TAK gateway, files over VARA and Android in the background.</p>
+      </description>
+    </release>
+    <release version="1.19.9" date="2026-12-02" type="development">
+      <description>
+        <p>Files over VARA and Data2G sessions; the packet chat over VARA FM's KISS port; no VARA or Data2G settings on phones.</p>
+      </description>
+    </release>
+    <release version="1.19.8" date="2026-12-02" type="development">
+      <description>
+        <p>TAK on the network: heard APRS stations go to ATAK, WinTAK and iTAK as Cursor on Target, and TAK users on the network show on the map.</p>
+      </description>
+    </release>
+    <release version="1.19.7" date="2026-12-02" type="development">
+      <description>
+        <p>Quicker APRS OTA with a spinner while sending; the position button only fills in; a bigger packet chat input with a count, saving and deleting the chat.</p>
+      </description>
+    </release>
+    <release version="1.19.6" date="2026-12-02" type="development">
+      <description>
+        <p>APRS OTA bot answers come as notifications; forget all heard stations at once; many fixes from a code review.</p>
+      </description>
+    </release>
     <release version="1.19.5" date="2026-12-02" type="development">
       <description>
         <p>Message delivery states incl. repeated by a digipeater; a packet log with hex and Wireshark captures; APRS nets from aprsnets.com; LoRa trackers over Bluetooth LE; a viscous fill-in digipeater; radio paths on the map; GPX and KML trails; ISS passes; EMERGENCY only with a real callsign; limits so the disk never fills up by itself; restore from a backup in the first-start assistant; unread messages kept in the phone's notifications.</p>

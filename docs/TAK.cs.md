@@ -40,5 +40,43 @@ platnosti zešednou.
 ## Kompatibilita
 
 Obsah je TAK Protocol v1, takže ho čte i zapisuje ATAK, WinTAK, iTAK, takproto a PyTAK. Mezi TAK
-klientem a rádiem je potřeba brána (APRS & Packet do sítě nepřeposílá); kompaktní GeoChat je platné
-CoT, které ATAK zobrazí.
+klientem a rádiem je potřeba brána (TAK přes rádio APRS & Packet do sítě nepřeposílá); kompaktní GeoChat je
+platné CoT, které ATAK zobrazí.
+
+## TAK v síti (ATAK, WinTAK, iTAK)
+
+Nezávisle na režimu TAK umí APRS & Packet posílat **slyšené APRS stanice do TAK klientů v síti** a ukazovat
+**uživatele TAK ze sítě na své mapě** (Nastavení › TAK › *TAK v síti*). Do rádia z toho nejde nic – je to jen
+místní síť, stejně jako to dělá samostatná brána [aprscot](https://github.com/snstac/aprscot).
+
+| | Počítač, Raspberry Pi | Telefon (Android) |
+|---|---|---|
+| Kam jdou APRS stanice | multicast `239.2.3.1:6969` – WinTAK, ATAK i iTAK v síti je slyší bez nastavování | `127.0.0.1:4242` – ATAK na stejném telefonu |
+| Odkud jsou uživatelé TAK | multicast `239.2.3.1:6969` | totéž přes Wi-Fi (aplikace si drží „multicast lock“) |
+
+Pole *Kam* přepíše obvyklé místo: jedna nebo víc adres `adresa:port` oddělených čárkou (např. jiný počítač
+s WinTAK `192.168.0.20:4242`, nebo multicast i z telefonu).
+
+**APRS stanice jako CoT:** XML událost (TAK Protocol version 0, čte ji každý TAK klient), `uid` `APRS-<značka>`,
+typ **neutrální** podle APRS symbolu – auto `a-n-G-E-V-C`, letadlo `a-n-A-C-F`, vrtulník `a-n-A-C-H`, loď
+`a-n-S-X`, meteostanice `a-n-G-E-S`, digipeater a iGate `a-n-G-U-U-S-R`, dům `a-n-G-I`, ostatní `a-n-G`.
+`detail`: `contact` (značka), `track` (rychlost v m/s a kurz), `remarks` (APRS komentář a jestli byla stanice
+slyšet rádiem, nebo přes APRS-IS). Platnost (`stale`) je 30 minut od posledního slyšení – pak ji TAK zašedí.
+Posílá se, jakmile je stanice slyšet znovu, a všechny platné každé 2 minuty (TAK klient spuštěný později je
+dostane také); stanice slyšené před víc než hodinou se neposílají. Volba *Jen ty slyšené rádiem* vynechá
+stanice jen z internetu.
+
+**Naše APRS ikony v TAK:** *Uložit balíček ikon pro TAK* uloží `aprs-iconset.zip` – APRS symboly naší mapy jako
+sadu ikon pro ATAK / WinTAK (`iconset.xml` s uid `472864a1-fe9b-45d0-8719-248d52ac0835`, skupiny *Primary* `/`,
+*Alternate* `\` a *Overlay* pro alternativní symboly s překryvným znakem, které mají vlastní význam, např.
+`I&` iGate nebo `L#` LoRa digi; ostatní překryvy dostanou obyčejný alternativní symbol). Stačí ho jednou
+naimportovat: v ATAK *Import › Local SD* (nebo soubor otevřít), ve WinTAK přetažením na mapu. S volbou *Kreslit
+stanice našimi ikonami APRS* (zapnutá ve výchozím stavu) nese každá událost `<usericon
+iconsetpath="<uid>/Primary/3e.png"/>` (auto) a TAK nakreslí stejný symbol jako naše mapa. Klient bez balíčku
+nakreslí svou obvyklou značku podle typu CoT, takže zapnutá volba nevadí. Původ obrázků a licence:
+`COPYRIGHT.md` v ZIPu.
+
+**Uživatelé TAK na mapě:** události s polohou (`a-…`) z multicastu, v XML i v TAK Protocol version 1
+(`0xBF 0x01 0xBF` + protobuf), se ukážou jako čtverečky v barvě týmu (nebo příslušnosti) se značkou; po
+vypršení zešednou a po hodině zmizí. Události s `uid` začínajícím `APRS-` se přeskakují (jsou to APRS stanice,
+které už na mapě jsou). GeoChat a kresby zatím ne.

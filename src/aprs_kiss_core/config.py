@@ -21,7 +21,7 @@ from .ax25 import Address
 _LOGGER = logging.getLogger(__name__)
 
 APP_NAME = "aprs-kiss"
-VERSION = "1.19.5"
+VERSION = "1.19.15"
 # A beta (a pre-release on GitHub, tag vX.Y.Z-beta): betas take the next patch numbers (1.0.1, 1.0.2 …),
 # the next stable release a higher minor one (1.1.0), so updating always goes up.
 BETA = True
@@ -102,6 +102,7 @@ class Config:
     monitor_hide_s: bool = False  # the frame monitor leaves out RR, RNR and REJ (a connected link's acknowledgements)
     terminal_log: bool = False  # each terminal connection's text also goes to a file (logs/DATE_CALL.txt)
     terminal_texts: str = "73 de {me}"  # the terminal's quick texts, one per line ({me}, {remote} filled in)
+    msg_templates: str = ""  # message templates for every text field, one per line (empty: the defaults; templates.py)
     map_muted: bool = False  # map tiles faded, so the station labels stand out
     map_tag_colors: bool = True  # tags coloured by how a station was heard (ours red, tracked blue); off: all white
     map_aprs_symbols: bool = True  # the map's station icons from the aprs.fi set; off: the old emoji
@@ -119,6 +120,7 @@ class Config:
     map_trails: bool = False  # the map draws where each moving station went in the last half hour
     map_files: str = ""  # imported offline maps (MBTiles, PMTiles, …), one path per line
     map_imported: bool = True  # offline: the imported map (when there is one) over the bundled one
+    map_auto_order: bool = True  # imported maps: the most detailed on top; off: the order of the list (first on top)
     map_dos_retro: bool = False  # imported APRSdos maps drawn as APRSdos did: on black, nothing else under them
     spot_last: str = ""  # Messages › Spot: the last spot (JSON: program, reference, frequency, mode, gateway)
     map_rf_km: int = 0  # the map shows stations heard on the radio this far (0 = no limit)
@@ -139,6 +141,7 @@ class Config:
     map_digi_cover: bool = False  # map: each digipeater's reach, lines to the stations it repeated first
     map_packet_ways: bool = False  # map: a packet heard through digipeaters draws its way for a few seconds
     map_spread: bool = True  # zoomed in (500 m): markers that would cover each other spread out, a grey line to the place
+    map_wx_shapes: bool = True  # weather warnings' areas (multiline objects) drawn on the map
     map_count: bool = True  # under the map's buttons: how many stations are on the map
     map_weather: bool = True  # the map's corner shows the temperature from the weather stations around us
     map_radar: bool = False  # weather radar over the online map (NEXRAD in the US, LibreWXR elsewhere)
@@ -157,6 +160,13 @@ class Config:
     tak_role: str = "Team Member"
     tak_uvcore: bool = True  # also in the UV-CORE plugin's packets (ATAK with a BTECH UV-PRO): heard, answered, sent
     tak_interval_min: int = 2  # own position every N minutes (0 = only when asked)
+    # TAK on the network (ATAK / WinTAK / iTAK, takgate): APRS stations out as CoT, TAK users in to the map
+    tak_net_out: bool = False  # send the heard APRS stations to TAK clients
+    tak_net_rf_only: bool = False  # …only those heard by radio (not over the internet)
+    tak_net_targets: str = ""  # "host:port …"; empty = ATAK on this phone (127.0.0.1:4242) / multicast on a computer
+    tak_net_icons: bool = True  # name our icon set's pictures in the events; a TAK client without the set
+    # installed draws its usual marker of the CoT type (ATAK's IconsMapAdapter falls back to it)
+    tak_net_in: bool = False  # show TAK users heard on the network (multicast 239.2.3.1:6969) on the map
     vara_host: str = ""  # VARA FM's address for the terminal (empty = no VARA)
     vara_port: int = 8300  # its command port; the data port is the next one
     bbs_enabled: bool = False  # run the BBS server (its own SSID, below)

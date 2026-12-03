@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
+import time
+from pathlib import Path
+
 import flet as ft
 
-from aprs_kiss_core.geotext import find_positions, write_position
+from aprs_kiss_core.engine import CHAT_MAX_BYTES, chat_parts
+from aprs_kiss_core.geotext import find_positions
 
-from .base import View, capped_append, clock, message_text
+from .base import View, capped_append, clock, message_text, position_menu, template_menu
 
 LIMIT = 500
 
@@ -20,14 +25,24 @@ class ChatView(View):
         self.lines = ft.ListView(expand=True, spacing=6, auto_scroll=True, auto_scroll_animation=0, padding=ft.Padding.all(8))
         for entry in self.engine.chat:
             self.lines.controls.append(self._entry(entry))
-        self.input = ft.TextField(hint_text=self.t("type_here"), expand=True, on_submit=self._send, dense=True)
+        # at least two lines, the text wraps; Enter sends, Shift+Enter a new line
+        self.input = ft.TextField(hint_text=self.t("type_here"), expand=True, on_submit=self._send, dense=True,
+                                  multiline=True, min_lines=2, max_lines=5, shift_enter=True, on_change=self._count)
+        self.count = ft.Text(f"0/{CHAT_MAX_BYTES}", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        menu = ft.PopupMenuButton(icon=ft.Icons.MORE_VERT, tooltip=self.t("more"), items=[
+            ft.PopupMenuItem(self.t("chat_export"), icon=ft.Icons.SAVE_ALT, on_click=self._export),
+            ft.PopupMenuItem(self.t("chat_clear"), icon=ft.Icons.DELETE_FOREVER_OUTLINED, on_click=self._clear),
+        ])
         return ft.Column(
             [
-                ft.Text(self.t("chat_hint"), color=ft.Colors.ON_SURFACE_VARIANT),
+                ft.Row([ft.Text(self.t("chat_hint"), color=ft.Colors.ON_SURFACE_VARIANT, expand=True), menu],
+                       vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 ft.Container(ft.SelectionArea(self.lines), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
-                ft.Row([ft.IconButton(ft.Icons.MY_LOCATION, tooltip=self.t("pos_send_mine"), on_click=self._send_mine),
-                        self.input, ft.IconButton(ft.Icons.SEND, tooltip=self.t("send"), on_click=self._send)]),
+                ft.Row([position_menu(self.app, self.insert_text), template_menu(self.app, self.insert_text),
+                        self.input, ft.IconButton(ft.Icons.SEND, tooltip=self.t("send"), on_click=self._send)],
+                       vertical_alignment=ft.CrossAxisAlignment.END),
+                ft.Row([self.count], alignment=ft.MainAxisAlignment.END),
             ],
             expand=True,
         )
@@ -47,16 +62,67 @@ class ChatView(View):
         )
 
     def on_event(self, kind, data) -> None:
+        if not self.built:
+            return
         if kind == "chat":
             capped_append(self.lines, self._entry(data["entry"]), LIMIT)
+        elif kind == "chat_cleared":
+            self.lines.controls = []
 
-    async def _send_mine(self, _e) -> None:
-        """Where we are (GPS or typed in) to everybody on the frequency."""
-        here = self.engine.my_position()
-        if not here:
-            self.app.toast(self.t("no_position"), error=True)
+    def _count(self, _e=None) -> None:
+        """Characters written; past one frame (256 bytes) it says into how many frames the text goes."""
+        text = (self.input.value or "").strip()
+        n = len(chat_parts(text)) if text else 0
+        if n <= 1:
+            self.count.value = f"{len(text)}/{CHAT_MAX_BYTES}"
+            self.count.color = ft.Colors.ON_SURFACE_VARIANT
+        else:
+            self.count.value = self.t("chat_parts", n=n, chars=len(text))
+            self.count.color = ft.Colors.PRIMARY
+        if _e is not None:
+            self.count.update()
+
+    def _clear(self, _e=None) -> None:
+        app = self.app
+
+        def go(_e) -> None:
+            app.page.pop_dialog()
+            self.engine.clear_chat()
+            app.toast(self.t("chat_cleared"))
+            app.page.update()
+
+        app.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=ft.Text(self.t("chat_clear_title")),
+            content=ft.Text(self.t("chat_clear_ask", n=len(self.engine.chat)), width=420),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: app.page.pop_dialog()),
+                     ft.FilledButton(self.t("chat_clear_go"), icon=ft.Icons.DELETE_FOREVER, on_click=go,
+                                     style=ft.ButtonStyle(bgcolor=ft.Colors.ERROR, color=ft.Colors.ON_ERROR))],
+        ))
+
+    async def _export(self, _e=None) -> None:
+        """The conversation as a .txt file: a computer writes it where the user says, a phone hands it over."""
+        if not self.engine.chat:
+            self.app.toast(self.t("chat_empty"), error=True)
             return
-        await self.app.guard(self.engine.send_chat(write_position(*here)))
+        data = self.engine.chat_text().encode("utf-8")
+        try:
+            path = await ft.FilePicker().save_file(dialog_title=self.t("chat_export"),
+                                                   file_name=f"packet-chat-{time.strftime('%Y-%m-%d-%H%M')}.txt",
+                                                   allowed_extensions=["txt"], src_bytes=data)
+            if path and not self.app.mobile:  # a computer: the picker only gives the place
+                await asyncio.to_thread(Path(path).write_bytes, data)
+            if path or self.app.mobile:
+                self.app.toast(self.t("routes_saved", path=path) if not self.app.mobile else self.t("chat_saved"))
+        except Exception as err:  # noqa: BLE001
+            self.app.toast(str(err), error=True)
+
+    def insert_text(self, text: str) -> None:
+        """A position put into the line being written – nothing is sent until Enter (or the send button)."""
+        old = (self.input.value or "").rstrip()
+        self.input.value = f"{old} {text}".strip()
+        self._count()
+        self.app.page.update()
 
     async def _send(self, _e) -> None:
         text = (self.input.value or "").strip()
@@ -64,4 +130,6 @@ class ChatView(View):
             return
         if await self.app.guard(self.engine.send_chat(text)):
             self.input.value = ""
+            self._count()
+            self.app.page.update()
         await self.input.focus()

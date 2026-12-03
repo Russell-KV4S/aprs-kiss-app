@@ -11,7 +11,7 @@ from aprs_kiss_core import objects as obj
 from aprs_kiss_core import units
 
 from ..symbols import SYMBOLS, emoji
-from .base import ViaPicker
+from .base import ViaPicker, field_label, insert_text, template_menu
 
 DEFAULT_SYMBOL = "/r"  # a repeater: what objects are most often
 
@@ -87,7 +87,7 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None) -> None:
             app.page.show_dialog(ft.DatePicker(
                 locale=ft.Locale(lang, country),  # month names, and the week from Monday or Sunday as there
                 value=dt.datetime.fromtimestamp(ts) if ts else now, first_date=now - dt.timedelta(days=1),
-                last_date=now + dt.timedelta(days=3 * 365), on_change=picked, help_text=field.label,
+                last_date=now + dt.timedelta(days=3 * 365), on_change=picked, help_text=field_label(field),
                 cancel_text=t("cancel"), confirm_text="OK"))
 
         return ft.IconButton(ft.Icons.CALENDAR_MONTH, tooltip=t("obj_pick_date"), on_click=open_it)
@@ -166,7 +166,8 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None) -> None:
     if entry:
         actions.insert(0, ft.TextButton(t("obj_delete"), icon=ft.Icons.DELETE_OUTLINE,
                                         style=ft.ButtonStyle(color=ft.Colors.ERROR),
-                                        on_click=lambda _e: confirm_delete(app, entry["name"])))
+                                        on_click=lambda _e: (app.page.pop_dialog(),
+                                                             confirm_delete(app, entry["name"]))))
     actions.append(ft.FilledButton(t("obj_send"), icon=ft.Icons.ADD_LOCATION_ALT, on_click=send))
     app.show_dialog(ft.AlertDialog(
         title=ft.Text(t("obj_edit") if entry else t("obj_new")),
@@ -174,7 +175,8 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None) -> None:
             ft.Text(t("obj_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
             ft.Row([name, symbol], wrap=True, vertical_alignment=ft.CrossAxisAlignment.START),
             ft.Row([mhz, tone, offset], wrap=True),
-            comment,
+            ft.Row([comment, template_menu(app, lambda s: (insert_text(app, comment, s), update_preview()))],
+                   spacing=0, vertical_alignment=ft.CrossAxisAlignment.START),
             ft.Row([lat_f, lon_f], wrap=True),
             ft.Row([ft.Row([start_f, calendar(start_f, False)], spacing=0, tight=True),
                     ft.Row([until_f, calendar(until_f, True)], spacing=0, tight=True)], wrap=True),
@@ -188,13 +190,15 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None) -> None:
     update_preview()
 
 
-def confirm_delete(app, name: str) -> None:
+def confirm_delete(app, name: str, after=None) -> None:
     t = app.t
 
     async def go(_e) -> None:
         app.page.pop_dialog()
         await app.engine.delete_object(name)
         app.toast(t("obj_deleted", name=name))
+        if after:
+            after()
         app.page.update()
 
     app.show_dialog(ft.AlertDialog(
@@ -267,7 +271,9 @@ def open_list(app, lat: float | None = None, lon: float | None = None) -> None:
             on_click=edit(e),
             trailing=ft.Row([ft.IconButton(ft.Icons.MAP_OUTLINED, tooltip=t("show_on_map"), on_click=on_map(e)),
                              ft.IconButton(ft.Icons.DELETE_OUTLINE, tooltip=t("obj_delete"),
-                                           on_click=lambda _e, n=e["name"]: confirm_delete(app, n))],
+                                           on_click=lambda _e, n=e["name"]: (
+                                               app.page.pop_dialog(),
+                                               confirm_delete(app, n, after=lambda: open_list(app, lat, lon))))],
                             tight=True, spacing=0),
         ))
     if not rows:

@@ -131,10 +131,18 @@ class MonitorView(View):
 
     async def _open(self, _e) -> None:
         try:
-            files = await ft.FilePicker().pick_files(dialog_title=self.t("pk_open"), allowed_extensions=["pcap", "cap"])
-            if not files or not files[0].path:
+            files = await ft.FilePicker().pick_files(
+                dialog_title=self.t("pk_open"), allowed_extensions=["pcap", "cap"],
+                with_data=bool(self.app.mobile or getattr(self.app.page, "web", False)))
+            if not files:
                 return
-            data = await asyncio.to_thread(Path(files[0].path).read_bytes)
+            raw = getattr(files[0], "bytes", None)
+            if raw is not None:
+                data = bytes(raw)
+            elif files[0].path:
+                data = await asyncio.to_thread(Path(files[0].path).read_bytes)
+            else:
+                return
             self.capture = packetlog.from_pcap(data)
         except (ValueError, OSError) as err:
             self.app.toast(str(err), error=True)
@@ -169,6 +177,9 @@ class MonitorView(View):
         self.pause_btn.tooltip = self.t("resume") if self.paused else self.t("pause")
         if not self.paused:
             self.lines.controls = self._all_lines()
+            if self.packets_box.visible and self.capture is None:
+                self._fill_packets()
+        self.app.page.update()
 
     def _wanted(self, line: str) -> bool:
         return (self.engine.config.monitor_internet or not is_internet(line)) and self.filter.wanted(line)
@@ -220,3 +231,4 @@ class MonitorView(View):
         self.engine.packet_log.clear()
         self.lines.controls.clear()
         self.packets.controls.clear()
+        self.app.page.update()

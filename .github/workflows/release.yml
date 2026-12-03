@@ -193,10 +193,13 @@ jobs:
             # The Google Play build: no new-version check, Google Play updates it (aprs_kiss_app/distribution.py)
             sed -i 's/^CHANNEL = "github"$/CHANNEL = "play"/' src/aprs_kiss_app/distribution.py
             grep -q '^CHANNEL = "play"$' src/aprs_kiss_app/distribution.py
+            # … and without the permission to install packages (the app's own update): Google Play refuses it
+            sed -i '/^"android.permission.REQUEST_INSTALL_PACKAGES"/d' pyproject.toml
+            if grep -q 'REQUEST_INSTALL_PACKAGES' pyproject.toml; then echo "::error::still asks to install packages"; exit 1; fi
             build aab
             ls -la build/aab
             cp "$(ls build/aab/*.aab | head -1)" "dist/aprs-kiss-$V-google-play.aab"
-            git checkout src/aprs_kiss_app/distribution.py
+            git checkout src/aprs_kiss_app/distribution.py pyproject.toml
           fi
       - uses: actions/upload-artifact@v4
         with:

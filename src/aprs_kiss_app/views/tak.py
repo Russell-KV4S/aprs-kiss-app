@@ -17,7 +17,7 @@ from aprs_kiss_core.config import Config
 from ..i18n import TEXTS
 from ..legend import map_label
 from .map_source import MapSourceButton
-from .base import View, clock, distance_km, distance_short
+from .base import View, clock, distance_km, distance_short, template_menu
 from .bbs import _plain
 from ..offline_map import LAND, MIN_ZOOM, BaseMap, ScaleBar, gestures
 from .base import toggle
@@ -86,7 +86,7 @@ class TakView(View):
             padding=ft.Padding.symmetric(horizontal=4), border_radius=8, bgcolor=ft.Colors.SURFACE_CONTAINER,
         )
         here = self.engine.my_position()
-        self.markers = fm.MarkerLayer(markers=[])
+        self.markers = fm.MarkerLayer(markers=[], rotate=True)
         self._zoom = 12 if here else 7
         self.base = BaseMap(self.markers, here or (49.8, 15.5), self._zoom)
         self._camera_asked = 0.0
@@ -117,7 +117,7 @@ class TakView(View):
         self._placed = {uid: (st["lat"], st["lon"], time.time()) for uid, st in self.engine.tak_stations.items()}
         self._seen_time = max((c["time"] for c in self.engine.tak_chat), default=0)
         chat_box = ft.Container(self.chat, expand=True, border_radius=8, bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST)
-        send_row = ft.Row([self.to, self.text, ft.IconButton(ft.Icons.SEND, tooltip=self.t("send"), on_click=self._send)])
+        send_row = ft.Row([self.to, template_menu(self.app, self.text), self.text, ft.IconButton(ft.Icons.SEND, tooltip=self.t("send"), on_click=self._send)])
         if compact:
             # a phone: map and GeoChat are two screens; the map stays loaded under the chat (no rebuild)
             # its own way back to the map, always there: the header with the tabs hides while typing, and on
@@ -172,10 +172,14 @@ class TakView(View):
     async def _ask_camera(self, delay: float = 0) -> None:
         """Where the map looks (asked after a gesture, not sent for every frame): the offline map follows."""
         await asyncio.sleep(delay)
+        if self.app._closing or self not in self.app.views:
+            return
         self._camera_asked = time.monotonic()
         try:
             camera = await self.map.get_camera()
         except Exception:  # noqa: BLE001 - the map is not on screen
+            return
+        if self.app._closing or self not in self.app.views:
             return
         lon = (camera.center.longitude + 180) % 360 - 180
         self.controls.rotated(camera.rotation)

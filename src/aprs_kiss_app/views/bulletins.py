@@ -10,7 +10,7 @@ import flet as ft
 from aprs_kiss_core import bulletins as bln
 from aprs_kiss_core import units
 
-from .base import View, ViaPicker, message_text
+from .base import View, ViaPicker, insert_text, message_text, template_menu
 
 KM_CHOICES = (50, 150, 500, 0)  # the board's distance (0 = all); shown in the user's unit
 KIND_COLORS = {"bulletin": ft.Colors.PRIMARY, "group": ft.Colors.TEAL, "announcement": ft.Colors.DEEP_PURPLE,
@@ -82,6 +82,7 @@ class BulletinsView(View):
         self._fresh = {(e["from"], e["addressee"]) for e in self.engine.bulletins_shown() if not e.get("read")}
         self.engine.bulletins_read()
         self._signature = None
+        self.refresh()
 
     def refresh(self) -> None:
         eng = self.engine
@@ -264,7 +265,9 @@ class BulletinsView(View):
                 ft.Text(update_preview_text, size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                 ft.Row([kind, line], wrap=True),
                 ft.Row([group, hours], wrap=True),
-                text,
+                ft.Row([ft.Container(text, expand=True),
+                        template_menu(self.app, lambda s: (insert_text(self.app, text, s), update_preview()))],
+                       vertical_alignment=ft.CrossAxisAlignment.START),
                 ft.Row([ft.Text(t("via"), size=13), via.control], tight=True, visible=via.control.visible),
                 preview, error,
             ], tight=True, spacing=10, width=520, scroll=ft.ScrollMode.AUTO),

@@ -44,6 +44,15 @@ goes green when the app is connected to Data2G; switch transmitting on. Everythi
 **Settings › VARA · Data2G**: tap **Fill in Data2G** (`127.0.0.1`, `8300`), **Save**. In the Terminal choose
 *Connection: VARA* and connect to the other station's callsign.
 
+## 3a. Files and the packet chat over Data2G or VARA
+
+- **Files**: Files › *Connection* **VARA · Data2G** sends the file (YAPP) through the VARA port's session instead of
+  AX.25 packet – the modem checks every block and repeats what did not arrive, much faster than 1200 Bd packet.
+  The other station needs *Accept files* on (the app then answers VARA's connect requests: `LISTEN ON`).
+  The same works with VARA FM and VARA HF.
+- **Packet chat** (and APRS) go through the KISS port: Settings › TNC › *Data2G (HF)*, or *VARA FM (KISS)* for VARA
+  FM's own KISS port (check its number in VARA FM: Settings › VARA Setup › KISS port).
+
 ## 4. Winlink
 
 Data2G works with the Pat Winlink client as "VARA HF", station to station (no Winlink gateway runs Data2G yet).

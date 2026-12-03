@@ -4,6 +4,131 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.15 – 2026-12-03 (beta)
+
+- **Map counter counts the whole map**: *On the map: N* and the map overview (farthest station, counts) now take
+  every station on the map that passes its filters, not only those around the part on screen – zooming in or
+  moving the map no longer changes them.
+
+## 1.19.14 – 2026-12-03 (beta)
+
+- **Weather warnings' areas on the map** (#27): the NWS warnings and watches of the US weather servers (WXSVR,
+  SPCSVR) carry the outline of the warned area in the object (APRS multiline objects); it is now drawn on the map
+  in its colour and line style – red tornado, yellow severe thunderstorm, blue test, green mesoscale discussion;
+  warnings solid, watches dashed, areas with a faint fill. A tap inside one says what it is and who sent it. The
+  object's comment is shown without the encoded outline, and a cancelled or old warning takes its area with it.
+  The map menu's *Weather warnings (areas)* switches them off.
+
+## 1.19.13 – 2026-12-03 (beta)
+
+- **Imported offline maps: the most detailed one on top** (#1): where imported maps overlap, the one with the most
+  detail shows where it has tiles, and the broader one around it and when zoomed out – whatever order they were
+  imported in. Settings › Offline maps › *The most detailed map on top* is on by default; switched off, the order
+  of the list counts (the first map on top) and arrows move the maps.
+
+## 1.19.12 – 2026-12-03 (beta)
+
+- **Message templates everywhere**: your own ready-made texts for every field where a message is written – the
+  packet chat, messages (and SOTA/POTA spots), bulletins, APRS Thursday, APRS OTA (commands, chase, QSL, going on
+  the air, signing off), TAK GeoChat, Winlink e-mail, object comments and the terminal. The text-icon button next
+  to the field puts one in; nothing is sent by itself (the terminal still sends at once while connected). One list
+  for the whole app, in Settings › Message templates or *Manage templates…* under any template button. Variables
+  are filled in when picked: {me} your callsign, {call} the other station, {grid} your locator, {dist} the
+  distance to the other station, {time} local time, {utc} UTC time, {date} today, {greeting} GM / GA / GE. The
+  terminal's old quick texts are kept, first in the list.
+- **Android: the app updates itself**: *Update* downloads the new version in the app (with progress, checked
+  against the release's checksum), the first time asks to allow *Install unknown apps* for APRS & Packet, and
+  then Android asks *Update?* – one tap, settings and data stay. If the download fails, the browser is offered as
+  before. Works from this version on, so try it with the next one. (The Google Play version is updated by Google
+  Play.)
+- **Android: one app, not two**: opening the app from the installer after an update (or from a notification or
+  a plugged-in radio) brings the running app to the front instead of starting a second copy next to it.
+
+## 1.19.11 – 2026-12-03 (beta)
+
+- **Longer battery life on phones** – the app wakes up much less while it waits:
+  - in the background the phone's GPS gives a fix every 20 s instead of 10 s unless the tracker or navigation runs;
+    without background running, the location stream stops while the app is off screen (it stays when the
+    tracker, timed beacons, navigation or TAK mode needs it);
+  - the background service holds the Wi-Fi awake only for connections inside the local network (a network TNC,
+    TAK on the network, the API for other computers) – not for APRS-IS;
+  - a Bluetooth or BLE TNC that is switched off or out of range is tried again less and less often (2 s up to
+    60 s) instead of every 3 s; USB and serial ports stay quick, and coming back to the app tries at once;
+  - a USB TNC on Android is read with fewer wake-ups, without receiving any later;
+  - the tracker, bulletins, the TAK gateway and the map's camera and radar wait for something to happen instead
+    of checking every few seconds; the heard stations are saved only when they changed;
+  - the app's watchdog sleeps while the app is not on screen, and short sounds free the phone's audio player.
+- Not yet tried on many phones: if packets stop coming with the screen locked on Wi-Fi, please tell us.
+
+## 1.19.10 – 2026-12-03 (beta)
+
+- **Our APRS icons in ATAK and WinTAK** (#44): Settings › TAK › *Save the icon set for TAK* saves the map's APRS
+  symbols as an icon set (a ZIP) – import it once into ATAK (*Import › Local SD*) or WinTAK (drag it onto the map),
+  and *TAK on the network* draws every station with the same symbol as our map. Without the set, TAK shows its usual
+  marker as before.
+- **Map overview counts the whole map**: the nearest and the furthest station (and the number of points and
+  callsigns) in the *On the map* overview now come from everything on the map, not only from the part on screen.
+- **TX and IS lamps stay red twice as long** after sending, so they are easier to notice.
+- **macOS, Bluetooth serial port**: when a Bluetooth port (such as an Icom radio's) stays silent for 30 seconds
+  after connecting, the app says what usually helps – disconnect the radio in macOS Bluetooth settings (keep it
+  paired), switch Bluetooth off and on, make sure no phone holds the radio, check the speed.
+- **Fixes and polish**: the TAK gateway checks the values it sends and receives and closes its sockets cleanly;
+  cancelling a file over VARA before it starts and a failed VARA connection are cleaned up; the station list
+  refreshes at once after *Forget all heard stations*; saving the chat on a computer no longer holds the screen;
+  closing the APRS OTA dialog while a command is sending is safe; the Files connection choice follows VARA being
+  switched on or off.
+- **Android in the background**: when the phone's GPS is not the position source, the background service asks only
+  for passive location (saves battery); while the app is not on screen it no longer redraws its screen, polls the
+  map or downloads weather radar. Answers of the APRS OTA bot arriving meanwhile stay unread until you come back.
+
+## 1.19.9 – 2026-12-02 (beta)
+
+- **Files over VARA and Data2G**: Files › *Connection* **VARA · Data2G** sends the file through a VARA session
+  (VARA FM, VARA HF or Data2G's VARA port) instead of AX.25 packet – the modem checks every block and repeats what
+  did not arrive, much faster than 1200 Bd. With *Accept files* on, the app also answers VARA connect requests, so
+  files and keyboard chats over VARA come in too.
+- **Packet chat over VARA FM**: Settings › TNC › *VARA FM (KISS)* connects the TNC to VARA FM's KISS port (check its
+  number in VARA FM), so the packet chat and APRS go over VARA FM; *Data2G (HF)* does the same for Data2G.
+- **No VARA or Data2G on phones**: they are programs for a computer, so the phone version no longer shows their
+  settings, buttons or connection choices (the generic TCP connection to a TNC stays).
+
+## 1.19.8 – 2026-12-02 (beta)
+
+- **TAK on the network (ATAK, WinTAK, iTAK)** – Settings › TAK › *TAK on the network*, without TAK mode:
+  - the heard APRS stations go to TAK clients as Cursor on Target: on a computer or a Raspberry Pi to the
+    multicast group 239.2.3.1:6969 (WinTAK, ATAK and iTAK on the network hear it without any setup), on a phone to
+    ATAK on the same phone (127.0.0.1:4242). Each one a neutral unit by its APRS symbol (car, plane, helicopter,
+    ship, weather station, digipeater, house) with its callsign, comment, speed and course; TAK greys it out
+    30 minutes after it was last heard. *Only those heard by radio* leaves out internet stations.
+  - TAK users on the network (their positions on the multicast group) show on the map as small squares in their
+    team's colour. Nothing of it goes over the radio. More in docs/TAK.md.
+
+## 1.19.7 – 2026-12-02 (beta)
+
+- **APRS OTA is quicker and shows it is working**: *Chase* (and every command to the bot) puts a spinner on the
+  button and in the header at once and locks the dialog, so a second tap sends nothing twice; the dialog closes
+  once the command went out, or stays with the reason when it could not. The screen no longer rebuilds its whole
+  feed and the list of ops on every bot answer and every 20 seconds – only what changed is sent to the phone.
+- **The position button only fills in, never sends**: in the packet chat and in Messages it asks *My current
+  position* or *Pick a place on the map…* and puts the coordinates into the text; you send it yourself. The map's
+  long-press *into the chat* items work the same way now.
+- **Packet chat**: a bigger input (two to five lines, the text wraps; Enter sends, Shift+Enter a new line) with a
+  character count – past one frame it says into how many frames the text goes. The ⋮ menu saves the conversation
+  as a .txt file and deletes the whole chat after a question (it cannot be undone).
+
+## 1.19.6 – 2026-12-02 (beta)
+
+- **APRS OTA answers as notifications**: a chaser on your op, a QSL or an award from the OTA bot now comes as a
+  notification like a message (a tap opens APRS OTA; on Android it stays until APRS OTA is opened), and as a bar
+  when another screen is open. Before, only the count in the menu showed it.
+- **Forget all heard stations** (#38): a button in Stations clears the list and the map after a question – handy
+  at a new place or for a test. New stations fill in again as they are heard; messages, objects and history stay.
+- **Many fixes from a code review** (thanks to a contributor): config saves no longer race, the phone's GPS retries
+  after an error and stops on exit, the menu toggle no longer rebuilds the whole window, map follow and the scale
+  bar's edge case, TAK labels upright on a rotated map, missing screen refreshes, the terminal's `-0` SSID and VARA
+  choice, saving files on the desktop and the web, object delete dialogs, field labels kept; the low-disk notice
+  now also shows right after boot.
+
 ## 1.19.5 – 2026-12-02 (beta)
 
 - **Message delivery**: besides delivered / rejected / not delivered, a message now shows *sent* and *repeated by a
