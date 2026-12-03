@@ -117,8 +117,31 @@ def palette(dark: bool, scheme: str = DEFAULT_SCHEME) -> dict | None:
             "on_primary_container": on_cont, "surface_tint": p, "inverse_primary": (light if dark else dark_)[0]}
 
 
+RADIUS = 8  # buttons, chips and fields: slightly rounded corners, not pills
+
+
+def _shapes(extra: dict) -> None:
+    """Every button, chip and form field with the same slightly rounded corners."""
+    corner = ft.RoundedRectangleBorder(radius=RADIUS)
+    style = ft.ButtonStyle(shape=corner)
+    extra.setdefault("filled_button_theme", ft.FilledButtonTheme(style=style))
+    extra.setdefault("outlined_button_theme", ft.OutlinedButtonTheme(style=style))
+    extra.setdefault("text_button_theme", ft.TextButtonTheme(style=style))
+    extra.setdefault("button_theme", ft.ButtonTheme(style=style))
+    extra.setdefault("segmented_button_theme", ft.SegmentedButtonTheme(style=style))
+    extra.setdefault("chip_theme", ft.ChipTheme(shape=corner))
+    # lines in lists: their ⋮ / switch / time at the right end, as on a phone
+    extra.setdefault("list_tile_theme", ft.ListTileTheme(content_padding=ft.Padding.only(left=16, right=4)))
+    extra.setdefault("floating_action_button_theme", ft.FloatingActionButtonTheme(shape=ft.RoundedRectangleBorder(radius=12)))
+    field = extra.get("input_decoration_theme") or ft.InputDecorationTheme()
+    if field.border is None:
+        field.border = ft.OutlineInputBorder(border_radius=RADIUS)
+    extra["input_decoration_theme"] = field
+
+
 def base(dark: bool, scheme: str = DEFAULT_SCHEME, **extra) -> ft.Theme:
     """The app's look in the chosen scheme: its colours, cards with a thin frame instead of a shadow."""
+    _shapes(extra)
     s = palette(dark, scheme)
     if s is None:
         return ft.Theme(color_scheme_seed=ft.Colors.INDIGO, **extra)

@@ -19,6 +19,7 @@ from aprs_kiss_core import units, winlink
 from aprs_kiss_core.services import SERVICES
 from aprs_kiss_core.spotting import CAMILLA, GATEWAY_NAMES, MODES, PROGRAMS, Spot, SpotError, build as build_spot, default_gateway, gateways_for
 
+from .. import theme
 from .base import (View, ViaPicker, bearing, clock, stamp, with_days, distance_km, distance_short, insert_text, message_text,
                    position_menu, template_menu)
 
@@ -101,17 +102,19 @@ class MessagesView(View):
         ], spacing=6, tight=True), visible=False, padding=ft.Padding.only(bottom=4))
         self.left = left = ft.Column(
             [
-                ft.Row([ft.IconButton(ft.Icons.ADD, tooltip=self.t("new_message"), on_click=self._new,
+                ft.Row([ft.Row([
+                        ft.IconButton(ft.Icons.ADD, tooltip=self.t("new_message"), on_click=self._new,
                                       style=ft.ButtonStyle(bgcolor=ft.Colors.PRIMARY, color=ft.Colors.ON_PRIMARY,
-                                                           shape=ft.CircleBorder())),
+                                                           shape=ft.RoundedRectangleBorder(radius=theme.RADIUS))),
                         ft.OutlinedButton(self.t("spot_button"), icon=ft.Icons.TERRAIN, on_click=self._spot,
                                           tooltip=self.t("spot_title")),
                         ft.OutlinedButton(self.t("services_button"), icon=ft.Icons.MISCELLANEOUS_SERVICES,
-                                          on_click=self._services, tooltip=self.t("services_title")),
+                                          on_click=self._services, tooltip=self.t("services_title"))],
+                        wrap=True, spacing=6, expand=True),
                         ft.PopupMenuButton(icon=ft.Icons.MORE_VERT, tooltip=self.t("more"), items=[
                             ft.PopupMenuItem(self.t("mark_all_read"), icon=ft.Icons.MARK_EMAIL_READ,
                                              on_click=self._mark_all_read)])],
-                       wrap=True, spacing=6),  # one line: a round + for a new message, Spot, Services, ⋮
+                       spacing=0),  # one line: + for a new message, Spot, Services; ⋮ at the right end
                 self._filter_row(),
                 self.conversations,
             ],
@@ -340,7 +343,7 @@ class MessagesView(View):
         count = ft.Text("0", size=11, weight=ft.FontWeight.BOLD)
         circle = ft.Container(count, border_radius=10, padding=ft.Padding.symmetric(horizontal=6, vertical=1),
                               alignment=ft.Alignment.CENTER)
-        pill = ft.Container(ft.Row([label, circle], spacing=6, tight=True), on_click=on_click, border_radius=18,
+        pill = ft.Container(ft.Row([label, circle], spacing=6, tight=True), on_click=on_click, border_radius=theme.RADIUS,
                             padding=ft.Padding.only(left=14, right=8, top=6, bottom=6), ink=True)
         return pill, count, circle
 
@@ -386,6 +389,7 @@ class MessagesView(View):
                                      on_click=lambda _e, c=call: self._ask_delete(c))]),
             ], tight=True, spacing=0, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             selected=call == self.selected,
+            content_padding=ft.Padding.only(left=12, right=0),  # the ⋮ at the right end of the line
             on_click=lambda _e, c=call: self.open_conversation(c),
         )
 
