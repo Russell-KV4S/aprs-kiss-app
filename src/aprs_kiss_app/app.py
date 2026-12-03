@@ -25,7 +25,7 @@ import flet as ft
 from aprs_kiss_core import android_bt, backup, android_usb, ble, deviceid, drivedetect, history, ota, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
 from . import android_notify, ble_flet, charts, desktop_notify, nav_ui
-from aprs_kiss_core import diskguard, startmode
+from aprs_kiss_core import connection, diskguard, startmode
 from aprs_kiss_core.config import SESSION_ONLY, VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
 
 from . import theme
@@ -85,6 +85,16 @@ _LAST_SCREEN: list[str] = []  # the screen on show, for a new session in the sam
 COMPACT_WIDTH = 700  # narrower than this (a phone): the compact layout
 COMPACT_HEIGHT = 640  # … or lower than this (a small screen on a Raspberry Pi)
 
+
+def _phone_gps_screen(app) -> None:
+    """The app left the screen or came back: the phone's location follows."""
+    if getattr(app, "phone_gps", None):
+        try:
+            app.phone_gps.screen_changed()
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Phone location")
+
+
 class App:
     def __init__(self, page: ft.Page) -> None:
         self.page = page
@@ -101,6 +111,7 @@ class App:
         self._desktop_dark: bool | None = None
         self._building = False
         self._disk_told = 0.0
+        _WATCH_PAUSED[:] = [self.screen_hidden]
         self.compact = False  # a phone: a menu sliding in from the side instead of the rail, a slimmer top bar
 
     # ─── start and stop ───────────────────────────────────────────────────
@@ -213,7 +224,8 @@ class App:
         page.run_task(self._check_updates_later)
         page.run_task(self._device_db)
         page.run_task(self._watch_internet)
-        page.run_task(backup_ui.daily, self)
+        if not self.mobile:
+            page.run_task(backup_ui.daily, self)
 
     async def _on_window_event(self, e: ft.WindowEvent) -> None:
         if e.type == ft.WindowEventType.CLOSE:
@@ -522,11 +534,12 @@ class App:
     _on_air_until = 0.0
 
     _is_sent_until = 0.0
-    IS_FLASH_SECONDS = 1.0
+    IS_FLASH_SECONDS = 2.0  # (was 1 s: easy to miss)
+    TX_FLASH_FACTOR = 2.0  # the TX lamp stays red twice the time on air (at least 2 s): easy to miss otherwise
 
     def _on_air(self, line: str) -> None:
-        """A frame went out by radio: the TX lamp is all red for about as long as it takes on air.
-        Sent to APRS-IS: the IS lamp is all red for a second."""
+        """A frame went out by radio: the TX lamp is all red for twice as long as it takes on air.
+        Sent to APRS-IS: the IS lamp is all red for two seconds."""
         if " >> " not in line[:12]:
             return
         if "[IS] " in line[12:18]:
@@ -537,7 +550,7 @@ class App:
                 pass
             return
         conf = self.engine.config
-        seconds = max(1.0, (len(line) - 12) * 8 / 1200 + (conf.txdelay_ms or 300) / 1000)  # 1200 Bd packet
+        seconds = self.TX_FLASH_FACTOR * max(1.0, (len(line) - 12) * 8 / 1200 + (conf.txdelay_ms or 300) / 1000)  # 1200 Bd
         self._on_air_until = max(self._on_air_until, time.monotonic() + seconds)
         try:
             self.page.run_task(self._off_air, seconds)
@@ -1140,6 +1153,8 @@ class App:
     def _schedule_flush(self) -> None:
         if self._flush_pending or self._closing:
             return
+        if self.screen_hidden() and not getattr(getattr(self, "nav", None), "target", None):
+            return
         if getattr(getattr(self.page, "session", None), "connection", True) is None:
             return  # the browser went away (web): a task for it would never run (and warn)
         self._flush_pending = True
@@ -1166,6 +1181,7 @@ class App:
                     except Exception:  # noqa: BLE001
                         _LOGGER.exception("Refreshing %s in the background failed", v.key)
             return
+        _WATCH_WAKE.set()
         self._update_status()
         try:
             self.views[self.current].refresh()
@@ -1180,7 +1196,7 @@ class App:
             await asyncio.sleep(TICK_SECONDS)
             n += 1
             try:  # the app's clock must never stop: an error is logged, the next tick comes anyway
-                if n % THEME_EVERY == 0 and self.engine.config.theme == "auto":
+                if n % THEME_EVERY == 0 and self.engine.config.theme == "auto" and not self.mobile:
                     await self.apply_theme()
                 self.refresh_now()
                 if _DISK_LOW and _DISK_LOW[-1] > self._disk_told:  # the disk is nearly full: said once an hour
@@ -1197,12 +1213,31 @@ class App:
                     if want != self.__dict__.get("_multicast_on", False):
                         self._multicast_on = want
                         android_notify.multicast(want)
+                if getattr(self, "phone_gps", None):
+                    self.phone_gps.check()  # the tracker or navigation switched: fixes closer or further apart
                 self._road_check()
                 self._drive_check()
                 self._stand_check()
                 self._ota_watch()
+                self._bt_silent_check()
             except Exception:  # noqa: BLE001 - a warning is not worth stopping the app's clock
                 logging.getLogger(__name__).exception("Road alerts")
+
+    def _bt_silent_check(self) -> None:
+        """macOS: a Bluetooth serial port open for 30 s without a single byte – say what usually helps (#6).
+        Once per connection."""
+        conn, conf = self.engine.connection, self.engine.config
+        since = conn.connected_since
+        if (not since or conn.bytes_in or time.time() - since < connection.SILENT_BT_SECONDS
+                or self.__dict__.get("_bt_silent_told") == since
+                or not connection.mac_bluetooth_port(conf.connection, conf.device, sys.platform)):
+            return
+        self._bt_silent_told = since
+        self.show_dialog(ft.AlertDialog(
+            title=ft.Row([ft.Icon(ft.Icons.BLUETOOTH_DISABLED, color=ft.Colors.ERROR),
+                          ft.Text(self.t("bt_silent_title"))], spacing=8),
+            content=ft.Text(self.t("bt_silent_text", device=conf.device), width=460),
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.page.pop_dialog())]))
 
     async def apply_theme(self) -> None:
         if self.engine.config.theme == "auto":
@@ -1343,6 +1378,7 @@ class App:
             was_bg = not self._foreground
             self._foreground = True
             if was_bg:
+                _phone_gps_screen(self)
                 self._resumed_at = time.monotonic()
                 with contextlib.suppress(Exception):  # back on screen: the whole screen sent again, fresh
                     self.refresh_now()
@@ -1370,6 +1406,7 @@ class App:
                 with contextlib.suppress(Exception):  # unread messages left on screen: they stay in the notifications
                     self._unread_notice()
             self._foreground = False
+            _phone_gps_screen(self)
 
     def screen_hidden(self) -> bool:
         """A phone app not on screen: nothing drawn would be seen, and drawing it (with the background service
@@ -1389,7 +1426,7 @@ class App:
         fails, first = 0, True
         while not self._closing:
             if self._checking_paused():
-                await asyncio.sleep(5)
+                await asyncio.sleep(self.RESUME_GRACE if not self._foreground else 5)
                 continue
             up = await asyncio.to_thread(self._internet_up)
             if self._closing:
@@ -2405,9 +2442,17 @@ def _log_to_file() -> None:
         threading.Thread(target=_watch_loop, args=(loop,), daemon=True, name="loop-watch").start()
 
 
-def _watch_loop(loop: asyncio.AbstractEventLoop, every: float = 5, stuck: float = 10) -> None:
+_WATCH_PAUSED: list[Callable[[], bool]] = []
+_WATCH_WAKE = threading.Event()
+
+
+def _watch_loop(loop: asyncio.AbstractEventLoop, every: float = 5, stuck: float = 10,
+                paused: Callable[[], bool] | None = None, wake: threading.Event | None = None,
+                idle_every: float = 60) -> None:
     """Is the app's event loop alive? Every few seconds it is asked to tick; when it has not for a while
     (something blocks it: then no tap, no back, no menu works), what every thread is doing goes to the log."""
+    paused_fn = paused if paused is not None else (lambda: bool(_WATCH_PAUSED and _WATCH_PAUSED[0]()))
+    wake_ev = wake if wake is not None else _WATCH_WAKE
     last = [time.monotonic()]
     reported = False
 
@@ -2415,6 +2460,13 @@ def _watch_loop(loop: asyncio.AbstractEventLoop, every: float = 5, stuck: float 
         last[0] = time.monotonic()
 
     while not loop.is_closed():
+        if paused_fn():
+            wake_ev.clear()
+            if paused_fn():
+                wake_ev.wait(timeout=idle_every)
+                last[0] = time.monotonic()
+                reported = False
+                continue
         with contextlib.suppress(RuntimeError):
             loop.call_soon_threadsafe(beat)
         time.sleep(every)

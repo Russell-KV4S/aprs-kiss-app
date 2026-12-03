@@ -95,7 +95,8 @@ class Sounds:
             if player is None:
                 import flet_audio as fa  # noqa: PLC0415
 
-                player = self.players[kind] = fa.Audio(src=wav(TONES[kind]), release_mode=fa.ReleaseMode.STOP)
+                mode = fa.ReleaseMode.RELEASE if self.app.mobile else fa.ReleaseMode.STOP
+                player = self.players[kind] = fa.Audio(src=wav(TONES[kind]), release_mode=mode)
                 self.app.page.update()
             await player.play()
         except Exception as err:  # noqa: BLE001 - no sound is not worth an error message

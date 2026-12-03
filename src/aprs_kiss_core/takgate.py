@@ -40,6 +40,7 @@ ATAK_INPUT = ("127.0.0.1", 4242)  # ATAK's own UDP input: on the same phone
 UID_PREFIX = "APRS-"  # our events' uids: APRS-OK1SIM-7
 STALE_SECONDS = 30 * 60  # a station not heard for this long goes grey in TAK
 RESEND_SECONDS = 120  # all stations again now and then: a TAK client started later gets them too
+BATCH_SECONDS = 2.0  # batch bursts of heard stations before flushing
 MAX_AGE = 60 * 60  # stations heard longer ago are not sent
 MAX_EVENT = 8192  # bytes: bigger datagrams are not read
 
@@ -59,6 +60,35 @@ _TYPES = {
 # the alternate table (and its overlays): only the symbols that mean the same kind there
 _ALTERNATE = {">": "G-E-V-C", "k": "G-E-V-C", "u": "G-E-V-C", "v": "G-E-V-C", "^": "A-C-F", "s": "S-X",
               "#": "G-U-U-S-R", "&": "G-U-U-S-R", "_": "G-E-S", "-": "G-I"}
+
+
+# Our APRS icon set for ATAK / WinTAK (the app saves it as a ZIP: Settings › TAK). With "APRS icons" on, each
+# event names its picture in the set (<usericon iconsetpath="uid/group/file.png"/>), so TAK draws the same
+# symbol as our map. The uid must never change: it is how the clients find the set.
+ICONSET_UID = "472864a1-fe9b-45d0-8719-248d52ac0835"
+ICONSET_NAME = "APRS (APRS & Packet)"
+_ALT = "\\"  # the alternate table
+ICONSET_GROUPS = {"/": "Primary", _ALT: "Alternate"}
+ICONSET_OVERLAY = "Overlay"
+# the alternate symbols with an overlay character that the set has as their own picture (the others: without it)
+OVERLAID = ("I&", "R&", "T&", "L&", "L#", "1#", "S#", "D&", "W0", "E0", "I0")
+
+
+def icon_file(table: str, code: str) -> str:
+    """A symbol's file name in the icon set: the code's (and the overlay's) hex value."""
+    return f"{ord(code):02x}.png" if table in ICONSET_GROUPS else f"{ord(table):02x}-{ord(code):02x}.png"
+
+
+def icon_path(symbol: str | None, table: str | None) -> str | None:
+    """The icon set's path of an APRS symbol (for <usericon>); None when the set has no picture for it."""
+    if not symbol or len(symbol) != 1 or not 33 <= ord(symbol) <= 126:
+        return None
+    table = table or "/"
+    if table in ICONSET_GROUPS:
+        return f"{ICONSET_UID}/{ICONSET_GROUPS[table]}/{icon_file(table, symbol)}"
+    if table + symbol in OVERLAID:
+        return f"{ICONSET_UID}/{ICONSET_OVERLAY}/{icon_file(table, symbol)}"
+    return f"{ICONSET_UID}/{ICONSET_GROUPS[_ALT]}/{icon_file(_ALT, symbol)}"  # an overlay: its plain symbol
 
 
 def cot_type(symbol: str | None, table: str | None) -> str:
@@ -82,8 +112,10 @@ def _iso(ts: float) -> str:
         return time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(now)) + f".{int(now * 1000) % 1000:03d}Z"
 
 
-def station_event(entry: dict[str, Any], now: float | None = None, stale_s: float = STALE_SECONDS) -> bytes | None:
-    """A heard APRS station (the station list's entry) as a CoT event in XML; None without a position."""
+def station_event(entry: dict[str, Any], now: float | None = None, stale_s: float = STALE_SECONDS,
+                  icons: bool = False) -> bytes | None:
+    """A heard APRS station (the station list's entry) as a CoT event in XML; None without a position.
+    icons: name its picture in our icon set too (the TAK client needs the set installed)."""
     lat, lon = _finite(entry.get("latitude")), _finite(entry.get("longitude"))
     call = str(entry.get("call") or "")
     if lat is None or lon is None or not (-90 <= lat <= 90 and -180 <= lon <= 180) or not call:
@@ -102,6 +134,9 @@ def station_event(entry: dict[str, Any], now: float | None = None, stale_s: floa
     how = "RF" if last_rf is not None and last_rf >= heard - 1 else "APRS-IS"
     remarks = " ".join(x for x in (str(entry.get("comment") or "").strip(), f"(APRS {how})") if x)
     detail.append(f"<remarks>{escape(remarks)}</remarks>")
+    path = icon_path(entry.get("symbol"), entry.get("symbol_table")) if icons else None
+    if path:
+        detail.append(f"<usericon iconsetpath={quoteattr(path)}/>")
     return (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             f'<event version="2.0" uid={quoteattr(UID_PREFIX + call)} '
             f'type="{cot_type(entry.get("symbol"), entry.get("symbol_table"))}" how="m-g" '
@@ -226,15 +261,16 @@ class TakGateway:
 
     def __init__(self, send_to: list[tuple[str, int]], listen: bool, stations: Callable[[], list[dict[str, Any]]],
                  on_event: Callable[[tak.TakEvent, str], None], send: bool = True,
-                 rf_only: bool = False) -> None:
+                 rf_only: bool = False, icons: bool = False) -> None:
         self.send_to, self.listen, self.send = send_to, listen, send
-        self.rf_only = rf_only
+        self.rf_only, self.icons = rf_only, icons
         self._stations, self._on_event = stations, on_event
         self._out: asyncio.DatagramTransport | None = None
         self._in: asyncio.DatagramTransport | None = None
         self._sent: dict[str, float] = {}  # call → its last_heard when sent
         self._resent = 0.0
         self._task: asyncio.Task | None = None
+        self._wake: asyncio.Event | None = None
         self.sent_count = 0
         self.heard_count = 0
         self.last_error = ""
@@ -298,13 +334,25 @@ class TakGateway:
         self.heard_count += 1
         self._on_event(ev, addr[0] if addr else "")
 
+    def notify(self) -> None:
+        """Wake the gateway loop when a station was heard, instead of polling every 2 s."""
+        wake = getattr(self, "_wake", None)
+        if wake is not None:
+            wake.set()
+
     async def _loop(self) -> None:
+        self._wake = asyncio.Event()
         while True:
             try:
                 self.flush()
             except Exception:  # noqa: BLE001 - one bad station must not stop the gateway
                 _LOGGER.exception("TAK gateway")
-            await asyncio.sleep(2)
+            self._wake.clear()
+            try:
+                await asyncio.wait_for(self._wake.wait(), timeout=RESEND_SECONDS)
+            except asyncio.TimeoutError:
+                continue
+            await asyncio.sleep(BATCH_SECONDS)  # batch bursts before flushing
 
     def flush(self, now: float | None = None) -> int:
         """The stations heard since they were last sent (all of them now and then); how many went."""
@@ -323,7 +371,7 @@ class TakGateway:
                 continue
             if not again and self._sent.get(call) == heard:
                 continue
-            data = station_event({**entry, "last_heard": heard}, now)
+            data = station_event({**entry, "last_heard": heard}, now, icons=self.icons)
             if data is None:
                 continue
             self._sent[call] = heard

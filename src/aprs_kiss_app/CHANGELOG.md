@@ -4,6 +4,27 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.10 – 2026-12-03 (beta)
+
+- **Our APRS icons in ATAK and WinTAK** (#44): Settings › TAK › *Save the icon set for TAK* saves the map's APRS
+  symbols as an icon set (a ZIP) – import it once into ATAK (*Import › Local SD*) or WinTAK (drag it onto the map),
+  and *TAK on the network* draws every station with the same symbol as our map. Without the set, TAK shows its usual
+  marker as before.
+- **Map overview counts the whole map**: the nearest and the furthest station (and the number of points and
+  callsigns) in the *On the map* overview now come from everything on the map, not only from the part on screen.
+- **TX and IS lamps stay red twice as long** after sending, so they are easier to notice.
+- **macOS, Bluetooth serial port**: when a Bluetooth port (such as an Icom radio's) stays silent for 30 seconds
+  after connecting, the app says what usually helps – disconnect the radio in macOS Bluetooth settings (keep it
+  paired), switch Bluetooth off and on, make sure no phone holds the radio, check the speed.
+- **Fixes and polish**: the TAK gateway checks the values it sends and receives and closes its sockets cleanly;
+  cancelling a file over VARA before it starts and a failed VARA connection are cleaned up; the station list
+  refreshes at once after *Forget all heard stations*; saving the chat on a computer no longer holds the screen;
+  closing the APRS OTA dialog while a command is sending is safe; the Files connection choice follows VARA being
+  switched on or off.
+- **Android in the background**: when the phone's GPS is not the position source, the background service asks only
+  for passive location (saves battery); while the app is not on screen it no longer redraws its screen, polls the
+  map or downloads weather radar. Answers of the APRS OTA bot arriving meanwhile stay unread until you come back.
+
 ## 1.19.9 – 2026-12-02 (beta)
 
 - **Files over VARA and Data2G**: Files › *Connection* **VARA · Data2G** sends the file through a VARA session

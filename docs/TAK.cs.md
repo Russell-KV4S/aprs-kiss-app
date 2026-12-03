@@ -66,6 +66,16 @@ Posílá se, jakmile je stanice slyšet znovu, a všechny platné každé 2 minu
 dostane také); stanice slyšené před víc než hodinou se neposílají. Volba *Jen ty slyšené rádiem* vynechá
 stanice jen z internetu.
 
+**Naše APRS ikony v TAK:** *Uložit balíček ikon pro TAK* uloží `aprs-iconset.zip` – APRS symboly naší mapy jako
+sadu ikon pro ATAK / WinTAK (`iconset.xml` s uid `472864a1-fe9b-45d0-8719-248d52ac0835`, skupiny *Primary* `/`,
+*Alternate* `\` a *Overlay* pro alternativní symboly s překryvným znakem, které mají vlastní význam, např.
+`I&` iGate nebo `L#` LoRa digi; ostatní překryvy dostanou obyčejný alternativní symbol). Stačí ho jednou
+naimportovat: v ATAK *Import › Local SD* (nebo soubor otevřít), ve WinTAK přetažením na mapu. S volbou *Kreslit
+stanice našimi ikonami APRS* (zapnutá ve výchozím stavu) nese každá událost `<usericon
+iconsetpath="<uid>/Primary/3e.png"/>` (auto) a TAK nakreslí stejný symbol jako naše mapa. Klient bez balíčku
+nakreslí svou obvyklou značku podle typu CoT, takže zapnutá volba nevadí. Původ obrázků a licence:
+`COPYRIGHT.md` v ZIPu.
+
 **Uživatelé TAK na mapě:** události s polohou (`a-…`) z multicastu, v XML i v TAK Protocol version 1
 (`0xBF 0x01 0xBF` + protobuf), se ukážou jako čtverečky v barvě týmu (nebo příslušnosti) se značkou; po
 vypršení zešednou a po hodině zmizí. Události s `uid` začínajícím `APRS-` se přeskakují (jsou to APRS stanice,
