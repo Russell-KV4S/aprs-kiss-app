@@ -48,6 +48,7 @@ class Config:
     # Station
     callsign: str = ""
     path: str = "WIDE1-1,WIDE2-1"
+    own_paths: str = ""  # digipeater paths the user typed (not in the usual list), ";" between them, newest first
     symbol: str = "/-"
     profiles: str = ""  # up to three SSIDs with their own symbol, JSON (see profiles.py); empty = just the one above
     profile: int = 0  # the active one

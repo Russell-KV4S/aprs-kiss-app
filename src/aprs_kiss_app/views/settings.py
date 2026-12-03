@@ -382,10 +382,17 @@ class SettingsView(View):
                                     visible=False)  # the comment is per profile now (above)
         self.path = ft.TextField(label=t("digipath"), value=c.path, width=260,
                                  capitalization=ft.TextCapitalization.CHARACTERS)
-        # the usual paths to pick from; any other can still be typed in
+        # the usual paths to pick from, then those the user typed before; any other can still be typed in.
+        # A clear list button in the field (a small arrow was easy to miss)
+        own = [p for p in (c.own_paths or "").split(";") if p and p not in PATHS]
+        items = [ft.PopupMenuItem(content=p, on_click=lambda _e, p=p: self._pick_path(p)) for p in PATHS]
+        if own:
+            items += [ft.PopupMenuItem(), *[ft.PopupMenuItem(content=p, icon=ft.Icons.HISTORY,
+                                                             on_click=lambda _e, p=p: self._pick_path(p)) for p in own]]
         self.path.suffix_icon = ft.PopupMenuButton(
-            icon=ft.Icons.ARROW_DROP_DOWN, tooltip=t("digipath"),
-            items=[ft.PopupMenuItem(content=p, on_click=lambda _e, p=p: self._pick_path(p)) for p in PATHS])
+            content=ft.Container(ft.Icon(ft.Icons.ARROW_DROP_DOWN_CIRCLE_OUTLINED, color=ft.Colors.PRIMARY),
+                                 padding=ft.Padding.symmetric(horizontal=8)),
+            tooltip=t("digipath_pick"), items=items)
         self.lat = ft.TextField(label=t("latitude"), value="" if c.latitude is None else str(c.latitude), width=160)
         self.lon = ft.TextField(label=t("longitude"), value="" if c.longitude is None else str(c.longitude), width=160)
         # with a GPS chosen: where it says we are, under the (then unused) typed-in fields
@@ -1151,6 +1158,14 @@ class SettingsView(View):
         self._list_maps()
         self.app.update_shown()
 
+    def _own_paths(self) -> str:
+        """The path typed here kept for the list next time (not one of the usual ones), at most five."""
+        path = ",".join(p.strip() for p in (self.path.value or "").upper().split(",") if p.strip())
+        own = [p for p in (self.engine.config.own_paths or "").split(";") if p]
+        if path and path not in PATHS:
+            own = [path] + [p for p in own if p != path]
+        return ";".join(own[:5])
+
     def _pick_path(self, path: str) -> None:
         self.path.value = path
         self.path.update()
@@ -1250,7 +1265,7 @@ class SettingsView(View):
             "txdelay_ms": self.txdelay.value, "tx_on_start": bool(self.tx_on_start.value),
             "callsign": profiles.full_call(call, items[active]["ssid"]),
             "symbol": items[active]["symbol"], "profiles": "" if one else profiles.dump(items),
-            "profile": 0 if one else active, "comment": items[active]["comment"], "path": self.path.value,
+            "profile": 0 if one else active, "comment": items[active]["comment"], "path": self.path.value, "own_paths": self._own_paths(),
             "latitude": (self.lat.value or "").replace(",", ".").strip(),
             "longitude": (self.lon.value or "").replace(",", ".").strip(),
             "beacon_minutes": self.beacon.value, "beacon_is": self.beacon_is.value,
@@ -1352,7 +1367,10 @@ class SettingsView(View):
             # both normalised: settings saved by an older version (profiles without their own comment)
             # are not a change
             saved = Config.from_dict(self.engine.config.to_dict()).validate().to_dict()
-            return Config.from_dict(data).validate().to_dict() != saved
+            typed = Config.from_dict(data).validate().to_dict()
+            saved.pop("own_paths", None)  # remembered paths are not a change of their own (an older custom path)
+            typed.pop("own_paths", None)
+            return typed != saved
         except (ValueError, TypeError):
             return True  # something typed that cannot even be read: certainly a change
 
