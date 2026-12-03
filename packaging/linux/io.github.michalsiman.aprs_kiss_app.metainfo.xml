@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.19.17" date="2026-12-03" type="development">
+      <description>
+        <p>Search on the map and in Stations, appearance saved with Save, slightly rounded buttons and fields.</p>
+      </description>
+    </release>
     <release version="1.19.16" date="2026-12-03" type="development">
       <description>
         <p>Colour schemes to choose from, Japanese, Chinese, Hindi and Vietnamese, days marked in the message lists, map trails of a chosen length.</p>

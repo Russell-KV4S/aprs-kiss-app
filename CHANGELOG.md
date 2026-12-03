@@ -4,6 +4,19 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.17 – 2026-12-03 (beta)
+
+- **Search on the map**: a magnifier in the map bar opens a field. From the third character the map shows only
+  the stations and objects whose callsign or name has the text – among all on the map, not only those on screen
+  – and brings them into view: it only moves when they fit at the present zoom, and zooms out when they do not.
+  The ✕ or the back gesture closes the search and the map goes back to where it was.
+- **Stations: search behind a magnifier** too – it opens a field with a ✕; neither search closes with a tap
+  elsewhere.
+- **Appearance and colours are saved with Save**: they show at once when picked, but leaving Settings without
+  saving asks, and Discard brings the saved look back.
+- **Slightly rounded corners** for every button, chip and form field instead of round pills; the ⋮ sits at the
+  right end of a line; the map bar's buttons keep the same spacing when lit.
+
 ## 1.19.16 – 2026-12-03 (beta)
 
 - **Colour schemes**: Settings › App › Colours offers four – Sage (soft green, the new default), Slate (muted
