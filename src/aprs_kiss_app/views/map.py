@@ -870,7 +870,7 @@ class MapView(View):
                             for m in (0, *self.TRAILS)}
         self.trail_items[0].content = self.t("map_trails_off")
         self.trail_icon = ft.Icon(ft.Icons.TIMELINE)
-        self.trail_face = ft.Container(self.trail_icon, padding=8, shape=ft.BoxShape.CIRCLE)
+        self.trail_face = ft.Container(self.trail_icon, padding=8, margin=4, shape=ft.BoxShape.CIRCLE)
         self.trail_menu = ft.PopupMenuButton(content=self.trail_face, menu_position=ft.PopupMenuPosition.UNDER, items=[
             ft.PopupMenuItem(content=ft.Text(self.t("map_trails"), weight=ft.FontWeight.BOLD), disabled=True),
             *self.trail_items.values()])
@@ -907,7 +907,7 @@ class MapView(View):
         self.age_items = {m: ft.PopupMenuItem(content=self._age_text(m), data=m,
                                               on_click=lambda e: self._set_age(e.control.data)) for m in self.AGES}
         self.age_icon = ft.Icon(ft.Icons.HISTORY)
-        self.age_face = ft.Container(self.age_icon, padding=8, shape=ft.BoxShape.CIRCLE)
+        self.age_face = ft.Container(self.age_icon, padding=8, margin=4, shape=ft.BoxShape.CIRCLE)
         self.age_btn = ft.PopupMenuButton(content=self.age_face, menu_position=ft.PopupMenuPosition.UNDER, items=[
             ft.PopupMenuItem(content=ft.Text(self.t("map_age"), weight=ft.FontWeight.BOLD), disabled=True),
             *self.age_items.values()])
@@ -958,7 +958,7 @@ class MapView(View):
             (*units.current.reach_choices(), (0, "∞")),
             lambda km: self._set_filters(mapfilter.parse(self.engine.config.map_filters), rf_km=km))
         self.filter_icon = ft.Icon(ft.Icons.FILTER_ALT_OUTLINED)
-        self.filter_face = ft.Container(self.filter_icon, padding=8, shape=ft.BoxShape.CIRCLE)
+        self.filter_face = ft.Container(self.filter_icon, padding=8, margin=4, shape=ft.BoxShape.CIRCLE)
         self.filter_btn = ft.PopupMenuButton(content=self.filter_face, menu_position=ft.PopupMenuPosition.UNDER, tooltip=self.t("filter"),
                                              items=[*self.filter_items.values(), ft.PopupMenuItem(),
                                                     self.objects_item, ft.PopupMenuItem(),

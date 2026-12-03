@@ -487,10 +487,10 @@ class SettingsView(View):
                                  options=[ft.DropdownOption(key="auto", text=t("theme_auto")),
                                           ft.DropdownOption(key="light", text=t("theme_light")),
                                           ft.DropdownOption(key="dark", text=t("theme_dark"))],
-                                 on_select=lambda e: self.app.set_theme(e.control.value or "auto"))
+                                 on_select=self._preview_look)
         self.scheme = ft.Dropdown(label=t("color_scheme"), value=theme.scheme_name(c.color_scheme), width=240,
                                   options=[ft.DropdownOption(key=k, text=t(f"scheme_{k}")) for k in theme.SCHEMES],
-                                  on_select=lambda e: self.app.set_color_scheme(e.control.value or theme.DEFAULT_SCHEME))
+                                  on_select=self._preview_look)
         self.start_mode = ft.Dropdown(label=t("start_mode"), value=c.start_mode, width=420, visible=not self.app.mobile,
                                       options=[ft.DropdownOption(key=m, text=t(f"start_{m}")) for m in START_MODES])
         self.start_hint = ft.Text(t("start_mode_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT,
@@ -1334,8 +1334,13 @@ class SettingsView(View):
             return self.radius.value or "0"
 
     def discard(self) -> None:
-        """Forget what was typed: the form is built again from the saved settings next time."""
+        """Forget what was typed: the form is built again from the saved settings next time (and the look
+        tried in it goes back to the saved one)."""
         self._control = None
+        self.app.restore_look()
+
+    def _preview_look(self, _e=None) -> None:
+        self.app.preview_look(self.theme.value or "auto", self.scheme.value or theme.DEFAULT_SCHEME)
 
     def dirty(self) -> bool:
         """Something changed in the form and not saved yet."""
@@ -1393,6 +1398,7 @@ class SettingsView(View):
             self.app.page.update()
             return False
         await self.app.apply_config(conf)
+        self.app.restore_look()  # the appearance and colours tried in the form are now the saved ones
         self._wl_password_synced = conf.winlink_password
         self._mark_call()
         self._aprsis_changed()  # the licence sentence, once typed, goes away

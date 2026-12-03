@@ -47,7 +47,7 @@ class MapSourceButton:
         manage = ft.PopupMenuItem(t("map_src_manage"), icon=ft.Icons.FOLDER_OPEN,
                                   on_click=lambda _e: app.select("settings"))
         self.icon = ft.Icon(ICONS["online"])
-        self.face = ft.Container(self.icon, padding=8, shape=ft.BoxShape.CIRCLE)
+        self.face = ft.Container(self.icon, padding=8, margin=4, shape=ft.BoxShape.CIRCLE)
         self.control = ft.PopupMenuButton(content=self.face, tooltip=t("map_source"), menu_position=ft.PopupMenuPosition.UNDER,
                                           items=[*self.items.values(), ft.PopupMenuItem(), *(extra or []), manage])
         self.refresh()

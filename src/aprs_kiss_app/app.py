@@ -473,12 +473,14 @@ class App:
         }
 
     def _theme(self, dark: bool) -> ft.Theme:
+        return theme.base(dark, self._scheme(), **self._look_extra())
+
+    def _look_extra(self) -> dict:
         """Phones get smaller type and denser fields: their screens are narrow and many have large fonts set."""
         if not self.mobile:
-            return theme.base(dark, self._scheme(), **self._menus())
+            return self._menus()
         size = lambda n: ft.TextStyle(size=n, color=ft.Colors.ON_SURFACE)  # noqa: E731 - a style without a color turns black
-        return theme.base(
-            dark, self._scheme(),
+        return dict(
             **self._menus(),
             visual_density=ft.VisualDensity.COMPACT,
             text_theme=ft.TextTheme(
@@ -1196,7 +1198,8 @@ class App:
             await asyncio.sleep(TICK_SECONDS)
             n += 1
             try:  # the app's clock must never stop: an error is logged, the next tick comes anyway
-                if n % THEME_EVERY == 0 and self.engine.config.theme == "auto" and not self.mobile:
+                if (n % THEME_EVERY == 0 and self.engine.config.theme == "auto" and not self.mobile
+                        and not getattr(self, "_preview", None)):
                     await self.apply_theme()
                 self.refresh_now()
                 if _DISK_LOW and _DISK_LOW[-1] > self._disk_told:  # the disk is nearly full: said once an hour
@@ -1263,23 +1266,29 @@ class App:
         self.save_config_soon()
         self.refresh_now()
 
-    def set_theme(self, choice: str) -> None:
-        """From Settings: applied at once and saved."""
-        self.engine.config.theme = choice if choice in theme.MODES else "auto"
-        self.save_config_soon()
-        self.page.run_task(self.apply_theme)
-
     def _scheme(self) -> str:
         """The colour scheme chosen; the default until the settings are loaded."""
         engine = getattr(self, "engine", None)
         return theme.scheme_name(engine.config.color_scheme if engine else None)
 
-    def set_color_scheme(self, choice: str) -> None:
-        """From Settings: the colours change at once, saved."""
-        self.engine.config.color_scheme = self._shown_scheme = theme.scheme_name(choice)
-        self.save_config_soon()
-        self.page.theme = self._theme(dark=False)
-        self.page.dark_theme = self._theme(dark=True)
+    def preview_look(self, mode: str, scheme: str) -> None:
+        """From Settings: the appearance and the colours shown at once, but only saved with Save (leaving
+        Settings without saving brings the saved look back: restore_look)."""
+        self._preview = (mode if mode in theme.MODES else "auto", theme.scheme_name(scheme))
+        self._show_look(*self._preview)
+
+    def restore_look(self) -> None:
+        """The saved appearance and colours again (after Save, or when the changes are thrown away)."""
+        self._preview = None
+        self._show_look(self.engine.config.theme, self.engine.config.color_scheme)
+
+    def _show_look(self, mode: str, scheme: str) -> None:
+        scheme = theme.scheme_name(scheme)
+        if scheme != getattr(self, "_shown_scheme", theme.DEFAULT_SCHEME):
+            self._shown_scheme = scheme
+            self.page.theme = theme.base(False, scheme, **self._look_extra())
+            self.page.dark_theme = theme.base(True, scheme, **self._look_extra())
+        self.page.theme_mode = theme.theme_mode(mode, self._desktop_dark)
         self.page.update()
 
     def _update_status(self) -> None:
