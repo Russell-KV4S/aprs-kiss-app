@@ -11,6 +11,10 @@ try:
     from aprs_kiss_app import tak_iconset
 except ImportError:  # pragma: no cover
     tak_iconset = None
+try:
+    import PIL  # noqa: F401 - the overlays are drawn with Pillow (the app's dependency, not the core's)
+except ImportError:  # pragma: no cover
+    tak_iconset = None
 
 UID = takgate.ICONSET_UID
 
