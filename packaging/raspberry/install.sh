@@ -9,6 +9,8 @@
 #   --no-display   nothing on a screen (a Pi with no display: only the web)
 #   --touch-5inch  the touch of the cheap 5" HDMI displays (Waveshare 5inch HDMI LCD and its clones:
 #                  800×480, a resistive XPT2046 touch on the GPIO pins, a stylus)
+#   --browser B    the browser that shows the app on the screen: chromium or firefox (default: the one already
+#                  installed – Chromium, else Firefox; Chromium is installed only when there is none)
 #   --port N       the web port (default 8080)
 #   --version vX.Y.Z   a given release instead of the newest
 #   --beta         the newest beta too (otherwise the newest stable release)
@@ -26,6 +28,7 @@ PAGE=""
 TOUCH5=0
 BETA=0
 TAG=""
+BROWSER_WANT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-display) DISPLAY_ON=0 ;;
@@ -33,6 +36,7 @@ while [ $# -gt 0 ]; do
     --touch-5inch) TOUCH5=1 ;;
     --beta) BETA=1 ;;
     --port) PORT="$2"; shift ;;
+    --browser) BROWSER_WANT="$2"; shift ;;
     --version) TAG="$2"; shift ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
@@ -46,7 +50,19 @@ say "System packages"
 sudo apt-get update -qq
 PKGS="python3-venv python3-pip python3 curl"
 if [ "$DISPLAY_ON" = 1 ]; then
-  if apt-cache show chromium >/dev/null 2>&1; then PKGS="$PKGS chromium"; else PKGS="$PKGS chromium-browser"; fi
+  # the browser for the screen: one already there is used; Chromium is added only when there is none (or asked for)
+  case "$BROWSER_WANT" in
+    ""|chromium|firefox) ;;
+    *) echo "--browser: chromium or firefox" >&2; exit 2 ;;
+  esac
+  HAVE_CHROMIUM=$(command -v chromium || command -v chromium-browser || true)
+  HAVE_FIREFOX=$(command -v firefox || command -v firefox-esr || true)
+  if [ "$BROWSER_WANT" = firefox ] && [ -z "$HAVE_FIREFOX" ]; then
+    if apt-cache show firefox >/dev/null 2>&1; then PKGS="$PKGS firefox"; else PKGS="$PKGS firefox-esr"; fi
+  elif [ "$BROWSER_WANT" = chromium ] || { [ -z "$BROWSER_WANT" ] && [ -z "$HAVE_CHROMIUM" ] && [ -z "$HAVE_FIREFOX" ]; }; then
+    [ -n "$HAVE_CHROMIUM" ] || {
+      if apt-cache show chromium >/dev/null 2>&1; then PKGS="$PKGS chromium"; else PKGS="$PKGS chromium-browser"; fi; }
+  fi
   # a keyboard on the screen when a text field is tapped (Wayland: labwc, wayfire)
   apt-cache show squeekboard >/dev/null 2>&1 && PKGS="$PKGS squeekboard"
 fi
@@ -133,7 +149,15 @@ fi
 
 if [ "$DISPLAY_ON" = 1 ]; then
   say "The display (a kiosk browser after the desktop starts)"
-  BROWSER=$(command -v chromium || command -v chromium-browser)
+  CHROMIUM=$(command -v chromium || command -v chromium-browser || true)
+  FIREFOX=$(command -v firefox || command -v firefox-esr || true)
+  case "$BROWSER_WANT" in
+    firefox) BROWSER=$FIREFOX ;;
+    chromium) BROWSER=$CHROMIUM ;;
+    *) BROWSER=${CHROMIUM:-$FIREFOX} ;;
+  esac
+  [ -n "$BROWSER" ] || { echo "No browser for the screen (chromium or firefox)." >&2; exit 1; }
+  echo "The screen shows the app in: $BROWSER"
   cat > "$PREFIX/kiosk.sh" <<KIOSK
 #!/bin/sh
 # waits for the server, then shows the app (or its dashboard) on the whole screen
@@ -145,6 +169,9 @@ IME=""
 GL=""
 case "\$(tr -d '\\0' </proc/device-tree/model 2>/dev/null)" in
   *"Pi 2 "*|*"Pi 3 "*|*"Zero"*) GL="--use-gl=angle --use-angle=swiftshader" ;;
+esac
+case "$BROWSER" in
+  *firefox*) exec $BROWSER --kiosk http://127.0.0.1:$PORT/$PAGE ;;
 esac
 exec $BROWSER \$GL --kiosk --noerrdialogs --disable-infobars --no-first-run --password-store=basic \\
   --disable-translate --disable-pinch --overscroll-history-navigation=0 --check-for-update-interval=31536000 \\

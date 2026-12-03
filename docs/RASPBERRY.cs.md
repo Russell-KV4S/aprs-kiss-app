@@ -55,6 +55,10 @@ Vyber řádek podle svého displeje a vlož ho do terminálu:
 | oficiální 7", jiný dotykový nebo obyčejný monitor | `curl -fsSL https://aprs.ok1sim.cz/pi.sh \| bash` |
 | bez displeje (Raspberry Pi OS Lite) | `curl -fsSL https://aprs.ok1sim.cz/pi.sh \| bash -s -- --no-display` |
 
+Displej ukazuje aplikaci v prohlížeči přes celou obrazovku (kiosk). Použije se prohlížeč, který už v Pi je –
+Chromium, jinak Firefox; Chromium se instaluje, jen když žádný není. `--browser firefox` (nebo `chromium`)
+vybere konkrétní.
+
 Skript sám nainstaluje, co je potřeba, a na konci se zeptá na **heslo k webu** – nastav ho, přes web se dá
 vysílat. Na Pi 4 to trvá kolem 5 minut, na Pi 3 až 15. Pak Pi restartuj:
 
