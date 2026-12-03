@@ -10,7 +10,7 @@ import time
 
 import flet as ft
 import flet_map as fm
-from aprs_kiss_core import localwx, mapfilter, maptags, navigate, pktroute, radar, repeater, rfpaths, units
+from aprs_kiss_core import localwx, mapfilter, maptags, multiline, navigate, pktroute, radar, repeater, rfpaths, units
 from aprs_kiss_core.config import VERSION
 from aprs_kiss_core import locgrid
 from .. import iss_ui
@@ -24,7 +24,7 @@ from ..declutter import label_size, from_px, spread, spreads, to_px
 from .map_source import MapSourceButton, _label
 from . import objects as objects_ui
 from .hearing import open_hearing
-from .base import (STAY_WIDTH, View, bearing, bearing_deg, check_item, distance_km, distance_text, menu_line, stay_item, toggle,
+from .base import (STAY_WIDTH, View, bearing, bearing_deg, check_item, clock, distance_km, distance_text, menu_line, stay_item, toggle,
                    walkie_talkie)
 
 DEFAULT_CENTER = (49.8, 15.5)  # Czechia: no position and no country known
@@ -79,6 +79,7 @@ FLASH_TIMES, FLASH_ON, FLASH_OFF = 5, 0.45, 0.3  # …blinking five times, some 
 NAV_STALE_SECONDS = 15 * 60  # a station navigated to, heard longer ago: its place shown in orange
 GRID_LABEL_PX = (64, 18)  # a locator name's room on screen (JN69qr, 11 pt bold)
 GRID_TEXT = "#CCC62828"  # …and the squares' names
+SHAPE_COLORS = {"red": "#E53935", "yellow": "#FDD835", "blue": "#1E88E5", "green": "#43A047"}  # warning areas
 PATH_COLOR = "#00897B"  # the way a packet came: station → digipeaters → iGate → us
 NAV_COLOR = "#0D47A1"  # the line to where the navigation goes, a followed station's way
 COURSE_COLOR = "#C62828"  # the arrow at a moving station's symbol
@@ -166,10 +167,16 @@ class MapView(View):
         self.rf_layer = fm.PolylineLayer(polylines=[])
         self.packet_ways = fm.PolylineLayer(polylines=[])
         self._rf_key: tuple | None = None
+        # weather warnings' areas (multiline objects of the NWS servers, issue #27): a faint fill, the outline
+        self.wx_fill = fm.PolygonLayer(polygons=[], polygon_labels=False)
+        self.wx_lines = fm.PolylineLayer(polylines=[])
+        self._wx_shapes: list[dict] = []  # the entries drawn, for a tap into one
+        self._wx_key: tuple | None = None
         self.base = BaseMap(self.markers, center, self._zoom, MUTED_OPACITY if conf.map_muted else 1.0, self.trails,
                             overlays=(self.tak_net, self.packet_ways, self.path_line, self.measure_line, self.measure_pins,
                                       self.path_pins, self.points, self.flash),
-                            under=(self.grid_lines, self.grid_labels, self.rf_layer, self.routes_layer, self.nav_line,
+                            under=(self.grid_lines, self.grid_labels, self.wx_fill, self.wx_lines, self.rf_layer,
+                                   self.routes_layer, self.nav_line,
                                    self.route_points))
         self.tiles = self.base.tiles
         self.map = fm.Map(
@@ -642,6 +649,16 @@ class MapView(View):
         self.force()
         self.app.page.update()
 
+    def _toggle_wx_shapes(self, _e) -> None:
+        conf = self.engine.config
+        conf.map_wx_shapes = not conf.map_wx_shapes
+        self.wx_shapes_check.value = conf.map_wx_shapes
+        self.app.save_config_soon()
+        self._signature = None
+        self._last_build = 0
+        self.refresh()
+        self.app.page.update()
+
     def _toggle_count(self, _e) -> None:
         conf = self.engine.config
         conf.map_count = not conf.map_count
@@ -1042,6 +1059,8 @@ class MapView(View):
         self.radar_item.disabled = self.app.offline_map()
         count, self.count_check = check_item(self.t("map_count_show"), ft.Icons.PLACE, self.engine.config.map_count,
                                              self._toggle_count)
+        wx_shapes, self.wx_shapes_check = check_item(self.t("map_wx_shapes"), ft.Icons.WARNING_AMBER,
+                                                     self.engine.config.map_wx_shapes, self._toggle_wx_shapes)
         tags, self.tags_check = check_item(self.t("map_tag_colors"), ft.Icons.PALETTE_OUTLINED,
                                            self.engine.config.map_tag_colors, self._toggle_tag_colors)
         rf_direct, self.rf_direct_check = check_item(self.t("map_rf_direct"), ft.Icons.SETTINGS_INPUT_ANTENNA,
@@ -1067,7 +1086,7 @@ class MapView(View):
         locators, self.loc_check = check_item(self.t("map_locators"), ft.Icons.GRID_4X4, self.engine.config.map_locators,
                                               self._toggle_locators)
         self.source_btn = MapSourceButton(self.app, [self.muted, tags, tag_lines, spread_item, rf_direct, digi_cover, ways, iss_item, routes_item, locators, symbols, weather,
-                                                     self.radar_item, count, legend])
+                                                     self.radar_item, wx_shapes, count, legend])
         return self.source_btn.control
 
     def _gesture_end(self, _e=None) -> None:
@@ -1460,6 +1479,7 @@ class MapView(View):
         limit = MAX_MARKERS_PHONE if self.app.mobile else MAX_MARKERS
         wanted = []
         trails = []
+        shapes = []
         colors = self.app.trail_colors()
         tracked = self.app.tracked()  # callsigns highlighted on the map (Settings): a blue tag
         coloured = conf.map_tag_colors  # off: every tag white, as before
@@ -1478,6 +1498,8 @@ class MapView(View):
                 continue
             if not mapfilter.in_reach(e, here, conf.aprsis_radius_km, conf.map_rf_km):
                 continue
+            if e.get("shape") and conf.map_wx_shapes:
+                shapes.append(e)
             wanted.append((e["call"], lat, lon, self._icon(e.get("symbol_table"), e.get("symbol")),
                            station_color(self.app, e), bool(e.get("last_rf")),
                            "🆘 EMERGENCY" if emergency(e) else repeater.label(e) or maptags.line(e, fields, now),
@@ -1492,6 +1514,7 @@ class MapView(View):
             if len(wanted) >= limit:
                 break
         wanted.sort()  # a steady order: the list changes only where stations come, go or move
+        self._draw_shapes(shapes)
         self._count_points = [(k[1], k[2], k[0]) for k in wanted]
         self._show_count()
         if conf.map_trails:  # our own trail too, from the GPS
@@ -1650,9 +1673,71 @@ class MapView(View):
 
     # ─── measuring a distance ─────────────────────────────────────────────
 
+    def _draw_shapes(self, entries: list[dict]) -> None:
+        """The areas of weather warnings and other multiline objects: drawn again only when they changed."""
+        key = tuple((e["call"], e["last_heard"], e["shape"]["style"], tuple(map(tuple, e["shape"]["points"])))
+                    for e in entries)
+        if key == self._wx_key:
+            return
+        self._wx_key = key
+        self._wx_shapes = entries
+        fills, lines = [], []
+        for e in entries:
+            shape = e["shape"]
+            color, pattern = SHAPE_COLORS.get(multiline.LINE_STYLES.get(shape["style"], ("red", ""))[0]), \
+                multiline.LINE_STYLES.get(shape["style"], ("", "solid"))[1]
+            points = [fm.MapLatitudeLongitude(lat, lon) for lat, lon in shape["points"]]
+            if shape["closed"]:
+                fills.append(fm.PolygonMarker(coordinates=points, color=ft.Colors.with_opacity(0.12, color),
+                                              border_stroke_width=0))
+                points = points + points[:1]
+            lines.append(fm.PolylineMarker(
+                coordinates=points, color=color, stroke_width=3, border_color=ft.Colors.with_opacity(0.6, "#000000"),
+                border_stroke_width=1,
+                stroke_pattern=(fm.DashedStrokePattern(segments=[14, 8]) if pattern == "dashed"
+                                else fm.DashedStrokePattern(segments=[14, 4, 4, 4]) if pattern == "double"
+                                else fm.SolidStrokePattern())))
+        self.wx_fill.polygons = fills
+        self.wx_lines.polylines = lines
+
+    def _shape_at(self, lat: float, lon: float) -> dict | None:
+        """The smallest drawn area the place is in (warnings overlap: the most local one)."""
+        hits = [e for e in self._wx_shapes if e["shape"]["closed"]
+                and multiline.contains([tuple(p) for p in e["shape"]["points"]], lat, lon)]
+        if not hits:
+            return None
+        def size(e):
+            lats = [p[0] for p in e["shape"]["points"]]
+            lons = [p[1] for p in e["shape"]["points"]]
+            return (max(lats) - min(lats)) * (max(lons) - min(lons))
+        return min(hits, key=size)
+
+    def _show_shape(self, e: dict) -> None:
+        t = self.t
+        lines = [ft.Text(e.get("comment") or e["call"], weight=ft.FontWeight.BOLD, selectable=True)]
+        if e.get("object_of"):
+            lines.append(ft.Text(t("wx_shape_from", call=e["object_of"], ago=clock(e["last_heard"])), size=12,
+                                 color=ft.Colors.ON_SURFACE_VARIANT))
+
+        def station(_e) -> None:
+            self.app.page.pop_dialog()
+            self.app.show_station(e["call"])
+        self.app.show_dialog(ft.AlertDialog(
+            title=ft.Row([ft.Icon(ft.Icons.WARNING_AMBER, color=SHAPE_COLORS.get(
+                multiline.LINE_STYLES.get(e["shape"]["style"], ("red", ""))[0])), ft.Text(e["call"])], spacing=8),
+            content=ft.Column(lines, tight=True, spacing=6, width=420),
+            actions=[ft.TextButton(t("wx_shape_station"), on_click=station),
+                     ft.TextButton(t("close"), on_click=lambda _e: self.app.page.pop_dialog())]))
+
     def _tap(self, e) -> None:
-        """While measuring: a tap puts (or moves) the far end there."""
-        if not self._measure or getattr(e, "coordinates", None) is None:
+        """While measuring: a tap puts (or moves) the far end there. Otherwise a tap into a warning's area says
+        what it is."""
+        if getattr(e, "coordinates", None) is None:
+            return
+        if not self._measure:
+            hit = self._shape_at(e.coordinates.latitude, (e.coordinates.longitude + 180) % 360 - 180)
+            if hit:
+                self._show_shape(hit)
             return
         lon = (e.coordinates.longitude + 180) % 360 - 180
         self._measure = [self._measure[0], (e.coordinates.latitude, lon)]

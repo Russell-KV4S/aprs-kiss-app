@@ -141,6 +141,7 @@ class Config:
     map_digi_cover: bool = False  # map: each digipeater's reach, lines to the stations it repeated first
     map_packet_ways: bool = False  # map: a packet heard through digipeaters draws its way for a few seconds
     map_spread: bool = True  # zoomed in (500 m): markers that would cover each other spread out, a grey line to the place
+    map_wx_shapes: bool = True  # weather warnings' areas (multiline objects) drawn on the map
     map_count: bool = True  # under the map's buttons: how many stations are on the map
     map_weather: bool = True  # the map's corner shows the temperature from the weather stations around us
     map_radar: bool = False  # weather radar over the online map (NEXRAD in the US, LibreWXR elsewhere)
