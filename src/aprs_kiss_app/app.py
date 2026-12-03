@@ -85,6 +85,16 @@ _LAST_SCREEN: list[str] = []  # the screen on show, for a new session in the sam
 COMPACT_WIDTH = 700  # narrower than this (a phone): the compact layout
 COMPACT_HEIGHT = 640  # … or lower than this (a small screen on a Raspberry Pi)
 
+
+def _phone_gps_screen(app) -> None:
+    """The app left the screen or came back: the phone's location follows."""
+    if getattr(app, "phone_gps", None):
+        try:
+            app.phone_gps.screen_changed()
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Phone location")
+
+
 class App:
     def __init__(self, page: ft.Page) -> None:
         self.page = page
@@ -1226,6 +1236,8 @@ class App:
                     if want != self.__dict__.get("_multicast_on", False):
                         self._multicast_on = want
                         android_notify.multicast(want)
+                if getattr(self, "phone_gps", None):
+                    self.phone_gps.check()  # the tracker or navigation switched: fixes closer or further apart
                 self._road_check()
                 self._drive_check()
                 self._stand_check()
@@ -1372,6 +1384,7 @@ class App:
             was_bg = not self._foreground
             self._foreground = True
             if was_bg:
+                _phone_gps_screen(self)
                 self._resumed_at = time.monotonic()
                 with contextlib.suppress(Exception):  # back on screen: the whole screen sent again, fresh
                     self.refresh_now()
@@ -1403,6 +1416,7 @@ class App:
                 with contextlib.suppress(Exception):  # unread messages left on screen: they stay in the notifications
                     self._unread_notice()
             self._foreground = False
+            _phone_gps_screen(self)
 
     def screen_hidden(self) -> bool:
         """A phone app not on screen: nothing drawn would be seen, and drawing it (with the background service
