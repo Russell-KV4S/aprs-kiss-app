@@ -208,8 +208,9 @@ class MapView(View):
         self.internet = toggle(ft.Icons.PUBLIC_OFF, ft.Icons.PUBLIC, conf.show_internet, self.t("show_internet"),
                                lambda _e: self.app.set_show_internet(not self.engine.config.show_internet))
         self.me_btn = ft.IconButton(ft.Icons.MY_LOCATION, tooltip=self.t("centre_me"), on_click=self._centre_me)
+        self.search_btn = toggle(ft.Icons.SEARCH, ft.Icons.SEARCH, False, self.t("map_search"), self._search_open)
         self.tools = [
-            self.me_btn,
+            self.me_btn, self.search_btn,
             self.internet, self.only_recent, self._filter_btn(), self.trails_btn, self._offline_btn(),
         ]  # the muted map and the legend are in the map menu: the bar fits on a phone
         # The bar folds into one gear button (and stays folded next time) for those who want the whole map.
@@ -236,9 +237,25 @@ class MapView(View):
         self.count_box = ft.Container(self.count_text, bgcolor=ft.Colors.with_opacity(0.75, ft.Colors.SURFACE),
                                       border_radius=6, padding=ft.Padding.symmetric(horizontal=6, vertical=1),
                                       visible=conf.map_count, on_click=self._count_details)  # a tap: more
+        # searching the map: a field under the bar; the stations whose callsign (or object name) has the text
+        self._search: str = ""  # the text searched for (3+ characters), "" = everything shown
+        self._search_from: tuple[float, float, float] | None = None  # where the map was when the search opened
+        self.search_found = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        self.search_field = ft.TextField(hint_text=self.t("map_search_hint"), prefix_icon=ft.Icons.SEARCH,
+                                         dense=True, autofocus=True, width=270, height=40, text_size=14,
+                                         content_padding=ft.Padding.symmetric(horizontal=8),
+                                         capitalization=ft.TextCapitalization.CHARACTERS,
+                                         on_change=self._search_changed, on_submit=self._search_changed)
+        self.search_box = ft.Container(
+            ft.Row([self.search_field, self.search_found,
+                    ft.IconButton(ft.Icons.CLOSE, tooltip=self.t("close"), on_click=self._search_close)],
+                   spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            bgcolor=ft.Colors.with_opacity(0.92, ft.Colors.SURFACE), border_radius=8,
+            padding=ft.Padding.only(left=6, right=2, top=4, bottom=4), visible=False)
         self.overlay = ft.Column([
             ft.Container(bar, bgcolor=ft.Colors.with_opacity(0.85, ft.Colors.SURFACE),
                          border_radius=8, padding=ft.Padding.symmetric(horizontal=2)),
+            self.search_box,
             self.count_box,
         ], spacing=3, tight=True, left=8, top=8)
         self._show_tools(not conf.map_tools_hidden)
@@ -1515,6 +1532,8 @@ class MapView(View):
                 continue
             if not mapfilter.in_reach(e, here, conf.aprsis_radius_km, conf.map_rf_km):
                 continue
+            if self._search and self._search not in e["call"].upper():
+                continue  # searching: only the stations whose callsign (or object name) has the text
             if e.get("shape") and conf.map_wx_shapes:
                 shapes.append(e)
             # the counter and the overview: everything the filters let onto the map, wherever the map looks
@@ -1874,6 +1893,75 @@ class MapView(View):
         self.measure_box.visible = bool(points)
         self.app.page.update()
 
+    # ─── searching the map ─────
+
+    SEARCH_MIN = 3  # characters before the map is filtered
+
+    def _search_open(self, _e=None) -> None:
+        if self.search_box.visible:
+            self.search_field.focus()
+            return
+        self._search_from = self._view_at  # where the map goes back when the search closes
+        self.search_field.value, self.search_found.value = "", ""
+        self.search_box.visible = True
+        self.search_btn.selected = True
+        self.app.page.update()
+        self.search_field.focus()
+
+    def can_back(self) -> bool:
+        return self.search_box.visible  # the back gesture closes the search (a tap elsewhere does not)
+
+    def go_back(self) -> None:
+        self.app.page.run_task(self._search_close)
+
+    async def _search_close(self, _e=None) -> None:
+        self.search_box.visible = False
+        self.search_btn.selected = False
+        back, self._search_from = self._search_from, None
+        self._set_search("")
+        if back:
+            await self.centre(*back)
+        self.app.page.update()
+
+    def _set_search(self, text: str) -> None:
+        if text == self._search:
+            return
+        self._search = text
+        self._signature, self._last_build = None, 0.0  # built again at once, filtered
+        self.refresh()
+
+    async def _search_changed(self, _e=None) -> None:
+        text = "".join((self.search_field.value or "").upper().split())
+        if len(text) < self.SEARCH_MIN:
+            self.search_found.value = ""
+            self._set_search("")
+            self.app.page.update()
+            return
+        self._set_search(text)
+        found = [(lat, lon) for lat, lon, call in self._count_points if text in call.upper()]
+        self.search_found.value = self.t("map_search_found", n=len(found)) if found else self.t("map_search_none")
+        self.app.page.update()
+        if found:
+            await self._show_found(found)
+
+    async def _show_found(self, points: list[tuple[float, float]]) -> None:
+        """All the stations found in view: where they fit at the present zoom, the zoom stays and the map only
+        moves (if it has to); otherwise it zooms out just enough."""
+        lat, lon, zoom = self._view_at
+        south, west, north, east = self._bounds(0.9)
+        if all(south <= p[0] <= north and west <= p[1] <= east for p in points):
+            return  # all on screen already
+        w, h = self._map_size or (800, 600)
+        px = [to_px(a, b, zoom) for a, b in points]
+        span_w = max(x for x, _y in px) - min(x for x, _y in px)
+        span_h = max(y for _x, y in px) - min(y for _x, y in px)
+        if span_w <= (w - 120) and span_h <= (h - 280):  # they fit at this zoom: only moved to their middle
+            cx = (max(x for x, _y in px) + min(x for x, _y in px)) / 2
+            cy = (max(y for _x, y in px) + min(y for _x, y in px)) / 2
+            await self.centre(*from_px(cx, cy, zoom), zoom)
+        else:
+            await self._fit_points(points)
+
     async def centre(self, lat: float, lon: float, zoom: float = 12) -> None:
         self._look(lat, lon, zoom)  # the offline map and the stations there first, then the move
         await self.map.center_on(fm.MapLatitudeLongitude(lat, lon), zoom)
@@ -1909,8 +1997,8 @@ class MapView(View):
             self.back_pause.icon = icon
             self.pause_btn.tooltip = self.t("follow_resume_tip" if paused else "follow_pause_tip")
             self.back_btn.update()
-        if paused:
-            return  # paused: never back by itself, until play (or Back to me) is tapped
+        if paused or self.search_box.visible:
+            return  # paused: never back by itself, until play (or Back to me) is tapped; nor while searching
         if not following or self._camera_seen is None or self.nav_fitting():
             return  # navigating with both in view: the map follows us and the goal (_fit_nav)
         if left > 0 or now - self._followed < FOLLOW_OWN_MOVE_SECONDS:

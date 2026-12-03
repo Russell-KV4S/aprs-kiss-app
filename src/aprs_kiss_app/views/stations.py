@@ -42,8 +42,14 @@ class StationsView(View):
 
     def build(self) -> ft.Control:
         self._signature = None
+        # searching: the magnifier opens a field; it closes only with its ✕ (or the back gesture), not by a tap
+        # elsewhere, and then everything is shown again
         self.filter = ft.TextField(hint_text=self.t("filter"), prefix_icon=ft.Icons.SEARCH, dense=True, expand=True,
-                                   on_change=lambda _e: self.force())
+                                   autofocus=True, on_change=lambda _e: self.force())
+        self.search_btn = toggle(ft.Icons.SEARCH, ft.Icons.SEARCH, False, self.t("filter"), self._search_open)
+        self.search_row = ft.Row([self.filter, ft.IconButton(ft.Icons.CLOSE, tooltip=self.t("close"),
+                                                             on_click=self._search_close)],
+                                 spacing=4, visible=False, vertical_alignment=ft.CrossAxisAlignment.CENTER)
         self.internet = toggle(ft.Icons.PUBLIC_OFF, ft.Icons.PUBLIC, self.engine.config.show_internet,
                                self.t("show_internet"),
                                lambda _e: self.app.set_show_internet(not self.engine.config.show_internet))
@@ -65,10 +71,12 @@ class StationsView(View):
                                on_click=self._forget)
         return ft.Column(
             [
-                ft.Row([self.filter, self.count, self.sort_btn, ask, forget, self.internet,
+                ft.Row([self.search_btn, self.count, ft.Container(expand=True), self.sort_btn, ask, forget,
+                        self.internet,
                         ft.IconButton(ft.Icons.HELP_OUTLINE, tooltip=self.t("legend"),
                                       on_click=lambda _e: show_legend(self.app))],
                        vertical_alignment=ft.CrossAxisAlignment.CENTER, spacing=4),
+                self.search_row,
                 self.list,
             ],
             expand=True,
@@ -80,6 +88,24 @@ class StationsView(View):
                 self.app.toast(self.t("q_sent"), seconds=6)
         self.app.page.run_task(go)
 
+
+    def _search_open(self, _e=None) -> None:
+        self.search_row.visible = True
+        self.search_btn.selected = True
+        self.app.page.update()
+        self.filter.focus()
+
+    def _search_close(self, _e=None) -> None:
+        self.search_row.visible = False
+        self.search_btn.selected = False
+        self.filter.value = ""
+        self.force()
+
+    def can_back(self) -> bool:
+        return self.search_row.visible
+
+    def go_back(self) -> None:
+        self._search_close()
     def _forget(self, _e=None) -> None:
         app = self.app
 
@@ -132,7 +158,7 @@ class StationsView(View):
         if signature == self._signature:
             return
         self._signature = signature
-        needle = (self.filter.value or "").strip().upper()
+        needle = (self.filter.value or "").strip().upper() if self.search_row.visible else ""
         max_age = int(self.engine.config.map_max_age_min or 0) * 60  # as on the map (its clock button)
         hidden_is = not self.engine.config.show_internet
         entries = [({**e, "last_heard": e.get("last_rf") or 0} if hidden_is else e) for e in reversed(heard.values())

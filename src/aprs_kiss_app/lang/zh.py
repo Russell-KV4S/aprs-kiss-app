@@ -1190,7 +1190,7 @@ TEXTS = {
     'tak_net_targets': "发送到（host:port，留空 = 默认位置）",
     'tak_net_in': "在地图上显示网络中的 TAK 用户",
     'day_today': "今天",
-    'day_yesterday': "昨天", "color_scheme": "配色", "scheme_sage": "鼠尾草（柔和绿）", "scheme_slate": "石板（低调蓝）", "scheme_sand": "沙色（温暖米色）", "scheme_classic": "经典（靛蓝）",
+    'day_yesterday': "昨天", "color_scheme": "配色", "scheme_sage": "鼠尾草（柔和绿）", "scheme_slate": "石板（低调蓝）", "scheme_sand": "沙色（温暖米色）", "scheme_classic": "经典（靛蓝）", "map_search": "在地图上搜索", "map_search_hint": "呼号或名称（至少 3 个字符）", "map_search_found": "找到 {n} 个", "map_search_none": "未找到",
     'map_wx_shapes': "气象警报（区域）",
     'wx_shape_from': "来自 {call}，{ago}",
     'wx_shape_station': "对象",
