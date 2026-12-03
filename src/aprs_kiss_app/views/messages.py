@@ -357,8 +357,10 @@ class MessagesView(View):
             pill.bgcolor = ft.Colors.with_opacity(0.18, ft.Colors.PRIMARY) if on else None
             pill.border = ft.Border.all(1, ft.Colors.PRIMARY if on else ft.Colors.OUTLINE_VARIANT)
             red = which and counts[which]  # unread messages: the count in red, as on the circles below
-            circle.bgcolor = ft.Colors.RED if red else ft.Colors.PRIMARY if on else ft.Colors.SURFACE_CONTAINER_HIGHEST
-            count.color = ft.Colors.WHITE if red else ft.Colors.ON_PRIMARY if on else ft.Colors.ON_SURFACE_VARIANT
+            lit = on and counts[which]  # 0 stays quiet even on the chosen pill: nothing to look at there
+            circle.bgcolor = (ft.Colors.RED if red else ft.Colors.PRIMARY if lit
+                              else ft.Colors.SURFACE_CONTAINER_HIGHEST)
+            count.color = ft.Colors.WHITE if red else ft.Colors.ON_PRIMARY if lit else ft.Colors.ON_SURFACE_VARIANT
 
     def _set_only_unread(self, value: bool) -> None:
         self.only_unread = value
