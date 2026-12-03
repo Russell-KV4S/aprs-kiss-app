@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.19.14" date="2026-12-03" type="development">
+      <description>
+        <p>The areas of weather warnings (APRS multiline objects) drawn on the map, a tap says what they are.</p>
+      </description>
+    </release>
     <release version="1.19.13" date="2026-12-03" type="development">
       <description>
         <p>Imported offline maps: the most detailed one is drawn on top, or the order of the list.</p>

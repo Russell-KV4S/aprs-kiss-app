@@ -4,6 +4,15 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.14 – 2026-12-03 (beta)
+
+- **Weather warnings' areas on the map** (#27): the NWS warnings and watches of the US weather servers (WXSVR,
+  SPCSVR) carry the outline of the warned area in the object (APRS multiline objects); it is now drawn on the map
+  in its colour and line style – red tornado, yellow severe thunderstorm, blue test, green mesoscale discussion;
+  warnings solid, watches dashed, areas with a faint fill. A tap inside one says what it is and who sent it. The
+  object's comment is shown without the encoded outline, and a cancelled or old warning takes its area with it.
+  The map menu's *Weather warnings (areas)* switches them off.
+
 ## 1.19.13 – 2026-12-03 (beta)
 
 - **Imported offline maps: the most detailed one on top** (#1): where imported maps overlap, the one with the most
