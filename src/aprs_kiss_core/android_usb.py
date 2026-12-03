@@ -31,7 +31,8 @@ DIR_IN = 0x80  # UsbConstants.USB_DIR_IN
 XFER_BULK = 2  # UsbConstants.USB_ENDPOINT_XFER_BULK
 PERMISSION_ACTION = "io.github.michalsiman.aprs_kiss_app.USB_PERMISSION"
 PERMISSION_WAIT = 60.0  # seconds to wait for the user to answer Android's question
-READ_TIMEOUT_MS = 200
+# bulkTransfer() returns immediately on incoming data; a 1.5 s timeout cuts idle wakeups and UsbManager IPC.
+READ_TIMEOUT_MS = 1500
 
 
 def available() -> bool:
@@ -137,6 +138,7 @@ class UsbSerial:
                     raise OSError(f"{_describe(device)} is in use")
             self.control_index = (control or data).getId()
             self.ep_in, self.ep_out = _endpoints(data)
+            self._read_buf = bytearray(max(64, self.ep_in.getMaxPacketSize()))
             self._setup(baudrate)
         except Exception:
             self.close()
@@ -170,8 +172,11 @@ class UsbSerial:
         conn = self.conn
         if conn is None:
             return None
-        size = max(64, self.ep_in.getMaxPacketSize())
-        buf = bytearray(size)
+        buf = getattr(self, "_read_buf", None)
+        if buf is None:
+            buf = bytearray(max(64, self.ep_in.getMaxPacketSize()))
+            self._read_buf = buf
+        size = len(buf)
         n = conn.bulkTransfer(self.ep_in, buf, size, READ_TIMEOUT_MS)
         if n and n > 0:
             if self.kind == "ftdi":  # every packet starts with two modem status bytes
