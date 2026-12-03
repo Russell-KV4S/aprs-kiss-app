@@ -45,7 +45,8 @@ def _fake_flet_modules(geolocator_cls):
     fake_fg = types.SimpleNamespace(
         Geolocator=geolocator_cls,
         GeolocatorConfiguration=lambda **kw: types.SimpleNamespace(**kw),
-        GeolocatorPositionAccuracy=types.SimpleNamespace(HIGH="high", LOWEST="lowest"),
+        GeolocatorAndroidConfiguration=lambda **kw: types.SimpleNamespace(**kw),
+        GeolocatorPositionAccuracy=types.SimpleNamespace(HIGH="high", MEDIUM="medium", LOWEST="lowest"),
         GeolocatorPermissionStatus=types.SimpleNamespace(DENIED="denied", DENIED_FOREVER="denied_forever", GRANTED="granted"),
     )
     return {"flet": fake_ft, "flet_geolocator": fake_fg}
@@ -186,7 +187,7 @@ class PhoneGpsTest(unittest.IsolatedAsyncioTestCase):
                 if pg.last:
                     break
                 await asyncio.sleep(0.01)
-            self.assertEqual(pg.geo.configuration.accuracy, "high")
+            self.assertEqual(pg.geo.configuration.accuracy, "medium")
             self.assertEqual(pg.geo.configuration.interval_duration, phone_gps.CALM_SECONDS)
             self.assertEqual(app.gps.fix.latitude, 50.0)
 
@@ -210,12 +211,14 @@ class PhoneGpsTest(unittest.IsolatedAsyncioTestCase):
                 mock.patch.object(phone_gps, "background_settings", settings), \
                 mock.patch.object(pg, "_restyle_soon", lambda: None):
             pg._configure()
+            self.assertEqual(pg.geo.configuration.accuracy, "medium")
             self.assertEqual(pg.geo.configuration.interval_duration, phone_gps.CALM_SECONDS)
             pg.check()
             self.assertEqual(updates, [])  # nothing changed: the stream is left alone
 
             app.engine.config.tracker_on = True
             pg.check()
+            self.assertEqual(pg.geo.configuration.accuracy, "high")
             self.assertEqual(pg.geo.configuration.interval_duration, phone_gps.GUIDING_SECONDS)
 
             app.engine.config.tracker_on = False
@@ -224,12 +227,35 @@ class PhoneGpsTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(pg.geo.configuration.interval_duration, phone_gps.GUIDING_SECONDS)
             app.hidden = False
             pg.screen_changed()
+            self.assertEqual(pg.geo.configuration.accuracy, "medium")
             self.assertEqual(pg.geo.configuration.interval_duration, phone_gps.CALM_SECONDS)
 
             app.engine.config.nav_target = '{"kind": "place", "lat": 1, "lon": 2}'
             pg.check()
+            self.assertEqual(pg.geo.configuration.accuracy, "high")
             self.assertEqual(pg.geo.configuration.interval_duration, phone_gps.GUIDING_SECONDS)
-            self.assertEqual(len(updates), 3)
+
+            app.engine.config.nav_target = ""
+            app.engine.config.offer_tracker = False
+            pg.check()
+            self.assertEqual(pg.geo.configuration.accuracy, "lowest")
+            self.assertEqual(pg.geo.configuration.interval_duration, phone_gps.IDLE_SECONDS)
+            self.assertEqual(len(updates), 4)
+
+    async def test_foreground_only_sets_android_interval_duration(self):
+        app = FakeApp()
+        app.android = True
+        app.engine.config.run_background = False
+        pg = phone_gps.PhoneGps(app)
+        pg.geo = types.SimpleNamespace(update=lambda: None)
+        pg.running = True
+        with mock.patch.dict(sys.modules, _fake_flet_modules(None)):
+            pg._configure()
+            self.assertEqual(pg.geo.configuration.accuracy, "high")
+            self.assertEqual(pg.geo.configuration.interval_duration, phone_gps.FOREGROUND_CALM_SECONDS)
+            app.engine.config.tracker_on = True
+            pg.check()
+            self.assertEqual(pg.geo.configuration.interval_duration, phone_gps.GUIDING_SECONDS)
 
     async def test_stream_rests_off_screen_only_without_background_and_use(self):
         class FakeGeolocator:
@@ -277,6 +303,44 @@ class PhoneGpsTest(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(pg.running)
             self.assertIsNotNone(pg.geo.on_position_change)
             pg.stop()
+
+    async def test_wifi_lock_follows_the_settings(self):
+        app = FakeApp()
+        app.android = True
+        app.engine.config.run_background = True
+        app.engine.config.tnc_enabled = False
+        pg = phone_gps.PhoneGps(app)
+        updates = []
+        pg.geo = types.SimpleNamespace(update=lambda: updates.append(1))
+        pg.running = True
+        pg._task = asyncio.create_task(asyncio.sleep(10))
+        settings = lambda ft, fg: lambda **kw: types.SimpleNamespace(**kw)  # noqa: E731
+
+        built = mock.patch.object(phone_gps, "background_settings", settings)
+        quiet = mock.patch.object(pg, "_restyle_soon", lambda: None)
+        with mock.patch.dict(sys.modules, _fake_flet_modules(None)), built, quiet:
+            pg._configure()
+            self.assertFalse(pg.geo.configuration.foreground_notification_enable_wifi_lock)
+            app.engine.config.tak_net_in = True
+            pg.sync()
+            self.assertTrue(pg.geo.configuration.foreground_notification_enable_wifi_lock)
+            self.assertEqual(len(updates), 1)
+        pg.stop()
+
+    def test_wifi_lock_only_for_the_local_network(self):
+        def needs(**kw):
+            return phone_gps.needs_wifi_lock(Config(**kw))
+
+        self.assertFalse(needs(tnc_enabled=False, host="192.168.1.5"))
+        self.assertFalse(needs(connection="tcp", host="127.0.0.1"))
+        self.assertFalse(needs(connection="ble", host="192.168.1.5"))
+        self.assertFalse(needs(tnc_enabled=False, aprsis_enabled=True))
+        self.assertFalse(needs(tnc_enabled=False, tak_net_out=True))  # ATAK on this phone
+        self.assertFalse(needs(tnc_enabled=False, api_enabled=True))
+        self.assertTrue(needs(connection="tcp", host="192.168.1.5"))
+        self.assertTrue(needs(tnc_enabled=False, tak_net_in=True))
+        self.assertTrue(needs(tnc_enabled=False, tak_net_out=True, tak_net_targets="192.168.1.9:4242"))
+        self.assertTrue(needs(tnc_enabled=False, api_enabled=True, api_lan=True))
 
 
 if __name__ == "__main__":

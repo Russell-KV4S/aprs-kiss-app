@@ -8,16 +8,20 @@ With another position source, "Keep running in the background" still needs the l
 foreground service keeps the app alive. That stream is then passive and its fixes are not used.
 
 To spare the battery, the service asks for fixes less often while neither the tracker nor navigation
-runs. Without background running, a stream nothing needs is stopped while the app is off screen.
+runs (using balanced power accuracy or passive mode when no background consumer needs fixes), holds
+its Wi-Fi lock only for connections inside the local network, and without background running stops a
+stream nothing needs while the app is off screen.
 """
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
+from datetime import date
 import logging
 from typing import TYPE_CHECKING
 
+from aprs_kiss_core import takgate
 from aprs_kiss_core.gps import PushedGps
 
 if TYPE_CHECKING:
@@ -27,7 +31,33 @@ _LOGGER = logging.getLogger(__name__)
 RETRY_SECONDS = 15  # location switched off or permission refused: look again this often
 IDLE_SECONDS = 600  # a stream that only holds the background service: how rarely it may report
 GUIDING_SECONDS = 10  # in the background service, the tracker or navigation running: a fix this often
-CALM_SECONDS = 20  # …neither of them: often enough for the map and to notice that you drive
+CALM_SECONDS = 30  # …neither of them: balanced-power fixes for drive detection / beacons / TAK
+FOREGROUND_CALM_SECONDS = 20  # foreground-only on Android when neither tracker nor navigation runs
+
+
+def _on_this_phone(host: str) -> bool:
+    host = (host or "").strip().lower()
+    return host in ("", "localhost", "::1") or host.startswith("127.")
+
+
+def needs_background_fixes(config, today: str | None = None) -> bool:
+    """True when phone GPS fixes are actually used while off screen."""
+    if config.tracker_on or config.nav_target or config.beacon_minutes or config.tak_enabled:
+        return True
+    day = today or date.today().isoformat()
+    return bool(config.offer_tracker and config.offer_tracker_skip_day != day)
+
+
+def needs_wifi_lock(config) -> bool:
+    """Something talks inside the local network and must answer promptly with the screen off: a network
+    TNC, TAK users or clients on other devices, the API for other computers. Internet connections
+    (APRS-IS) do without: they put up with Wi-Fi's power saving."""
+    if config.tnc_enabled and config.connection == "tcp" and not _on_this_phone(config.host):
+        return True
+    if config.tak_net_in or (config.api_enabled and config.api_lan):
+        return True
+    return bool(config.tak_net_out) and any(
+        not _on_this_phone(host) for host, _port in takgate.targets(config.tak_net_targets, True))
 
 
 class PhoneGps:
@@ -69,18 +99,39 @@ class PhoneGps:
     def _mode(self) -> tuple[bool, ...]:
         """What the stream's settings depend on."""
         background = bool(self.background)
-        return background, self.following, background and self.following and self.guiding
+        conf = self.app.engine.config
+        return (
+            background,
+            self.following,
+            self.guiding,
+            background and self.following and needs_background_fixes(conf),
+            background and needs_wifi_lock(conf),
+        )
 
     def _settings(self):
         import flet as ft  # noqa: PLC0415
         import flet_geolocator as fg  # noqa: PLC0415
 
+        conf = self.app.engine.config
         if not self.background:
+            if self.app.android:
+                return fg.GeolocatorAndroidConfiguration(
+                    accuracy=fg.GeolocatorPositionAccuracy.HIGH,
+                    distance_filter=0,
+                    interval_duration=ft.Duration(
+                        seconds=GUIDING_SECONDS if self.guiding else FOREGROUND_CALM_SECONDS,
+                    ),
+                )
             return fg.GeolocatorConfiguration(accuracy=fg.GeolocatorPositionAccuracy.HIGH, distance_filter=0)
         t = self.app.t
-        # not following: only the service is wanted, so passive (Android powers up no GPS for us) and rare
-        accuracy = fg.GeolocatorPositionAccuracy.HIGH if self.following else fg.GeolocatorPositionAccuracy.LOWEST
-        seconds = IDLE_SECONDS if not self.following else GUIDING_SECONDS if self.guiding else CALM_SECONDS
+        if not self.following:
+            accuracy, seconds = fg.GeolocatorPositionAccuracy.LOWEST, IDLE_SECONDS
+        elif self.guiding:
+            accuracy, seconds = fg.GeolocatorPositionAccuracy.HIGH, GUIDING_SECONDS
+        elif needs_background_fixes(conf):
+            accuracy, seconds = fg.GeolocatorPositionAccuracy.MEDIUM, CALM_SECONDS
+        else:
+            accuracy, seconds = fg.GeolocatorPositionAccuracy.LOWEST, IDLE_SECONDS
         return background_settings(ft, fg)(
             accuracy=accuracy, distance_filter=0,
             interval_duration=ft.Duration(seconds=seconds),
@@ -88,7 +139,7 @@ class PhoneGps:
             foreground_notification_text=t("bg_notification"),
             foreground_notification_channel_name=t("bg_channel"),
             foreground_notification_enable_wake_lock=True,  # the CPU keeps running: receiving, beacons, TAK
-            foreground_notification_enable_wifi_lock=True,
+            foreground_notification_enable_wifi_lock=needs_wifi_lock(conf),
             foreground_notification_set_ongoing=True,
         )
 
