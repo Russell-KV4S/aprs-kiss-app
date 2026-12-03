@@ -4,6 +4,12 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.18 – 2026-12-03 (beta)
+
+- **One message field everywhere**: the packet chat, the terminal, APRS Thursday, APRS OTA and TAK GeoChat look
+  like Messages – the field across the whole width, under it the icons on the left and the counter and the round
+  send button on the right.
+
 ## 1.19.17 – 2026-12-03 (beta)
 
 - **Search on the map**: a magnifier in the map bar opens a field. From the third character the map shows only

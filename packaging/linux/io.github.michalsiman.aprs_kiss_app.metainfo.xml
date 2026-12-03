@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.19.18" date="2026-12-03" type="development">
+      <description>
+        <p>The same message field on every screen: the field across the width, icons, counter and send under it.</p>
+      </description>
+    </release>
     <release version="1.19.17" date="2026-12-03" type="development">
       <description>
         <p>Search on the map and in Stations, appearance saved with Save, slightly rounded buttons and fields.</p>
