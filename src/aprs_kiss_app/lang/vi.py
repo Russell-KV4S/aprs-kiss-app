@@ -1190,7 +1190,7 @@ TEXTS = {
     'tak_net_targets': "Gửi đến (host:port, trống = nơi thông thường)",
     'tak_net_in': "Hiện người dùng TAK từ mạng trên bản đồ",
     'day_today': "Hôm nay",
-    'day_yesterday': "Hôm qua",
+    'day_yesterday': "Hôm qua", "color_scheme": "Màu sắc", "scheme_sage": "Xô thơm (xanh lá dịu)", "scheme_slate": "Đá phiến (xanh lam dịu)", "scheme_sand": "Cát (be ấm)", "scheme_classic": "Cổ điển (chàm)",
     'map_wx_shapes': "Cảnh báo thời tiết (vùng)",
     'wx_shape_from': "Từ {call}, {ago}",
     'wx_shape_station': "Đối tượng",

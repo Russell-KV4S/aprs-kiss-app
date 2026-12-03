@@ -1190,7 +1190,7 @@ TEXTS = {
     'tak_net_targets': "送り先（host:port、空欄 = 通常の場所）",
     'tak_net_in': "ネットワーク上の TAK ユーザーを地図に表示",
     'day_today': "今日",
-    'day_yesterday': "昨日",
+    'day_yesterday': "昨日", "color_scheme": "配色", "scheme_sage": "セージ（やわらかな緑）", "scheme_slate": "スレート（落ち着いた青）", "scheme_sand": "サンド（温かみのあるベージュ）", "scheme_classic": "クラシック（インディゴ）",
     'map_wx_shapes': "気象警報（エリア）",
     'wx_shape_from': "{call} から、{ago}",
     'wx_shape_station': "オブジェクト",

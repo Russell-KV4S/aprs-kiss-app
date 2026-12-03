@@ -211,6 +211,7 @@ class Config:
     sound_meet: bool = True  # … for a moving station ahead (tracker)
     menu_hidden: bool = False  # a computer: the menu hidden behind ☰, sliding in from the side as on a phone
     theme: str = "auto"  # auto (as the desktop), light, dark
+    color_scheme: str = "sage"  # sage, slate, sand, classic (the app theme's colours)
 
     @property
     def configured(self) -> bool:

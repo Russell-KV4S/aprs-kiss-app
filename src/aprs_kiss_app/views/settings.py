@@ -20,7 +20,7 @@ from aprs_kiss_core.aprsis import licence_confirmed
 from aprs_kiss_core.config import Config, is_placeholder_call
 from aprs_kiss_core.startmode import MODES as START_MODES
 
-from .. import distribution, i18n, manual, offline_map, tak_iconset
+from .. import distribution, i18n, manual, offline_map, tak_iconset, theme
 from ..backup_ui import BackupSection
 from ..i18n import LANGUAGES, TEXTS, ssid_labels
 from ..symbols import SYMBOLS
@@ -488,6 +488,9 @@ class SettingsView(View):
                                           ft.DropdownOption(key="light", text=t("theme_light")),
                                           ft.DropdownOption(key="dark", text=t("theme_dark"))],
                                  on_select=lambda e: self.app.set_theme(e.control.value or "auto"))
+        self.scheme = ft.Dropdown(label=t("color_scheme"), value=theme.scheme_name(c.color_scheme), width=240,
+                                  options=[ft.DropdownOption(key=k, text=t(f"scheme_{k}")) for k in theme.SCHEMES],
+                                  on_select=lambda e: self.app.set_color_scheme(e.control.value or theme.DEFAULT_SCHEME))
         self.start_mode = ft.Dropdown(label=t("start_mode"), value=c.start_mode, width=420, visible=not self.app.mobile,
                                       options=[ft.DropdownOption(key=m, text=t(f"start_{m}")) for m in START_MODES])
         self.start_hint = ft.Text(t("start_mode_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT,
@@ -641,7 +644,7 @@ class SettingsView(View):
                          ft.Row([ft.OutlinedButton(t("sound_test"), icon=ft.Icons.PLAY_ARROW,
                                                    on_click=self._test_sounds)])),
                 _section(t("backup_section"), ft.Icons.BACKUP, *self.backup.controls()),
-                _section(t("app_section"), ft.Icons.TUNE, ft.Row([self.language, self.theme], wrap=True), self.menu_hidden,
+                _section(t("app_section"), ft.Icons.TUNE, ft.Row([self.language, self.theme, self.scheme], wrap=True), self.menu_hidden,
                          ft.Row([self.units_distance, self.units_temperature, self.units_pressure], wrap=True),
                          ft.Row([self.date_format, self.clock_format], wrap=True),
                          self.start_mode, self.start_hint,
@@ -1290,7 +1293,7 @@ class SettingsView(View):
             **self.backup.values(),
             "run_background": bool(self.run_bg.value), "keep_screen_on": self.keep_screen.value or "never",
             "start_mode": self.start_mode.value or "last",
-            "theme": self.theme.value or "auto", "menu_hidden": bool(self.menu_hidden.value),
+            "theme": self.theme.value or "auto", "color_scheme": theme.scheme_name(self.scheme.value), "menu_hidden": bool(self.menu_hidden.value),
         }
         return call, data
 

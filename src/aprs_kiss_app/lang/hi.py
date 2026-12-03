@@ -1190,7 +1190,7 @@ TEXTS = {
     'tak_net_targets': "कहाँ भेजें (host:port, खाली = सामान्य जगह)",
     'tak_net_in': "नेटवर्क के TAK उपयोगकर्ता नक्शे पर दिखाएँ",
     'day_today': "आज",
-    'day_yesterday': "कल",
+    'day_yesterday': "कल", "color_scheme": "रंग", "scheme_sage": "सेज (हल्का हरा)", "scheme_slate": "स्लेट (मद्धम नीला)", "scheme_sand": "रेत (गर्म बेज)", "scheme_classic": "क्लासिक (इंडिगो)",
     'map_wx_shapes': "मौसम चेतावनियाँ (क्षेत्र)",
     'wx_shape_from': "{call} से, {ago}",
     'wx_shape_station': "ऑब्जेक्ट",

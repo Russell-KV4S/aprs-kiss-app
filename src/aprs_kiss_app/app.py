@@ -136,8 +136,8 @@ class App:
                 _LOGGER.info("Backup from %s restored", restored.get("created"))
         page.title = "APRS & Packet"
         page.theme_mode = ft.ThemeMode.SYSTEM
-        page.theme = self._theme()
-        page.dark_theme = self._theme()
+        page.theme = self._theme(dark=False)
+        page.dark_theme = self._theme(dark=True)
         page.padding = 0
         page.window.prevent_close = True
         page.window.on_event = self._on_window_event
@@ -472,14 +472,14 @@ class App:
                 elevation=10, shape=ft.RoundedRectangleBorder(radius=10, side=frame)),
         }
 
-    def _theme(self) -> ft.Theme:
+    def _theme(self, dark: bool) -> ft.Theme:
         """Phones get smaller type and denser fields: their screens are narrow and many have large fonts set."""
         if not self.mobile:
-            return ft.Theme(color_scheme_seed=ft.Colors.INDIGO, **self._menus())
+            return theme.base(dark, self._scheme(), **self._menus())
         size = lambda n: ft.TextStyle(size=n, color=ft.Colors.ON_SURFACE)  # noqa: E731 - a style without a color turns black
-        return ft.Theme(
+        return theme.base(
+            dark, self._scheme(),
             **self._menus(),
-            color_scheme_seed=ft.Colors.INDIGO,
             visual_density=ft.VisualDensity.COMPACT,
             text_theme=ft.TextTheme(
                 body_large=size(14), body_medium=size(13), body_small=size(11),
@@ -1243,6 +1243,11 @@ class App:
         if self.engine.config.theme == "auto":
             self._desktop_dark = await asyncio.to_thread(theme.desktop_prefers_dark)
         mode = theme.theme_mode(self.engine.config.theme, self._desktop_dark)
+        if self._scheme() != getattr(self, "_shown_scheme", theme.DEFAULT_SCHEME):  # the settings came after the start
+            self._shown_scheme = self._scheme()
+            self.page.theme = self._theme(dark=False)
+            self.page.dark_theme = self._theme(dark=True)
+            self.page.update()
         if mode != self.page.theme_mode:
             self.page.theme_mode = mode
             self.page.update()
@@ -1263,6 +1268,19 @@ class App:
         self.engine.config.theme = choice if choice in theme.MODES else "auto"
         self.save_config_soon()
         self.page.run_task(self.apply_theme)
+
+    def _scheme(self) -> str:
+        """The colour scheme chosen; the default until the settings are loaded."""
+        engine = getattr(self, "engine", None)
+        return theme.scheme_name(engine.config.color_scheme if engine else None)
+
+    def set_color_scheme(self, choice: str) -> None:
+        """From Settings: the colours change at once, saved."""
+        self.engine.config.color_scheme = self._shown_scheme = theme.scheme_name(choice)
+        self.save_config_soon()
+        self.page.theme = self._theme(dark=False)
+        self.page.dark_theme = self._theme(dark=True)
+        self.page.update()
 
     def _update_status(self) -> None:
         st = self.engine.status()

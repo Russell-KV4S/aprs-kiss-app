@@ -16,7 +16,7 @@ import flet as ft
 
 from aprs_kiss_core import packetinfo, units
 
-from . import i18n, shared
+from . import i18n, shared, theme
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -247,7 +247,8 @@ async def main(page: ft.Page) -> None:
     page.title = "APRS & Packet"
     page.padding = 0
     page.theme_mode = ft.ThemeMode.DARK
-    page.theme = page.dark_theme = ft.Theme(color_scheme_seed=ft.Colors.INDIGO)
+    scheme = shared.engine().config.color_scheme
+    page.theme, page.dark_theme = theme.base(False, scheme), theme.base(True, scheme)
     page.bgcolor = ft.Colors.SURFACE
     display = Display(page, engine)
     page.on_close = lambda _e: display.close()
