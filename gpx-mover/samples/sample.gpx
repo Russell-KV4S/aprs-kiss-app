@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="aprs-gpx-mover sample" xmlns="http://www.topografix.com/GPX/1/1">
+  <!-- Waypoints near the tracks below: they become places along the route that passes them -->
+  <wpt lat="35.9606" lon="-83.9207"><name>Start</name></wpt>
+  <wpt lat="35.9606" lon="-83.9007"><name>Aid 1</name></wpt>
+  <wpt lat="35.9606" lon="-83.8807"><name>Turn</name></wpt>
+  <wpt lat="35.9806" lon="-83.9207"><name>North CP</name></wpt>
+  <trk>
+    <name>Out and back 10K</name>
+    <trkseg>
+      <trkpt lat="35.9606" lon="-83.9207"/>
+      <trkpt lat="35.9606" lon="-83.9107"/>
+      <trkpt lat="35.9606" lon="-83.9007"/>
+      <trkpt lat="35.9606" lon="-83.8907"/>
+      <trkpt lat="35.9606" lon="-83.8807"/>
+      <trkpt lat="35.9616" lon="-83.8807"/>
+      <trkpt lat="35.9616" lon="-83.8907"/>
+      <trkpt lat="35.9616" lon="-83.9007"/>
+      <trkpt lat="35.9616" lon="-83.9107"/>
+      <trkpt lat="35.9616" lon="-83.9207"/>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>North loop</name>
+    <trkseg>
+      <trkpt lat="35.9606" lon="-83.9207"/>
+      <trkpt lat="35.9706" lon="-83.9207"/>
+      <trkpt lat="35.9806" lon="-83.9207"/>
+      <trkpt lat="35.9806" lon="-83.9307"/>
+      <trkpt lat="35.9606" lon="-83.9307"/>
+      <trkpt lat="35.9606" lon="-83.9207"/>
+    </trkseg>
+  </trk>
+  <rte>
+    <name>Bike route</name>
+    <rtept lat="35.9606" lon="-83.9207"><name>Depot</name></rtept>
+    <rtept lat="35.9406" lon="-83.9207"/>
+    <rtept lat="35.9406" lon="-83.8807"><name>Bridge</name></rtept>
+    <rtept lat="35.9206" lon="-83.8807"><name>Finish</name></rtept>
+  </rte>
+</gpx>

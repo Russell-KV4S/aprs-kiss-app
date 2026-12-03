@@ -1,0 +1,50 @@
+[project]
+name = "aprs-gpx-mover"
+version = "0.1.0"
+description = "Objects that move along GPX routes, sent as APRS objects through APRS & Packet's objects API"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+# The same Flet as APRS & Packet: the same platforms (Linux, Windows, macOS, Android, iOS, the web)
+dependencies = [
+    "flet==1.1.2",
+    "flet-map==1.1.2",
+]
+
+[project.optional-dependencies]
+desktop = ["flet-desktop==1.1.2"]  # running with plain Python (pip/pipx) on a computer
+web = ["flet-web==1.1.2"]  # flet run --web: in a browser, e.g. on a Raspberry Pi next to the station server
+
+[project.scripts]
+aprs-gpx-mover = "gpx_mover.cli:run"
+
+[build-system]
+requires = ["setuptools>=77"]  # license = "MIT" (PEP 639)
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# ─── flet build (Linux, Windows, macOS, Android, iOS from the same code) ───
+[tool.flet]
+org = "io.github.aprs_gpx_mover"
+bundle_id = "io.github.aprs_gpx_mover"
+product = "APRS GPX Mover"
+copyright = "MIT"
+
+[tool.flet.app]
+path = "src"
+module = "main"
+
+[tool.flet.android.permission]
+"android.permission.INTERNET" = true
+
+# The objects API is plain HTTP on the local network (http://<computer>:8765)
+[tool.flet.ios.info.NSAppTransportSecurity]
+NSAllowsLocalNetworking = true
+
+[tool.flet.ios.info]
+NSLocalNetworkUsageDescription = "APRS & Packet on a computer in your network, which sends the objects."
+
+[tool.flet.macos.entitlement]
+"com.apple.security.network.client" = true
