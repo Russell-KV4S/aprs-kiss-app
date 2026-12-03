@@ -1114,7 +1114,7 @@ class App:
         text = self.t("term_bell", call=remote)
         self.sounds.play("message")
         if self._away():
-            if self.android:
+            if getattr(self, "android", False):
                 android_notify.notify(text, self.t("terminal"), self.t("terminal"))
             elif not self.mobile and not getattr(self.page, "web", False):
                 desktop_notify.notify(text, self.t("terminal"), "message")
@@ -1127,7 +1127,7 @@ class App:
         text = self.t(f"alert_{kind}", call=call, d=distance_text(data.get("km") or 0))
         self.sounds.play("meet")
         if self._away():
-            if self.android:
+            if getattr(self, "android", False):
                 android_notify.notify(text, self.t("watch_title"), self.t("watch_title"),
                                       channel=android_notify.WATCH_CHANNEL, nid=android_notify.WATCH_ID)
             elif not self.mobile and not getattr(self.page, "web", False):
@@ -1216,7 +1216,7 @@ class App:
                 if not self._notify_asked and self.android and self._foreground and self.engine.config.configured:
                     self._notify_asked = True  # Android 13+: notifications (new messages) need a yes
                     android_notify.ask_permission()
-                if self.android:  # TAK users on the network: Android drops multicast without a lock
+                if getattr(self, "android", False):  # TAK users on the network: Android drops multicast without a lock
                     want = bool(self.engine.takgate and self.engine.config.tak_net_in)
                     if want != self.__dict__.get("_multicast_on", False):
                         self._multicast_on = want
@@ -1376,7 +1376,7 @@ class App:
                             v.resumed()
             with contextlib.suppress(Exception):  # a radio plugged in meanwhile: connect it now
                 self.engine.connection.retry_now()
-            if self.android:
+            if getattr(self, "android", False):
                 pending_call = android_notify.take_pending_open_call()
                 if pending_call and self.has_view("messages"):
                     self._open_pending = ("messages", pending_call)
@@ -1911,7 +1911,7 @@ class App:
                 self.toast(f"{title}: {text}", seconds=8)
                 continue
             ms = max(60_000, int((end - now) * 1000))
-            if self.android:
+            if getattr(self, "android", False):
                 android_notify.notify(title, text, "APRS OTA", channel=android_notify.OTA_CHANNEL, nid=nid,
                                       timeout_ms=ms)
             elif not self.mobile and not getattr(self.page, "web", False):
@@ -1950,7 +1950,7 @@ class App:
         """The bot's unread answers in the notifications (Android: it stays until APRS OTA is opened)."""
         unread = self.engine.ota_unread()
         if not unread:
-            if self.android:
+            if getattr(self, "android", False):
                 android_notify.cancel(android_notify.OTA_MSG_ID)
             return
         if not text:
@@ -2000,16 +2000,31 @@ class App:
         if self.android:
             android_notify.cancel_message_thread(target)
 
+    _CAR_URGENT_REASONS = ("message", "aprs_message", "acked", "config", "stations_cleared")
+
     def _notify_car_soon(self, reason: str) -> None:
-        if getattr(self, "_car_notify_handle", None) is not None:
+        if not car_bridge.has_android_listeners():
             return
+        urgent = reason in self._CAR_URGENT_REASONS
+        handle = getattr(self, "_car_notify_handle", None)
+        if handle is not None:
+            if not urgent or getattr(self, "_car_notify_urgent", False):
+                return
+            handle.cancel()
         try:
             loop = asyncio.get_running_loop()
         except RuntimeError:
             return
-        self._car_notify_handle = loop.call_later(
-            0.35, lambda: (setattr(self, "_car_notify_handle", None), car_bridge.notify_android_bridge(reason)),
-        )
+        self._car_notify_reason = reason
+        self._car_notify_urgent = urgent
+        delay = 0.35 if urgent else 1.5
+
+        def fire() -> None:
+            self._car_notify_handle = None
+            self._car_notify_urgent = False
+            car_bridge.notify_android_bridge(self._car_notify_reason)
+
+        self._car_notify_handle = loop.call_later(delay, fire)
 
     def _notify_thread(self, call: str, unread_total: int) -> bool:
         sender = (call or "").strip().upper()
@@ -2123,7 +2138,7 @@ class App:
         if not self.has_view("messages"):
             return
         if self._away():  # the system's notification; on a phone a tap on it opens the conversation
-            if self.android:
+            if getattr(self, "android", False):
                 if self._notify_thread(message["from"], self.view("messages").unread_total):
                     self._open_pending = ("messages", message["from"])
                     return

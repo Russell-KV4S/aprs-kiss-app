@@ -122,7 +122,10 @@ object CarBridge {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val listeners = CopyOnWriteArraySet<(String) -> Unit>()
-    val executor: ExecutorService = Executors.newCachedThreadPool()
+    private val MESSAGE_REASONS = setOf(
+        "message", "aprs_message", "acked", "message_sent", "mark_read", "configured", "config",
+    )
+    val executor: ExecutorService = Executors.newFixedThreadPool(4)
 
     @JvmStatic
     fun configure(bridgePort: Int, bridgeToken: String) {
@@ -132,7 +135,13 @@ object CarBridge {
     }
 
     @JvmStatic
+    fun hasListeners(): Boolean = listeners.isNotEmpty()
+
+    fun isMessageReason(reason: String): Boolean = reason in MESSAGE_REASONS
+
+    @JvmStatic
     fun notifyChanged(reason: String) {
+        if (listeners.isEmpty()) return
         mainHandler.post {
             for (listener in listeners) {
                 listener(reason)

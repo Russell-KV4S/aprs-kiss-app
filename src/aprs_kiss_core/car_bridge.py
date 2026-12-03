@@ -69,6 +69,10 @@ def _dist_and_bearing(here: tuple[float, float] | None, lat: Any, lon: Any) -> t
     return round(_haversine_km(here[0], here[1], la, lo), 2), _cardinal(_bearing_deg(here[0], here[1], la, lo))
 
 
+_bridge_cls = None
+_bridge_cls_checked = False
+
+
 def _car_class_name() -> str:
     try:
         import jnius  # noqa: PLC0415
@@ -83,22 +87,53 @@ def _car_class_name() -> str:
     return CAR_CLASS
 
 
-def configure_android_bridge(port: int, token: str) -> None:
-    """Pass loopback port and token to the Kotlin CarBridge singleton (no-op outside Android)."""
+def _android_bridge_class():
+    """Return the cached pyjnius CarBridge class, or None outside Android."""
+    global _bridge_cls, _bridge_cls_checked
+    if _bridge_cls_checked:
+        return _bridge_cls
+    _bridge_cls_checked = True
     try:
         import jnius  # noqa: PLC0415
 
-        jnius.autoclass(_car_class_name()).configure(int(port), str(token))
+        _bridge_cls = jnius.autoclass(_car_class_name())
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.debug("Android CarBridge class unavailable: %s", err)
+        _bridge_cls = None
+    return _bridge_cls
+
+
+def has_android_listeners() -> bool:
+    """True when at least one Android Auto screen is currently attached."""
+    cls = _android_bridge_class()
+    if cls is None:
+        return False
+    try:
+        return bool(cls.hasListeners())
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def configure_android_bridge(port: int, token: str) -> None:
+    """Pass loopback port and token to the Kotlin CarBridge singleton (no-op outside Android)."""
+    cls = _android_bridge_class()
+    if cls is None:
+        return
+    try:
+        cls.configure(int(port), str(token))
     except Exception as err:  # noqa: BLE001
         _LOGGER.debug("Android CarBridge.configure skipped: %s", err)
 
 
 def notify_android_bridge(reason: str = "update") -> None:
     """Wake any attached Android Auto screens to re-fetch state (no-op outside Android)."""
+    cls = _android_bridge_class()
+    if cls is None:
+        return
     try:
-        import jnius  # noqa: PLC0415
-
-        jnius.autoclass(_car_class_name()).notifyChanged(str(reason))
+        if not cls.hasListeners():
+            return
+        cls.notifyChanged(str(reason))
     except Exception:  # noqa: BLE001
         pass
 

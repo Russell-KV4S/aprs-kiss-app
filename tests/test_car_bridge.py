@@ -6,9 +6,11 @@ import pathlib
 import sys
 import tempfile
 import time
+import types
 import unittest
 import urllib.error
 import urllib.request
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
@@ -148,6 +150,68 @@ class CarBridgeTest(unittest.IsolatedAsyncioTestCase):
             _req, self.port, self.token, "PATCH", "/car/v1/settings", {"radar_product": "invalid"},
         )
         self.assertEqual(code, 400)
+
+
+class AndroidBridgeThrottleTest(unittest.IsolatedAsyncioTestCase):
+    def test_notify_skips_without_listeners_and_caches_class(self):
+        calls = []
+        listeners = [False]
+
+        class FakeCls:
+            @staticmethod
+            def hasListeners():
+                calls.append("hasListeners")
+                return listeners[0]
+
+            @staticmethod
+            def notifyChanged(reason):
+                calls.append(("notify", reason))
+
+        fake_jnius = types.SimpleNamespace(autoclass=lambda name: FakeCls if name.endswith("CarBridge") else None)
+        old_cls, old_chk = car_bridge._bridge_cls, car_bridge._bridge_cls_checked
+        try:
+            car_bridge._bridge_cls = None
+            car_bridge._bridge_cls_checked = False
+            with mock.patch.dict(sys.modules, {"jnius": fake_jnius}):
+                self.assertFalse(car_bridge.has_android_listeners())
+                car_bridge.notify_android_bridge("packet")
+                self.assertEqual(calls, ["hasListeners", "hasListeners"])
+                listeners[0] = True
+                car_bridge.notify_android_bridge("message")
+                self.assertEqual(calls, ["hasListeners", "hasListeners", "hasListeners", ("notify", "message")])
+        finally:
+            car_bridge._bridge_cls = old_cls
+            car_bridge._bridge_cls_checked = old_chk
+
+    async def test_notify_car_soon_throttles_and_upgrades_urgent(self):
+        try:
+            from aprs_kiss_app.app import App  # noqa: PLC0415
+        except ImportError:
+            self.skipTest("flet is not installed")
+
+        sent = []
+        app = App.__new__(App)
+        app._car_notify_handle = None
+        app._car_notify_urgent = False
+        app._car_notify_reason = ""
+        with mock.patch.object(car_bridge, "has_android_listeners", return_value=False), \
+                mock.patch.object(car_bridge, "notify_android_bridge", side_effect=sent.append):
+            app._notify_car_soon("packet")
+            self.assertIsNone(app._car_notify_handle)
+
+        with mock.patch.object(car_bridge, "has_android_listeners", return_value=True), \
+                mock.patch.object(car_bridge, "notify_android_bridge", side_effect=sent.append):
+            app._notify_car_soon("packet")
+            first_handle = app._car_notify_handle
+            self.assertIsNotNone(first_handle)
+            self.assertFalse(app._car_notify_urgent)
+            app._notify_car_soon("update")
+            self.assertIs(app._car_notify_handle, first_handle)
+            app._notify_car_soon("message")
+            self.assertIsNot(app._car_notify_handle, first_handle)
+            self.assertTrue(app._car_notify_urgent)
+            await asyncio.sleep(0.45)
+        self.assertEqual(sent, ["message"])
 
 
 if __name__ == "__main__":

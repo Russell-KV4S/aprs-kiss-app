@@ -1,5 +1,7 @@
 package __APP_PACKAGE__.car
 
+import android.os.Handler
+import android.os.Looper
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.constraints.ConstraintManager
@@ -41,7 +43,19 @@ class CarMapScreen(
     @Volatile
     private var stations: List<CarStation> = emptyList()
 
-    private val listener: (String) -> Unit = { refreshAsync() }
+    @Volatile
+    private var refreshing: Boolean = false
+
+    @Volatile
+    private var pendingRefresh: Boolean = false
+
+    @Volatile
+    private var lastRefreshMs: Long = 0L
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val delayedRefresh = Runnable { refreshAsync() }
+
+    private val listener: (String) -> Unit = { reason -> onBridgeChanged(reason) }
 
     init {
         lifecycle.addObserver(this)
@@ -53,18 +67,52 @@ class CarMapScreen(
     }
 
     override fun onStop(owner: LifecycleOwner) {
+        handler.removeCallbacks(delayedRefresh)
         CarBridge.removeListener(listener)
     }
 
+    private fun onBridgeChanged(reason: String) {
+        val urgent = reason !in setOf("packet", "update")
+        val now = android.os.SystemClock.elapsedRealtime()
+        val elapsed = now - lastRefreshMs
+        handler.removeCallbacks(delayedRefresh)
+        if (urgent || elapsed >= 1500L) {
+            refreshAsync()
+        } else {
+            handler.postDelayed(delayedRefresh, 1500L - elapsed)
+        }
+    }
+
     private fun refreshAsync() {
+        synchronized(this) {
+            if (refreshing) {
+                pendingRefresh = true
+                return
+            }
+            refreshing = true
+            pendingRefresh = false
+        }
+        lastRefreshMs = android.os.SystemClock.elapsedRealtime()
         CarBridge.executor.execute {
-            val s = CarBridge.fetchState(carContext)
-            val st = CarBridge.fetchStations(carContext, s?.settings?.stationsSort ?: "time", 100)
-            state = s
-            stations = st
-            CarBridge.runOnMain {
-                renderer.updateData(s, st)
-                invalidate()
+            try {
+                val s = CarBridge.fetchState(carContext)
+                val st = CarBridge.fetchStations(carContext, s?.settings?.stationsSort ?: "time", 100)
+                state = s
+                stations = st
+                CarBridge.runOnMain {
+                    renderer.updateData(s, st)
+                    invalidate()
+                }
+            } finally {
+                val again = synchronized(this) {
+                    refreshing = false
+                    val p = pendingRefresh
+                    pendingRefresh = false
+                    p
+                }
+                if (again) {
+                    handler.post(delayedRefresh)
+                }
             }
         }
     }

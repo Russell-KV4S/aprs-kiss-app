@@ -55,7 +55,19 @@ class AprsMapSurfaceRenderer(private val carContext: CarContext) : SurfaceCallba
     private val mainHandler = Handler(Looper.getMainLooper())
     private val tileCache = object : LruCache<String, Bitmap>(160) {}
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
+    private val failedUntil = ConcurrentHashMap<String, Long>()
     private val tileDir = File(carContext.cacheDir, "car_tiles").apply { mkdirs() }
+
+    @Volatile
+    private var redrawScheduled = false
+    private val redrawRunnable = Runnable {
+        redrawScheduled = false
+        drawFrame()
+    }
+
+    companion object {
+        private const val TILE_RETRY_COOLDOWN_MS = 60_000L
+    }
 
     private val bgPaint = Paint().apply { color = Color.rgb(18, 22, 28) }
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -182,6 +194,8 @@ class AprsMapSurfaceRenderer(private val carContext: CarContext) : SurfaceCallba
     override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
         if (this.surfaceContainer == surfaceContainer) {
             this.surfaceContainer = null
+            redrawScheduled = false
+            mainHandler.removeCallbacks(redrawRunnable)
         }
     }
 
@@ -411,7 +425,15 @@ class AprsMapSurfaceRenderer(private val carContext: CarContext) : SurfaceCallba
         }
     }
 
+    private fun scheduleRedraw() {
+        if (redrawScheduled) return
+        redrawScheduled = true
+        mainHandler.postDelayed(redrawRunnable, 100L)
+    }
+
     private fun fetchTileAsync(key: String, urlStr: String, diskCache: Boolean) {
+        val nowMs = System.currentTimeMillis()
+        if (nowMs < (failedUntil[key] ?: 0L)) return
         if (!inFlight.add(key)) return
         CarBridge.executor.execute {
             try {
@@ -442,10 +464,20 @@ class AprsMapSurfaceRenderer(private val carContext: CarContext) : SurfaceCallba
                     }
                 }
                 if (bmp != null) {
+                    failedUntil.remove(key)
                     tileCache.put(key, bmp)
-                    mainHandler.post { drawFrame() }
+                    scheduleRedraw()
+                } else {
+                    if (failedUntil.size > 500) {
+                        failedUntil.clear()
+                    }
+                    failedUntil[key] = System.currentTimeMillis() + TILE_RETRY_COOLDOWN_MS
                 }
             } catch (_: Exception) {
+                if (failedUntil.size > 500) {
+                    failedUntil.clear()
+                }
+                failedUntil[key] = System.currentTimeMillis() + TILE_RETRY_COOLDOWN_MS
             } finally {
                 inFlight.remove(key)
             }

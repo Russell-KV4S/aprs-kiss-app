@@ -25,7 +25,17 @@ class CarMessagesScreen(
     @Volatile
     private var loading: Boolean = true
 
-    private val listener: (String) -> Unit = { loadAsync() }
+    @Volatile
+    private var refreshing: Boolean = false
+
+    @Volatile
+    private var pendingRefresh: Boolean = false
+
+    private val listener: (String) -> Unit = { reason ->
+        if (CarBridge.isMessageReason(reason)) {
+            loadAsync()
+        }
+    }
 
     init {
         lifecycle.addObserver(this)
@@ -41,10 +51,30 @@ class CarMessagesScreen(
     }
 
     private fun loadAsync() {
+        synchronized(this) {
+            if (refreshing) {
+                pendingRefresh = true
+                return
+            }
+            refreshing = true
+            pendingRefresh = false
+        }
         CarBridge.executor.execute {
-            state = CarBridge.fetchState(carContext)
-            loading = false
-            CarBridge.runOnMain { invalidate() }
+            try {
+                state = CarBridge.fetchState(carContext)
+                loading = false
+                CarBridge.runOnMain { invalidate() }
+            } finally {
+                val again = synchronized(this) {
+                    refreshing = false
+                    val p = pendingRefresh
+                    pendingRefresh = false
+                    p
+                }
+                if (again) {
+                    loadAsync()
+                }
+            }
         }
     }
 

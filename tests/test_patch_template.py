@@ -75,6 +75,18 @@ class PatchTemplateTest(unittest.TestCase):
             main_act = (kt_dir / "MainActivity.kt").read_text(encoding="utf-8")
             self.assertIn("EXTRA_OPEN_CONVERSATION", main_act)
 
+            bridge_src = (kt_dir / "car" / "CarBridge.kt").read_text(encoding="utf-8")
+            self.assertIn("newFixedThreadPool(4)", bridge_src)
+            self.assertIn("fun hasListeners()", bridge_src)
+            self.assertIn("fun isMessageReason(", bridge_src)
+
+            msg_src = (kt_dir / "car" / "CarMessagesScreen.kt").read_text(encoding="utf-8")
+            self.assertIn("CarBridge.isMessageReason(reason)", msg_src)
+
+            renderer_src = (kt_dir / "car" / "AprsMapSurfaceRenderer.kt").read_text(encoding="utf-8")
+            self.assertIn("TILE_RETRY_COOLDOWN_MS", renderer_src)
+            self.assertIn("scheduleRedraw()", renderer_src)
+
             # Second run must be idempotent
             patch_mod.patch_template(build)
             self.assertEqual((main / "AndroidManifest.xml").read_text(encoding="utf-8"), manifest_once)
