@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.19.12" date="2026-12-03" type="development">
+      <description>
+        <p>Message templates with variables in every message field; on Android the app updates itself and runs only once.</p>
+      </description>
+    </release>
     <release version="1.19.11" date="2026-12-03" type="development">
       <description>
         <p>Longer battery life on phones: fewer GPS fixes and wake-ups in the background, the Wi-Fi lock only for local network connections, slower retries for an unreachable Bluetooth TNC.</p>

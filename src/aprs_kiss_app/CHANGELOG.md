@@ -4,6 +4,24 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.12 – 2026-12-03 (beta)
+
+- **Message templates everywhere**: your own ready-made texts for every field where a message is written – the
+  packet chat, messages (and SOTA/POTA spots), bulletins, APRS Thursday, APRS OTA (commands, chase, QSL, going on
+  the air, signing off), TAK GeoChat, Winlink e-mail, object comments and the terminal. The text-icon button next
+  to the field puts one in; nothing is sent by itself (the terminal still sends at once while connected). One list
+  for the whole app, in Settings › Message templates or *Manage templates…* under any template button. Variables
+  are filled in when picked: {me} your callsign, {call} the other station, {grid} your locator, {dist} the
+  distance to the other station, {time} local time, {utc} UTC time, {date} today, {greeting} GM / GA / GE. The
+  terminal's old quick texts are kept, first in the list.
+- **Android: the app updates itself**: *Update* downloads the new version in the app (with progress, checked
+  against the release's checksum), the first time asks to allow *Install unknown apps* for APRS & Packet, and
+  then Android asks *Update?* – one tap, settings and data stay. If the download fails, the browser is offered as
+  before. Works from this version on, so try it with the next one. (The Google Play version is updated by Google
+  Play.)
+- **Android: one app, not two**: opening the app from the installer after an update (or from a notification or
+  a plugged-in radio) brings the running app to the front instead of starting a second copy next to it.
+
 ## 1.19.11 – 2026-12-03 (beta)
 
 - **Longer battery life on phones** – the app wakes up much less while it waits:
