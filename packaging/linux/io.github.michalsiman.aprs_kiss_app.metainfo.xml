@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.19.13" date="2026-12-03" type="development">
+      <description>
+        <p>Imported offline maps: the most detailed one is drawn on top, or the order of the list.</p>
+      </description>
+    </release>
     <release version="1.19.12" date="2026-12-03" type="development">
       <description>
         <p>Message templates with variables in every message field; on Android the app updates itself and runs only once.</p>

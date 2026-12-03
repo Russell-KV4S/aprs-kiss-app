@@ -4,6 +4,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.13 – 2026-12-03 (beta)
+
+- **Imported offline maps: the most detailed one on top** (#1): where imported maps overlap, the one with the most
+  detail shows where it has tiles, and the broader one around it and when zoomed out – whatever order they were
+  imported in. Settings › Offline maps › *The most detailed map on top* is on by default; switched off, the order
+  of the list counts (the first map on top) and arrows move the maps.
+
 ## 1.19.12 – 2026-12-03 (beta)
 
 - **Message templates everywhere**: your own ready-made texts for every field where a message is written – the
