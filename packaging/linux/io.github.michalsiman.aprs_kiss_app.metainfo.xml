@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.19.11" date="2026-12-03" type="development">
+      <description>
+        <p>Longer battery life on phones: fewer GPS fixes and wake-ups in the background, the Wi-Fi lock only for local network connections, slower retries for an unreachable Bluetooth TNC.</p>
+      </description>
+    </release>
     <release version="1.19.10" date="2026-12-03" type="development">
       <description>
         <p>Our APRS icons in ATAK and WinTAK (an icon set to import); the map overview counts the whole map; TX and IS lamps stay red longer; a macOS hint for silent Bluetooth serial ports; fixes for the TAK gateway, files over VARA and Android in the background.</p>

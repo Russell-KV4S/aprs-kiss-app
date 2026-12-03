@@ -4,6 +4,22 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.11 – 2026-12-03 (beta)
+
+- **Longer battery life on phones** – the app wakes up much less while it waits:
+  - in the background the phone's GPS gives a fix every 20 s instead of 10 s unless the tracker or navigation runs;
+    without background running, the location stream stops while the app is off screen (it stays when the
+    tracker, timed beacons, navigation or TAK mode needs it);
+  - the background service holds the Wi-Fi awake only for connections inside the local network (a network TNC,
+    TAK on the network, the API for other computers) – not for APRS-IS;
+  - a Bluetooth or BLE TNC that is switched off or out of range is tried again less and less often (2 s up to
+    60 s) instead of every 3 s; USB and serial ports stay quick, and coming back to the app tries at once;
+  - a USB TNC on Android is read with fewer wake-ups, without receiving any later;
+  - the tracker, bulletins, the TAK gateway and the map's camera and radar wait for something to happen instead
+    of checking every few seconds; the heard stations are saved only when they changed;
+  - the app's watchdog sleeps while the app is not on screen, and short sounds free the phone's audio player.
+- Not yet tried on many phones: if packets stop coming with the screen locked on Wi-Fi, please tell us.
+
 ## 1.19.10 – 2026-12-03 (beta)
 
 - **Our APRS icons in ATAK and WinTAK** (#44): Settings › TAK › *Save the icon set for TAK* saves the map's APRS
