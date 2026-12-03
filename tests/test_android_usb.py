@@ -242,6 +242,28 @@ class AndroidUsbTest(unittest.TestCase):
         reader = asyncio.run(run())
         self.assertIsNotNone(reader.exception())
 
+    def test_read_timeout_and_buffer_reuse(self):
+        self.assertGreaterEqual(au.READ_TIMEOUT_MS, 1000)
+        seen = []
+
+        class RecordingConn(Connection):
+            def bulkTransfer(self, ep, buf, length, timeout):
+                if ep.getDirection() == au.DIR_IN:
+                    seen.append((id(buf), timeout))
+                return super().bulkTransfer(ep, buf, length, timeout)
+
+        conn = RecordingConn(incoming=b"first\xc0")
+        dev = cdc_device()
+        port = au.UsbSerial(Manager(conn), dev, *au._pick(dev), 9600)
+        first = port.read()
+        conn.incoming = b"second\xc0"
+        second = port.read()
+        self.assertEqual(first, b"first\xc0")
+        self.assertEqual(second, b"second\xc0")
+        self.assertEqual(len(seen), 2)
+        self.assertEqual(seen[0][0], seen[1][0])
+        self.assertEqual(seen[0][1], au.READ_TIMEOUT_MS)
+
 
 if __name__ == "__main__":
     unittest.main()

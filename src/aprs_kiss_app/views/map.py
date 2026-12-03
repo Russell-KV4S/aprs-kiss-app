@@ -133,6 +133,7 @@ class MapView(View):
         self._heading: float | None = None  # the map's rotation while where we go is up (map_heading_up)
         self._follow_paused = False  # the countdown back to us stopped by its pause: the map stays where it is
         self._followed = 0.0  # when the map last moved itself to follow us
+        self._watch_wake: asyncio.Event | None = None
         self.app.page.run_task(self._watch_camera)
         self._radar: radar.Frame | None = None  # the radar picture shown
         self._radar_asked = 0.0  # when a picture was last asked for (monotonic)
@@ -756,6 +757,7 @@ class MapView(View):
         self.app.save_config_soon()
         if conf.map_radar:
             self._radar_wanted = 0.0  # a picture now, not at the next check
+            self._wake_watchers()
             self.app.page.run_task(self._update_radar)
         else:
             self._show_radar(None)
@@ -825,11 +827,28 @@ class MapView(View):
                                          time=time.strftime("%H:%M", time.localtime(frame.time))) if frame else "")
         self.base_map_changed()
 
+    def _wake_watchers(self) -> None:
+        wake = getattr(self, "_watch_wake", None)
+        if wake is not None:
+            wake.set()
+
+    async def _sleep_watch(self, seconds: float) -> None:
+        wake = getattr(self, "_watch_wake", None)
+        if wake is None:
+            wake = self._watch_wake = asyncio.Event()
+        wake.clear()
+        with contextlib.suppress(asyncio.TimeoutError):
+            await asyncio.wait_for(wake.wait(), timeout=seconds)
+
     async def _watch_radar(self) -> None:
         """While the map is on screen with the radar on, a newer picture every few minutes; none is asked for while
         the map is hidden or offline."""
         delay = 3.0  # soon after the start: the radar was left on
         while not self.app._closing and self.built and self in self.app.views:
+            if (self.app.current_key != self.key or self.app.screen_hidden()
+                    or not self.engine.config.map_radar):
+                await self._sleep_watch(300.0)
+                continue
             await asyncio.sleep(delay)
             delay = RADAR_CHECK_SECONDS
             if self.app.current_key == self.key and not self.app.screen_hidden():
@@ -1112,6 +1131,9 @@ class MapView(View):
         mouse wheel then always ends with the markers, the lines and the scale redrawn for the new zoom
         (asking only when the fingers lift missed zooms that went on after it)."""
         while not self.app._closing and self.built and self in self.app.views:  # a rebuilt app: this view is gone
+            if self.app.current_key != self.key or self.app.screen_hidden():
+                await self._sleep_watch(30.0)
+                continue
             await asyncio.sleep(CAMERA_WATCH_SECONDS)
             if self.app.current_key == self.key and not self.app.screen_hidden():
                 await self._ask_camera()
@@ -1208,8 +1230,13 @@ class MapView(View):
             self._hidden_goal = goal
             self.update_nav()
 
+    def shown(self) -> None:
+        self._wake_watchers()
+        super().shown()
+
     def resumed(self) -> None:
         self._hidden_goal = None
+        self._wake_watchers()
         if self.app.current_key == self.key:
             self.app.page.run_task(self._update_radar)  # not only at the watch's next look
 
