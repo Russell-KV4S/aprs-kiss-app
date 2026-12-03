@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.19.10" date="2026-12-03" type="development">
+      <description>
+        <p>Our APRS icons in ATAK and WinTAK (an icon set to import); the map overview counts the whole map; TX and IS lamps stay red longer; a macOS hint for silent Bluetooth serial ports; fixes for the TAK gateway, files over VARA and Android in the background.</p>
+      </description>
+    </release>
     <release version="1.19.9" date="2026-12-02" type="development">
       <description>
         <p>Files over VARA and Data2G sessions; the packet chat over VARA FM's KISS port; no VARA or Data2G settings on phones.</p>
