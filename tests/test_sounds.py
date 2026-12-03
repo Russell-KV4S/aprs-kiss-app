@@ -1,10 +1,13 @@
 """The beeps are valid WAV files of the expected length; the device language wins over the environment."""
 
+import asyncio
 import io
 import pathlib
 import sys
+import types
 import unittest
 import wave
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
@@ -31,6 +34,28 @@ class SoundsTest(unittest.TestCase):
             self.assertEqual(i18n.Translator("de").language, "de")  # a chosen language stays
         finally:
             i18n.DEVICE_LANGUAGE = None
+
+    def test_mobile_uses_release_mode_release(self):
+        created = []
+
+        class FakeAudio:
+            def __init__(self, **kw):
+                created.append(kw)
+
+            async def play(self):
+                pass
+
+        fake_fa = types.SimpleNamespace(
+            Audio=FakeAudio,
+            ReleaseMode=types.SimpleNamespace(RELEASE="release", STOP="stop"),
+        )
+        for mobile, expected in ((True, "release"), (False, "stop")):
+            created.clear()
+            app = types.SimpleNamespace(mobile=mobile, page=types.SimpleNamespace(update=lambda: None))
+            s = sounds.Sounds(app)
+            with mock.patch.dict(sys.modules, {"flet_audio": fake_fa}):
+                asyncio.run(s._play("tx"))
+            self.assertEqual(created[0]["release_mode"], expected)
 
 
 if __name__ == "__main__":
