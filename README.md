@@ -75,7 +75,7 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 <tr><td width="33%" valign="top"><h3>🌡️ Weather around you</h3>The average of weather stations within 20 km in the map's corner.</td><td width="33%" valign="top"><h3>📻 Any KISS TNC</h3>TCP/IP, USB serial, Bluetooth and Bluetooth LE; tunes VR-N76 / UV-PRO radios.</td><td width="33%" valign="top"><h3>🔁 Digipeater & iGate</h3>Fill-in or wide digipeater; RX and TX iGate to APRS-IS; telemetry graphs on aprs.fi.</td></tr>
 <tr><td width="33%" valign="top"><h3>💻 Packet terminal</h3>AX.25 connected mode to BBSes and nodes, also over VARA FM.</td><td width="33%" valign="top"><h3>📁 Files</h3>Send and receive files over packet radio (YAPP), with progress and time left.</td><td width="33%" valign="top"><h3>🗄️ BBS SERVER</h3>Your own packet BBS – W0RLI / MBL / FBB style commands.</td></tr>
 <tr><td width="33%" valign="top"><h3>🎯 TAK</h3>ATAK-compatible positions and GeoChat over the radio, also with ATAK's UV-CORE plugin (BTECH UV-PRO).</td><td width="33%" valign="top"><h3>🏔️ Spot & services</h3>SOTA, POTA, WWFF … self-spots; FIND, REPEAT, WXNOW and more.</td><td width="33%" valign="top"><h3>📅 #APRSThursday</h3>The weekly HOTG net on its own screen.</td></tr>
-<tr><td width="33%" valign="top"><h3>🧭 Navigate & share</h3>Open any station or point in a navigation app, or share it.</td><td width="33%" valign="top"><h3>🌍 16 languages</h3>km or miles, °C or °F, hPa or inHg – as your phone or computer is set.</td><td width="33%" valign="top"><h3>🖥️ Everywhere</h3>Linux, Windows, macOS, Android, iOS – one app, light and dark.</td></tr>
+<tr><td width="33%" valign="top"><h3>🧭 Navigate & share</h3>Open any station or point in a navigation app, or share it.</td><td width="33%" valign="top"><h3>🌍 20 languages</h3>km or miles, °C or °F, hPa or inHg – as your phone or computer is set.</td><td width="33%" valign="top"><h3>🖥️ Everywhere</h3>Linux, Windows, macOS, Android, iOS – one app, light and dark.</td></tr>
 <tr><td width="33%" valign="top"><h3>📢 Bulletins</h3>Bulletins and announcements from the stations around you; yours repeat by themselves.</td><td width="33%" valign="top"><h3>🔒 Position privacy</h3>Your position less exact (200 m – 110 km), without speed or altitude; EMERGENCY always exact.</td><td width="33%" valign="top"><h3>🔊 Sound-card modem</h3>Direwolf instead of a TNC: a radio on a sound card (AIOC, DigiRig), set up and started by the app.</td></tr>
 <tr><td width="33%" valign="top"><h3>🏔️ APRS OTA</h3>Chase and host APRS On The Air ops: the bot's commands made into buttons, a log with statistics and awards.</td><td width="33%" valign="top"><h3>👂 Who hears me</h3>The digipeaters and iGates that carried your packets, on the map.</td><td width="33%" valign="top"><h3>📍 APRS objects</h3>Your own repeaters, events and places on the map, with dates.</td></tr>
 </table>
@@ -278,8 +278,9 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 - **Tune the radio from the app**: radios with a built-in KISS TNC over Bluetooth – **VGC VR-N76, BTECH
   UV-PRO, Radioddity GA-5WB** (firmware 0.7.11+) – take a frequency from *Settings › TNC connection*
   (*Tune*, and *Its own* to go back), through the KISS SetHardware command. The power cannot be set this way.
-- In **16 languages**: Brazilian Portuguese, Croatian, Czech, Danish, English, French, German, Italian,
-  Norwegian (Bokmål), Polish, Serbian (Cyrillic), Slovak, Slovenian, Spanish, Swedish and Ukrainian;
+- In **20 languages**: Brazilian Portuguese, Chinese (Simplified), Croatian, Czech, Danish, English, French,
+  German, Hindi, Italian, Japanese, Norwegian (Bokmål), Polish, Serbian (Cyrillic), Slovak, Slovenian, Spanish,
+  Swedish, Ukrainian and Vietnamese;
   it follows the system language or you pick one in Settings.
 - **Light and dark** appearance, following the system or chosen in Settings.
 - **Sounds**: a beep when the radio transmits, sounds for a new APRS message, chat line and TAK GeoChat

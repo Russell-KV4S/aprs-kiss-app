@@ -403,7 +403,7 @@ co nahradila, zůstane v before-restore.zip ve složce s daty. Zálohu z počít
 
 ## Nastavení › Aplikace
 
-Jazyk (16 jazyků), vzhled (světlý / tmavý / podle systému), menu schované za ☰, jednotky (km / mi, °C / °F,
+Jazyk (20 jazyků), vzhled (světlý / tmavý / podle systému), menu schované za ☰, jednotky (km / mi, °C / °F,
 hPa / inHg), **formát data a času** – vše podle systému nebo podle volby. Kontrola nových verzí jednou denně a
 nabídka beta verzí pro testery.
 

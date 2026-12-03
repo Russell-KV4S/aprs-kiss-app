@@ -412,7 +412,7 @@ what it replaced stays in before-restore.zip in the data folder. A computer's ba
 
 ## Settings › App
 
-Language (16), theme (light / dark / system), the menu behind ☰, units (km / mi, °C / °F, hPa / inHg), **date and time
+Language (20), theme (light / dark / system), the menu behind ☰, units (km / mi, °C / °F, hPa / inHg), **date and time
 format** – all from the system or chosen. Checking for new versions once a day, and offering betas to testers.
 
 **After the start** (computers and the Raspberry Pi only): what the app does right after it starts – *As it was left*

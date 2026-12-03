@@ -74,7 +74,7 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
 <tr><td width="33%" valign="top"><h3>🌡️ Počasí z okolí</h3>Průměr meteostanic do 20 km v rohu mapy.</td><td width="33%" valign="top"><h3>📻 Jakékoli KISS TNC</h3>TCP/IP, USB, Bluetooth i Bluetooth LE; ladí rádia VR-N76 / UV-PRO.</td><td width="33%" valign="top"><h3>🔁 Digipeater a iGate</h3>Fill-in nebo wide digipeater; RX i TX iGate do APRS-IS; grafy telemetrie na aprs.fi.</td></tr>
 <tr><td width="33%" valign="top"><h3>💻 Packet terminál</h3>Spojení AX.25 na BBS a nody, i přes VARA FM.</td><td width="33%" valign="top"><h3>📁 Soubory</h3>Posílání a příjem souborů přes packet rádio (YAPP), s průběhem a zbývajícím časem.</td><td width="33%" valign="top"><h3>🗄️ BBS SERVER</h3>Vlastní packet BBS – příkazy ve stylu W0RLI / MBL / FBB.</td></tr>
 <tr><td width="33%" valign="top"><h3>🎯 TAK</h3>Polohy a GeoChat kompatibilní s ATAK přes rádio, i s pluginem UV-CORE (BTECH UV-PRO).</td><td width="33%" valign="top"><h3>🏔️ Spot a služby</h3>Ohlášení SOTA, POTA, WWFF …; FIND, REPEAT, WXNOW a další.</td><td width="33%" valign="top"><h3>📅 #APRSThursday</h3>Týdenní síť HOTG na vlastní obrazovce.</td></tr>
-<tr><td width="33%" valign="top"><h3>🧭 Navigace a sdílení</h3>Otevři stanici nebo bod v navigaci, nebo ho pošli dál.</td><td width="33%" valign="top"><h3>🌍 16 jazyků</h3>km nebo míle, °C nebo °F, hPa nebo inHg – podle telefonu či počítače.</td><td width="33%" valign="top"><h3>🖥️ Všude</h3>Linux, Windows, macOS, Android, iOS – jedna aplikace, světlá i tmavá.</td></tr>
+<tr><td width="33%" valign="top"><h3>🧭 Navigace a sdílení</h3>Otevři stanici nebo bod v navigaci, nebo ho pošli dál.</td><td width="33%" valign="top"><h3>🌍 20 jazyků</h3>km nebo míle, °C nebo °F, hPa nebo inHg – podle telefonu či počítače.</td><td width="33%" valign="top"><h3>🖥️ Všude</h3>Linux, Windows, macOS, Android, iOS – jedna aplikace, světlá i tmavá.</td></tr>
 <tr><td width="33%" valign="top"><h3>📢 Nástěnka</h3>Bulletiny a oznámení stanic z okolí; vlastní se opakují samy.</td><td width="33%" valign="top"><h3>🔒 Soukromí polohy</h3>Poloha méně přesně (200 m – 110 km), bez rychlosti či výšky; NOUZE vždy přesně.</td><td width="33%" valign="top"><h3>🔊 Zvukový modem</h3>Direwolf místo TNC: rádio na zvukové kartě (AIOC, DigiRig), aplikace ho nastaví a spustí.</td></tr>
 <tr><td width="33%" valign="top"><h3>🏔️ APRS OTA</h3>Lov i vysílání operací APRS On The Air: příkazy bota jako tlačítka, deník se statistikou a oceněními.</td><td width="33%" valign="top"><h3>👂 Kdo mě slyší</h3>Digipeatery a iGaty, které nesly tvoje pakety, na mapě.</td><td width="33%" valign="top"><h3>📍 APRS objekty</h3>Vlastní převaděče, akce a místa na mapě, i s datem.</td></tr>
 </table>
@@ -274,9 +274,9 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
 - **Ladění rádia z aplikace**: rádia s vestavěným KISS TNC přes Bluetooth – **VGC VR-N76, BTECH UV-PRO,
   Radioddity GA-5WB** (firmware 0.7.11 a novější) – se naladí v *Nastavení › Připojení k TNC* (*Naladit*,
   a *Vlastní* je vrátí), příkazem KISS SetHardware. Výkon se takhle nastavit nedá.
-- **16 jazyků**: brazilská portugalština, čeština, dánština, angličtina, francouzština, chorvatština,
-  italština, němčina, norština (bokmål), polština, slovenština, slovinština, srbština (cyrilice),
-  španělština, švédština a ukrajinština; řídí se jazykem systému, nebo si ho vyberete v Nastavení.
+- **20 jazyků**: brazilská portugalština, čeština, čínština (zjednodušená), dánština, angličtina, francouzština,
+  hindština, chorvatština, italština, japonština, němčina, norština (bokmål), polština, slovenština, slovinština,
+  srbština (cyrilice), španělština, švédština, ukrajinština a vietnamština; řídí se jazykem systému, nebo si ho vyberete v Nastavení.
 - **Světlý a tmavý** vzhled podle systému, nebo podle volby v Nastavení.
 - **Zvuky**: pípnutí při vysílání, zvuk při nové APRS zprávě, zprávě v chatu a v TAK GeoChatu – každý
   jde v Nastavení zapnout nebo vypnout.
