@@ -69,7 +69,6 @@ MAX_MARKERS = 400  # the most recently heard stations in the area on screen
 MAX_MARKERS_PHONE = 150
 CAMERA_WATCH_SECONDS = 1.0  # while the map is on screen, how often it is asked where it looks
 CAMERA_SECONDS = 2.0  # while the map is shown, where it is looking is asked for no more often than this
-TRAIL_SECONDS = 1800  # the trails show the last half hour
 TRAIL_COLOR = "#E53935"  # one red, like aprs.fi
 MEASURE_COLOR = "#6A1B9A"  # the measured line: a colour no station label uses
 GRID_LINE = "#80D32F2F"  # the locator grid: faint red lines (ARGB)…
@@ -140,7 +139,7 @@ class MapView(View):
         self._radar_asked = 0.0  # when a picture was last asked for (monotonic)
         self._radar_wanted = 0.0  # ask again no sooner than this (monotonic)
         self.app.page.run_task(self._watch_radar)
-        self.trails = fm.PolylineLayer(polylines=[])  # where moving stations went in the last hour
+        self.trails = fm.PolylineLayer(polylines=[])  # where moving stations went (15 min … 24 h back)
         self._trail_cache: dict[tuple, fm.PolylineMarker] = {}
         # measuring a distance: a dashed line between two points, a pin at each end
         self.measure_line = fm.PolylineLayer(polylines=[])
@@ -204,8 +203,7 @@ class MapView(View):
             on_select=self._menu_select, expand=True,
         )
         # The filters are icons that light up when on, like the map buttons: they take little of the map.
-        self.trails_btn = toggle(ft.Icons.TIMELINE, ft.Icons.TIMELINE, conf.map_trails, self.t("map_trails"),
-                                 self._toggle_trails)
+        self.trails_btn = self._trails_btn()
         self.only_recent = self._age_btn()
         self.internet = toggle(ft.Icons.PUBLIC_OFF, ft.Icons.PUBLIC, conf.show_internet, self.t("show_internet"),
                                lambda _e: self.app.set_show_internet(not self.engine.config.show_internet))
@@ -859,11 +857,43 @@ class MapView(View):
         self.app.save_config_soon()
         self.app.page.update()
 
-    def _toggle_trails(self, _e) -> None:
+    # ─── trails: off, or where stations went in the last 15 min … 24 h (remembered) ────────────────────
+    TRAILS = (15, 30, 60, 180, 360, 540, 720, 1440)
+
+    def _trail_min(self) -> int:
+        minutes = int(self.engine.config.map_trail_min or 0)
+        return minutes if minutes in self.TRAILS else 30
+
+    def _trails_btn(self) -> ft.Control:
+        self.trail_items = {m: ft.PopupMenuItem(content=self._age_text(m), data=m,
+                                                on_click=lambda e: self._set_trails(e.control.data))
+                            for m in (0, *self.TRAILS)}
+        self.trail_items[0].content = self.t("map_trails_off")
+        self.trail_icon = ft.Icon(ft.Icons.TIMELINE)
+        self.trail_face = ft.Container(self.trail_icon, padding=8, shape=ft.BoxShape.CIRCLE)
+        self.trail_menu = ft.PopupMenuButton(content=self.trail_face, menu_position=ft.PopupMenuPosition.UNDER, items=[
+            ft.PopupMenuItem(content=ft.Text(self.t("map_trails"), weight=ft.FontWeight.BOLD), disabled=True),
+            *self.trail_items.values()])
+        self._show_trails()
+        return self.trail_menu
+
+    def _show_trails(self) -> None:
+        on = bool(self.engine.config.map_trails)
+        minutes = self._trail_min()
+        for m, item in self.trail_items.items():
+            item.checked = m == (minutes if on else 0)
+        self.trail_icon.color = ft.Colors.PRIMARY if on else None
+        self.trail_face.bgcolor = ft.Colors.with_opacity(0.18, ft.Colors.PRIMARY) if on else None
+        self.trail_menu.tooltip = (f"{self.t('map_trails')}: "
+                                   f"{self._age_text(minutes) if on else self.t('map_trails_off')}")
+
+    def _set_trails(self, minutes: int) -> None:
         conf = self.engine.config
-        conf.map_trails = not conf.map_trails
-        self.trails_btn.selected = conf.map_trails
+        conf.map_trails = bool(minutes)
+        if minutes:  # off keeps the length: on again, the same as before
+            conf.map_trail_min = minutes
         self.app.save_config_soon()
+        self._show_trails()
         self.force()
         self.app.page.update()
 
@@ -1464,6 +1494,7 @@ class MapView(View):
         limit = MAX_MARKERS_PHONE if self.app.mobile else MAX_MARKERS
         wanted = []
         trails = []
+        trail_s = self._trail_min() * 60  # how far back the trails go (the trails button)
         shapes = []
         everywhere: list[tuple[float, float, str]] = []
         colors = self.app.trail_colors()
@@ -1498,7 +1529,7 @@ class MapView(View):
                            self._course(e, now)))
             own_color = colors.get(e["call"].upper())  # its own colour: its trail even with the trails off
             if conf.map_trails or own_color:
-                points = tuple((p[1], p[2]) for p in e.get("track", ()) if now - p[0] <= TRAIL_SECONDS)
+                points = tuple((p[1], p[2]) for p in e.get("track", ()) if now - p[0] <= trail_s)
                 if len(points) >= 2:
                     trails.append((e["call"], points, own_color or TRAIL_COLOR))
         wanted.sort()  # a steady order: the list changes only where stations come, go or move
@@ -1506,7 +1537,7 @@ class MapView(View):
         self._count_points = everywhere
         self._show_count()
         if conf.map_trails:  # our own trail too, from the GPS
-            points = tuple((p[1], p[2]) for p in self.engine.my_track.get("track", ()) if now - p[0] <= TRAIL_SECONDS)
+            points = tuple((p[1], p[2]) for p in self.engine.my_track.get("track", ()) if now - p[0] <= trail_s)
             if len(points) >= 2:
                 trails.append(("\x00me", points, TRAIL_COLOR))
         if here:
