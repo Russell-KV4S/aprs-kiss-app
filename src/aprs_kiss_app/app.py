@@ -1497,6 +1497,10 @@ class App:
         """Once a day at most, a while after the start so it does not slow it down."""
         self.update_state = await asyncio.to_thread(updates.load, self.folder)
         self._show_update()
+        if self.android:  # a package of an update that went in only takes space now
+            from . import android_update  # noqa: PLC0415
+
+            await asyncio.to_thread(android_update.clean)
         await asyncio.sleep(10)
         if self.engine.config.check_updates and not self._closing and not distribution.store_updates():
             await self.check_updates(force=False)
@@ -1554,6 +1558,11 @@ class App:
         return st.apk_url if self.android and st.apk_url else st.url
 
     async def _open_release(self) -> None:
+        if self.android and self.update_state.apk_url and not distribution.store_updates():
+            from . import update_ui  # noqa: PLC0415 - downloaded and installed by the app itself
+
+            await update_ui.run(self)
+            return
         url = self.update_url()
         await ft.UrlLauncher().launch_url(url)
         if url.endswith(".apk"):

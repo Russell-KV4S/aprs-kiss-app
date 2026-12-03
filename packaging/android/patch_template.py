@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Add the USB device filter to the main activity of Flet's build template.
+"""Add the USB device filter to the main activity of Flet's build template, and keep that activity single.
 
 Android shows "Open APRS & Packet to handle <device>?" when a radio is plugged in only if the activity
 has the USB_DEVICE_ATTACHED intent filter (pyproject: tool.flet.android.activity) AND a <meta-data>
 pointing to the list of devices (src/android_res/xml/device_filter.xml). Flet 1.1.2's template has no
 place for activity meta-data, so the release workflow downloads the template, adds the line here and
 builds the Android app from it:  python3 packaging/android/patch_template.py <template>/build
+
+One activity, one task: Flet's template has launchMode="singleTop" with an empty taskAffinity, so "Open" after an
+update (or a launch from another app) started a second copy of the app next to the old one. singleTask with the
+package's own affinity brings the running one to the front instead.
 """
 
 import sys
@@ -21,4 +25,12 @@ if "USB_DEVICE_ATTACHED" not in text:
     if ANCHOR not in text:
         sys.exit(f"The template changed: no '{ANCHOR}' in {manifest}")
     manifest.write_text(text.replace(ANCHOR, ANCHOR + LINE, 1), encoding="utf-8")
-print("USB device filter added to", manifest)
+text = manifest.read_text(encoding="utf-8")
+SINGLE_TOP = 'android:launchMode="singleTop"'
+if 'android:launchMode="singleTask"' not in text:
+    if SINGLE_TOP not in text:
+        sys.exit(f"The template changed: no '{SINGLE_TOP}' in {manifest}")
+    text = text.replace(SINGLE_TOP, 'android:launchMode="singleTask"', 1)
+    text = text.replace('\n            android:taskAffinity=""', "", 1)  # the package's own affinity: one task
+    manifest.write_text(text, encoding="utf-8")
+print("USB device filter added, the main activity single (singleTask), in", manifest)
