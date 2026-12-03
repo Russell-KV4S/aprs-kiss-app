@@ -8,7 +8,7 @@ import flet as ft
 
 from aprs_kiss_core import thursday, units
 
-from .base import View, ViaPicker, clock, message_text, template_menu
+from .base import View, ViaPicker, message_text, stamp, template_menu, with_days
 from .messages import STATE_ICONS
 
 
@@ -95,13 +95,13 @@ class ThursdayView(View):
         self.wait.value = self.t("th_wait", t=duration(wait)) if wait else ""
         self.send_btn.disabled = bool(wait)
         self.via_picker.sync()
-        self.feed.controls = [self._bubble(e) for e in eng.thursday] or [
+        self.feed.controls = with_days(self.t, eng.thursday, self._bubble) or [
             ft.Text(self.t("th_empty"), color=ft.Colors.ON_SURFACE_VARIANT)]
 
     def _bubble(self, e: dict) -> ft.Control:
         kind = e.get("kind")
         out = kind in ("out", "leave")
-        meta: list[ft.Control] = [ft.Text(clock(e["time"]), size=11, color=ft.Colors.ON_SURFACE_VARIANT)]
+        meta: list[ft.Control] = [ft.Text(stamp(e["time"]), size=11, color=ft.Colors.ON_SURFACE_VARIANT)]
         if e.get("via") in ("radio", "internet", "both"):
             meta.append(ft.Text(self.t(f"via_{e['via']}"), size=11, color=ft.Colors.ON_SURFACE_VARIANT))
         if out:

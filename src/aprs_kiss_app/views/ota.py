@@ -11,7 +11,7 @@ import flet as ft
 
 from aprs_kiss_core import ota, units
 
-from .base import View, ViaPicker, clock, distance_km, distance_short, message_text, template_menu
+from .base import View, ViaPicker, clock, stamp, with_days, distance_km, distance_short, message_text, template_menu
 from .messages import STATE_ICONS
 from .thursday import duration
 
@@ -29,6 +29,7 @@ class OtaView(View):
         self._ops_sig = None
         self._op_rows: dict = {}  # what a row shows → the row, kept between refreshes
         self._bubbles: dict = {}  # (entry, its sent state) → its bubble, kept between refreshes
+        self._dividers: dict = {}  # (day, today) → its day divider, kept as the bubbles are
         compact = self.app.compact
         self.status = ft.Text(size=15, weight=ft.FontWeight.BOLD, expand=True)
         # a command on its way to the bot (radio and internet take a moment): seen, so nobody taps again
@@ -174,12 +175,15 @@ class OtaView(View):
         a refresh sends the phone only what is new, not every bubble again."""
         eng = self.engine
         cache: dict = {}
-        controls: list[ft.Control] = []
-        for e in eng.ota:
+
+        def bubble(e: dict) -> ft.Control:
             key = (id(e), eng.message_state(e.get("msg_no")) if e.get("kind") == "out" else None)
-            control = self._bubbles.get(key) or self._bubble(e)
-            cache[key] = control
-            controls.append(control)
+            cache[key] = self._bubbles.get(key) or self._bubble(e)
+            return cache[key]
+
+        controls = with_days(self.t, eng.ota, bubble, dividers=self._dividers)
+        shown = {id(c) for c in controls}
+        self._dividers = {k: v for k, v in self._dividers.items() if id(v) in shown}
         self._bubbles = cache
         last = eng.ota[-1] if eng.ota else None
         self._feed_sig = (len(eng.ota), id(last),
@@ -373,7 +377,7 @@ class OtaView(View):
 
     def _bubble(self, e: dict) -> ft.Control:
         kind = e.get("kind")
-        meta: list[ft.Control] = [ft.Text(clock(e["time"]), size=11, color=ft.Colors.ON_SURFACE_VARIANT)]
+        meta: list[ft.Control] = [ft.Text(stamp(e["time"]), size=11, color=ft.Colors.ON_SURFACE_VARIANT)]
         if kind == "note":  # what the app did on its own (our position report)
             return ft.Row([ft.Icon(ft.Icons.MY_LOCATION, size=14, color=ft.Colors.ON_SURFACE_VARIANT),
                            ft.Text(self.t(e.get("note", "")), size=12, italic=True,

@@ -19,7 +19,7 @@ from aprs_kiss_core import units, winlink
 from aprs_kiss_core.services import SERVICES
 from aprs_kiss_core.spotting import CAMILLA, GATEWAY_NAMES, MODES, PROGRAMS, Spot, SpotError, build as build_spot, default_gateway, gateways_for
 
-from .base import (View, ViaPicker, bearing, clock, distance_km, distance_short, insert_text, message_text,
+from .base import (View, ViaPicker, bearing, clock, stamp, with_days, distance_km, distance_short, insert_text, message_text,
                    position_menu, template_menu)
 
 MAX_TEXT = 67  # APRS message text limit
@@ -276,7 +276,7 @@ class MessagesView(View):
         self._wl_show()
         if self.selected:
             self.title.value = self.selected
-            self.thread.controls = [self._bubble(m) for m in groups.get(self.selected, [])]
+            self.thread.controls = with_days(self.t, groups.get(self.selected, []), self._bubble)
         elif self.to.visible:
             self.title.value = self.t("new_message")
             self.thread.controls = []
@@ -432,7 +432,7 @@ class MessagesView(View):
 
     def _bubble(self, m: dict) -> ft.Control:
         out = m["direction"] == "out"
-        meta: list[ft.Control] = [ft.Text(clock(m["time"]), size=11, color=ft.Colors.ON_SURFACE_VARIANT)]
+        meta: list[ft.Control] = [ft.Text(stamp(m["time"]), size=11, color=ft.Colors.ON_SURFACE_VARIANT)]
         if m.get("km") is not None:  # how far the sender was when the message came
             km = m["km"]
             dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]

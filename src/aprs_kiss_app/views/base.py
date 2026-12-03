@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import datetime as dt
 import inspect
 import math
 import time
@@ -99,6 +100,59 @@ def clock(ts: float | None) -> str:
     if time.time() - ts > 20 * 3600:
         return units.current.date_time_text(ts)
     return units.current.time_text(ts, seconds=True)
+
+
+def day_of(ts: float | None) -> dt.date | None:
+    return dt.date.fromtimestamp(ts) if ts else None
+
+
+def day_label(t, ts: float, today: dt.date | None = None) -> str:
+    """'Today', 'Yesterday', else the date (with the year when it is not this year's)."""
+    today = today or dt.date.today()
+    day = dt.date.fromtimestamp(ts)
+    if day == today:
+        return t("day_today")
+    if day == today - dt.timedelta(days=1):
+        return t("day_yesterday")
+    return units.current.date_text(ts, year=day.year != today.year)
+
+
+def day_divider(t, ts: float) -> ft.Control:
+    """A faint line across the list with the day in the middle: where a new day's messages begin."""
+    line = lambda: ft.Container(height=1, expand=True, bgcolor=ft.Colors.with_opacity(0.35, ft.Colors.PRIMARY))  # noqa: E731
+    return ft.Container(
+        ft.Row([line(), ft.Text(day_label(t, ts), size=12, weight=ft.FontWeight.W_500, color=ft.Colors.PRIMARY), line()],
+               spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+        padding=ft.Padding.symmetric(vertical=4))
+
+
+def with_days(t, items, build: Callable[[Any], ft.Control], when: Callable[[Any], float | None] = lambda e: e.get("time"),
+              dividers: dict | None = None) -> list[ft.Control]:
+    """The list's controls with a day divider before the first item of every day. `build` makes an item's own
+    control (it may be cached); with `dividers` the dividers are kept there too, until the date changes (then
+    "today" becomes "yesterday")."""
+    out: list[ft.Control] = []
+    last = None
+    today = dt.date.today()
+    for item in items:
+        ts = when(item)
+        day = day_of(ts)
+        if day and day != last:
+            if dividers is None:
+                out.append(day_divider(t, ts))
+            else:
+                key = (day, today)
+                if key not in dividers:
+                    dividers[key] = day_divider(t, ts)
+                out.append(dividers[key])
+            last = day
+        out.append(build(item))
+    return out
+
+
+def stamp(ts: float | None) -> str:
+    """A message's time in a list with day dividers: the day is on the divider, so only the time."""
+    return units.current.time_text(ts, seconds=True) if ts else ""
 
 
 def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:

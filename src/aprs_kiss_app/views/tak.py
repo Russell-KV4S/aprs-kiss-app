@@ -17,7 +17,7 @@ from aprs_kiss_core.config import Config
 from ..i18n import TEXTS
 from ..legend import map_label
 from .map_source import MapSourceButton
-from .base import View, clock, distance_km, distance_short, template_menu
+from .base import View, clock, distance_km, distance_short, stamp, template_menu, with_days
 from .bbs import _plain
 from ..offline_map import LAND, MIN_ZOOM, BaseMap, ScaleBar, gestures
 from .base import toggle
@@ -247,7 +247,7 @@ class TakView(View):
         self._watch_team(stations, now)
         self._count_unread()
         items = sorted([*eng.tak_chat, *self.moves], key=lambda c: c["time"])
-        self.chat.controls = [self._move_line(c) if "move" in c else self._bubble(c) for c in items] or [
+        self.chat.controls = with_days(self.t, items, lambda c: self._move_line(c) if "move" in c else self._bubble(c)) or [
             ft.Text(self.t("tak_no_chat"), color=ft.Colors.ON_SURFACE_VARIANT)]
 
     MOVE_M = 200  # a station has to move this far before GeoChat says so…
@@ -284,7 +284,7 @@ class TakView(View):
             self.app.toast(f"{self.t('tak_chat')} · {last['from']}: {last['text']}")
 
     def _move_line(self, c: dict) -> ft.Control:
-        return ft.Row([ft.Text(f"{clock(c['time'])}  {c['move']}", size=11, italic=True,
+        return ft.Row([ft.Text(f"{stamp(c['time'])}  {c['move']}", size=11, italic=True,
                                color=ft.Colors.ON_SURFACE_VARIANT)], alignment=ft.MainAxisAlignment.CENTER)
 
     def _color(self, s: dict) -> str:
@@ -307,7 +307,7 @@ class TakView(View):
         box = ft.Container(
             ft.Column([ft.Text(who, size=11, weight=ft.FontWeight.BOLD, color=ft.Colors.PRIMARY),
                        ft.Text(c["text"], selectable=True),
-                       ft.Row([ft.Text(clock(c["time"]), size=10, color=ft.Colors.ON_SURFACE_VARIANT),
+                       ft.Row([ft.Text(stamp(c["time"]), size=10, color=ft.Colors.ON_SURFACE_VARIANT),
                                *([ft.Icon(ft.Icons.DONE_ALL, size=14, color=ft.Colors.GREEN,
                                           tooltip=self.t("tak_delivered"))] if c.get("delivered") else [])],
                               spacing=4, tight=True)], spacing=1, tight=True),

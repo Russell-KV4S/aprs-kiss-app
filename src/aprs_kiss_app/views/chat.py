@@ -11,7 +11,7 @@ import flet as ft
 from aprs_kiss_core.engine import CHAT_MAX_BYTES, chat_parts
 from aprs_kiss_core.geotext import find_positions
 
-from .base import View, capped_append, clock, message_text, position_menu, template_menu
+from .base import View, capped_append, day_divider, day_of, message_text, stamp, position_menu, template_menu
 
 LIMIT = 500
 
@@ -23,8 +23,9 @@ class ChatView(View):
 
     def build(self) -> ft.Control:
         self.lines = ft.ListView(expand=True, spacing=6, auto_scroll=True, auto_scroll_animation=0, padding=ft.Padding.all(8))
+        self._day = None  # the day of the last line, for the day dividers
         for entry in self.engine.chat:
-            self.lines.controls.append(self._entry(entry))
+            self._add(entry)
         # at least two lines, the text wraps; Enter sends, Shift+Enter a new line
         self.input = ft.TextField(hint_text=self.t("type_here"), expand=True, on_submit=self._send, dense=True,
                                   multiline=True, min_lines=2, max_lines=5, shift_enter=True, on_change=self._count)
@@ -50,7 +51,7 @@ class ChatView(View):
     def _entry(self, e: dict) -> ft.Control:
         return ft.Row(
             [
-                ft.Text(clock(e["time"]), size=11, color=ft.Colors.ON_SURFACE_VARIANT, width=64),
+                ft.Text(stamp(e["time"]), size=11, color=ft.Colors.ON_SURFACE_VARIANT, width=64),
                 ft.Text(e["from"], weight=ft.FontWeight.BOLD, width=96,
                         color=ft.Colors.ORANGE if e.get("out") else ft.Colors.PRIMARY),
                 message_text(self.app, e["text"], expand=True),
@@ -65,9 +66,21 @@ class ChatView(View):
         if not self.built:
             return
         if kind == "chat":
-            capped_append(self.lines, self._entry(data["entry"]), LIMIT)
+            self._add(data["entry"], LIMIT)
         elif kind == "chat_cleared":
             self.lines.controls = []
+            self._day = None
+
+    def _add(self, entry: dict, limit: int | None = None) -> None:
+        """A line, after a day divider when it is the first of a new day."""
+        day = day_of(entry.get("time"))
+        if day and day != self._day:
+            self._day = day
+            self.lines.controls.append(day_divider(self.t, entry["time"]))
+        if limit:
+            capped_append(self.lines, self._entry(entry), limit)
+        else:
+            self.lines.controls.append(self._entry(entry))
 
     def _count(self, _e=None) -> None:
         """Characters written; past one frame (256 bytes) it says into how many frames the text goes."""
