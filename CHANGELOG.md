@@ -4,6 +4,18 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.16 – 2026-12-03 (beta)
+
+- **Colour schemes**: Settings › App › Colours offers four – Sage (soft green, the new default), Slate (muted
+  blue), Sand (warm beige) and Classic (the indigo the app had so far). Quiet surfaces, warm in the light and a
+  calm blue-grey in the dark, cards with a thin frame instead of a shadow; the change shows at once.
+- **Four more languages**: Japanese, Chinese (Simplified), Hindi and Vietnamese – 20 in all, picked by the system
+  language or in Settings.
+- **Days in the message lists**: a faint line with *Today*, *Yesterday* or the date where a new day begins – in
+  Messages, APRS Thursday, APRS OTA, TAK GeoChat and the packet chat; the messages themselves show only the time.
+- **Map trails of the length you choose** (#54, thanks to Russell): the trails button offers Off and 15 min to
+  24 h (30 min as before by default); stations' tracks are kept for a day, older parts thinned out.
+
 ## 1.19.15 – 2026-12-03 (beta)
 
 - **Map counter counts the whole map**: *On the map: N* and the map overview (farthest station, counts) now take
