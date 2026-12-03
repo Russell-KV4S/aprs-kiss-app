@@ -155,7 +155,7 @@ TEXTS = {
     'port': "Cổng",
     'device': "Cổng nối tiếp",
     'th_starts_in': "Lần tới sau {t}",
-    'map_trails': "Vệt di chuyển (nơi các đài đã đi trong nửa giờ qua)",
+    'map_trails': "Vệt di chuyển: nơi các đài đã đi trong", "map_trails_off": "Tắt",
     'map_tools_hide': "Ẩn các nút bản đồ",
     'map_tools_show': "Nút bản đồ",
     'filter_on': "Chỉ hiển thị: {what}",

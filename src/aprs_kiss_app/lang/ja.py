@@ -155,7 +155,7 @@ TEXTS = {
     'port': "ポート",
     'device': "シリアルポート",
     'th_starts_in': "次回まで {t}",
-    'map_trails': "軌跡（過去 30 分間の局の移動）",
+    'map_trails': "軌跡：局の移動を表示する期間", "map_trails_off": "オフ",
     'map_tools_hide': "地図のボタンを隠す",
     'map_tools_show': "地図のボタン",
     'filter_on': "表示のみ：{what}",

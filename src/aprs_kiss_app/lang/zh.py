@@ -155,7 +155,7 @@ TEXTS = {
     'port': "端口",
     'device': "串口",
     'th_starts_in': "下一次在 {t} 后",
-    'map_trails': "轨迹（电台在过去半小时的去向）",
+    'map_trails': "轨迹：显示电台在过去多长时间内的去向", "map_trails_off": "关闭",
     'map_tools_hide': "隐藏地图按钮",
     'map_tools_show': "地图按钮",
     'filter_on': "仅显示：{what}",
