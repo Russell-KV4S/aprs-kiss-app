@@ -486,6 +486,8 @@ class MapView(View):
     async def _fit_nav(self, here: tuple[float, float], goal: tuple[float, float]) -> None:
         """Us and the goal in view, clear of the bars at the top and the navigation bar at the bottom; not while
         the map was moved by hand a moment ago (it comes back as following us does), and not for a small change."""
+        if self.app.screen_hidden():
+            return
         now = time.monotonic()
         if not self._map_size or now - self._touched < FOLLOW_IDLE_SECONDS or now - self._nav_fitted < 3:
             return
@@ -830,7 +832,7 @@ class MapView(View):
         while not self.app._closing and self.built and self in self.app.views:
             await asyncio.sleep(delay)
             delay = RADAR_CHECK_SECONDS
-            if self.app.current_key == self.key:
+            if self.app.current_key == self.key and not self.app.screen_hidden():
                 await self._update_radar()
 
     async def _update_radar(self) -> None:
@@ -1111,7 +1113,7 @@ class MapView(View):
         (asking only when the fingers lift missed zooms that went on after it)."""
         while not self.app._closing and self.built and self in self.app.views:  # a rebuilt app: this view is gone
             await asyncio.sleep(CAMERA_WATCH_SECONDS)
-            if self.app.current_key == self.key:
+            if self.app.current_key == self.key and not self.app.screen_hidden():
                 await self._ask_camera()
                 await self._follow()
 
@@ -1187,12 +1189,31 @@ class MapView(View):
             self.app.page.run_task(self.centre, here.latitude, here.longitude, 11)
 
     def on_event(self, kind, data) -> None:
-        if kind == "packet" and self.engine.config.map_packet_ways and self.built:
+        hidden = self.app.screen_hidden()
+        if kind == "packet" and self.engine.config.map_packet_ways and self.built and not hidden:
             self._packet_way(data)
         if kind in ("objects", "stations_cleared"):  # ours made, moved or deleted: on the map at once, not with the next packet heard
-            self.force()
+            if hidden:
+                self._signature, self._last_build = None, 0  # drawn anew on resume
+            else:
+                self.force()
         elif kind == "gps" and self.app.nav.target:  # each fix: the arrow and the distance anew
             self.update_nav()
+
+    def refresh_hidden(self) -> None:
+        """Navigating to a station or along its trail: it moves without our GPS saying so, and arriving or
+        leaving the way must still be told."""
+        goal = self.app.nav.goal() if self.app.nav.target else None
+        if goal is not None and goal != self._hidden_goal:
+            self._hidden_goal = goal
+            self.update_nav()
+
+    def resumed(self) -> None:
+        self._hidden_goal = None
+        if self.app.current_key == self.key:
+            self.app.page.run_task(self._update_radar)  # not only at the watch's next look
+
+    _hidden_goal: tuple | None = None
 
     def force(self) -> None:
         self.internet.selected = self.engine.config.show_internet

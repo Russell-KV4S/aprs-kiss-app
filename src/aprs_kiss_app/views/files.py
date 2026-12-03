@@ -98,9 +98,15 @@ class FilesView(View):
         now = time.time()
         rows = list(reversed(eng.transfers))
         active = any(r["state"] in ACTIVE for r in rows)
+        has_vara = bool(eng.vara)
         signature = (tuple((r["remote"], r["state"], eng.transfer_progress(r), r.get("name")) for r in rows),
-                     int(now) if active else 0, eng.station.tx_enabled, eng.config.files_accept)
-        self.over.visible = bool(eng.vara)  # VARA set up (or not any more) in Settings
+                     int(now) if active else 0, eng.station.tx_enabled, eng.config.files_accept, has_vara)
+        was_vara = self.over.visible
+        self.over.visible = has_vara  # VARA set up (or not any more) in Settings
+        if not has_vara:
+            self.over.value = "packet"
+        if was_vara != has_vara and self.picked:
+            self._show_picked()
         if signature == self._signature:
             return
         self._signature = signature

@@ -3,6 +3,9 @@
 Settings › GPS › "The phone's GPS". The app asks for the location permission, then follows the
 position stream and hands every fix to the engine (aprs_kiss_core.gps.PushedGps), which uses it
 for the map and the beacon just like a USB GPS module.
+
+With another position source, "Keep running in the background" still needs the location stream: its
+foreground service keeps the app alive. That stream is then passive and its fixes are not used.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 RETRY_SECONDS = 15  # location switched off or permission refused: look again this often
+IDLE_SECONDS = 600  # a stream that only holds the background service: how rarely it may report
 
 
 class PhoneGps:
@@ -28,7 +32,7 @@ class PhoneGps:
         self.running = False
         self.last: dict | None = None  # the last fix, handed again to a rebuilt engine
         self._task: asyncio.Task | None = None
-        self._background_on = False
+        self._mode_on: tuple[bool, bool] | None = None  # the mode the stream's settings were made for
 
     @property
     def background(self) -> bool:
@@ -36,10 +40,17 @@ class PhoneGps:
         return self.app.android and self.app.engine.config.run_background
 
     @property
+    def following(self) -> bool:
+        """The phone's own GPS is "my position": its fixes are wanted."""
+        return self.app.engine.config.gps_source == "phone"
+
+    @property
     def wanted(self) -> bool:
-        conf = self.app.engine.config
         return (not self.app._closing and self.app.mobile and not self.app.engine.bbs_mode
-                and (conf.gps_source == "phone" or self.background))
+                and (self.following or self.background))
+
+    def _mode(self) -> tuple[bool, bool]:
+        return bool(self.background), self.following
 
     def _settings(self):
         import flet as ft  # noqa: PLC0415
@@ -48,9 +59,11 @@ class PhoneGps:
         if not self.background:
             return fg.GeolocatorConfiguration(accuracy=fg.GeolocatorPositionAccuracy.HIGH, distance_filter=0)
         t = self.app.t
+        # not following: only the service is wanted, so passive (Android powers up no GPS for us) and rare
+        accuracy = fg.GeolocatorPositionAccuracy.HIGH if self.following else fg.GeolocatorPositionAccuracy.LOWEST
         return background_settings(ft, fg)(
-            accuracy=fg.GeolocatorPositionAccuracy.HIGH, distance_filter=0,
-            interval_duration=ft.Duration(seconds=10),
+            accuracy=accuracy, distance_filter=0,
+            interval_duration=ft.Duration(seconds=10 if self.following else IDLE_SECONDS),
             foreground_notification_title="APRS & Packet",
             foreground_notification_text=t("bg_notification"),
             foreground_notification_channel_name=t("bg_channel"),
@@ -65,11 +78,15 @@ class PhoneGps:
 
     def sync(self, delay: float = 0) -> None:
         """After the start and after the settings change: start or stop following the location."""
-        if self.wanted and self.running and self.geo is not None and self._background_on != self.background:
-            self._background_on = self.background
-            self.geo.configuration = self._settings()
-            self.geo.update()  # the stream starts again, with or without the foreground service
+        if not self.following:
+            self.last = None  # another position source: an old phone fix must not come back later
+        if self.wanted and self.running and self.geo is not None and self._mode_on != self._mode():
+            was_following = bool(self._mode_on and self._mode_on[1])
+            self._configure()
+            self.geo.update()  # the stream starts again, with the new accuracy and with or without the service
             self._restyle_soon()
+            if self.following and not was_following:
+                self.app.page.run_task(self._fix_now)
         if self.wanted:
             target = self._target()
             if target and self.last and self.running:
@@ -93,7 +110,7 @@ class PhoneGps:
         await asyncio.sleep(delay)
         t = self.app.t
         if self.geo is None:
-            self._background_on = self.background
+            self._mode_on = self._mode()
             self.geo = fg.Geolocator(configuration=self._settings())
         while self.wanted and not self.running:
             try:
@@ -104,12 +121,14 @@ class PhoneGps:
                     self._state(False, t("gps_phone_off"))
                 else:
                     self.running = True
+                    if self._mode_on != self._mode():  # the settings changed while it was stopped
+                        self._configure()
                     self.geo.on_position_change = self._position
                     self.geo.on_error = self._error
                     self.geo.update()  # with a handler set, the phone starts sending positions
                     self._restyle_soon()
                     self._state(True)
-                    first = await self._first_fix(ft, fg)
+                    first = await self._first_fix(ft, fg) if self.following else None
                     if not self.running:
                         # _error() fired while waiting for the first fix: stay in the retry loop
                         await asyncio.sleep(RETRY_SECONDS)
@@ -121,6 +140,19 @@ class PhoneGps:
                 _LOGGER.info("Phone location: %s", err)
                 self._state(False, str(err) or type(err).__name__)
             await asyncio.sleep(RETRY_SECONDS)
+
+    def _configure(self) -> None:
+        self._mode_on = self._mode()
+        self.geo.configuration = self._settings()
+
+    async def _fix_now(self) -> None:
+        """The phone's GPS just chosen while the stream was running: a position at once."""
+        import flet as ft  # noqa: PLC0415
+        import flet_geolocator as fg  # noqa: PLC0415
+
+        first = await self._first_fix(ft, fg)
+        if first and self.running:
+            self._push(first)
 
     def _restyle_soon(self) -> None:
         if self.background:
@@ -168,7 +200,7 @@ class PhoneGps:
         self._push(e.position)
 
     def _push(self, p) -> None:
-        if p is None or p.latitude is None or p.longitude is None:
+        if not self.following or p is None or p.latitude is None or p.longitude is None:
             return
         self.last = {"latitude": float(p.latitude), "longitude": float(p.longitude), "altitude_m": p.altitude,
                      "speed_ms": p.speed, "course": p.heading, "accuracy_m": p.accuracy}
