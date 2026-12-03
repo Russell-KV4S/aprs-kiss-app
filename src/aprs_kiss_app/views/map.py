@@ -538,23 +538,8 @@ class MapView(View):
         self._draw_grid()
         self.app.page.update()
 
-    def _on_screen(self) -> list[tuple[float, float, str]]:
-        """The stations inside the part of the map on screen (our own position not counted)."""
-        points = self._count_points
-        if not self._map_size:
-            return list(points)
-        lat, lon, zoom = self._view_at
-        cx, cy = to_px(lat, lon, zoom)
-        half_w, half_h = self._map_size[0] / 2, self._map_size[1] / 2
-        shown = []
-        for point in points:
-            x, y = to_px(point[0], point[1], zoom)
-            if abs(x - cx) <= half_w and abs(y - cy) <= half_h:
-                shown.append(point)
-        return shown
-
     def _show_count(self) -> None:
-        self.count_text.value = self.t("map_count", n=len(self._on_screen()))
+        self.count_text.value = self.t("map_count", n=len(self._count_points))
 
     def _count_details(self, _e=None) -> None:
         """What is on the map now: how many points, how many callsigns (with and without the SSID; an object
@@ -1480,13 +1465,14 @@ class MapView(View):
         wanted = []
         trails = []
         shapes = []
+        everywhere: list[tuple[float, float, str]] = []
         colors = self.app.trail_colors()
         tracked = self.app.tracked()  # callsigns highlighted on the map (Settings): a blue tag
         coloured = conf.map_tag_colors  # off: every tag white, as before
         fields = maptags.chosen(conf.map_tag_fields)  # what the tags say under the callsign (Station tags)
         for e in reversed(heard.values()):
             lat, lon = e.get("latitude"), e.get("longitude")
-            if lat is None or lon is None or not area.contains(lat, lon):
+            if lat is None or lon is None:
                 continue
             if not visible(self.app, e):
                 continue
@@ -1500,6 +1486,10 @@ class MapView(View):
                 continue
             if e.get("shape") and conf.map_wx_shapes:
                 shapes.append(e)
+            # the counter and the overview: everything the filters let onto the map, wherever the map looks
+            everywhere.append((lat, lon, e["call"]))
+            if len(wanted) >= limit or not area.contains(lat, lon):
+                continue  # only what is around the part on screen is sent to the map (and at most `limit`)
             wanted.append((e["call"], lat, lon, self._icon(e.get("symbol_table"), e.get("symbol")),
                            station_color(self.app, e), bool(e.get("last_rf")),
                            "🆘 EMERGENCY" if emergency(e) else repeater.label(e) or maptags.line(e, fields, now),
@@ -1511,11 +1501,9 @@ class MapView(View):
                 points = tuple((p[1], p[2]) for p in e.get("track", ()) if now - p[0] <= TRAIL_SECONDS)
                 if len(points) >= 2:
                     trails.append((e["call"], points, own_color or TRAIL_COLOR))
-            if len(wanted) >= limit:
-                break
         wanted.sort()  # a steady order: the list changes only where stations come, go or move
         self._draw_shapes(shapes)
-        self._count_points = [(k[1], k[2], k[0]) for k in wanted]
+        self._count_points = everywhere
         self._show_count()
         if conf.map_trails:  # our own trail too, from the GPS
             points = tuple((p[1], p[2]) for p in self.engine.my_track.get("track", ()) if now - p[0] <= TRAIL_SECONDS)
