@@ -7,8 +7,9 @@ for the map and the beacon just like a USB GPS module.
 With another position source, "Keep running in the background" still needs the location stream: its
 foreground service keeps the app alive. That stream is then passive and its fixes are not used.
 
-To spare the battery, the service asks for fixes less often while neither the tracker nor navigation
-runs. Without background running, a stream nothing needs is stopped while the app is off screen.
+To spare the battery, the service holds its Wi-Fi lock only for connections inside the local network,
+and asks for fixes less often while neither the tracker nor navigation runs. Without background running,
+a stream nothing needs is stopped while the app is off screen.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import contextlib
 import logging
 from typing import TYPE_CHECKING
 
+from aprs_kiss_core import takgate
 from aprs_kiss_core.gps import PushedGps
 
 if TYPE_CHECKING:
@@ -28,6 +30,23 @@ RETRY_SECONDS = 15  # location switched off or permission refused: look again th
 IDLE_SECONDS = 600  # a stream that only holds the background service: how rarely it may report
 GUIDING_SECONDS = 10  # in the background service, the tracker or navigation running: a fix this often
 CALM_SECONDS = 20  # …neither of them: often enough for the map and to notice that you drive
+
+
+def _on_this_phone(host: str) -> bool:
+    host = (host or "").strip().lower()
+    return host in ("", "localhost", "::1") or host.startswith("127.")
+
+
+def needs_wifi_lock(config) -> bool:
+    """Something talks inside the local network and must answer promptly with the screen off: a network
+    TNC, TAK users or clients on other devices, the API for other computers. Internet connections
+    (APRS-IS) do without: they put up with Wi-Fi's power saving."""
+    if config.tnc_enabled and config.connection == "tcp" and not _on_this_phone(config.host):
+        return True
+    if config.tak_net_in or (config.api_enabled and config.api_lan):
+        return True
+    return bool(config.tak_net_out) and any(
+        not _on_this_phone(host) for host, _port in takgate.targets(config.tak_net_targets, True))
 
 
 class PhoneGps:
@@ -69,7 +88,8 @@ class PhoneGps:
     def _mode(self) -> tuple[bool, ...]:
         """What the stream's settings depend on."""
         background = bool(self.background)
-        return background, self.following, background and self.following and self.guiding
+        return (background, self.following, background and self.following and self.guiding,
+                background and needs_wifi_lock(self.app.engine.config))
 
     def _settings(self):
         import flet as ft  # noqa: PLC0415
@@ -88,7 +108,7 @@ class PhoneGps:
             foreground_notification_text=t("bg_notification"),
             foreground_notification_channel_name=t("bg_channel"),
             foreground_notification_enable_wake_lock=True,  # the CPU keeps running: receiving, beacons, TAK
-            foreground_notification_enable_wifi_lock=True,
+            foreground_notification_enable_wifi_lock=needs_wifi_lock(self.app.engine.config),
             foreground_notification_set_ongoing=True,
         )
 
