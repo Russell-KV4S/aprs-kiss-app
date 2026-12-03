@@ -101,6 +101,7 @@ class App:
         self._desktop_dark: bool | None = None
         self._building = False
         self._disk_told = 0.0
+        _WATCH_PAUSED[:] = [self.screen_hidden]
         self.compact = False  # a phone: a menu sliding in from the side instead of the rail, a slimmer top bar
 
     # ─── start and stop ───────────────────────────────────────────────────
@@ -1166,6 +1167,7 @@ class App:
                     except Exception:  # noqa: BLE001
                         _LOGGER.exception("Refreshing %s in the background failed", v.key)
             return
+        _WATCH_WAKE.set()
         self._update_status()
         try:
             self.views[self.current].refresh()
@@ -2405,9 +2407,17 @@ def _log_to_file() -> None:
         threading.Thread(target=_watch_loop, args=(loop,), daemon=True, name="loop-watch").start()
 
 
-def _watch_loop(loop: asyncio.AbstractEventLoop, every: float = 5, stuck: float = 10) -> None:
+_WATCH_PAUSED: list[Callable[[], bool]] = []
+_WATCH_WAKE = threading.Event()
+
+
+def _watch_loop(loop: asyncio.AbstractEventLoop, every: float = 5, stuck: float = 10,
+                paused: Callable[[], bool] | None = None, wake: threading.Event | None = None,
+                idle_every: float = 60) -> None:
     """Is the app's event loop alive? Every few seconds it is asked to tick; when it has not for a while
     (something blocks it: then no tap, no back, no menu works), what every thread is doing goes to the log."""
+    paused_fn = paused if paused is not None else (lambda: bool(_WATCH_PAUSED and _WATCH_PAUSED[0]()))
+    wake_ev = wake if wake is not None else _WATCH_WAKE
     last = [time.monotonic()]
     reported = False
 
@@ -2415,6 +2425,13 @@ def _watch_loop(loop: asyncio.AbstractEventLoop, every: float = 5, stuck: float 
         last[0] = time.monotonic()
 
     while not loop.is_closed():
+        if paused_fn():
+            wake_ev.clear()
+            if paused_fn():
+                wake_ev.wait(timeout=idle_every)
+                last[0] = time.monotonic()
+                reported = False
+                continue
         with contextlib.suppress(RuntimeError):
             loop.call_soon_threadsafe(beat)
         time.sleep(every)
