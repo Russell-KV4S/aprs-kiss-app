@@ -120,6 +120,24 @@ class GatewayTest(unittest.IsolatedAsyncioTestCase):
                 gw._multicast_socket()
         sock.close.assert_called_once()
 
+    async def test_notify_wakes_loop_without_waiting_resend_interval(self):
+        rx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        rx.bind(("127.0.0.1", 0))
+        rx.settimeout(1)
+        self.addCleanup(rx.close)
+        now = time.time()
+        stations = []
+        gw = takgate.TakGateway([rx.getsockname()], False, lambda: stations, lambda ev, who: None)
+        with mock.patch.object(takgate, "RESEND_SECONDS", 60.0), mock.patch.object(takgate, "BATCH_SECONDS", 0.01):
+            await gw.start()
+            self.addAsyncCleanup(gw.stop)
+            await asyncio.sleep(0.02)
+            stations.append(entry(last_heard=now, last_rf=now))
+            gw.notify()
+            await asyncio.sleep(0.05)
+            ev = takgate.parse(rx.recv(8192))
+            self.assertEqual(ev.uid, "APRS-OK1SIM-9")
+
 
 if __name__ == "__main__":
     unittest.main()

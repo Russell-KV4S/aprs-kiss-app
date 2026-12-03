@@ -213,7 +213,8 @@ class App:
         page.run_task(self._check_updates_later)
         page.run_task(self._device_db)
         page.run_task(self._watch_internet)
-        page.run_task(backup_ui.daily, self)
+        if not self.mobile:
+            page.run_task(backup_ui.daily, self)
 
     async def _on_window_event(self, e: ft.WindowEvent) -> None:
         if e.type == ft.WindowEventType.CLOSE:
@@ -1140,6 +1141,8 @@ class App:
     def _schedule_flush(self) -> None:
         if self._flush_pending or self._closing:
             return
+        if self.screen_hidden() and not getattr(getattr(self, "nav", None), "target", None):
+            return
         if getattr(getattr(self.page, "session", None), "connection", True) is None:
             return  # the browser went away (web): a task for it would never run (and warn)
         self._flush_pending = True
@@ -1180,7 +1183,7 @@ class App:
             await asyncio.sleep(TICK_SECONDS)
             n += 1
             try:  # the app's clock must never stop: an error is logged, the next tick comes anyway
-                if n % THEME_EVERY == 0 and self.engine.config.theme == "auto":
+                if n % THEME_EVERY == 0 and self.engine.config.theme == "auto" and not self.mobile:
                     await self.apply_theme()
                 self.refresh_now()
                 if _DISK_LOW and _DISK_LOW[-1] > self._disk_told:  # the disk is nearly full: said once an hour
@@ -1389,7 +1392,7 @@ class App:
         fails, first = 0, True
         while not self._closing:
             if self._checking_paused():
-                await asyncio.sleep(5)
+                await asyncio.sleep(self.RESUME_GRACE if not self._foreground else 5)
                 continue
             up = await asyncio.to_thread(self._internet_up)
             if self._closing:
