@@ -8,7 +8,7 @@
 [![tests](https://img.shields.io/github/actions/workflow/status/michalsiman/aprs-kiss-app/tests.yml?branch=main&label=tests)](https://github.com/michalsiman/aprs-kiss-app/actions/workflows/tests.yml)
 [![licence](https://img.shields.io/github/license/michalsiman/aprs-kiss-app?label=licence)](LICENSE)
 [![platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20Android%20%7C%20macOS%20%7C%20iOS-3D46B2)](#platforms)
-![languages](https://img.shields.io/badge/languages-16-3D46B2)
+![languages](https://img.shields.io/badge/languages-20-3D46B2)
 [![python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![flet](https://img.shields.io/badge/Flet-1.1.2-5C2D91)](https://flet.dev/)
 ![ham](https://img.shields.io/badge/ham%20radio-APRS%20%C2%B7%20AX.25%20%C2%B7%20KISS-e8590c)
@@ -29,7 +29,7 @@ Verified also with the **VGC VR-N76** and **AnyTone UV890** handhelds.
 > radio's built-in KISS TNC – no cable, no extra TNC. **New in 1.4: the app tunes the radio** – type a
 > frequency in *Settings › TNC connection* and tap *Tune* (firmware 0.7.11 or newer).
 
-**Status: version 1.15, actively developed.** Stable versions (1.0, 1.1 … 1.15) now and then; between them
+**Status: version 2.0, actively developed.** Stable versions (1.0 … 1.19, 2.0) now and then; between them
 **beta versions** for testers – tick *Also offer beta versions* in Settings (see [CHANGELOG](CHANGELOG.md)).
 Ready for **Linux**, **Windows** and **Android**; **macOS** and **iOS** builds exist but nobody has tried
 them on a real Mac, iPhone or iPad yet – **testers wanted** (see [Platforms](#platforms)).
@@ -40,32 +40,35 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 **New testers and feedback are very welcome** – any radio, any TNC, any platform: write an
 [issue](https://github.com/michalsiman/aprs-kiss-app/issues).
 
-## New lately
+## New in 2.0
 
-> **🏔️ APRS OTA – APRS On The Air, made easy** (APRS › More › APRS OTA). [aprsota.org](https://aprsota.org) turns APRS
-> into a game of activations: an operator goes *on the air* from a hill, a park or a car park, the others chase the op
-> and both get points and awards – all over plain APRS messages to the OTA bot. The app does the typing for you:
-> **Who is on the air** lists the ops with locator, distance and minutes left, **Chase** sends the call with a
-> greeting and the **position report the bot asks for goes out by itself**; **Host an op** puts you on the air
-> (by radio, as the rules say), with *+30 min*, the chasers waiting on your QSL and one-tap **QSL**. Every QSO goes
-> into a **log kept for good**, with statistics (QSOs, chased, on your ops, different stations, today, the
-> furthest) and the **awards** the bot gave you. Ops you already worked are ticked.
+<p align="center"><a href="assets/schemes.png"><img src="assets/schemes.png" width="90%" alt="The four colour schemes: Sage, Slate, Sand and Classic, dark and light"></a></p>
 
-- **New in 1.15: the TNC under your hand** – connect and disconnect it right in *Settings › TNC*, with its state
-  (connected, connecting… and why, off); *Tune* waits until it is connected; *Use a TNC* off for APRS-IS only.
-- **New in 1.15: a trail colour per station** (its details) – eight colours, and a coloured station's trail stays on
-  the map even with the trails off: an easy way to follow a few stations among many.
-- **New in 1.15: TAK with ATAK's UV-CORE plugin** (BTECH UV-PRO) – its stations on the TAK map and in the list, GeoChat
-  both ways with delivery ticks; on a phone GeoChat always has a way back to the map.
-- **The standard aprs.fi APRS symbols on the map** – the same pictures as aprs.fi and most APRS programs, overlay
-  characters included (the earlier emoji are one switch away).
-- **Stations heard are remembered** over a restart; **how old** the stations shown may be (30 min … all).
-- **The tag says how a station was heard**: green by radio, light green by radio and internet, white internet only;
-  yours red, tracked callsigns blue. Tags step apart in a crowd so that none hides another.
-- **Who hears me** – the digipeaters and iGates that carried your last packets, on the map.
-- **Which device a station sends with** (Kenwood TH-D75, APRSdroid, LoRa iGate…) from the APRS device database.
-- **APRS objects of your own** with dates, **Data2G** HF modem in one tap, **Help** for every screen in the app,
-  **search in Settings**, a **pause** on *Back to me* when the map follows you.
+- **🎨 A new look** – four quiet **colour schemes** (Sage, Slate, Sand and the Classic indigo; *Settings › App ›
+  Colours*), slightly rounded corners everywhere, and **one message field on every screen**: the field across the
+  width, the icons, the counter and the send button under it. Message lists mark the days (*Today*, *Yesterday*).
+- **⚡ Much faster** – only what changed on the screen shown is sent to the phone, not the whole app: APRS Thursday
+  and APRS OTA answer a tap at once even with hundreds of messages.
+- **🧭 A first-start assistant** – callsign, position (typed, picked on the map or from GPS), APRS-IS and/or a TNC,
+  and the TX button explained; a backup can be restored right there.
+- **💾 Backup and restore** of everything the app keeps, once a day by itself on a computer.
+- **🔍 Search on the map and in Stations** – from the third character only the matching stations, brought into view;
+  ✕ takes the map back where it was.
+- **🗺️ The map**: trails of the length you choose, NWS weather warnings' areas, the most detailed imported map on top,
+  radio paths and digipeater coverage, ISS passes, stations exactly where they are.
+- **✉️ Messages**: *sent* and *repeated by a digipeater* states, templates in every message field, APRS nets, MAIL,
+  OTA answers as notifications.
+- **🗄️ BBS SERVER without a text editor** – its settings as a form, users and files in tabs.
+- **📡 Links**: files and chat over VARA and Data2G, LoRa APRS trackers over Bluetooth LE, TAK on the network
+  (ATAK, WinTAK, iTAK) with our APRS icons, a Wireshark packet log.
+- **🌍 20 languages** – Japanese, Chinese, Hindi and Vietnamese are new.
+- **📱 Android** updates itself in one tap; **Raspberry Pi** installer uses the browser you already have.
+
+Everything in the [CHANGELOG](CHANGELOG.md).
+
+<table>
+<tr><td width="33%" align="center"><a href="assets/phone-wizard.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-wizard-light.png"><img src="assets/phone-wizard.png" width="200" alt="The first-start assistant"></picture></a><br><b>The first-start assistant</b></td><td width="33%" align="center"><a href="assets/phone-search.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-search-light.png"><img src="assets/phone-search.png" width="200" alt="Search on the map"></picture></a><br><b>Search on the map</b></td><td width="33%" align="center"><a href="assets/phone-thursday.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-thursday-light.png"><img src="assets/phone-thursday.png" width="200" alt="One message field everywhere"></picture></a><br><b>One message field everywhere</b></td></tr>
+</table>
 
 ## Features at a glance
 
@@ -77,6 +80,7 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 <tr><td width="33%" valign="top"><h3>🎯 TAK</h3>ATAK-compatible positions and GeoChat over the radio, also with ATAK's UV-CORE plugin (BTECH UV-PRO).</td><td width="33%" valign="top"><h3>🏔️ Spot & services</h3>SOTA, POTA, WWFF … self-spots; FIND, REPEAT, WXNOW and more.</td><td width="33%" valign="top"><h3>📅 #APRSThursday</h3>The weekly HOTG net on its own screen.</td></tr>
 <tr><td width="33%" valign="top"><h3>🧭 Navigate & share</h3>Open any station or point in a navigation app, or share it.</td><td width="33%" valign="top"><h3>🌍 20 languages</h3>km or miles, °C or °F, hPa or inHg – as your phone or computer is set.</td><td width="33%" valign="top"><h3>🖥️ Everywhere</h3>Linux, Windows, macOS, Android, iOS – one app, light and dark.</td></tr>
 <tr><td width="33%" valign="top"><h3>📢 Bulletins</h3>Bulletins and announcements from the stations around you; yours repeat by themselves.</td><td width="33%" valign="top"><h3>🔒 Position privacy</h3>Your position less exact (200 m – 110 km), without speed or altitude; EMERGENCY always exact.</td><td width="33%" valign="top"><h3>🔊 Sound-card modem</h3>Direwolf instead of a TNC: a radio on a sound card (AIOC, DigiRig), set up and started by the app.</td></tr>
+<tr><td width="33%" valign="top"><h3>🧭 Assistant & backup</h3>Set up in four steps at the first start; back up and restore everything.</td><td width="33%" valign="top"><h3>🎨 Colour schemes</h3>Sage, Slate, Sand or Classic, light and dark – quiet and easy on the eyes.</td><td width="33%" valign="top"><h3>🔍 Search</h3>Find a station on the whole map or in the list as you type.</td></tr>
 <tr><td width="33%" valign="top"><h3>🏔️ APRS OTA</h3>Chase and host APRS On The Air ops: the bot's commands made into buttons, a log with statistics and awards.</td><td width="33%" valign="top"><h3>👂 Who hears me</h3>The digipeaters and iGates that carried your packets, on the map.</td><td width="33%" valign="top"><h3>📍 APRS objects</h3>Your own repeaters, events and places on the map, with dates.</td></tr>
 </table>
 
@@ -332,6 +336,14 @@ full size. They follow your GitHub theme, and so does the app: it uses the syste
 <table>
 <tr>
 <td colspan="2"><a href="assets/map.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/map-light.png"><img src="assets/map.png" alt="Map: symbols, repeaters with their frequency, a road incident, trails"></picture></a><br><sub>Map: symbols, repeaters with their frequency, a road incident, trails</sub></td>
+</tr>
+<tr>
+<td width="50%"><a href="assets/map-search.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/map-search-light.png"><img src="assets/map-search.png" alt="Search on the map: only the matching stations, all in view"></picture></a><br><sub>Search on the map: only the matching stations, all in view</sub></td>
+<td width="50%"><a href="assets/wizard.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/wizard-light.png"><img src="assets/wizard.png" alt="The first-start assistant"></picture></a><br><sub>The first-start assistant</sub></td>
+</tr>
+<tr>
+<td width="50%"><a href="assets/backup.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/backup-light.png"><img src="assets/backup.png" alt="Backup and restore, once a day by itself"></picture></a><br><sub>Backup and restore, once a day by itself</sub></td>
+<td width="50%"><a href="assets/bbs-tabs.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/bbs-tabs-light.png"><img src="assets/bbs-tabs.png" alt="BBS SERVER: its settings as a form, users and files in tabs"></picture></a><br><sub>BBS SERVER: its settings as a form, users and files in tabs</sub></td>
 </tr>
 <tr>
 <td colspan="2"><a href="assets/map-radar.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/map-radar-light.png"><img src="assets/map-radar.png" alt="Weather radar over the map: EUMETNET OPERA radars in Europe"></picture></a><br><sub>Weather radar over the map: EUMETNET OPERA radars in Europe</sub></td>

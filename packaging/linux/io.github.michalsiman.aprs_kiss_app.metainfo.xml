@@ -115,6 +115,17 @@
   </requires>
 
   <releases>
+    <release version="2.0.0" date="2026-12-03" type="stable">
+      <description>
+        <p>The second big version: four quiet colour schemes and one message field on every screen, a much faster app on phones, a first-start assistant, backup and restore, search on the map and in Stations, 20 languages.</p>
+        <ul>
+          <li>The map: trail length, NWS warning areas, radio paths and digipeater coverage, ISS passes</li>
+          <li>Messages: sent and digipeated states, templates in every message field, APRS nets, MAIL</li>
+          <li>BBS SERVER settings, users and files in tabs</li>
+          <li>Files and chat over VARA and Data2G, LoRa APRS trackers over Bluetooth LE, TAK on the network</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.19.18" date="2026-12-03" type="development">
       <description>
         <p>The same message field on every screen: the field across the width, icons, counter and send under it.</p>

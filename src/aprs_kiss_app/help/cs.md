@@ -48,6 +48,10 @@ vysouvá tlačítkem ☰; na počítači je to pruh vlevo (v *Nastavení › Apl
 ## Mapa
 
 ### Tlačítka mapy
+- **Hledat** (lupa): pod lištou se otevře pole; od třetího znaku mapa ukazuje jen stanice a objekty, jejichž značka
+  nebo název text obsahuje – ze všech na mapě, ne jen z výřezu – s počtem nalezených, a ukáže je všechny (jen se
+  posune, když se vejdou do současného zoomu, jinak se oddálí). Křížek nebo gesto zpět hledání zavře a mapa se vrátí,
+  kde byla; klepnutí jinam ho nezavře.
 - **Vycentrovat na mě**, **přiblížit / oddálit**, **kompas**, měřítko. Klepnutí na kompas přepíná *sever nahoře* a
   *směr jízdy nahoře* (podbarvený): když běží tracker a jedeš (od 5 km/h), mapa se natáčí tak, aby směr jízdy byl
   nahoře, jako v navigacích; ve stání zůstane natočená. Značky a popisky zůstávají vodorovně.
@@ -116,6 +120,10 @@ samostatně, ne jako tvoje stanice.
 
 - **Konverzace** s barevným kolečkem a počtem nepřečtených; filtr *Vše / Nepřečtené*, **hledání** ve značkách i
   textu, *⋮ › Označit vše jako přečtené*.
+- **Psaní**: pole přes celou šířku, pod ním volba cesty (rádio / internet), poloha a **šablony**, počítadlo a
+  *Odeslat* – stejně všude, kde se píše zpráva (chat, terminál, APRS Thursday, APRS OTA, GeoChat). **Šablony**: vlastní
+  připravené texty s {me}, {call}, {grid}, {dist}, {time}, {utc}, {date}, {greeting}; *Spravovat šablony…* pod
+  tlačítkem nebo v Nastavení › Šablony zpráv. Ve výpisu jsou oddělené dny (*Dnes*, *Včera*, datum).
 - **Nová zpráva**: kulaté **+**. Zpráva se opakuje, dokud ji druhá strana nepotvrdí; u zprávy je vidět stav doručení:
   🕓 čeká, ✓ odesláno, 📡 **zopakoval digipeater** (aplikace slyšela svou zprávu zpátky – je na cestě; najetím ukáže
   který a kolik bylo pokusů), ✓✓ doručeno, ⛔ odmítnuto, ⚠ nedoručeno. Rozestupy opakování (výchozí 30, 60, 120,
@@ -181,7 +189,7 @@ APRS zprávami přes bota **OTA**, který každé spojení zapíše a ukáže na
 
 ## Stanice
 
-Seznam stanic slyšených rádiem nebo viděných na internetu: vzdálenost, směr, jak byla slyšet, **zařízení**
+**Hledání**: lupa otevře pole s křížkem (zavře se jen křížkem nebo gestem zpět). Seznam stanic slyšených rádiem nebo viděných na internetu: vzdálenost, směr, jak byla slyšet, **zařízení**
 (Kenwood TH-D75, APRSdroid… podle databáze APRS zařízení), ikona a komentář. Řazení podle času, vzdálenosti nebo
 značky, hledání, legenda barev. **Detail stanice**: poslední paket, cesta, počasí, rychlost a výška, *Ukázat na
 mapě* (mapa se na stanici posune a kolem ní pětkrát zabliká červený kroužek), *Poslat zprávu*, katalogy značek (QRZ.com, HamQTH, QRZCQ, aprs.fi). **Barva trasy**: červená, nebo jiná z palety;
@@ -402,6 +410,10 @@ cloudový disk). *Obnovit ze zálohy…* zálohu zkontroluje, zeptá se a aplika
 co nahradila, zůstane v before-restore.zip ve složce s daty. Zálohu z počítače jde obnovit i v telefonu a naopak.
 
 ## Nastavení › Aplikace
+
+**Barvy**: čtyři schémata – Šalvěj (jemná zelená, výchozí), Břidlice (tlumená modrá), Písek (teplá béžová)
+a Klasická (indigo). Vzhled i barvy se po výběru hned ukážou, ale zůstanou jen po *Uložit*; při odchodu z Nastavení
+bez uložení se aplikace zeptá a *Zahodit* vrátí uložený vzhled.
 
 Jazyk (20 jazyků), vzhled (světlý / tmavý / podle systému), menu schované za ☰, jednotky (km / mi, °C / °F,
 hPa / inHg), **formát data a času** – vše podle systému nebo podle volby. Kontrola nových verzí jednou denně a

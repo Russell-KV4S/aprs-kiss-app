@@ -8,7 +8,7 @@
 [![tests](https://img.shields.io/github/actions/workflow/status/michalsiman/aprs-kiss-app/tests.yml?branch=main&label=testy)](https://github.com/michalsiman/aprs-kiss-app/actions/workflows/tests.yml)
 [![licence](https://img.shields.io/github/license/michalsiman/aprs-kiss-app?label=licence)](LICENSE)
 [![platforms](https://img.shields.io/badge/platformy-Linux%20%7C%20Windows%20%7C%20Android%20%7C%20macOS%20%7C%20iOS-3D46B2)](#platformy)
-![languages](https://img.shields.io/badge/jazyky-16-3D46B2)
+![languages](https://img.shields.io/badge/jazyky-20-3D46B2)
 [![python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![flet](https://img.shields.io/badge/Flet-1.1.2-5C2D91)](https://flet.dev/)
 ![ham](https://img.shields.io/badge/ham%20radio-APRS%20%C2%B7%20AX.25%20%C2%B7%20KISS-e8590c)
@@ -29,7 +29,7 @@ Ověřená funkčnost i s ručkami **VGC VR-N76** a **AnyTone UV890**.
 > s vestavěným KISS TNC rádia – bez kabelu a bez dalšího TNC. **Nově od verze 1.4 aplikace rádio i naladí** –
 > stačí zadat frekvenci v *Nastavení › Připojení k TNC* a klepnout na *Naladit* (firmware 0.7.11 a novější).
 
-**Stav: verze 1.15, aktivní vývoj.** Ostré verze (1.0, 1.1 … 1.15) jednou za čas, mezi nimi **beta verze** pro
+**Stav: verze 2.0, aktivní vývoj.** Ostré verze (1.0 … 1.19, 2.0) jednou za čas, mezi nimi **beta verze** pro
 testery – zaškrtněte v Nastavení *Nabízet i beta verze* (viz [CHANGELOG](CHANGELOG.md), anglicky).
 Připravená pro **Linux**, **Windows** a **Android**; sestavení pro **macOS** a **iOS** existují, ale na
 skutečném Macu, iPhonu ani iPadu je zatím nikdo nevyzkoušel – **hledáme testery** (viz [Platformy](#platformy)).
@@ -39,32 +39,35 @@ a **AnyTone 890** přes Bluetooth; **Direwolf** přes TCP/IP z jiného počíta�
 s Quanshengem na USB kabelu i samostatně přes internet (APRS-IS). **Budu moc rád za nové testery a zpětnou
 vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.com/michalsiman/aprs-kiss-app/issues).
 
-## Novinky
+## Novinky ve 2.0
 
-> **🏔️ APRS OTA – APRS On The Air pohodlně** (APRS › Další › APRS OTA). [aprsota.org](https://aprsota.org) dělá z APRS
-> hru na aktivace: operátor vysílá *operaci* z kopce, z parku nebo z parkoviště, ostatní operaci loví a oba sbírají body
-> a ocenění – všechno obyčejnými APRS zprávami botovi OTA. Aplikace za tebe vyřeší psaní příkazů:
-> **Kdo vysílá** ukáže operace s lokátorem, vzdáleností a zbývajícími minutami, **Volat** pošle volání s pozdravem
-> a **polohu, kterou bot chce, odešle sama**; **Vysílat operaci** tě pustí do éteru (rádiem, jak chtějí pravidla),
-> s *+30 min*, seznamem čekajících na tvoje QSL a **QSL** na jedno klepnutí. Každé spojení se zapíše do **deníku,
-> který se nemaže**, se statistikou (spojení, kolikrát jsi volal, na tvých operacích, různých stanic, dnes,
-> nejdál) a **oceněními** od bota. Operace, které už máš spojené, mají fajfku.
+<p align="center"><a href="assets/cs/schemes.png"><img src="assets/cs/schemes.png" width="90%" alt="Čtyři barevná schémata: Šalvěj, Břidlice, Písek a Klasická, tmavě i světle"></a></p>
 
-- **Nové v 1.15: TNC pod kontrolou** – připojení a odpojení přímo v *Nastavení › TNC* i se stavem (připojeno,
-  připojuji… a proč ne, vypnuto); *Naladit* čeká, až je TNC připojené; *Používat TNC* jde vypnout (jen APRS-IS).
-- **Nové v 1.15: barva trasy pro každou stanici** (v jejím detailu) – osm barev a obarvená stanice má trasu na mapě
-  i s vypnutými ocásky: snadno sleduješ pár stanic mezi mnoha.
-- **Nové v 1.15: TAK s pluginem UV-CORE pro ATAK** (BTECH UV-PRO) – jeho stanice na mapě TAK i v seznamu, GeoChat
-  oběma směry s potvrzením doručení; na telefonu se z GeoChatu vždy dostaneš zpátky na mapu.
-- **Standardní APRS symboly aprs.fi na mapě** – stejné obrázky jako na aprs.fi a ve většině APRS programů, včetně
-  překryvných znaků (dřívější emoji jsou o jeden přepínač dál).
-- **Slyšené stanice se pamatují** i po restartu; **jak staré** stanice ukazovat (30 min … všechny).
-- **Štítek řekne, jak byla stanice slyšet**: zelený rádiem, světle zelený rádiem i z internetu, bílý jen
-  z internetu; tvoje červený, sledované modrý. V hloučku se štítky rozestoupí, aby žádný nezakryl jiný.
-- **Kdo mě slyší** – digipeatery a iGaty, které nesly tvoje poslední pakety, na mapě.
-- **Čím stanice vysílá** (Kenwood TH-D75, APRSdroid, LoRa iGate…) podle databáze APRS zařízení.
-- **Vlastní APRS objekty** s datem, HF modem **Data2G** jedním klepnutím, **nápověda** ke každé obrazovce přímo
-  v aplikaci, **hledání v Nastavení**, **pauza** u *Zpět na mě*, když mapa jede s tebou.
+- **🎨 Nový vzhled** – čtyři klidná **barevná schémata** (Šalvěj, Břidlice, Písek a Klasická indigo; *Nastavení ›
+  Aplikace › Barvy*), jemně zaoblené rohy všude a **jedno pole pro psaní zpráv na všech obrazovkách**: pole přes
+  celou šířku, pod ním ikony, počítadlo a tlačítko odeslat. Výpisy zpráv oddělují dny (*Dnes*, *Včera*).
+- **⚡ Mnohem rychlejší** – do telefonu se posílá jen to, co se na zobrazené obrazovce změnilo, ne celá aplikace:
+  APRS Thursday a APRS OTA reagují na klepnutí hned, i se stovkami zpráv.
+- **🧭 Průvodce prvním spuštěním** – značka, poloha (zapsaná, vybraná na mapě nebo z GPS), APRS-IS a/nebo TNC
+  a vysvětlené tlačítko TX; rovnou v něm jde obnovit zálohu.
+- **💾 Záloha a obnova** všeho, co aplikace drží, na počítači i sama jednou denně.
+- **🔍 Hledání na mapě a ve Stanicích** – od třetího znaku jen odpovídající stanice, mapa je ukáže všechny; křížek
+  vrátí mapu, kde byla.
+- **🗺️ Mapa**: ocásky volitelné délky, oblasti meteovýstrah NWS, nejpodrobnější importovaná mapa navrchu, rádiové
+  cesty a pokrytí digipeaterů, přelety ISS, stanice přesně tam, kde jsou.
+- **✉️ Zprávy**: stavy *odesláno* a *zopakováno digipeaterem*, šablony ve všech polích pro zprávy, APRS sítě, MAIL,
+  odpovědi OTA jako oznámení.
+- **🗄️ BBS SERVER bez textového editoru** – nastavení jako formulář, uživatelé a soubory v záložkách.
+- **📡 Spojení**: soubory a chat přes VARA a Data2G, LoRa APRS trackery přes Bluetooth LE, TAK v síti
+  (ATAK, WinTAK, iTAK) s našimi APRS ikonami, záznam paketů pro Wireshark.
+- **🌍 20 jazyků** – nově japonština, čínština, hindština a vietnamština.
+- **📱 Android** se aktualizuje sám jedním klepnutím; instalátor pro **Raspberry Pi** použije prohlížeč, který už máš.
+
+Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
+
+<table>
+<tr><td width="33%" align="center"><a href="assets/cs/phone-wizard.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-wizard-light.png"><img src="assets/cs/phone-wizard.png" width="200" alt="Průvodce prvním spuštěním"></picture></a><br><b>Průvodce prvním spuštěním</b></td><td width="33%" align="center"><a href="assets/cs/phone-search.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-search-light.png"><img src="assets/cs/phone-search.png" width="200" alt="Hledání na mapě"></picture></a><br><b>Hledání na mapě</b></td><td width="33%" align="center"><a href="assets/cs/phone-thursday.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-thursday-light.png"><img src="assets/cs/phone-thursday.png" width="200" alt="Jedno pole pro zprávy všude"></picture></a><br><b>Jedno pole pro zprávy všude</b></td></tr>
+</table>
 
 ## Funkce v kostce
 
@@ -76,6 +79,7 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
 <tr><td width="33%" valign="top"><h3>🎯 TAK</h3>Polohy a GeoChat kompatibilní s ATAK přes rádio, i s pluginem UV-CORE (BTECH UV-PRO).</td><td width="33%" valign="top"><h3>🏔️ Spot a služby</h3>Ohlášení SOTA, POTA, WWFF …; FIND, REPEAT, WXNOW a další.</td><td width="33%" valign="top"><h3>📅 #APRSThursday</h3>Týdenní síť HOTG na vlastní obrazovce.</td></tr>
 <tr><td width="33%" valign="top"><h3>🧭 Navigace a sdílení</h3>Otevři stanici nebo bod v navigaci, nebo ho pošli dál.</td><td width="33%" valign="top"><h3>🌍 20 jazyků</h3>km nebo míle, °C nebo °F, hPa nebo inHg – podle telefonu či počítače.</td><td width="33%" valign="top"><h3>🖥️ Všude</h3>Linux, Windows, macOS, Android, iOS – jedna aplikace, světlá i tmavá.</td></tr>
 <tr><td width="33%" valign="top"><h3>📢 Nástěnka</h3>Bulletiny a oznámení stanic z okolí; vlastní se opakují samy.</td><td width="33%" valign="top"><h3>🔒 Soukromí polohy</h3>Poloha méně přesně (200 m – 110 km), bez rychlosti či výšky; NOUZE vždy přesně.</td><td width="33%" valign="top"><h3>🔊 Zvukový modem</h3>Direwolf místo TNC: rádio na zvukové kartě (AIOC, DigiRig), aplikace ho nastaví a spustí.</td></tr>
+<tr><td width="33%" valign="top"><h3>🧭 Průvodce a záloha</h3>Nastavení ve čtyřech krocích při prvním spuštění; záloha a obnova všeho.</td><td width="33%" valign="top"><h3>🎨 Barevná schémata</h3>Šalvěj, Břidlice, Písek nebo Klasická, světle i tmavě – klidné a šetrné k očím.</td><td width="33%" valign="top"><h3>🔍 Hledání</h3>Najdi stanici na celé mapě nebo v seznamu už při psaní.</td></tr>
 <tr><td width="33%" valign="top"><h3>🏔️ APRS OTA</h3>Lov i vysílání operací APRS On The Air: příkazy bota jako tlačítka, deník se statistikou a oceněními.</td><td width="33%" valign="top"><h3>👂 Kdo mě slyší</h3>Digipeatery a iGaty, které nesly tvoje pakety, na mapě.</td><td width="33%" valign="top"><h3>📍 APRS objekty</h3>Vlastní převaděče, akce a místa na mapě, i s datem.</td></tr>
 </table>
 
@@ -328,6 +332,14 @@ zvětší. Řídí se motivem GitHubu, stejně jako aplikace: používá světl�
 <table>
 <tr>
 <td colspan="2"><a href="assets/cs/map.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/map-light.png"><img src="assets/cs/map.png" alt="Mapa: symboly, převaděče s kmitočtem, nehoda, ocásky"></picture></a><br><sub>Mapa: symboly, převaděče s kmitočtem, nehoda, ocásky</sub></td>
+</tr>
+<tr>
+<td width="50%"><a href="assets/cs/map-search.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/map-search-light.png"><img src="assets/cs/map-search.png" alt="Hledání na mapě: jen odpovídající stanice, všechny na očích"></picture></a><br><sub>Hledání na mapě: jen odpovídající stanice, všechny na očích</sub></td>
+<td width="50%"><a href="assets/cs/wizard.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/wizard-light.png"><img src="assets/cs/wizard.png" alt="Průvodce prvním spuštěním"></picture></a><br><sub>Průvodce prvním spuštěním</sub></td>
+</tr>
+<tr>
+<td width="50%"><a href="assets/cs/backup.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/backup-light.png"><img src="assets/cs/backup.png" alt="Záloha a obnova, i sama jednou denně"></picture></a><br><sub>Záloha a obnova, i sama jednou denně</sub></td>
+<td width="50%"><a href="assets/cs/bbs-tabs.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/bbs-tabs-light.png"><img src="assets/cs/bbs-tabs.png" alt="BBS SERVER: nastavení jako formulář, uživatelé a soubory v záložkách"></picture></a><br><sub>BBS SERVER: nastavení jako formulář, uživatelé a soubory v záložkách</sub></td>
 </tr>
 <tr>
 <td colspan="2"><a href="assets/cs/map-radar.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/map-radar-light.png"><img src="assets/cs/map-radar.png" alt="Meteoradar přes mapu: radary EUMETNET OPERA v Evropě"></picture></a><br><sub>Meteoradar přes mapu: radary EUMETNET OPERA v Evropě</sub></td>

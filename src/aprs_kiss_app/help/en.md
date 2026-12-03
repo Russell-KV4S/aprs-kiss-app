@@ -48,6 +48,10 @@ Radio** (Terminal, Chat, Files, Monitor, BBS SERVER, TAK). Settings is always la
 ## The map
 
 ### The map's buttons
+- **Search** (the magnifier): a field opens under the bar; from the third character the map shows only the stations
+  and objects whose callsign or name has the text – among all on the map, not only those on screen – with how many
+  were found, and brings them into view (it only moves when they fit at the present zoom, else it zooms out). The ✕
+  or the back gesture closes it and the map goes back to where it was; a tap elsewhere does not.
 - **Centre on me**, **zoom in / out**, the **compass**, the scale. A tap on the compass switches *north up* and
   *where you go up* (tinted): while the tracker runs and you move (from 5 km/h) the map turns so that where you go
   is up, as in a navigation; standing, it stays turned. Symbols and names stay upright.
@@ -120,6 +124,11 @@ aprs.fi show it on its own, not as your station.
 
 - **Conversations** with a coloured circle and the number of unread messages; *All / Unread*, **search** in
   callsigns and text, *⋮ › Mark all as read*.
+- **Writing**: the field across the width, under it the via (radio / internet), the position and the **templates**
+  buttons, the counter and *Send* – the same in every place a message is written (chat, terminal, APRS Thursday,
+  APRS OTA, GeoChat). **Templates**: your own ready texts with {me}, {call}, {grid}, {dist}, {time}, {utc}, {date},
+  {greeting}; *Manage templates…* under the button or in Settings › Message templates. Days are marked in the list
+  (*Today*, *Yesterday*, the date).
 - **A new message**: the round **+**. A message is repeated until the other side acknowledges it; its delivery state
   shows by it: 🕓 waiting, ✓ sent, 📡 **repeated by a digipeater** (the app heard its message come back – it is on its
   way; hover for which one and how many tries), ✓✓ delivered, ⛔ rejected, ⚠ not delivered. The retry gaps (30, 60,
@@ -185,7 +194,7 @@ APRS messages through the **OTA** bot, which logs every contact on the website's
 
 ## Stations
 
-Stations heard by radio or seen on the internet: distance, direction, how heard, **device** (Kenwood TH-D75,
+**Search**: the magnifier opens a field with a ✕ (closed only by the ✕ or back). Stations heard by radio or seen on the internet: distance, direction, how heard, **device** (Kenwood TH-D75,
 APRSdroid… from the APRS device database), icon and comment. Sort by time, distance or callsign, search, the colour
 legend. **A station's details**: its last packet, path, weather, speed and altitude, *Show on map* (the map
 moves there and a red ring blinks round it five times), *Send message*, callbooks (QRZ.com, HamQTH, QRZCQ, aprs.fi). **Trail colour**: red, or another from the palette; a station with its
@@ -411,6 +420,10 @@ is best) and keeps only the newest (how many is up to you). **On a phone**: *Dow
 what it replaced stays in before-restore.zip in the data folder. A computer's backup restores on a phone and back.
 
 ## Settings › App
+
+**Colours**: four schemes – Sage (soft green, the default), Slate (muted blue), Sand (warm beige) and Classic
+(indigo). The appearance and the colours show at once when picked, but are kept only with *Save*; leaving Settings
+without saving asks, and *Discard* brings the saved look back.
 
 Language (20), theme (light / dark / system), the menu behind ☰, units (km / mi, °C / °F, hPa / inHg), **date and time
 format** – all from the system or chosen. Checking for new versions once a day, and offering betas to testers.

@@ -4,6 +4,40 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.0.0 – 2026-12-03
+
+The second big version: everything of the betas 1.19.1–1.19.18, and more. In short:
+
+- **A new look**: four quiet colour schemes to choose from (Sage, Slate, Sand and the Classic indigo), slightly
+  rounded corners on every button, field and dialog, and **one message field on every screen** – the field across
+  the width, the icons, the counter and the send button under it, in Messages, the packet chat, the terminal, APRS
+  Thursday, APRS OTA and TAK GeoChat. Days are marked in every message list (*Today*, *Yesterday*, the date).
+- **Much faster**: the app sends the phone only what changed on the screen shown, not the whole app – APRS Thursday
+  and APRS OTA answer a tap at once even with hundreds of messages (sending: 177 → 16 ms; on a phone many times
+  less waiting); their bubbles are kept and the newest 150 drawn.
+- **20 languages**: Japanese, Chinese (Simplified), Hindi and Vietnamese are new.
+- **A first-start assistant** (callsign, position – typed, on the map or from GPS –, APRS-IS and/or a TNC, the TX
+  button) and **restore from a backup** in it; **backup and restore** of everything, once a day by itself on a
+  computer.
+- **The map**: search (from 3 characters it shows only the matching stations and brings them into view; ✕ goes
+  back), trails of the length you choose (#54), weather warnings' areas (NWS multiline objects, #27), the most
+  detailed imported map on top (#1), radio paths and digipeater coverage, ISS passes, stations exactly where they
+  are (#14), the counter and overview of the whole map, the map opens where you left it.
+- **Messages and services**: delivery shown as *sent* and *repeated by a digipeater*, message templates in every
+  message field, APRS nets (aprsnets.com), MAIL, messages without accents, a sound when a message is acknowledged,
+  OTA bot answers as notifications.
+- **Stations**: search behind a magnifier, *Forget all heard stations* (#38).
+- **BBS SERVER without a text editor**: tabs with its settings as a form, users and files.
+- **Radios and links**: files and packet chat over VARA and Data2G, LoRa APRS trackers over Bluetooth LE (Nordic
+  UART), TAK on the network (ATAK, WinTAK, iTAK) with our APRS icons (#44), the fill-in digipeater's viscous delay,
+  your own APRS-IS filter (#13), start straight into the tracker, digipeater, iGate or BBS, a macOS hint for silent
+  Bluetooth ports (#6), Icom serial ports at 38400 Bd, a clear pick list for the digipeater path with your own paths.
+- **Monitor**: a packet log with fields and hex, saved and opened as a Wireshark .pcap.
+- **Android**: the app updates itself (download, check, one tap), one app instead of two after an update, unread
+  messages stay in the notifications, longer battery life.
+- **Raspberry Pi**: the installer uses a browser already there (Chromium or Firefox, `--browser`).
+- **Settings**: the appearance and colours are kept only with Save (leaving asks), the disk never fills up by itself.
+
 ## 1.19.18 – 2026-12-03 (beta)
 
 - **One message field everywhere**: the packet chat, the terminal, APRS Thursday, APRS OTA and TAK GeoChat look

@@ -336,36 +336,37 @@ async def desktop(lang, theme, only):
         if want("map"):
             await b.shot(out("map", lang, theme))
         if want("map-filter") or want("map-repeaters"):
-            await b.click(295, 80)
-            await b.click(400, 140, 1.5)  # moving only: ticked, the menu stays open
+            await b.click(354, 80)
+            await b.click(460, 188, 1.5)  # moving only: ticked, the menu stays open
             if want("map-filter"):
                 await b.shot(out("map-filter", lang, theme))
-            await b.click(400, 140, 1)  # moving off again
-            await b.click(400, 188, 4)  # repeaters only
+            await b.click(460, 188, 1)  # moving off again
+            await b.click(460, 236, 4)  # repeaters only
             await b.key("Escape", 2)
             if want("map-repeaters"):
                 await b.shot(out("map-repeaters", lang, theme))
-            await b.click(295, 80)
-            await b.click(400, 518, 3)  # show all (under the objects box and the distances)
+            await b.click(354, 80)
+            await b.click(460, 566, 3)  # show all (under the objects box and the distances)
             await b.key("Escape", 2)
         if want("map-source") or want("map-offline"):
-            await b.click(376, 80)
-            await b.click(460, 265, 3)  # the basic offline map: chosen, the menu stays open over it
+            await b.click(450, 80)
+            await b.click(520, 210, 3)  # the basic offline map: chosen, the menu stays open over it
             if want("map-source"):
                 await b.shot(out("map-source", lang, theme))
             await b.key("Escape", 2)
             if want("map-offline"):
                 await b.shot(out("map-offline", lang, theme))
-            await b.click(376, 80)
-            await b.click(460, 88, 2)  # online again
+            await b.click(450, 80)
+            await b.click(520, 36, 2)  # online again
             await b.key("Escape", 2)
         if want("legend"):
-            await b.click(376, 80)
-            await b.click(420, 710, 3)  # Legend, the last but one in the map's menu
+            await b.click(450, 80, 2)
+            await b.scroll(560, 600, 1200, 2)  # the menu is longer than the screen: its end
+            await b.click(490, 731, 3)  # Legend, the last but one in the map's menu
             await b.shot(out("legend", lang, theme))
             await b.key("Escape", 2)
         if want("tracker-menu"):
-            await b.click(1154, 26, 2)
+            await b.click(1104, 26, 2)
             await b.shot(out("tracker-menu", lang, theme))
             await b.key("Escape", 2)
         await b.click(1160, 26, 5)  # transmit on: TX in the top bar (the message bar goes away)
@@ -436,13 +437,13 @@ async def desktop(lang, theme, only):
             await b.click(200, 141)
             await b.type("OK0BBS")
             await b.click(478, 88, 6)  # connect
-            await b.click(300, 785)
+            await b.click(300, 741)
             await b.type("L")
             await b.key("Enter", 4)
             await b.shot(out("terminal", lang, theme))
         if want("chat"):
             await b.click(52, RAIL["chat"], 2)
-            await b.click(500, 785)
+            await b.click(500, 730)
             await b.type("Ahoj, je dnes večer někdo na packetu?" if cs else "Hello, anyone on packet tonight?")
             await b.key("Enter", 5)
             await b.shot(out("chat", lang, theme))
@@ -498,11 +499,6 @@ async def desktop(lang, theme, only):
             await b.click(52, RAIL["more"], 2)
             await b.shot(out("more-menu", lang, theme))
             await b.key("Escape", 1)
-        if want("settings-search"):  # a word found in a block: only those blocks, opened
-            await open_settings(b)
-            await b.click(700, SEARCH_Y, 1)
-            await b.type("heslo" if cs else "password", 2)
-            await b.shot(out("settings-search", lang, theme))
         if want("help"):  # the help from Settings (its ?): chapters on the left, one on the right
             await open_settings(b)
             await b.click(1268, SEARCH_Y, 3)
@@ -513,6 +509,11 @@ async def desktop(lang, theme, only):
             await b.click(260, SECTION["station"], 3)
             await b.shot(out("help-section", lang, theme))
             await b.key("Escape", 1)
+        if want("settings-search"):  # a word found in a block: only those blocks, opened
+            await open_settings(b)
+            await b.click(700, SEARCH_Y, 1)
+            await b.type("heslo" if cs else "password", 2)
+            await b.shot(out("settings-search", lang, theme))
         if want("bbs-confirm"):
             await b.click(52, RAIL["bbs"], 2)
             await b.click(190, 96, 2)
@@ -566,6 +567,64 @@ async def desktop(lang, theme, only):
             await b.click(52, RAIL["map"], 4)  # TAK mode: TAK is the first in the rail
             await b.shot(out("tak", lang, theme))
 
+    # ─── new in 2.0 ─────
+    if want("wizard"):  # the first-start assistant: no callsign yet; the callsign typed, on to where the station is
+        async with Run(lang, theme, callsign="") as b:
+            await b.wait(3)
+            await b.type("OK1SIM-7", 1)
+            await b.key("Enter", 3)
+            await b.shot(out("wizard", lang, theme))
+    if want("map-search"):  # the map's magnifier: only the matching stations, all of them in view
+        async with Run(lang, theme) as b:
+            await b.wait(4)
+            await b.click(222, 80, 2)
+            await b.click(222, 80, 2)  # the first click of a run is lost
+            await b.click(250, 125, 1)
+            await b.type("OK1W", 4)
+            await b.shot(out("map-search", lang, theme))
+    if want("backup"):  # Settings › Backup and restore, found by the settings search
+        async with Run(lang, theme) as b:
+            await b.wait(3)
+            await open_settings(b)
+            await open_settings(b)
+            await b.click(700, SEARCH_Y, 1)
+            await b.type("záloh" if cs else "backup", 3)
+            await b.shot(out("backup", lang, theme))
+    if want("bbs-tabs"):  # the BBS screen's Settings tab: bbs.toml as a form
+        async with Run(lang, theme, bbs_enabled=True) as b:
+            await b.click(52, RAIL["bbs"], 2)
+            await b.click(52, RAIL["bbs"], 3)
+            await b.click(300, 256, 3)
+            await b.shot(out("bbs-tabs", lang, theme))
+
+
+SCHEME_NAMES = ("sage", "slate", "sand", "classic")
+
+
+async def schemes(lang) -> None:
+    """One picture of the four colour schemes, dark above and light below (Messages with a conversation)."""
+    from PIL import Image  # noqa: PLC0415
+
+    tmp = Path(tempfile.mkdtemp(prefix="schemes-"))
+    shots = []
+    for theme in ("dark", "light"):
+        for scheme in SCHEME_NAMES:
+            async with Run(lang, theme, color_scheme=scheme) as b:
+                await b.click(52, RAIL["messages"], 2)
+                await b.click(52, RAIL["messages"], 2)
+                await b.click(250, 192, 2)
+                path = tmp / f"{theme}-{scheme}.png"
+                await b.shot(path)
+                shots.append(path)
+    w, h = 650, 410
+    sheet = Image.new("RGB", (4 * w + 3 * 8, 2 * h + 8), "white")
+    for i, path in enumerate(shots):
+        sheet.paste(Image.open(path).convert("RGB").resize((w, h)), ((i % 4) * (w + 8), (i // 4) * (h + 8)))
+    target = (ASSETS / "cs" if lang == "cs" else ASSETS) / "schemes.png"
+    sheet.save(target, optimize=True)
+    print("  saved", target)
+    shutil.rmtree(tmp, ignore_errors=True)
+
 
 # ─── the phone (412×870 css px) ────────────────────────────────────────────
 
@@ -585,8 +644,8 @@ async def phone(lang, theme, only):
             if want("phone-map"):
                 await b.shot(out("phone-map", lang, theme))
             if want("phone-filter"):
-                await b.click(190, 72, 1)
-                await b.click(150, 130, 2)  # weather stations only: the box ticked, the menu open
+                await b.click(242, 76, 1)
+                await b.click(200, 130, 2)  # weather stations only: the box ticked, the menu open
                 await b.shot(out("phone-filter", lang, theme))
                 await b.key("Escape", 2)
             if want("phone-profiles"):
@@ -626,8 +685,7 @@ async def phone(lang, theme, only):
                     await b.shot(out("phone-ota-ops", lang, theme))
                     await b.key("Escape", 2)
             if want("phone-bulletins"):
-                await b.click(24, 32, 2)
-                await b.click(100, DRAWER["more"], 2)
+                await b.click(24, 32, 2)  # More is still open after APRS OTA: Bulletins right under it
                 await b.click(100, DRAWER["bulletins"], 3)
                 await b.shot(out("phone-bulletins", lang, theme))
     if want("phone-settings"):  # a run of its own: the menu as it opens, More closed
@@ -658,6 +716,33 @@ async def phone(lang, theme, only):
                 await b.shot(out("phone-tak-chat", lang, theme))
 
 
+async def phone_new(lang, theme, only):
+    """New in 2.0 on the phone: the assistant, the map search, APRS Thursday with the one message field."""
+    want = lambda name: not only or name in only  # noqa: E731
+    if want("phone-wizard"):
+        async with Run(lang, theme, phone=True, callsign="") as b:
+            await b.wait(3)
+            await b.type("OK1SIM-7", 1)
+            await b.key("Enter", 3)
+            await b.shot(out("phone-wizard", lang, theme))
+    if want("phone-search"):
+        async with Run(lang, theme, phone=True) as b:
+            await b.wait(4)
+            await b.click(110, 76, 2)
+            await b.click(110, 76, 2)  # the first click of a run is lost
+            await b.click(150, 126, 1)
+            await b.type("OK1", 4)
+            await b.shot(out("phone-search", lang, theme))
+    if want("phone-thursday"):
+        async with Run(lang, theme, phone=True) as b:
+            await b.wait(3)
+            await b.click(24, 32, 2)
+            await b.click(24, 32, 2)
+            await b.click(100, DRAWER["more"], 2)
+            await b.click(100, DRAWER["more"] + 2 * 48, 3)
+            await b.shot(out("phone-thursday", lang, theme))
+
+
 async def main(only):
     langs = os.environ.get("SHOTS_LANG", "cs,en").split(",")  # e.g. SHOTS_LANG=cs SHOTS_THEME=dark: only those
     themes = os.environ.get("SHOTS_THEME", "dark,light").split(",")
@@ -666,6 +751,9 @@ async def main(only):
             print(lang, theme)
             await desktop(lang, theme, only)
             await phone(lang, theme, only)
+            await phone_new(lang, theme, only)
+        if not only or "schemes" in only:
+            await schemes(lang)
 
 
 if __name__ == "__main__":

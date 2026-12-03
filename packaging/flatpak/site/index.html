@@ -93,7 +93,7 @@
   <nav>
     <a class="brand" href="./"><img src="icon.png" width="32" height="32" alt="">APRS &amp; Packet</a>
     <span class="spacer"></span>
-    <a class="link" href="#ota">APRS OTA</a>
+    <a class="link" href="#ota">2.0</a>
     <a class="link" href="#features" data-t="nav_features">Features</a>
     <a class="link" href="#screens" data-t="nav_screens">Screenshots</a>
     <a class="link" href="#download" data-t="nav_download">Download</a>
@@ -124,11 +124,11 @@
         <h2 data-t="ota_h">APRS OTA – APRS On The Air, made easy</h2>
         <p data-t="ota_p"></p>
         <ul id="ota-list"></ul>
-        <a class="btn" href="https://aprsota.org">aprsota.org</a>
+        <a class="btn" href="https://github.com/michalsiman/aprs-kiss-app/blob/main/CHANGELOG.md" data-t="changes">What's new</a>
       </div>
       <div class="shots-hero">
-        <picture><source media="(prefers-color-scheme: light)" srcset="RAW/phone-ota-ops-light.png"><img src="RAW/phone-ota-ops.png" alt=""></picture>
-        <picture><source media="(prefers-color-scheme: light)" srcset="RAW/phone-ota-log-light.png"><img src="RAW/phone-ota-log.png" alt=""></picture>
+        <picture><source media="(prefers-color-scheme: light)" srcset="RAW/phone-wizard-light.png"><img src="RAW/phone-wizard.png" alt=""></picture>
+        <picture><source media="(prefers-color-scheme: light)" srcset="RAW/phone-search-light.png"><img src="RAW/phone-search.png" alt=""></picture>
       </div>
     </div>
   </section>
@@ -197,9 +197,9 @@ const T = {
     all: "All releases and betas", changes: "What's new", ha: "Home Assistant version", privacy: "Privacy",
     licence: "MIT licence · map data © OpenStreetMap contributors", version: "Latest version: {v}", lang: "Česky",
     lead: "A full APRS station and a packet radio terminal for a radio with a KISS TNC – on your computer and your phone. Map with the standard APRS symbols, messages, tracker, APRS OTA, Winlink e-mail, BBS, TAK, and it even tunes your radio.",
-    new_badge: "New", ota_h: "APRS OTA – APRS On The Air, made easy",
-    ota_p: "aprsota.org turns APRS into a game of activations: an operator goes on the air from a hill, a park or a car park, the others chase the op, and both collect points and awards – all over plain APRS messages to the OTA bot. The app does the typing for you.",
-    news: "New lately", news_sub: "What came in the last versions.",
+    new_badge: "New", ota_h: "Version 2.0: a new look, much faster",
+    ota_p: "The second big version brings colour schemes, one message field on every screen, a first-start assistant, backup and restore, search on the map – and a much quicker app on phones.",
+    news: "New in 2.0", news_sub: "What came since 1.19.",
   },
   cs: {
     nav_features: "Funkce", nav_screens: "Snímky", nav_download: "Stažení",
@@ -215,9 +215,9 @@ const T = {
     all: "Všechna vydání a bety", changes: "Co je nového", ha: "Verze pro Home Assistant", privacy: "Soukromí",
     licence: "Licence MIT · mapová data © přispěvatelé OpenStreetMap", version: "Poslední verze: {v}", lang: "English",
     lead: "Plnohodnotná APRS stanice a packet terminál pro rádio s KISS TNC – na počítači i v telefonu. Mapa se standardními APRS symboly, zprávy, tracker, APRS OTA, Winlink e-mail, BBS, TAK, a rádio dokonce i naladí.",
-    new_badge: "Novinka", ota_h: "APRS OTA – APRS On The Air pohodlně",
-    ota_p: "aprsota.org dělá z APRS hru na aktivace: operátor vysílá operaci z kopce, z parku nebo z parkoviště, ostatní operaci loví a oba sbírají body a ocenění – všechno obyčejnými APRS zprávami botovi OTA. Psaní příkazů za tebe vyřeší aplikace.",
-    news: "Novinky", news_sub: "Co přibylo v posledních verzích.",
+    new_badge: "Novinka", ota_h: "Verze 2.0: nový vzhled, mnohem rychlejší",
+    ota_p: "Druhá velká verze přináší barevná schémata, jedno pole pro zprávy na všech obrazovkách, průvodce prvním spuštěním, zálohu a obnovu, hledání na mapě – a na telefonu mnohem svižnější aplikaci.",
+    news: "Novinky ve 2.0", news_sub: "Co přibylo od verze 1.19.",
   },
 };
 
@@ -273,40 +273,40 @@ const CARDS = {
 };
 
 const OTA = {
-  en: ["<b>Who is on the air</b> – the ops with locator, distance and minutes left, in one window",
-       "<b>Chase</b> in one tap – the position report the bot asks for goes out by itself",
-       "<b>Host an op</b> by radio, as the rules say: +30 min, the chasers waiting, QSL in one tap",
-       "<b>A log of every QSO</b>, kept for good, with statistics and the bot's <b>awards</b>",
-       "Ops you already worked are <b>ticked</b>, the list starts with those still to call"],
-  cs: ["<b>Kdo vysílá</b> – operace s lokátorem, vzdáleností a zbývajícími minutami v jednom okně",
-       "<b>Volat</b> jedním klepnutím – poloha, kterou bot chce, odejde sama",
-       "<b>Vysílat operaci</b> rádiem, jak chtějí pravidla: +30 min, čekající, QSL jedním klepnutím",
-       "<b>Deník všech spojení</b>, který se nemaže, se statistikou a <b>oceněními</b> od bota",
-       "Spojené operace mají <b>fajfku</b>, seznam začíná těmi, které zbývá zavolat"],
+  en: ["<b>Four colour schemes</b> – Sage, Slate, Sand or Classic, light and dark, quiet on the eyes",
+       "<b>Much faster</b> – APRS Thursday and APRS OTA answer a tap at once, even with hundreds of messages",
+       "<b>A first-start assistant</b> – callsign, position, APRS-IS or a TNC, and the TX button explained",
+       "<b>Search on the map</b> and in Stations – all the matching stations brought into view",
+       "<b>Backup and restore</b> of everything, once a day by itself on a computer"],
+  cs: ["<b>Čtyři barevná schémata</b> – Šalvěj, Břidlice, Písek nebo Klasická, světle i tmavě, šetrná k očím",
+       "<b>Mnohem rychlejší</b> – APRS Thursday a APRS OTA reagují na klepnutí hned, i se stovkami zpráv",
+       "<b>Průvodce prvním spuštěním</b> – značka, poloha, APRS-IS nebo TNC a vysvětlené tlačítko TX",
+       "<b>Hledání na mapě</b> i ve Stanicích – všechny nalezené stanice na očích",
+       "<b>Záloha a obnova</b> všeho, na počítači i sama jednou denně"],
 };
 
 const NEWS = {
   en: [
-    ["🌧️","Weather radar on the map","Live rain over the map: EUMETNET OPERA radars in Europe, NEXRAD in the US, a new picture every 5 minutes."],
-    ["⛰️","APRS OTA chase over the internet","The position the bot asks for goes the way your CHASE went – also without a TNC; one tap, one message."],
-    ["🔤","Older BBSes in your language","CP852, ISO 8859-2 or Windows-1250 found by itself: accented letters read right, and yours go out right."],
-    ["📡","Heard on packet","Nodes, BBSes and links heard on packet, with the way – a tap and you connect."],
-    ["⚡","Quick texts and a log","One-tap lines like “73 de …”, each connection saved to a file, and :BELL rings."],
-    ["🔎","A quieter monitor","Hide repeated copies, node broadcasts and acknowledgements; NET/ROM decoded."],
-    ["🔗","Sturdier packet links","Waits longer over digipeaters and on repeats; a FRMR resets the link instead of hanging."],
-    ["🔁","Profiles keep transmit","Switching to another SSID leaves transmitting as it was."],
-    ["📻","TNC under your hand","Connect and disconnect right in Settings › TNC, with its state; or no TNC at all."],
+    ["🎨","Colour schemes","Sage, Slate, Sand or Classic; slightly rounded corners and one message field on every screen."],
+    ["⚡","Much faster","Only what changed on screen goes to the phone – no more waiting after a tap."],
+    ["🧭","First-start assistant","Set up in four steps, a backup restored right there."],
+    ["🔍","Search","On the whole map and in Stations, as you type."],
+    ["💾","Backup and restore","Everything the app keeps in one zip; daily by itself on a computer."],
+    ["🗺️","More on the map","Trail length, NWS warning areas, radio paths, digipeater coverage, ISS passes."],
+    ["✉️","Messages","Sent and digipeated states, templates everywhere, APRS nets, MAIL, days marked."],
+    ["📡","Links","Files and chat over VARA and Data2G, LoRa trackers over BLE, TAK on the network."],
+    ["🌍","20 languages","Japanese, Chinese, Hindi and Vietnamese are new."],
   ],
   cs: [
-    ["🌧️","Meteoradar na mapě","Živé srážky přes mapu: radary EUMETNET OPERA v Evropě, NEXRAD v USA, nový snímek každých 5 minut."],
-    ["⛰️","APRS OTA volání přes internet","Poloha, o kterou bot žádá, jde stejnou cestou jako tvůj CHASE – i bez TNC; jedno klepnutí, jedna zpráva."],
-    ["🔤","Starší BBS česky","CP852, ISO 8859-2 nebo Windows-1250 pozná sama: diakritika se čte správně a tvoje taky odejde správně."],
-    ["📡","Slyšeno na packetu","Uzly, BBS a spojení slyšené na packetu i s cestou – klepneš a připojíš se."],
-    ["⚡","Rychlé texty a záznam","Připravené řádky jako „73 de …“ jedním klepnutím, každé spojení do souboru a :BELL zazvoní."],
-    ["🔎","Klidnější monitor","Skryje opakované kopie, vysílání uzlů i potvrzení; NET/ROM dekódovaný."],
-    ["🔗","Spolehlivější packet","Přes digipeatery a při opakování čeká déle; po FRMR spojení znovu naváže místo visení."],
-    ["🔁","Profily drží vysílání","Přepnutí na jiné SSID nechá vysílání, jak bylo."],
-    ["📻","TNC pod kontrolou","Připojit a odpojit přímo v Nastavení › TNC i se stavem; nebo úplně bez TNC."],
+    ["🎨","Barevná schémata","Šalvěj, Břidlice, Písek nebo Klasická; jemně zaoblené rohy a jedno pole pro zprávy všude."],
+    ["⚡","Mnohem rychlejší","Do telefonu jde jen to, co se změnilo – po klepnutí už žádné čekání."],
+    ["🧭","Průvodce prvním spuštěním","Nastavení ve čtyřech krocích, záloha obnovená rovnou v něm."],
+    ["🔍","Hledání","Na celé mapě i ve Stanicích už při psaní."],
+    ["💾","Záloha a obnova","Vše, co aplikace drží, v jednom zipu; na počítači i sama denně."],
+    ["🗺️","Víc na mapě","Délka ocásků, oblasti výstrah NWS, rádiové cesty, pokrytí digipeaterů, přelety ISS."],
+    ["✉️","Zprávy","Stavy odesláno a zopakováno, šablony všude, APRS sítě, MAIL, oddělené dny."],
+    ["📡","Spojení","Soubory a chat přes VARA a Data2G, LoRa trackery přes BLE, TAK v síti."],
+    ["🌍","20 jazyků","Nově japonština, čínština, hindština a vietnamština."],
   ],
 };
 
@@ -314,20 +314,24 @@ const PHONES = {
   en: [["phone-map","The map"],["phone-filter","Filters and how far"],["phone-menu","The menu in sections"],
        ["phone-messages","Messages"],["phone-profiles","Profiles (SSIDs)"],["phone-tnc","TNC connection"],
        ["phone-settings","Settings"],["phone-tak","TAK map"],["phone-bulletins","Bulletins"],
-       ["phone-ota","APRS OTA"],["phone-ota-ops","Who is on the air"],["phone-ota-log","OTA log and statistics"]],
+       ["phone-ota","APRS OTA"],["phone-ota-ops","Who is on the air"],["phone-ota-log","OTA log and statistics"],
+       ["phone-wizard","First-start assistant"],["phone-search","Search on the map"],["phone-thursday","APRS Thursday"]],
   cs: [["phone-map","Mapa"],["phone-filter","Filtry a dosah"],["phone-menu","Menu v sekcích"],
        ["phone-messages","Zprávy"],["phone-profiles","Profily (SSID)"],["phone-tnc","Připojení k TNC"],
        ["phone-settings","Nastavení"],["phone-tak","Mapa TAK"],["phone-bulletins","Nástěnka"],
-       ["phone-ota","APRS OTA"],["phone-ota-ops","Kdo vysílá"],["phone-ota-log","Deník OTA a statistika"]],
+       ["phone-ota","APRS OTA"],["phone-ota-ops","Kdo vysílá"],["phone-ota-log","Deník OTA a statistika"],
+       ["phone-wizard","Průvodce prvním spuštěním"],["phone-search","Hledání na mapě"],["phone-thursday","APRS Thursday"]],
 };
 const DESKS = {
-  en: [["map","Map: symbols, repeaters, warnings, trails"],["map-radar","Weather radar over the map"],["messages","Messages with filters and search"],
+  en: [["map","Map: symbols, repeaters, warnings, trails"],["map-search","Search on the map"],["wizard","The first-start assistant"],
+       ["backup","Backup and restore"],["bbs-tabs","BBS SERVER: settings, users, files"],["map-radar","Weather radar over the map"],["messages","Messages with filters and search"],
        ["station","A station's details: navigate, share, callbooks"],["terminal","Packet terminal: heard on packet, quick texts, log"],
        ["bulletins","Bulletins: mine going out and those heard around"],["settings-privacy","Position privacy"],
        ["tak","TAK: stations by team and GeoChat"],["settings-tnc","TNC connection"],
        ["settings-telemetry","Station telemetry for a digipeater or an iGate"],["monitor","Monitor: every frame on the air"],
        ["ota","APRS OTA: who is on the air, a chase, the talk with the bot"],["legend","Map legend: tags and the aprs.fi symbols shown"]],
-  cs: [["map","Mapa: symboly, převaděče, výstrahy, ocásky"],["map-radar","Meteoradar přes mapu"],["messages","Zprávy s filtry a hledáním"],
+  cs: [["map","Mapa: symboly, převaděče, výstrahy, ocásky"],["map-search","Hledání na mapě"],["wizard","Průvodce prvním spuštěním"],
+       ["backup","Záloha a obnova"],["bbs-tabs","BBS SERVER: nastavení, uživatelé, soubory"],["map-radar","Meteoradar přes mapu"],["messages","Zprávy s filtry a hledáním"],
        ["station","Detail stanice: navigace, sdílení, katalogy"],["terminal","Packet terminál: slyšené stanice, rychlé texty, záznam"],
        ["bulletins","Nástěnka: moje bulletiny a zachycené z okolí"],["settings-privacy","Soukromí polohy"],
        ["tak","TAK: stanice podle týmů a GeoChat"],["settings-tnc","Připojení k TNC"],
