@@ -1198,7 +1198,12 @@ class App:
         other screen): Flet compares every control it is given, and the whole page took tens of milliseconds a
         time on a computer, many times that on a phone, while a tap waited behind it."""
         holders = getattr(self, "holders", None)
-        parts = [getattr(self, "status_bar", None), holders[self.current] if holders else None]
+        own = None
+        if holders and self.views:
+            with contextlib.suppress(Exception):
+                own = self.views[self.current].parts()
+        parts = [getattr(self, "status_bar", None), *(own if own is not None else
+                                                      [holders[self.current] if holders else None])]
         if getattr(self, "rail_box", None) is not None and self.rail_box.visible:
             parts.append(self.rail_box)
         page = self.page

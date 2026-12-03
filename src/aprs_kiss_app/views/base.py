@@ -78,6 +78,12 @@ class View:
     def resumed(self) -> None:
         """The phone app is back on screen: catch up on what was left alone meanwhile."""
 
+    def parts(self) -> list[ft.Control] | None:
+        """What of the screen a refresh may have changed, to be sent to the phone; None: the whole screen. A screen
+        with a long list returns its small parts, and the list only when it was built again (sending the whole
+        screen makes Flet compare every bubble of the list each time)."""
+        return None
+
     def can_back(self) -> bool:
         """Something inside the screen to go back from (an open conversation on a phone)."""
         return False

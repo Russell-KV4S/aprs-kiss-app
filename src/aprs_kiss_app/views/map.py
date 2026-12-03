@@ -257,7 +257,7 @@ class MapView(View):
                          border_radius=8, padding=ft.Padding.symmetric(horizontal=2)),
             self.search_box,
             self.count_box,
-        ], spacing=3, tight=True, left=8, top=8)
+        ], spacing=3, tight=True, left=8, top=8, right=8)  # right: the bar wraps to a second line on a narrow phone
         self._show_tools(not conf.map_tools_hidden)
         self.controls = MapControls(self.map, self.t, lambda: self.app.page.run_task(self._ask_camera, 0.7),
                                     on_compass=self._compass, heading_up=self.engine.config.map_heading_up)

@@ -16,6 +16,9 @@ from .messages import STATE_ICONS
 from .thursday import duration
 
 
+FEED_MAX = 150  # the newest lines drawn (all are kept): hundreds of bubbles made the screen slow to answer
+
+
 class OtaView(View):
     key = "ota"
     icon = ft.Icons.TERRAIN_OUTLINED
@@ -39,7 +42,7 @@ class OtaView(View):
         # new ops on the air, also while the app is in the background: a notification (on/off)
         self.watch_btn = ft.IconButton(on_click=self._toggle_watch)
         self._show_watch()
-        header = ft.Container(
+        self.header = header = ft.Container(
             ft.Row([ft.Icon(ft.Icons.TERRAIN, color=ft.Colors.PRIMARY), self.status, self.busy, self.watch_btn, self.log_btn,
                     ft.IconButton(ft.Icons.INFO_OUTLINE, tooltip="APRS On The Air", on_click=self._info)],
                    spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
@@ -71,13 +74,15 @@ class OtaView(View):
                                  on_submit=self._send, capitalization=ft.TextCapitalization.CHARACTERS)
         self.via_picker = ViaPicker(self.app, "ota_via", lambda: "both")
         send = send_button(self.t("send"), self._send)
+        self.composer = composer(self.text, [self.via_picker.control, template_menu(self.app, self.text)], send)
+        self._parts: list[ft.Control] = []  # filled by refresh: what it changed
         return ft.Column(
             [
                 header,
                 self.host_box,
                 ft.Container(ft.SelectionArea(self.feed), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
-                composer(self.text, [self.via_picker.control, template_menu(self.app, self.text)], send),
+                self.composer,
             ],
             expand=True, spacing=8,
         )
@@ -146,8 +151,10 @@ class OtaView(View):
         # was sent whole and made the screen slow to answer taps)
         signature = (hosting, st.chasing, tuple(st.chasers), st.awaiting_beacon, eng.aprsis is not None,
                      len(eng.ota_log), int(now // 60))
+        self._parts = [self.header, self.composer]
         if signature == self._signature and not self._feed_changed():
             return
+        self._parts.append(self.host_box)
         self._signature = signature
         self.host_btn.visible = not hosting
         for b in (self.stay_btn, self.chasers_btn, self.done_btn):
@@ -178,7 +185,7 @@ class OtaView(View):
             cache[key] = self._bubbles.get(key) or self._bubble(e)
             return cache[key]
 
-        controls = with_days(self.t, eng.ota, bubble, dividers=self._dividers)
+        controls = with_days(self.t, list(eng.ota)[-FEED_MAX:], bubble, dividers=self._dividers)
         shown = {id(c) for c in controls}
         self._dividers = {k: v for k, v in self._dividers.items() if id(v) in shown}
         self._bubbles = cache
@@ -188,6 +195,10 @@ class OtaView(View):
                           len(eng.ota_ops), eng.ota_ops_heard, tuple(sorted(eng.ota_state.worked)))
         if [id(c) for c in controls] != [id(c) for c in self.feed.controls]:  # nothing new: nothing sent
             self.feed.controls = controls or [ft.Text(self.t("ota_empty"), color=ft.Colors.ON_SURFACE_VARIANT)]
+            self._parts.append(self.feed)
+
+    def parts(self) -> list[ft.Control] | None:
+        return self._parts if self.built and self._parts else None
 
     def _fill_ops(self, now: float) -> None:
         eng = self.engine

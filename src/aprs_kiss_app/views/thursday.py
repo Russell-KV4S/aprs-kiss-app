@@ -27,6 +27,9 @@ def local_time(ts: float) -> str:
     return units.current.date_time_text(ts)
 
 
+FEED_MAX = 150  # the newest messages drawn (all are kept): hundreds of bubbles made the screen slow to answer
+
+
 class ThursdayView(View):
     key = "thursday"
     icon = ft.Icons.EVENT_OUTLINED
@@ -34,6 +37,10 @@ class ThursdayView(View):
 
     def build(self) -> ft.Control:
         self._signature = None
+        self._feed_sig = None
+        self._bubbles: dict = {}  # (entry, its sent state) → its bubble, kept between refreshes
+        self._dividers: dict = {}
+        self._parts: list[ft.Control] = []  # filled by refresh
         self.status = ft.Text(size=15, weight=ft.FontWeight.BOLD, expand=True)
         self.member = ft.Text(color=ft.Colors.ON_SURFACE_VARIANT)
         self.wait = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT, visible=False)
@@ -45,8 +52,9 @@ class ThursdayView(View):
         self.via = self.via_picker.control
         self.send_btn = send_button(self.t("th_send"), self._send)
         self.leave_btn = ft.TextButton(self.t("th_leave"), icon=ft.Icons.LOGOUT, on_click=self._leave)
+        self.composer = composer(self.text, [self.via, template_menu(self.app, self.text)], self.send_btn)
         # one short line: when it starts (or ends); what it is, the group and the map are behind the "i"
-        header = ft.Container(
+        self.header = header = ft.Container(
             ft.Row([ft.Icon(ft.Icons.EVENT, color=ft.Colors.PRIMARY), self.status,
                     ft.IconButton(ft.Icons.INFO_OUTLINE, tooltip=self.t("about"), on_click=self._info)],
                    spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
@@ -58,7 +66,7 @@ class ThursdayView(View):
                 header,
                 ft.Container(ft.SelectionArea(self.feed), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
-                composer(self.text, [self.via, template_menu(self.app, self.text)], self.send_btn),
+                self.composer,
                 self.wait,
             ],
             expand=True,
@@ -78,6 +86,7 @@ class ThursdayView(View):
         signature = (len(eng.thursday), states, int(now // 30), bool(until), int(wait // 30),
                      eng.aprsis is not None)
         if signature == self._signature:
+            self._parts = [self.header, self.composer, self.wait]  # small: the feed only when it changed
             return
         self._signature = signature
         if thursday.is_active(now):
@@ -92,8 +101,27 @@ class ThursdayView(View):
         self.wait.value = self.t("th_wait", t=duration(wait)) if wait else ""
         self.send_btn.disabled = bool(wait)
         self.via_picker.sync()
-        self.feed.controls = with_days(self.t, eng.thursday, self._bubble) or [
-            ft.Text(self.t("th_empty"), color=ft.Colors.ON_SURFACE_VARIANT)]
+        self._parts = [self.header, self.member, self.leave_btn, self.wait, self.composer]  # (those not on screen are skipped)
+        shown = list(eng.thursday)[-FEED_MAX:]
+        feed_sig = (len(eng.thursday), id(shown[-1]) if shown else None, states, time.strftime("%Y%m%d"))
+        if feed_sig != self._feed_sig:  # a new message or a changed sent state (or a new day): the list again
+            self._feed_sig = feed_sig
+            cache: dict = {}
+
+            def bubble(e: dict) -> ft.Control:
+                key = (id(e), self.engine.message_state(e.get("msg_no")) if e.get("msg_no") else None)
+                cache[key] = self._bubbles.get(key) or self._bubble(e)
+                return cache[key]
+
+            controls = with_days(self.t, shown, bubble, dividers=self._dividers)
+            self._bubbles = cache
+            ids = {id(c) for c in controls}
+            self._dividers = {k: v for k, v in self._dividers.items() if id(v) in ids}
+            self.feed.controls = controls or [ft.Text(self.t("th_empty"), color=ft.Colors.ON_SURFACE_VARIANT)]
+            self._parts.append(self.feed)
+
+    def parts(self) -> list[ft.Control] | None:
+        return self._parts if self.built else None
 
     def _bubble(self, e: dict) -> ft.Control:
         kind = e.get("kind")
