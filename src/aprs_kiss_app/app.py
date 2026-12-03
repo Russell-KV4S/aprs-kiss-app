@@ -184,7 +184,7 @@ class App:
             Engine.on_phone = self.mobile  # TAK on the network: to ATAK on this phone, not the multicast group
             self.engine = Engine(config, self.folder)
         if config.map_paths:  # imported offline maps: opened before the map is drawn
-            failed = await asyncio.to_thread(offline_map.set_custom_maps, config.map_paths)
+            failed = await asyncio.to_thread(offline_map.set_custom_maps, config.map_paths, config.map_auto_order)
             for path, err in failed:
                 _LOGGER.warning("Offline map %s cannot be used: %s", path, err)
         self.sounds = Sounds(self)
@@ -1447,7 +1447,7 @@ class App:
     async def set_map_files(self, paths: list[str]) -> list:
         """The imported offline maps changed (settings): reopen them and redraw the maps."""
         self.engine.config.map_files = "\n".join(paths)
-        failed = await asyncio.to_thread(offline_map.set_custom_maps, paths)
+        failed = await asyncio.to_thread(offline_map.set_custom_maps, paths, self.engine.config.map_auto_order)
         self.base_maps_changed()
         self.save_config_soon()
         return failed

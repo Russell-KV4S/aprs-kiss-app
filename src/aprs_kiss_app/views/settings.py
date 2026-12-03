@@ -1039,6 +1039,9 @@ class SettingsView(View):
         self.maps_list = ft.Column(spacing=0)
         self.maps_busy = ft.Row([ft.ProgressRing(width=16, height=16, stroke_width=2), ft.Text(t("maps_importing"))],
                                 visible=False)
+        # several maps over one place: the most detailed one on top by itself, or in the list's order (issue #1)
+        self.maps_auto = ft.Checkbox(label=t("maps_auto_order"), value=self.engine.config.map_auto_order,
+                                     on_change=self._maps_auto_changed)
         self._list_maps()
         # APRSdos maps drawn as APRSdos did: on black, with nothing else under them (applies at once)
         self.dos_retro = ft.Checkbox(label=t("maps_dos_retro"), value=self.engine.config.map_dos_retro,
@@ -1046,7 +1049,9 @@ class SettingsView(View):
         return _section(t("maps_section"), ft.Icons.TERRAIN,
                         ft.Text(t("maps_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                         ft.Text(t("maps_dos_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-                        self.maps_list, self.maps_busy, self.dos_retro,
+                        self.maps_list, self.maps_busy, self.maps_auto,
+                        ft.Text(t("maps_auto_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                        self.dos_retro,
                         ft.Row([ft.OutlinedButton(t("maps_import"), icon=ft.Icons.FILE_OPEN, on_click=self._import_maps)],
                                wrap=True))
 
@@ -1054,13 +1059,22 @@ class SettingsView(View):
         opened = {str(source.path): source for _, source in offline_map.custom_maps()}
         opened.update({str(m.path): m for m in offline_map.dos_maps()})  # APRSdos maps: describe() too
         rows = []
-        for path in self.engine.config.map_paths:
+        paths = self.engine.config.map_paths
+        manual = not self.engine.config.map_auto_order and len(paths) > 1
+        for i, path in enumerate(paths):
             source = opened.get(path)
+            arrows = [
+                ft.IconButton(ft.Icons.ARROW_UPWARD, tooltip=self.t("maps_up"), disabled=i == 0,
+                              on_click=lambda _e, i=i: self.app.page.run_task(self._move_map, i, -1)),
+                ft.IconButton(ft.Icons.ARROW_DOWNWARD, tooltip=self.t("maps_down"), disabled=i == len(paths) - 1,
+                              on_click=lambda _e, i=i: self.app.page.run_task(self._move_map, i, 1)),
+            ] if manual else []
             text = source.describe() if source else f"{Path(path).name} – {self.t('maps_broken')}"
             rows.append(ft.Row([
                 ft.Icon(ft.Icons.TERRAIN if source else ft.Icons.ERROR_OUTLINE, size=18,
                         color=ft.Colors.PRIMARY if source else ft.Colors.ERROR),
                 ft.Text(text, size=13, expand=True, tooltip=path),
+                *arrows,
                 ft.IconButton(ft.Icons.DELETE_OUTLINE, tooltip=self.t("maps_remove"),
                               on_click=lambda _e, p=path: self.app.page.run_task(self._remove_map, p)),
             ], vertical_alignment=ft.CrossAxisAlignment.CENTER))
@@ -1102,6 +1116,23 @@ class SettingsView(View):
             self.app.toast("\n".join(errors), seconds=12)
         elif added:
             self.app.toast(self.t("maps_added"), seconds=8)
+        self.app.page.update()
+
+    async def _maps_auto_changed(self, e) -> None:
+        self.engine.config.map_auto_order = bool(e.control.value)
+        await self.app.set_map_files(self.engine.config.map_paths)
+        self._list_maps()
+        self.app.page.update()
+
+    async def _move_map(self, i: int, step: int) -> None:
+        """The list's order is the drawing order when it is not automatic: the first map on top."""
+        paths = self.engine.config.map_paths
+        j = i + step
+        if not (0 <= i < len(paths) and 0 <= j < len(paths)):
+            return
+        paths[i], paths[j] = paths[j], paths[i]
+        await self.app.set_map_files(paths)
+        self._list_maps()
         self.app.page.update()
 
     def _dos_retro_changed(self, e) -> None:

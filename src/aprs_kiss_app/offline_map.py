@@ -242,9 +242,13 @@ _custom: list[tuple[str, tilemaps.TileSource]] = []
 _dos: list[aprsdos.DosMap] = []  # APRSdos vector maps (*.MAP): drawn as lines and labels, not served as tiles
 
 
-def set_custom_maps(paths: list[str]) -> list[tuple[str, tilemaps.MapError]]:
+_auto_order = [True]  # the most detailed imported map on top (Settings › Offline maps), else the list's order
+
+
+def set_custom_maps(paths: list[str], auto_order: bool = True) -> list[tuple[str, tilemaps.MapError]]:
     """Open the imported maps (slow for big folders: call from a thread); the ones that failed."""
     global _server
+    _auto_order[0] = auto_order
     failed: list[tuple[str, tilemaps.MapError]] = []
     dos = []
     for path in [p for p in paths if aprsdos.is_dos_map(p)]:
@@ -389,6 +393,7 @@ class BaseMap:
             self.offline = OfflineLayers(*self.center, self.zoom)
         self.tiles.visible = not offline
         custom = custom_maps() if offline and imported else []
+        custom = [custom[i] for i in tilemaps.draw_order([s for _, s in custom], _auto_order[0])]  # bottom first
         self._custom = {url: self._custom.get(url) or _custom_layer(url, source) for url, source in custom}
         extra = (self.offline.layers if self.offline else []) + list(self._custom.values())
         for layer in extra:
