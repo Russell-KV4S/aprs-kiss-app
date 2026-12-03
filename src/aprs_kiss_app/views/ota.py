@@ -11,7 +11,7 @@ import flet as ft
 
 from aprs_kiss_core import ota, units
 
-from .base import View, ViaPicker, clock, distance_km, distance_short, message_text
+from .base import View, ViaPicker, clock, distance_km, distance_short, message_text, template_menu
 from .messages import STATE_ICONS
 from .thursday import duration
 
@@ -78,7 +78,8 @@ class OtaView(View):
                 self.host_box,
                 ft.Container(ft.SelectionArea(self.feed), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
-                ft.Row([self.text, self.via_picker.control, send], vertical_alignment=ft.CrossAxisAlignment.START),
+                ft.Row([template_menu(self.app, self.text), self.text, self.via_picker.control, send],
+                       vertical_alignment=ft.CrossAxisAlignment.START),
             ],
             expand=True, spacing=8,
         )
@@ -443,7 +444,7 @@ class OtaView(View):
             self.app.page.update()
 
     def _ask(self, title: str, hint: str, command, note: str | None = None, value: str = "",
-             action: str | None = None) -> None:
+             action: str | None = None, call: str | None = None) -> None:
         """A small dialog: one line of text, then `command(text)` is sent."""
         field = ft.TextField(hint_text=hint, value=value, autofocus=True, dense=True, max_length=50)
 
@@ -497,7 +498,9 @@ class OtaView(View):
 
         send_btn.on_click = go
         field.on_submit = go
-        content = [field] + ([ft.Text(note, size=12, color=ft.Colors.ON_SURFACE_VARIANT)] if note else [])
+        line = ft.Row([ft.Container(field, expand=True), template_menu(self.app, field, call=lambda: call)],
+                      vertical_alignment=ft.CrossAxisAlignment.START)
+        content = [line] + ([ft.Text(note, size=12, color=ft.Colors.ON_SURFACE_VARIANT)] if note else [])
         dialog = ft.AlertDialog(
             title=ft.Text(title),
             content=ft.Column(content, tight=True, spacing=8, width=440),
@@ -509,7 +512,7 @@ class OtaView(View):
     def _chase(self, station: str) -> None:
         self._ask(self.t("ota_chase_title", call=station), self.t("ota_chase_hint"),
                   lambda text: f"CHASE {station} {text}".strip(), self.t("ota_chase_note"),
-                  action=self.t("ota_chase"))
+                  action=self.t("ota_chase"), call=station)
 
     def _host(self, _e=None) -> None:
         self._ask(self.t("ota_host"), self.t("ota_host_hint"), lambda text: f"HOST {text}".strip(),
@@ -517,7 +520,7 @@ class OtaView(View):
 
     def _qsl(self, call: str) -> None:
         self._ask(self.t("ota_qsl_title", call=call), self.t("ota_qsl_hint"),
-                  lambda text: f"QSL {call} {text}".strip(), value="73", action=self.t("ota_qsl"))
+                  lambda text: f"QSL {call} {text}".strip(), value="73", action=self.t("ota_qsl"), call=call)
 
     def _done(self, _e=None) -> None:
         self._ask(self.t("ota_done_title"), self.t("ota_done_hint"), lambda text: f"DONE {text}".strip(),

@@ -102,6 +102,7 @@ class Config:
     monitor_hide_s: bool = False  # the frame monitor leaves out RR, RNR and REJ (a connected link's acknowledgements)
     terminal_log: bool = False  # each terminal connection's text also goes to a file (logs/DATE_CALL.txt)
     terminal_texts: str = "73 de {me}"  # the terminal's quick texts, one per line ({me}, {remote} filled in)
+    msg_templates: str = ""  # message templates for every text field, one per line (empty: the defaults; templates.py)
     map_muted: bool = False  # map tiles faded, so the station labels stand out
     map_tag_colors: bool = True  # tags coloured by how a station was heard (ours red, tracked blue); off: all white
     map_aprs_symbols: bool = True  # the map's station icons from the aprs.fi set; off: the old emoji

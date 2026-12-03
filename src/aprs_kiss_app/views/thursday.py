@@ -8,7 +8,7 @@ import flet as ft
 
 from aprs_kiss_core import thursday, units
 
-from .base import View, ViaPicker, clock, message_text
+from .base import View, ViaPicker, clock, message_text, template_menu
 from .messages import STATE_ICONS
 
 
@@ -60,7 +60,8 @@ class ThursdayView(View):
                 header,
                 ft.Container(ft.SelectionArea(self.feed), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
-                ft.Row([self.text, self.via, self.send_btn], vertical_alignment=ft.CrossAxisAlignment.START),
+                ft.Row([template_menu(self.app, self.text), self.text, self.via, self.send_btn],
+                       vertical_alignment=ft.CrossAxisAlignment.START),
                 self.wait,
             ],
             expand=True,

@@ -12,7 +12,7 @@ import flet as ft
 
 from aprs_kiss_core import units, wl2k
 
-from .base import View
+from .base import View, template_menu
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -334,7 +334,10 @@ class WinlinkView(View):
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Text(t("wm_new")),
             content=ft.Column([to_f, cc_f, subj_f, body_f,
-                               ft.Row([ft.TextButton(t("wm_attach"), icon=ft.Icons.ATTACH_FILE, on_click=attach)]),
+                               ft.Row([ft.TextButton(t("wm_attach"), icon=ft.Icons.ATTACH_FILE, on_click=attach),
+                                       template_menu(self.app, body_f, call=lambda: next(
+                                           iter(a.strip() for a in (to_f.value or "").split(",") if a.strip()),
+                                           None))]),
                                chips, error], tight=True, spacing=8, width=600, scroll=ft.ScrollMode.AUTO),
             actions=[ft.TextButton(t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
                      ft.TextButton(t("wm_later"), icon=ft.Icons.OUTBOX, on_click=lambda _e: queue(False)),

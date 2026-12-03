@@ -11,7 +11,7 @@ from aprs_kiss_core import objects as obj
 from aprs_kiss_core import units
 
 from ..symbols import SYMBOLS, emoji
-from .base import ViaPicker, field_label
+from .base import ViaPicker, field_label, insert_text, template_menu
 
 DEFAULT_SYMBOL = "/r"  # a repeater: what objects are most often
 
@@ -175,7 +175,8 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None) -> None:
             ft.Text(t("obj_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
             ft.Row([name, symbol], wrap=True, vertical_alignment=ft.CrossAxisAlignment.START),
             ft.Row([mhz, tone, offset], wrap=True),
-            comment,
+            ft.Row([comment, template_menu(app, lambda s: (insert_text(app, comment, s), update_preview()))],
+                   spacing=0, vertical_alignment=ft.CrossAxisAlignment.START),
             ft.Row([lat_f, lon_f], wrap=True),
             ft.Row([ft.Row([start_f, calendar(start_f, False)], spacing=0, tight=True),
                     ft.Row([until_f, calendar(until_f, True)], spacing=0, tight=True)], wrap=True),

@@ -19,7 +19,8 @@ from aprs_kiss_core import units, winlink
 from aprs_kiss_core.services import SERVICES
 from aprs_kiss_core.spotting import CAMILLA, GATEWAY_NAMES, MODES, PROGRAMS, Spot, SpotError, build as build_spot, default_gateway, gateways_for
 
-from .base import View, ViaPicker, bearing, clock, distance_km, distance_short, message_text, position_menu
+from .base import (View, ViaPicker, bearing, clock, distance_km, distance_short, insert_text, message_text,
+                   position_menu, template_menu)
 
 MAX_TEXT = 67  # APRS message text limit
 STATE_ICONS = {
@@ -127,6 +128,8 @@ class MessagesView(View):
                 self.to,
                 self.text,
                 ft.Row([self.via, position_menu(self.app, self._insert_position),
+                        template_menu(self.app, self._insert_position,
+                                      call=lambda: self.selected or (self.to.value or "").strip().upper() or None),
                         ft.Container(expand=True), self.count,
                         ft.IconButton(ft.Icons.SEND, tooltip=self.t("send"), on_click=self._send,
                                       style=ft.ButtonStyle(bgcolor=ft.Colors.PRIMARY, color=ft.Colors.ON_PRIMARY))],
@@ -620,7 +623,11 @@ class MessagesView(View):
             content=ft.Container(ft.Column([
                 ft.Row([program, gateway], wrap=True, spacing=8),
                 ft.Row([ref, freq, mode], wrap=True, spacing=8),
-                comment, test, hint, preview, error,
+                ft.Row([ft.Container(comment, expand=True),
+                        template_menu(self.app, lambda text: (insert_text(self.app, comment, text), update_preview(),
+                                                              self.app.page.update()))],
+                       vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                test, hint, preview, error,
             ], tight=True, spacing=10, horizontal_alignment=ft.CrossAxisAlignment.STRETCH), width=480),
             scrollable=True,
             actions=[ft.TextButton(t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),

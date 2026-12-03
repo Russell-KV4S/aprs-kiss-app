@@ -24,7 +24,7 @@ from .. import distribution, i18n, manual, offline_map, tak_iconset
 from ..backup_ui import BackupSection
 from ..i18n import LANGUAGES, TEXTS, ssid_labels
 from ..symbols import SYMBOLS
-from .base import View, short_path, walkie_talkie
+from .base import View, edit_templates, short_path, walkie_talkie
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -633,6 +633,10 @@ class SettingsView(View):
                          *([self.run_bg, ft.Text(t("bg_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)]
                            if self.app.mobile else []),
                          self.keep_screen),
+                _section(t("tpl_title"), ft.Icons.TEXT_SNIPPET_OUTLINED,
+                         ft.Text(t("tpl_settings_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                         ft.Row([ft.OutlinedButton(t("tpl_manage"), icon=ft.Icons.EDIT_OUTLINED,
+                                                   on_click=lambda _e: edit_templates(self.app))])),
                 _section(t("sounds"), ft.Icons.VOLUME_UP, *self.sound_boxes.values(),
                          ft.Row([ft.OutlinedButton(t("sound_test"), icon=ft.Icons.PLAY_ARROW,
                                                    on_click=self._test_sounds)])),

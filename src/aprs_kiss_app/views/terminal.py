@@ -10,7 +10,7 @@ from aprs_kiss_core import units
 from aprs_kiss_core.ax25 import Address
 from aprs_kiss_core.engine import TransmitRefused
 
-from .base import MONO, View, capped_append, toggle
+from .base import MONO, View, capped_append, template_menu, toggle
 
 LIMIT = 2000
 NEW = "\x00new"  # the "New station…" item of the saved list
@@ -46,10 +46,8 @@ class TerminalView(View):
         # every connection's text also into a file
         self.log_btn = toggle(ft.Icons.SAVE_OUTLINED, ft.Icons.SAVE, self.engine.config.terminal_log,
                               self._log_tip(), self._toggle_log)
-        # quick texts ("73 de …"): sent with one tap
-        self.quick = ft.PopupMenuButton(icon=ft.Icons.BOLT, tooltip=self.t("term_quick"),
-                                        menu_position=ft.PopupMenuPosition.UNDER)
-        self._fill_quick()
+        # the message templates ("73 de …"): sent with one tap while connected, else into the input line
+        self.quick = template_menu(self.app, self._quick_send, call=lambda: self.current)
         self._fill_saved()
         self.state = ft.Text(self.t("not_connected_session"), color=ft.Colors.ON_SURFACE_VARIANT)
         self.lines = ft.ListView(expand=True, spacing=0, auto_scroll=True, auto_scroll_animation=0, padding=ft.Padding.all(8))
@@ -226,26 +224,8 @@ class TerminalView(View):
 
     # ─── quick texts ──────────────────────────────────────────────────────
 
-    def _quick_texts(self) -> list[str]:
-        return [line.strip() for line in (self.engine.config.terminal_texts or "").splitlines() if line.strip()]
-
-    def _fill_quick(self) -> None:
-        items: list[ft.PopupMenuItem] = [
-            ft.PopupMenuItem(content=ft.Text(self._filled(text), font_family=MONO),
-                             on_click=lambda _e, t=text: self._quick_send(t))
-            for text in self._quick_texts()]
-        if items:
-            items.append(ft.PopupMenuItem())  # a divider
-        items.append(ft.PopupMenuItem(content=ft.Text(self.t("term_quick_edit")), icon=ft.Icons.EDIT_OUTLINED,
-                                      on_click=self._edit_quick))
-        self.quick.items = items
-
-    def _filled(self, template: str) -> str:
-        return template.replace("{me}", str(self.engine.me)).replace("{remote}", self.current or "…")
-
-    async def _quick_send(self, template: str) -> None:
-        """Sent at once while connected; otherwise put in the input line, to send later."""
-        text = self._filled(template)
+    async def _quick_send(self, text: str) -> None:
+        """A template, filled in: sent at once while connected; otherwise put in the input line, to send later."""
         if self.engine.session_states().get(self.current) == "connected":
             try:
                 self.engine.send_text(self.current, text + "\n")
@@ -254,24 +234,6 @@ class TerminalView(View):
                 self.app.toast(f"{self.t('not_sent')}: {err}", error=True)
         self.input.value = text
         self.app.page.update()
-
-    def _edit_quick(self, _e) -> None:
-        field = ft.TextField(value=self.engine.config.terminal_texts, multiline=True, min_lines=4, max_lines=10,
-                             hint_text="73 de {me}", helper=self.t("term_quick_help"),
-                             text_style=ft.TextStyle(font_family=MONO), width=460)
-
-        def save(_e) -> None:
-            self.engine.config.terminal_texts = "\n".join(
-                line.rstrip() for line in (field.value or "").splitlines() if line.strip())
-            self.app.save_config_soon()
-            self._fill_quick()
-            self.app.page.pop_dialog()
-            self.app.page.update()
-
-        self.app.show_dialog(ft.AlertDialog(
-            title=ft.Text(self.t("term_quick")), content=field,
-            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
-                     ft.FilledButton(self.t("save"), on_click=save)]))
 
     # ─── the connection's text into a file ────────────────────────────────
 
