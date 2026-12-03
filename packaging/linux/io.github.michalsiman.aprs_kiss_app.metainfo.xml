@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="1.19.15" date="2026-12-03" type="development">
+      <description>
+        <p>The map counter and overview count every station on the map, whatever part is on screen.</p>
+      </description>
+    </release>
     <release version="1.19.14" date="2026-12-03" type="development">
       <description>
         <p>The areas of weather warnings (APRS multiline objects) drawn on the map, a tap says what they are.</p>

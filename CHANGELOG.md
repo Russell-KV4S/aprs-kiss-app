@@ -4,6 +4,12 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 1.19.15 – 2026-12-03 (beta)
+
+- **Map counter counts the whole map**: *On the map: N* and the map overview (farthest station, counts) now take
+  every station on the map that passes its filters, not only those around the part on screen – zooming in or
+  moving the map no longer changes them.
+
 ## 1.19.14 – 2026-12-03 (beta)
 
 - **Weather warnings' areas on the map** (#27): the NWS warnings and watches of the US weather servers (WXSVR,
