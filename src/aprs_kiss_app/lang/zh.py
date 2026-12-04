@@ -1,6 +1,7 @@
 NAME = '中文（简体）'
 
 TEXTS = {
+    "aprsfi_section": "消息历史 (aprs.fi)", "aprsfi_hint": "使用您自己的 aprs.fi API 密钥，可将本设备关闭期间或在其他设备上写的消息取回到对话中。aprs.fi 只能看到到达互联网的内容（直接或经 iGate 进入 APRS-IS），每次请求返回最新的 10 条消息。", "aprsfi_key": "aprs.fi API 密钥", "aprsfi_calls": "您其他设备的呼号", "aprsfi_calls_hint": "例如 N0CALL-7 N0CALL-10；当前呼号和不带 SSID 的呼号已包括在内", "aprsfi_account": "获取密钥：您的 aprs.fi 账户", "aprsfi_sync": "从 aprs.fi 获取消息", "aprsfi_no_key": "请先输入 aprs.fi API 密钥：设置 › 消息历史 (aprs.fi)", "aprsfi_done": "aprs.fi：新消息：{n}", "aprsfi_error": "aprs.fi：{error}", "aprsfi_credit": "消息历史来自 aprs.fi",
     'monitor_hide_s': "隐藏确认帧（RR、RNR、REJ）",
     'term_heard': "在分组网中收到",
     'term_log': "将每次连接的文本保存到文件（在 {folder}）",

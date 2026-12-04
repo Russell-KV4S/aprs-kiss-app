@@ -1,6 +1,7 @@
 NAME = 'हिन्दी'
 
 TEXTS = {
+    "aprsfi_section": "संदेश इतिहास (aprs.fi)", "aprsfi_hint": "आपकी अपनी aprs.fi API कुंजी से वे संदेश बातचीत में लाए जाते हैं जो इस डिवाइस के बंद रहते या आपके दूसरे डिवाइसों पर लिखे गए। aprs.fi केवल वही देखता है जो इंटरनेट तक पहुँचा (APRS-IS, सीधे या iGate से) और हर अनुरोध पर नवीनतम 10 संदेश देता है।", "aprsfi_key": "aprs.fi API कुंजी", "aprsfi_calls": "आपके दूसरे डिवाइसों के कॉलसाइन", "aprsfi_calls_hint": "जैसे N0CALL-7 N0CALL-10; उपयोग में और बिना SSID वाला शामिल हैं", "aprsfi_account": "कुंजी पाएँ: आपका aprs.fi खाता", "aprsfi_sync": "aprs.fi से संदेश लाएँ", "aprsfi_no_key": "पहले अपनी aprs.fi API कुंजी डालें: सेटिंग्स › संदेश इतिहास (aprs.fi)", "aprsfi_done": "aprs.fi: नए संदेश: {n}", "aprsfi_error": "aprs.fi: {error}", "aprsfi_credit": "संदेश इतिहास aprs.fi से",
     'monitor_hide_s': "पावतियाँ छिपाएँ (RR, RNR, REJ)",
     'term_heard': "पैकेट पर सुने गए",
     'term_log': "हर कनेक्शन का टेक्स्ट फ़ाइल में सहेजें ({folder} में)",

@@ -137,6 +137,9 @@ class Config:
     send_motion: bool = True  # privacy: speed and course go out with the position
     send_altitude: bool = True  # privacy: the altitude goes out with the position
     bulletin_km: int = 150  # the Bulletins screen: bulletins from stations this far (0 = all); heard by radio always
+    # message history from aprs.fi: the user's own API key; the callsigns of the other devices (SSIDs of ours)
+    aprsfi_key: str = ""
+    aprsfi_calls: str = ""
     winlink_password: str = ""  # Winlink (APRSLink, WLNK-1): only characters of it go on air, never the password
     stations_sort: str = "time"  # the Stations list: "time" (last heard first), "distance" (nearest first), "call"
     map_rf_direct: bool = False  # map: green lines to the stations heard straight (no digipeater)
@@ -241,6 +244,8 @@ class Config:
         if self.start_mode not in ("last", "tracker", "digi", "igate", "digigate", "bbs"):
             self.start_mode = "last"
         self.backup_folder = str(self.backup_folder or "").strip()
+        self.aprsfi_key = str(self.aprsfi_key or "").strip()
+        self.aprsfi_calls = " ".join(str(self.aprsfi_calls or "").upper().replace(",", " ").split())[:200]
         if self.callsign:
             self.callsign = str(Address.parse(self.callsign.strip()))
         for p in self.paths():

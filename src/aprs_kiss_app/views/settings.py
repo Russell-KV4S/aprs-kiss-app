@@ -13,7 +13,7 @@ from pathlib import Path
 
 import flet as ft
 
-from aprs_kiss_core import objects_api
+from aprs_kiss_core import aprsfi, objects_api
 from aprs_kiss_core import android_bt, android_usb, ble, direwolf, profiles, roadalert, telemetry, tilemaps, tracker, units, watch
 from aprs_kiss_core.aprs import AMBIGUITY_KM, MIC_E_STATUS
 from aprs_kiss_core.aprsis import licence_confirmed
@@ -441,6 +441,13 @@ class SettingsView(View):
         self.is_fields = ft.Column([self.beacon_is, ft.Row([self.is_host, self.is_port], wrap=True), self.passcode, self.radius,
                                     ft.Row([self.is_filter]), self.igate_rx, self.igate_tx], spacing=12)
 
+        # message history from aprs.fi
+        self.aprsfi_key = ft.TextField(label=t("aprsfi_key"), value=c.aprsfi_key, width=420, password=True,
+                                       can_reveal_password=True)
+        self.aprsfi_calls = ft.TextField(label=t("aprsfi_calls"), value=c.aprsfi_calls, width=420,
+                                         helper=t("aprsfi_calls_hint"),
+                                         capitalization=ft.TextCapitalization.CHARACTERS)
+
         # App
         # APRS digipeater
         mins = lambda values: [ft.DropdownOption(key=str(n), text=f"{n} min") for n in values]  # noqa: E731
@@ -612,6 +619,10 @@ class SettingsView(View):
                 _section(t("digi"), ft.Icons.REPEAT, self.digi_mode, self.digi_hops, self.digi_viscous, self.digi_aliases,
                          self.digi_hint),
                 _section(t("aprsis"), ft.Icons.PUBLIC, self.aprsis, self.licence_box, self.is_fields, self.is_state),
+                _section(t("aprsfi_section"), ft.Icons.HISTORY,
+                         ft.Text(t("aprsfi_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                         self.aprsfi_key, self.aprsfi_calls,
+                         ft.TextButton(t("aprsfi_account"), icon=ft.Icons.OPEN_IN_NEW, url=aprsfi.ACCOUNT)),
                 _section(t("tel_section"), ft.Icons.QUERY_STATS, ft.Row([self.tel_via, self.tel_minutes], wrap=True),
                          ft.Text(t("tel_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), self.tel_last, self.tel_graphs),
                 # VARA FM / HF and Data2G: programs for a computer – nothing of them on a phone
@@ -1292,6 +1303,7 @@ class SettingsView(View):
             "api_enabled": bool(self.api_on.value), "api_lan": bool(self.api_lan.value),
             "api_port": self.api_port.value or "8765", "api_key": self.api_key.value or "",
             "winlink_password": (self.wl_password.value or "").strip(),
+            "aprsfi_key": (self.aprsfi_key.value or "").strip(), "aprsfi_calls": self.aprsfi_calls.value or "",
             "position_ambiguity": int(self.ambiguity.value or 0), "send_motion": bool(self.send_motion.value),
             "send_altitude": bool(self.send_altitude.value),
             "mic_e": bool(self.mic_e.value), "message_ascii": bool(self.message_ascii.value), "msg_retries": self.msg_retries.value or "", "mic_e_status": self.mic_e_status.value or "en_route",

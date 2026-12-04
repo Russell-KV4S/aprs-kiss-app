@@ -1,6 +1,7 @@
 NAME = '日本語'
 
 TEXTS = {
+    "aprsfi_section": "メッセージ履歴 (aprs.fi)", "aprsfi_hint": "自分の aprs.fi API キーを使うと、この端末がオフの間や他の端末で書いたメッセージを会話に取り込みます。aprs.fi にあるのはインターネットに届いたもの（APRS-IS へ直接または iGate 経由）だけで、1 回の要求で最新 10 件が返ります。", "aprsfi_key": "aprs.fi API キー", "aprsfi_calls": "他の端末のコールサイン", "aprsfi_calls_hint": "例: N0CALL-7 N0CALL-10。使用中のものと SSID なしは含まれます", "aprsfi_account": "キーを取得: aprs.fi のアカウント", "aprsfi_sync": "aprs.fi からメッセージを取得", "aprsfi_no_key": "先に aprs.fi API キーを入力してください: 設定 › メッセージ履歴 (aprs.fi)", "aprsfi_done": "aprs.fi: 新しいメッセージ: {n}", "aprsfi_error": "aprs.fi: {error}", "aprsfi_credit": "メッセージ履歴の提供元: aprs.fi",
     'monitor_hide_s': "確認応答を隠す（RR、RNR、REJ）",
     'term_heard': "パケットで受信",
     'term_log': "各接続のテキストをファイルに保存（{folder}）",

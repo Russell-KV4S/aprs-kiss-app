@@ -1,6 +1,7 @@
 NAME = 'Tiếng Việt'
 
 TEXTS = {
+    "aprsfi_section": "Lịch sử tin nhắn (aprs.fi)", "aprsfi_hint": "Với khóa API aprs.fi của bạn, các tin nhắn viết khi thiết bị này tắt, hoặc trên thiết bị khác của bạn, được đưa vào các cuộc trò chuyện. aprs.fi chỉ thấy những gì đã đến internet (APRS-IS, trực tiếp hoặc qua iGate) và trả về 10 tin mới nhất mỗi lần hỏi.", "aprsfi_key": "Khóa API aprs.fi", "aprsfi_calls": "Hô hiệu của các thiết bị khác", "aprsfi_calls_hint": "vd. N0CALL-7 N0CALL-10; hô hiệu đang dùng và hô hiệu không SSID đã có sẵn", "aprsfi_account": "Lấy khóa: tài khoản aprs.fi của bạn", "aprsfi_sync": "Lấy tin nhắn từ aprs.fi", "aprsfi_no_key": "Hãy nhập khóa API aprs.fi trước: Cài đặt › Lịch sử tin nhắn (aprs.fi)", "aprsfi_done": "aprs.fi: tin nhắn mới: {n}", "aprsfi_error": "aprs.fi: {error}", "aprsfi_credit": "Lịch sử tin nhắn từ aprs.fi",
     'monitor_hide_s': "Ẩn các xác nhận (RR, RNR, REJ)",
     'term_heard': "Nghe được trên packet",
     'term_log': "Lưu văn bản của mỗi kết nối vào tệp (trong {folder})",

@@ -366,6 +366,16 @@ když je spojení ověřené.
 speciální servery (např. firenet.aprs2.net). Každý server si pamatuje svůj filtr: po změně serveru se do pole vrátí
 filtr, který jsi pro něj zadal dřív. Prázdné pole = okruh příjmu jako dosud. Popis filtrů: aprs-is.net › Filtry.
 
+## Nastavení › Historie zpráv
+
+S vlastním **API klíčem aprs.fi** (zdarma, je v tvém účtu na aprs.fi) se konverzace doplní z aprs.fi: o zprávy, které
+přišly, když bylo toto zařízení vypnuté, a o ty z tvých dalších zařízení. Na každém zadej stejný klíč a vypiš jejich
+značky (např. N0CALL-7 N0CALL-10; používaná a ta bez SSID jsou zahrnuté). Aplikace se aprs.fi ptá po startu a když se
+díváš na Zprávy, nejvýš jednou za 10 minut, a na *⋮ › Stáhnout zprávy z aprs.fi* (s otevřenou konverzací i na tvé
+zprávy v ní). Stažené zprávy jsou označené *aprs.fi*; nic se nepotvrzuje ani nevysílá. Omezení: aprs.fi má jen to, co
+se dostalo na internet; jeden dotaz vrací posledních 10 zpráv, takže po dlouhé nepřítomnosti nemusí být doplněno vše;
+zprávy napsané na jiném zařízení se najdou jen u stanic, se kterými sis v poslední době psal; nemají stav doručení.
+
 ## Nastavení › Telemetrie stanice
 
 Pro digipeater nebo iGate: každých 10–60 minut pět čísel (přijato rádiem, přeposláno, na internet, do rádia,
