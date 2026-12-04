@@ -29,7 +29,7 @@ from aprs_kiss_core import startmode
 from aprs_kiss_core.config import SESSION_ONLY, VERSION, data_dir, load_config, save_config
 from aprs_kiss_core.engine import Engine
 
-from . import shared, theme
+from . import shared
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -142,6 +142,7 @@ async def page_main(page) -> None:
     page.title = "APRS & Packet"
     page.theme_mode = ft.ThemeMode.SYSTEM
     scheme = shared.engine().config.color_scheme
+    from . import theme  # noqa: PLC0415 - needs Flet, which the server's tests do without
     page.theme, page.dark_theme = theme.base(False, scheme), theme.base(True, scheme)
     error = ft.Text("", color=ft.Colors.ERROR)
     field = ft.TextField(label=t("srv_password"), password=True, can_reveal_password=True, autofocus=True, width=300)
