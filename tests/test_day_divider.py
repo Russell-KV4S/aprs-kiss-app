@@ -2,7 +2,12 @@ import datetime as dt
 import time
 import unittest
 
-from aprs_kiss_app.views import base
+try:
+    import flet  # noqa: F401
+except ImportError:
+    raise unittest.SkipTest("flet is not installed")
+
+from aprs_kiss_app.views import base  # noqa: E402
 
 
 def t(key, **_kw):
