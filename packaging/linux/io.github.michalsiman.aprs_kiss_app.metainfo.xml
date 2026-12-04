@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.1.0" date="2026-12-04" type="stable">
+      <description>
+        <p>The map bar in one line on a phone, map search across the width that finds your own station too, the same message field and corners everywhere, a clearer station count, and the Android update downloading in the app again.</p>
+      </description>
+    </release>
     <release version="2.0.3" date="2026-12-04" type="development">
       <description>
         <p>Android update in the app fixed, map search across the width, own station in the map count, the same corners everywhere.</p>

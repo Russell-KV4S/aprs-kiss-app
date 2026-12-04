@@ -4,6 +4,21 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.1.0 – 2026-12-04
+
+Stable version with everything of the betas 2.0.1–2.0.3:
+
+- **Android: the update downloads in the app** even when the app saw a new release before its Android package was
+  uploaded – a tap on *Update* asks GitHub again, and such a release is looked at again in 10 minutes, not a day.
+- **The map**: the bar in one line on a phone (slightly smaller buttons on a narrow screen); search across the
+  whole width on a phone with the ✕ inside the field; search finds your own station, and the map count includes
+  it, so *Found* and *On the map* agree.
+- **One look**: the message field the same in Messages, the chat, the terminal, APRS Thursday, APRS OTA and
+  GeoChat (the terminal's field no longer has a typewriter font); the same slightly rounded corners on *More* in a
+  station's details, the "back to my position" button, the navigation panel, the zoom buttons and the side rail.
+- **Stations**: *151 of 371* instead of *151 / 371* (or just the number when all are shown), and a tap on it says
+  why the rest are hidden; the queries menu wraps its long lines on a phone.
+
 ## 2.0.3 – 2026-12-04 (beta)
 
 - **Android: the update downloads in the app again** when the app saw a new release before its Android package was
