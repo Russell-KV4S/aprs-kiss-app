@@ -9,7 +9,7 @@ from pathlib import Path
 
 import flet as ft
 
-from aprs_kiss_core import ota, units
+from aprs_kiss_core import logupload, ota, units
 
 from .base import View, ViaPicker, composer, send_button, clock, stamp, with_days, distance_km, distance_short, message_text, template_menu
 from .messages import STATE_ICONS
@@ -323,6 +323,8 @@ class OtaView(View):
                                              tooltip=units.current.date_time_text(a["time"]))
                                 for a in reversed(eng.ota_awards)], wrap=True, spacing=6, run_spacing=6))
         if eng.ota_log:
+            rows.append(ft.Row([self._upload_button(s) for s in logupload.SERVICES], wrap=True, spacing=16,
+                               run_spacing=6))
             rows.append(ft.Divider(height=8))
         for q in reversed(eng.ota_log):
             chase = q.get("role") == "chase"
@@ -331,6 +333,7 @@ class OtaView(View):
                 bits.append(units.current.distance_short(q["km"]))
             if q.get("text"):
                 bits.append(q["text"])
+            bits += [f"{name} ✓" for key, name in logupload.SERVICES.items() if q.get(key)]
             rows.append(ft.Row([
                 ft.Icon(ft.Icons.CALL_MADE if chase else ft.Icons.CELL_TOWER, size=18, color=ft.Colors.PRIMARY,
                         tooltip=self.t("ota_role_chase" if chase else "ota_role_host")),
@@ -354,6 +357,54 @@ class OtaView(View):
                        if eng.ota_log else []),
                      ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
         ))
+
+    def _upload_button(self, service: str) -> ft.Control:
+        """"Upload to QRZ (3)": the QSOs not yet there; the band is picked, as both services need one."""
+        label = self.t("ota_upload", service=logupload.SERVICES[service])
+        n = len(self.engine.ota_pending(service))
+        return ft.PopupMenuButton(
+            content=ft.Row([ft.Icon(ft.Icons.CLOUD_UPLOAD_OUTLINED, color=ft.Colors.PRIMARY, size=18),
+                            ft.Text(f"{label} ({n})", color=ft.Colors.PRIMARY)], spacing=6, tight=True),
+            items=[ft.PopupMenuItem(text, on_click=lambda _e, b=band: self._ask_upload(service, b))
+                   for band, text in (("2m", "2 m"), ("70cm", "70 cm"))])
+
+    def _ask_upload(self, service: str, band: str) -> None:
+        """Before anything leaves: how many QSOs, where to, with which band."""
+        name = logupload.SERVICES[service]
+        if not self.engine.ota_login(service):
+            self.app.toast(self.t("ota_upload_no_login", service=name), error=True)
+            return
+        n = len(self.engine.ota_pending(service))
+        if not n:
+            self.app.toast(self.t("ota_upload_none", service=name))
+            return
+        asked = False
+
+        def go(_e=None) -> None:
+            nonlocal asked
+            if asked:  # a second tap while the window closes
+                return
+            asked = True
+            self.app.page.pop_dialog()  # the question
+            self.app.page.pop_dialog()  # the log under it: opened again, it shows the new marks
+            self.app.toast(self.t("ota_uploading", service=name))
+            self.app.page.run_task(self._upload, service, band)
+
+        title = self.t("ota_upload", service=name)
+        self.app.show_dialog(ft.AlertDialog(
+            title=ft.Text(title),
+            content=ft.Text(self.t("ota_upload_confirm", n=n, service=name, band=band), width=440),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
+                     ft.FilledButton(title, on_click=go)],
+        ))
+
+    async def _upload(self, service: str, band: str) -> None:
+        name = logupload.SERVICES[service]
+        got = await self.engine.ota_upload(service, band)
+        text = self.t("ota_upload_done", service=name, sent=got["sent"], dup=got["dup"], failed=got["failed"])
+        if got["error"]:
+            text += f" · {got['error']}"
+        self.app.toast(text, error=bool(got["error"]), seconds=10)
 
     async def _export_adif(self, band: str | None) -> None:
         """The log for another logbook: an .adi file where the user picks."""

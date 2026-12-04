@@ -1,6 +1,7 @@
 NAME = '日本語'
 
 TEXTS = {
+    "logbook_section": "オンラインログ (QRZ, eQSL)", "logbook_hint": "APRS OTAログのアップロードボタン用。QRZ: ログブックのAPIアクセスキー(QRZの有料会員が必要)。eQSL: ログイン情報。ユーザー空欄はコールサイン。QTHニックネームは複数ある場合のみ。", "qrz_key": "QRZログブックAPIキー", "eqsl_user": "eQSLユーザー", "eqsl_password": "eQSLパスワード", "eqsl_nickname": "eQSL QTHニックネーム(任意)", "ota_upload": "{service}へアップロード", "ota_upload_confirm": "{n}件のQSOをバンド{band}で{service}へアップロードしますか?そのバンドの無線で行った交信だけをアップロードしてください。", "ota_upload_none": "{service}: 新しいアップロード対象はありません", "ota_upload_no_login": "先に{service}のログイン情報を入力してください: 設定 › オンラインログ", "ota_uploading": "{service}: アップロード中…", "ota_upload_done": "{service}: 登録 {sent}、登録済み {dup}、不受理 {failed}",
     'monitor_hide_s': "確認応答を隠す（RR、RNR、REJ）",
     'term_heard': "パケットで受信",
     'term_log': "各接続のテキストをファイルに保存（{folder}）",

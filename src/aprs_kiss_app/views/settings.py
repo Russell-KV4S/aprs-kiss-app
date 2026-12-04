@@ -441,6 +441,15 @@ class SettingsView(View):
         self.is_fields = ft.Column([self.beacon_is, ft.Row([self.is_host, self.is_port], wrap=True), self.passcode, self.radius,
                                     ft.Row([self.is_filter]), self.igate_rx, self.igate_tx], spacing=12)
 
+        # the APRS OTA log to online logbooks
+        self.qrz_key = ft.TextField(label=t("qrz_key"), value=c.qrz_key, width=420, password=True,
+                                    can_reveal_password=True)
+        self.eqsl_user = ft.TextField(label=t("eqsl_user"), value=c.eqsl_user, width=420,
+                                      capitalization=ft.TextCapitalization.CHARACTERS)
+        self.eqsl_password = ft.TextField(label=t("eqsl_password"), value=c.eqsl_password, width=420,
+                                          password=True, can_reveal_password=True)
+        self.eqsl_nickname = ft.TextField(label=t("eqsl_nickname"), value=c.eqsl_nickname, width=420)
+
         # App
         # APRS digipeater
         mins = lambda values: [ft.DropdownOption(key=str(n), text=f"{n} min") for n in values]  # noqa: E731
@@ -612,6 +621,9 @@ class SettingsView(View):
                 _section(t("digi"), ft.Icons.REPEAT, self.digi_mode, self.digi_hops, self.digi_viscous, self.digi_aliases,
                          self.digi_hint),
                 _section(t("aprsis"), ft.Icons.PUBLIC, self.aprsis, self.licence_box, self.is_fields, self.is_state),
+                _section(t("logbook_section"), ft.Icons.CLOUD_UPLOAD_OUTLINED,
+                         ft.Text(t("logbook_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                         self.qrz_key, self.eqsl_user, self.eqsl_password, self.eqsl_nickname),
                 _section(t("tel_section"), ft.Icons.QUERY_STATS, ft.Row([self.tel_via, self.tel_minutes], wrap=True),
                          ft.Text(t("tel_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), self.tel_last, self.tel_graphs),
                 # VARA FM / HF and Data2G: programs for a computer – nothing of them on a phone
@@ -1292,6 +1304,8 @@ class SettingsView(View):
             "api_enabled": bool(self.api_on.value), "api_lan": bool(self.api_lan.value),
             "api_port": self.api_port.value or "8765", "api_key": self.api_key.value or "",
             "winlink_password": (self.wl_password.value or "").strip(),
+            "qrz_key": self.qrz_key.value or "", "eqsl_user": self.eqsl_user.value or "",
+            "eqsl_password": self.eqsl_password.value or "", "eqsl_nickname": self.eqsl_nickname.value or "",
             "position_ambiguity": int(self.ambiguity.value or 0), "send_motion": bool(self.send_motion.value),
             "send_altitude": bool(self.send_altitude.value),
             "mic_e": bool(self.mic_e.value), "message_ascii": bool(self.message_ascii.value), "msg_retries": self.msg_retries.value or "", "mic_e_status": self.mic_e_status.value or "en_route",

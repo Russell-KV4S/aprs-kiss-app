@@ -275,6 +275,14 @@ class AdifTest(unittest.TestCase):
         self.assertNotIn("<BAND:", text)
         self.assertIn("<BAND:2>2m ", ota.to_adif(log, "OK1SIM-15", band="2m"))
 
+    def test_single_record(self):
+        q = ota.qso(1_800_000_000.0, "chase", "N0CALL-7", "", "QF44oo", here=(49.75, 13.38))
+        record = ota.adif_record(q, "OK1SIM-15", "2m", my_grid=False, extra=(("APP_EQSL_QTH_NICKNAME", "Home"),))
+        self.assertNotIn("MY_GRIDSQUARE", record)
+        self.assertIn("<BAND:2>2m ", record)
+        self.assertTrue(record.endswith("<APP_EQSL_QTH_NICKNAME:4>Home <EOR>\n"))
+        self.assertEqual(ota.adif_record({"station": "", "time": 1}, "OK1SIM"), "")
+
 
 if __name__ == "__main__":
     unittest.main()

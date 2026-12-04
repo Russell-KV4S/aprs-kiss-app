@@ -169,6 +169,9 @@ APRS zprávami přes bota **OTA**, který každé spojení zapíše a ukáže na
 - **Zvoneček** v záhlaví zapne upozornění na nové operace na 12 hodin (pak se samo vypne): každých 30 minut se
   aplikace (přes internet, ne rádiem, aby bot nebyl zahlcen) zeptá, kdo vysílá, a na operaci, se kterou ještě nemáš spojení, upozorní notifikací – i na pozadí. Notifikace sama
   zmizí, když operace skončí nebo když s ní uděláš spojení, takže ráno nečekají staré.
+- **Nahrát do QRZ / eQSL** v deníku pošle spojení, která tam ještě nejsou, do deníku na QRZ.com (jeho API klíč;
+  vyžaduje předplatné QRZ) nebo na eQSL.cc, s pásmem, které vybereš (2 m nebo 70 cm) – nahrávej jen spojení udělaná
+  rádiem na tomto pásmu. Přihlášení: Nastavení › *Online deníky*. Nahrané spojení má značku *QRZ ✓* / *eQSL ✓*.
 - **Deník** má tlačítko *Export do ADIF*: soubor .adi pro jiné deníky (časy v UTC, druh provozu PKT, aktivita
   SIG APRSOTA; značky bez SSID, pásmo jen když si vybereš *Pásmo 2 m* – spojení mohlo jít přes internet a frekvence APRS se liší podle
   regionu, proto bez frekvence).
