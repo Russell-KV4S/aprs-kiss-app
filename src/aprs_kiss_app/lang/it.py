@@ -16,7 +16,7 @@ TEXTS = {
     "state_pending": "in attesa di conferma", "state_acked": "consegnato", "state_rejected": "rifiutato",
     "state_failed": "non consegnato",
     "no_messages": "Ancora nessun messaggio.", "pick_conversation": "Scegli una conversazione o iniziane una nuova.",
-    "no_stations": "Nessuna stazione ascoltata finora.", "stations_count": "Mostrate / tutte ricevute (radio e internet)", "no_stations_filter": "Nessuna stazione corrisponde al filtro.", "no_stations_internet": "Tutte le {n} stazioni sono solo da internet (APRS-IS). Il pulsante del globo le mostra.", "filter": "Filtra", "last_heard": "ascoltata",
+    "no_stations": "Nessuna stazione ascoltata finora.", "stations_count": "Mostrate / tutte ricevute (radio e internet)", "stations_of": '{n} di {total}', "stations_count_all": 'Sono mostrate tutte le {n} stazioni ascoltate (radio e internet).', "stations_count_why": 'Mostrate {n} di {total} stazioni ascoltate. Le altre sono nascoste dalla loro età (pulsante orologio sulla mappa), dal filtro della mappa, dalla ricerca o dal pulsante globo (stazioni internet).', "no_stations_filter": "Nessuna stazione corrisponde al filtro.", "no_stations_internet": "Tutte le {n} stazioni sono solo da internet (APRS-IS). Il pulsante del globo le mostra.", "filter": "Filtra", "last_heard": "ascoltata",
     "ago": "{t} fa",
     "show_on_map": "Mostra sulla mappa", "send_message": "Invia un messaggio", "close": "Chiudi",
     "my_position": "La mia posizione", "centre_me": "Centra sulla mia posizione",

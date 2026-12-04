@@ -4,6 +4,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.0.2 – 2026-12-04 (beta)
+
+- **Stations: a clearer count**: instead of *151 / 371* it says *151 of 371* when some heard stations are hidden,
+  or just the number when all are shown. A tap on it says why the rest are hidden: their age (the clock button on
+  the map), the map filter, the search or the globe button. The phone has no tooltips, so this was not explained.
+- **The queries menu in Stations** (*Stations around*, *iGates around*): long lines wrap inside the menu instead
+  of running out of it.
+
 ## 2.0.1 – 2026-12-04 (beta)
 
 - **The map bar in one line on a phone**: its buttons are a little smaller on a narrow screen (40 instead of 48

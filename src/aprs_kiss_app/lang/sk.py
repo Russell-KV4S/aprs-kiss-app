@@ -16,7 +16,7 @@ TEXTS = {
     "state_pending": "čaká na potvrdenie", "state_acked": "doručené", "state_rejected": "odmietnuté",
     "state_failed": "nedoručené",
     "no_messages": "Zatiaľ žiadne správy.", "pick_conversation": "Vyber konverzáciu alebo začni novú.",
-    "no_stations": "Zatiaľ žiadne počuté stanice.", "stations_count": "Zobrazené / všetky počuté (rádiom aj z internetu)", "no_stations_filter": "Filtru nevyhovuje žiadna stanica.", "no_stations_internet": "Všetkých {n} staníc je len z internetu (APRS-IS). Zobrazíš ich tlačidlom so zemeguľou.", "filter": "Filter", "last_heard": "počutá", "ago": "pred {t}",
+    "no_stations": "Zatiaľ žiadne počuté stanice.", "stations_count": "Zobrazené / všetky počuté (rádiom aj z internetu)", "stations_of": '{n} z {total}', "stations_count_all": 'Zobrazené sú všetky počuté stanice: {n} (rádiom aj z internetu).', "stations_count_why": 'Zobrazených {n} z {total} počutých staníc. Ostatné skrýva ich vek (tlačidlo s hodinami na mape), filter mapy, hľadanie alebo tlačidlo so zemeguľou (stanice z internetu).', "no_stations_filter": "Filtru nevyhovuje žiadna stanica.", "no_stations_internet": "Všetkých {n} staníc je len z internetu (APRS-IS). Zobrazíš ich tlačidlom so zemeguľou.", "filter": "Filter", "last_heard": "počutá", "ago": "pred {t}",
     "show_on_map": "Ukázať na mape", "send_message": "Poslať správu", "close": "Zavrieť",
     "my_position": "Moja poloha", "centre_me": "Vycentrovať na moju polohu",
     "remote": "Stanica", "path": "Cez digipeatery", "connect": "Pripojiť",

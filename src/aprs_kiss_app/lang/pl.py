@@ -16,7 +16,7 @@ TEXTS = {
     "state_pending": "czeka na potwierdzenie", "state_acked": "doręczona", "state_rejected": "odrzucona",
     "state_failed": "niedoręczona",
     "no_messages": "Brak wiadomości.", "pick_conversation": "Wybierz rozmowę lub zacznij nową.",
-    "no_stations": "Nie usłyszano jeszcze żadnej stacji.", "stations_count": "Pokazane / wszystkie odebrane (radio i internet)", "no_stations_filter": "Żadna stacja nie pasuje do filtra.", "no_stations_internet": "Wszystkie stacje ({n}) są tylko z internetu (APRS-IS). Pokażesz je przyciskiem z globusem.", "filter": "Filtr", "last_heard": "słyszana",
+    "no_stations": "Nie usłyszano jeszcze żadnej stacji.", "stations_count": "Pokazane / wszystkie odebrane (radio i internet)", "stations_of": '{n} z {total}', "stations_count_all": 'Wyświetlane są wszystkie słyszane stacje: {n} (radio i internet).', "stations_count_why": 'Wyświetlono {n} z {total} słyszanych stacji. Pozostałe ukrywa ich wiek (przycisk z zegarem na mapie), filtr mapy, wyszukiwanie lub przycisk z globusem (stacje z internetu).', "no_stations_filter": "Żadna stacja nie pasuje do filtra.", "no_stations_internet": "Wszystkie stacje ({n}) są tylko z internetu (APRS-IS). Pokażesz je przyciskiem z globusem.", "filter": "Filtr", "last_heard": "słyszana",
     "ago": "{t} temu",
     "show_on_map": "Pokaż na mapie", "send_message": "Wyślij wiadomość", "close": "Zamknij",
     "my_position": "Moja pozycja", "centre_me": "Wyśrodkuj na mojej pozycji",

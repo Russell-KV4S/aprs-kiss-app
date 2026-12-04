@@ -8,7 +8,7 @@ import flet as ft
 
 from ..legend import show_legend, station_color, visible
 from ..symbols import symbol_info
-from .base import View, bearing, distance_km, distance_short, toggle
+from .base import View, bearing, distance_km, distance_short, menu_line, toggle
 
 
 def describe(app, entry: dict) -> str:
@@ -53,7 +53,11 @@ class StationsView(View):
         self.internet = toggle(ft.Icons.PUBLIC_OFF, ft.Icons.PUBLIC, self.engine.config.show_internet,
                                self.t("show_internet"),
                                lambda _e: self.app.set_show_internet(not self.engine.config.show_internet))
-        self.count = ft.Text(color=ft.Colors.ON_SURFACE_VARIANT, tooltip=self.t("stations_count"))
+        # "151 of 371": a tap says why the rest is hidden (the phone has no tooltips)
+        self.count = ft.Text(color=ft.Colors.ON_SURFACE_VARIANT)
+        self.count_box = ft.Container(self.count, padding=ft.Padding.symmetric(horizontal=4, vertical=8),
+                                      on_click=self._count_info, tooltip=self.t("stations_count"))
+        self._counts = (0, 0)
         # the order: last heard first, nearest first, by callsign (remembered)
         self.sort_items = {key: ft.PopupMenuItem(self.t(f"sort_{key}"), icon=icon, data=key,
                                                  on_click=lambda e: self._sort(e.control.data))
@@ -64,14 +68,16 @@ class StationsView(View):
         self.list = ft.ListView(expand=True, spacing=0)
         # general queries by radio: the stations or iGates around answer (APRS 1.01 ch. 15)
         ask = ft.PopupMenuButton(icon=ft.Icons.CAMPAIGN_OUTLINED, tooltip=self.t("q_menu"), items=[
-            ft.PopupMenuItem(self.t("q_aprs"), icon=ft.Icons.RADAR, on_click=lambda _e: self._ask("?APRS?")),
-            ft.PopupMenuItem(self.t("q_igate"), icon=ft.Icons.CELL_TOWER, on_click=lambda _e: self._ask("?IGATE?"))])
+            ft.PopupMenuItem(content=menu_line(ft.Icons.RADAR, self.t("q_aprs")),
+                             on_click=lambda _e: self._ask("?APRS?")),
+            ft.PopupMenuItem(content=menu_line(ft.Icons.CELL_TOWER, self.t("q_igate")),
+                             on_click=lambda _e: self._ask("?IGATE?"))])  # long lines wrap inside the menu
         # all heard stations forgotten at once (a new place, a test): asked first
         forget = ft.IconButton(ft.Icons.DELETE_SWEEP_OUTLINED, tooltip=self.t("forget_heard"),
                                on_click=self._forget)
         return ft.Column(
             [
-                ft.Row([self.search_btn, self.count, ft.Container(expand=True), self.sort_btn, ask, forget,
+                ft.Row([self.search_btn, self.count_box, ft.Container(expand=True), self.sort_btn, ask, forget,
                         self.internet,
                         ft.IconButton(ft.Icons.HELP_OUTLINE, tooltip=self.t("legend"),
                                       on_click=lambda _e: show_legend(self.app))],
@@ -147,6 +153,13 @@ class StationsView(View):
         self.internet.selected = self.engine.config.show_internet
         self.refresh()
 
+    def _count_info(self, _e=None) -> None:
+        shown, total = self._counts
+        if shown == total:
+            self.app.toast(self.t("stations_count_all", n=total))
+        else:
+            self.app.toast(self.t("stations_count_why", n=shown, total=total), seconds=8)
+
     def refresh(self) -> None:
         heard = self.engine.station.heard
         now = time.time()
@@ -174,7 +187,9 @@ class StationsView(View):
                     return distance_km(*here, e["latitude"], e["longitude"])
                 return float("inf")
             entries.sort(key=lambda e: (far(e), -(e.get("last_heard") or 0)))
-        self.count.value = f"{len(entries)} / {len(heard)}"
+        self._counts = (len(entries), len(heard))
+        self.count.value = (str(len(heard)) if len(entries) == len(heard)
+                            else self.t("stations_of", n=len(entries), total=len(heard)))
         if not entries:
             # say why the list is empty: nothing heard, the filter, or only stations from the internet (hidden)
             if not heard:

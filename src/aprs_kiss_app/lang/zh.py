@@ -112,7 +112,7 @@ TEXTS = {
     'no_messages': "还没有消息。",
     'pick_conversation': "选择一个会话或开始新的会话。",
     'no_stations': "尚未收到任何电台。",
-    'stations_count': "显示 / 收到的全部（无线电和互联网）",
+    'stations_count': "显示 / 收到的全部（无线电和互联网）", "stations_of": '{total} 中的 {n}', "stations_count_all": '已显示全部 {n} 个收到的电台（无线电和互联网）。', "stations_count_why": '显示收到的 {total} 个电台中的 {n} 个。其余的被其时间（地图上的时钟按钮）、地图过滤器、搜索或地球按钮（互联网电台）隐藏。',
     'no_stations_filter': "没有符合筛选条件的电台。",
     'no_stations_internet': "全部 {n} 个电台都只在互联网（APRS-IS）上收到。地球按钮可显示它们。",
     'filter': "筛选电台",

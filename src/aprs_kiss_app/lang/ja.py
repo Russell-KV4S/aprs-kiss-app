@@ -112,7 +112,7 @@ TEXTS = {
     'no_messages': "まだメッセージはありません。",
     'pick_conversation': "会話を選ぶか、新しく始めてください。",
     'no_stations': "まだ局を受信していません。",
-    'stations_count': "表示中 / 受信した全局（無線とインターネット）",
+    'stations_count': "表示中 / 受信した全局（無線とインターネット）", "stations_of": '{total} 中 {n}', "stations_count_all": '受信した全 {n} 局を表示しています（無線とインターネット）。', "stations_count_why": '受信した {total} 局のうち {n} 局を表示中。残りは経過時間（地図の時計ボタン）、地図のフィルター、検索、または地球ボタン（インターネット局）で非表示になっています。',
     'no_stations_filter': "フィルターに一致する局はありません。",
     'no_stations_internet': "{n} 局すべてがインターネット（APRS-IS）でのみ受信されました。地球ボタンで表示されます。",
     'filter': "局を絞り込む",

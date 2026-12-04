@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.0.2" date="2026-12-04" type="development">
+      <description>
+        <p>Stations: a clearer count of shown and heard stations with a tap that explains it; the queries menu fits a phone.</p>
+      </description>
+    </release>
     <release version="2.0.1" date="2026-12-04" type="development">
       <description>
         <p>The map bar in one line on a phone, map search finds your own station, the message field the same everywhere.</p>

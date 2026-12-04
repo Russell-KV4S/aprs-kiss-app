@@ -112,7 +112,7 @@ TEXTS = {
     'no_messages': "Chưa có tin nhắn.",
     'pick_conversation': "Chọn một cuộc trò chuyện hoặc bắt đầu cuộc mới.",
     'no_stations': "Chưa nghe được đài nào.",
-    'stations_count': "Hiển thị / tất cả đã nghe (vô tuyến và internet)",
+    'stations_count': "Hiển thị / tất cả đã nghe (vô tuyến và internet)", "stations_of": '{n} / {total}', "stations_count_all": 'Đang hiện tất cả {n} trạm đã nghe (vô tuyến và internet).', "stations_count_why": 'Đang hiện {n} trên {total} trạm đã nghe. Số còn lại bị ẩn do tuổi (nút đồng hồ trên bản đồ), bộ lọc bản đồ, tìm kiếm hoặc nút quả địa cầu (trạm internet).',
     'no_stations_filter': "Không có đài nào khớp bộ lọc.",
     'no_stations_internet': "Tất cả {n} đài chỉ được nghe qua internet (APRS-IS). Nút quả địa cầu sẽ hiển thị chúng.",
     'filter': "Lọc đài",

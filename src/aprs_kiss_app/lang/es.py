@@ -16,7 +16,7 @@ TEXTS = {
     "state_pending": "esperando confirmación", "state_acked": "entregado", "state_rejected": "rechazado",
     "state_failed": "no entregado",
     "no_messages": "Aún no hay mensajes.", "pick_conversation": "Elige una conversación o empieza una nueva.",
-    "no_stations": "Aún no se ha oído ninguna estación.", "stations_count": "Mostradas / todas oídas (radio e internet)", "no_stations_filter": "Ninguna estación coincide con el filtro.", "no_stations_internet": "Las {n} estaciones son solo de internet (APRS-IS). El botón del globo las muestra.", "filter": "Filtrar", "last_heard": "oída", "ago": "hace {t}",
+    "no_stations": "Aún no se ha oído ninguna estación.", "stations_count": "Mostradas / todas oídas (radio e internet)", "stations_of": '{n} de {total}', "stations_count_all": 'Se muestran las {n} estaciones oídas (radio e internet).', "stations_count_why": 'Se muestran {n} de {total} estaciones oídas. El resto lo ocultan su antigüedad (botón del reloj en el mapa), el filtro del mapa, la búsqueda o el botón del globo (estaciones de internet).', "no_stations_filter": "Ninguna estación coincide con el filtro.", "no_stations_internet": "Las {n} estaciones son solo de internet (APRS-IS). El botón del globo las muestra.", "filter": "Filtrar", "last_heard": "oída", "ago": "hace {t}",
     "show_on_map": "Ver en el mapa", "send_message": "Enviar un mensaje", "close": "Cerrar",
     "my_position": "Mi posición", "centre_me": "Centrar en mi posición",
     "remote": "Estación", "path": "Vía digipeaters", "connect": "Conectar",
