@@ -66,9 +66,9 @@ class MessagesView(View):
         compact = self.app.compact
         # Writing: who to (a new message only), the text, then the way, the characters left and Send -
         # each on its own line, wide enough to read on a phone.
-        self.to = ft.TextField(label=self.t("to"), dense=not compact, visible=False,
+        self.to = ft.TextField(label=self.t("to"), dense=True, visible=False,
                                capitalization=ft.TextCapitalization.CHARACTERS)
-        self.text = ft.TextField(hint_text=self.t("text"), dense=not compact, on_submit=self._send,
+        self.text = ft.TextField(hint_text=self.t("text"), dense=True, on_submit=self._send,
                                  multiline=True, min_lines=1, max_lines=3, shift_enter=True,
                                  on_change=self._count)
         self.count = ft.Text(f"0/{MAX_TEXT}", size=12, color=ft.Colors.ON_SURFACE_VARIANT)

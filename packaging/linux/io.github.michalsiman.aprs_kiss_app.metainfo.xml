@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.0.1" date="2026-12-04" type="development">
+      <description>
+        <p>The map bar in one line on a phone, map search finds your own station, the message field the same everywhere.</p>
+      </description>
+    </release>
     <release version="2.0.0" date="2026-12-03" type="stable">
       <description>
         <p>The second big version: four quiet colour schemes and one message field on every screen, a much faster app on phones, a first-start assistant, backup and restore, search on the map and in Stations, 20 languages.</p>

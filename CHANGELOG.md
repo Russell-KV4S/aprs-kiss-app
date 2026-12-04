@@ -4,6 +4,16 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.0.1 – 2026-12-04 (beta)
+
+- **The map bar in one line on a phone**: its buttons are a little smaller on a narrow screen (40 instead of 48
+  points), so all eight fit a 360-point wide phone; on a computer they stay as they were.
+- **Map search finds your own station** too, and the number found sits inside the field, so *Nothing found* no
+  longer runs off the screen.
+- **The message field looks the same everywhere**: the terminal's field no longer has a typewriter font, and
+  Messages has the same height on a phone as everywhere else – one look in Messages, the chat, the terminal,
+  APRS Thursday, APRS OTA and GeoChat.
+
 ## 2.0.0 – 2026-12-03
 
 The second big version: everything of the betas 1.19.1–1.19.18, and more. In short:

@@ -215,10 +215,13 @@ class MapView(View):
         ]  # the muted map and the legend are in the map menu: the bar fits on a phone
         # The bar folds into one gear button (and stays folded next time) for those who want the whole map.
         self.fold_btn = ft.IconButton(on_click=self._toggle_tools)
+        if self.app.compact:
+            self._narrow_bar()  # 40 px a button: all eight in one line on a 360 px wide phone
         bar = ft.Row([self.fold_btn, *self.tools], tight=True, spacing=0, wrap=True, run_spacing=0)
         # under the bar, small: how many stations the map shows now
         self.count_text = ft.Text(size=11, color=ft.Colors.ON_SURFACE_VARIANT)
         self._count_points: list[tuple[float, float, str]] = []  # (lat, lon, call) of the stations put on the map
+        self._me_point: tuple[float, float, str] | None = None  # our own station on the map (searched too)
         self._view_at = (*center, self._zoom)
         self._map_size: tuple[float, float] | None = None
         # the weather around us: in the top right corner; under the bar while the bar is open (on a phone
@@ -240,14 +243,16 @@ class MapView(View):
         # searching the map: a field under the bar; the stations whose callsign (or object name) has the text
         self._search: str = ""  # the text searched for (3+ characters), "" = everything shown
         self._search_from: tuple[float, float, float] | None = None  # where the map was when the search opened
-        self.search_found = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        # the count found sits inside the field, at its right end: the box never runs off a narrow phone
+        self.search_found = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT, no_wrap=True)
         self.search_field = ft.TextField(hint_text=self.t("map_search_hint"), prefix_icon=ft.Icons.SEARCH,
-                                         dense=True, autofocus=True, width=270, height=40, text_size=14,
+                                         suffix=self.search_found,
+                                         dense=True, autofocus=True, width=280, height=40, text_size=14,
                                          content_padding=ft.Padding.symmetric(horizontal=8),
                                          capitalization=ft.TextCapitalization.CHARACTERS,
                                          on_change=self._search_changed, on_submit=self._search_changed)
         self.search_box = ft.Container(
-            ft.Row([self.search_field, self.search_found,
+            ft.Row([self.search_field,
                     ft.IconButton(ft.Icons.CLOSE, tooltip=self.t("close"), on_click=self._search_close)],
                    spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             bgcolor=ft.Colors.with_opacity(0.92, ft.Colors.SURFACE), border_radius=8,
@@ -880,6 +885,17 @@ class MapView(View):
     def _trail_min(self) -> int:
         minutes = int(self.engine.config.map_trail_min or 0)
         return minutes if minutes in self.TRAILS else 30
+
+    def _narrow_bar(self) -> None:
+        """The bar's buttons a little smaller on a phone (40 instead of 48 px), so it stays one line."""
+        for b in [self.fold_btn, *self.tools]:
+            if isinstance(b, ft.IconButton):
+                b.icon_size = 20
+                b.visual_density = ft.VisualDensity.COMPACT
+        for face in (self.trail_face, self.age_face, self.filter_face, self.source_btn.face):
+            if face is not None:
+                face.margin = 2
+                face.content.size = 20
 
     def _trails_btn(self) -> ft.Control:
         self.trail_items = {m: ft.PopupMenuItem(content=self._age_text(m), data=m,
@@ -1559,6 +1575,7 @@ class MapView(View):
             points = tuple((p[1], p[2]) for p in self.engine.my_track.get("track", ()) if now - p[0] <= trail_s)
             if len(points) >= 2:
                 trails.append(("\x00me", points, TRAIL_COLOR))
+        self._me_point = (*here, self.engine.status()["callsign"] or "") if here else None
         if here:
             wanted.append((self.engine.status()["callsign"] or self.t("my_position"), *here,
                            self._icon(conf.symbol[:1], conf.symbol[1:]), COLOR_ME, True, None, "me" if conf.map_tag_colors else None,
@@ -1938,7 +1955,9 @@ class MapView(View):
             self.app.update_shown()
             return
         self._set_search(text)
-        found = [(lat, lon) for lat, lon, call in self._count_points if text in call.upper()]
+        me = self._me_point  # our own station is searched too (it is on the map, always)
+        found = [(lat, lon) for lat, lon, call in [*self._count_points, *([me] if me else [])]
+                 if text in call.upper()]
         self.search_found.value = self.t("map_search_found", n=len(found)) if found else self.t("map_search_none")
         self.app.update_shown()
         if found:

@@ -34,7 +34,7 @@ TNC_PORT = 8011
 APP_PORT = 8770
 CDP_PORT = 9340
 DESK = (1300, 820, 1)
-PHONE = (412, 870, 2.5)
+PHONE = tuple(map(float, os.environ.get("SHOTS_PHONE", "412,870,2.5").split(",")))
 
 
 def free(port: int) -> None:

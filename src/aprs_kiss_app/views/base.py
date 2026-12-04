@@ -114,12 +114,23 @@ def send_button(tooltip: str, on_click) -> ft.IconButton:
                          style=ft.ButtonStyle(bgcolor=ft.Colors.PRIMARY, color=ft.Colors.ON_PRIMARY))
 
 
+def composer_field(field: ft.TextField) -> ft.TextField:
+    """The field a message is written in looks the same everywhere: the same height, font and lines."""
+    field.dense = True
+    field.text_style = None  # the app's font (the terminal's had its own monospace)
+    field.text_size = None
+    if field.multiline:
+        field.min_lines, field.max_lines = 1, 3
+    return field
+
+
 def composer(field: ft.TextField, tools: list | tuple = (), send: ft.Control | None = None,
              count: ft.Control | None = None) -> ft.Column:
     """Where a message is written, the same on every screen (as in Messages): the field across the whole width,
     under it a line with the icons on the left, the counter and the send button on the right. A field with a
     max_length gets its counter in that line instead of under the field."""
     field.expand = None  # in the column: as wide as the screen, not as tall
+    composer_field(field)
     if count is None and field.max_length:
         count = ft.Text(f"0/{field.max_length}", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
         field.counter = ft.Container(width=0, height=0)  # the field's own counter: hidden, it is in the line
