@@ -66,9 +66,18 @@ class BetaTest(unittest.TestCase):
             (folder / "update.json").write_text('{"last_check": NaN}', encoding="utf-8")
             self.assertEqual(updates.load(folder).last_check, 0.0)
 
-            with mock.patch.object(updates, "fetch_latest", return_value=("9.9.9", "https://x", "")) as fetch:
+            with mock.patch.object(updates, "fetch_latest", return_value=("9.9.9", "https://x", "https://x/a.apk")) as fetch:
                 updates.check(folder, now=2000.0)
                 updates.check(folder, now=1000.0)  # clock rolled back: re-check
+                self.assertEqual(fetch.call_count, 2)
+
+            # a new release seen before its Android package is uploaded: looked at again in 10 minutes
+            (folder / "update.json").unlink()
+            with mock.patch.object(updates, "fetch_latest", return_value=("9.9.9", "https://x", "")) as fetch:
+                updates.check(folder, now=100000.0)
+                updates.check(folder, now=100000.0 + 300)
+                self.assertEqual(fetch.call_count, 1)
+                updates.check(folder, now=100000.0 + updates.RECHECK_NO_APK + 1)
                 self.assertEqual(fetch.call_count, 2)
 
             with mock.patch.object(updates, "_get", return_value=[]):

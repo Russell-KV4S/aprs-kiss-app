@@ -23,6 +23,7 @@ LATEST_URL = "https://api.github.com/repos/michalsiman/aprs-kiss-app/releases/la
 ALL_URL = "https://api.github.com/repos/michalsiman/aprs-kiss-app/releases?per_page=20"  # with the betas
 RELEASES_URL = "https://github.com/michalsiman/aprs-kiss-app/releases/latest"
 CHECK_EVERY = 24 * 3600
+RECHECK_NO_APK = 600  # seconds: a release seen without its .apk is checked again soon
 TIMEOUT = 10
 
 
@@ -147,5 +148,9 @@ def check(folder: Path, force: bool = False, now: float | None = None, beta: boo
         state.error = str(err) or type(err).__name__
         _LOGGER.debug("Update check failed: %s", state.error)
     state.last_check = now
+    if not state.error and state.available and not state.apk_url:
+        # a new release without its Android package yet (the release job uploads it a moment later, or the
+        # Android build failed and runs again): looked at again in 10 minutes, not in a day
+        state.last_check = now - CHECK_EVERY + RECHECK_NO_APK
     save(folder, state)
     return state

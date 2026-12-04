@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.0.3" date="2026-12-04" type="development">
+      <description>
+        <p>Android update in the app fixed, map search across the width, own station in the map count, the same corners everywhere.</p>
+      </description>
+    </release>
     <release version="2.0.2" date="2026-12-04" type="development">
       <description>
         <p>Stations: a clearer count of shown and heard stations with a tap that explains it; the queries menu fits a phone.</p>

@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import flet as ft
 
+from . import theme
+
 ROW_HEIGHT = 48
 
 # Each screen's icon in a colour of its own (one colour each, calm shades that read on light and dark),
@@ -100,7 +102,7 @@ class RailItem:
     def __init__(self, icon, selected_icon, label: str, on_click, tint=None) -> None:
         self.plain, self.chosen_icon = icon, selected_icon or icon
         self.icon = ft.Icon(icon, color=tint)
-        self.pill = ft.Container(self.icon, width=56, height=32, border_radius=16, alignment=ft.Alignment.CENTER)
+        self.pill = ft.Container(self.icon, width=56, height=32, border_radius=theme.RADIUS, alignment=ft.Alignment.CENTER)
         self.text = ft.Text(label, size=12, text_align=ft.TextAlign.CENTER, max_lines=2,
                             overflow=ft.TextOverflow.ELLIPSIS)
         self.control = ft.Container(

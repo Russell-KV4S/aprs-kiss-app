@@ -1609,6 +1609,11 @@ class App:
         return st.apk_url if self.android and st.apk_url else st.url
 
     async def _open_release(self) -> None:
+        if self.android and not self.update_state.apk_url and not distribution.store_updates():
+            # the last check saw the release before its Android package was uploaded: asked again now
+            self.update_state = await asyncio.to_thread(updates.check, self.folder, True, None,
+                                                        self.engine.config.update_beta)
+            self._show_update()
         if self.android and self.update_state.apk_url and not distribution.store_updates():
             from . import update_ui  # noqa: PLC0415 - downloaded and installed by the app itself
 
@@ -2364,7 +2369,7 @@ class App:
                     ft.Row([ft.Icon(ft.Icons.MORE_HORIZ, color=ft.Colors.PRIMARY, size=18),
                             ft.Text(self.t("more"), color=ft.Colors.PRIMARY, weight=ft.FontWeight.W_500)],
                            spacing=8, tight=True, alignment=ft.MainAxisAlignment.CENTER),
-                    padding=ft.Padding.symmetric(horizontal=16, vertical=5), border_radius=20,
+                    padding=ft.Padding.symmetric(horizontal=16), height=32, border_radius=theme.RADIUS,  # as the outlined buttons beside it (compact density)
                     # centred in the phone's full-width column; on a computer as wide as its text
                     alignment=ft.Alignment.CENTER if self.compact else None,
                     border=ft.Border.all(1, ft.Colors.OUTLINE)),

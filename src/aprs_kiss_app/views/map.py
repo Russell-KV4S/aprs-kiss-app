@@ -13,7 +13,7 @@ import flet_map as fm
 from aprs_kiss_core import localwx, mapfilter, maptags, multiline, navigate, pktroute, radar, repeater, rfpaths, units
 from aprs_kiss_core.config import VERSION
 from aprs_kiss_core import locgrid
-from .. import iss_ui
+from .. import iss_ui, theme
 from aprs_kiss_core import routes as routes_mod
 
 from .. import nav_ui
@@ -243,20 +243,24 @@ class MapView(View):
         # searching the map: a field under the bar; the stations whose callsign (or object name) has the text
         self._search: str = ""  # the text searched for (3+ characters), "" = everything shown
         self._search_from: tuple[float, float, float] | None = None  # where the map was when the search opened
-        # the count found sits inside the field, at its right end: the box never runs off a narrow phone
         self.search_found = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT, no_wrap=True)
+        # the count found and the ✕ inside the field, at its right end; the field as wide as the screen on a phone
         self.search_field = ft.TextField(hint_text=self.t("map_search_hint"), prefix_icon=ft.Icons.SEARCH,
-                                         suffix=self.search_found,
-                                         dense=True, autofocus=True, width=280, height=40, text_size=14,
+                                         suffix_icon=ft.Row([self.search_found,
+                                                        ft.IconButton(ft.Icons.CLOSE, icon_size=20,
+                                                                      tooltip=self.t("close"),
+                                                                      visual_density=ft.VisualDensity.COMPACT,
+                                                                      on_click=self._search_close)],
+                                                       tight=True, spacing=0,
+                                                       vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                                         dense=True, autofocus=True, height=40, text_size=14,
                                          content_padding=ft.Padding.symmetric(horizontal=8),
                                          capitalization=ft.TextCapitalization.CHARACTERS,
                                          on_change=self._search_changed, on_submit=self._search_changed)
         self.search_box = ft.Container(
-            ft.Row([self.search_field,
-                    ft.IconButton(ft.Icons.CLOSE, tooltip=self.t("close"), on_click=self._search_close)],
-                   spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            self.search_field, width=None if self.app.compact else 420,
             bgcolor=ft.Colors.with_opacity(0.92, ft.Colors.SURFACE), border_radius=8,
-            padding=ft.Padding.only(left=6, right=2, top=4, bottom=4), visible=False)
+            padding=ft.Padding.all(4), visible=False)
         self.overlay = ft.Column([
             ft.Container(bar, bgcolor=ft.Colors.with_opacity(0.85, ft.Colors.SURFACE),
                          border_radius=8, padding=ft.Padding.symmetric(horizontal=2)),
@@ -275,7 +279,7 @@ class MapView(View):
                         ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=self.t("measure_close"),
                                       on_click=self._measure_clear)],
                        tight=True, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                bgcolor=ft.Colors.with_opacity(0.95, ft.Colors.SURFACE), border_radius=20,
+                bgcolor=ft.Colors.with_opacity(0.95, ft.Colors.SURFACE), border_radius=theme.RADIUS,
                 padding=ft.Padding.only(left=12, right=2), shadow=ft.BoxShadow(blur_radius=4, color=ft.Colors.with_opacity(0.3, ft.Colors.BLACK)),
             )], alignment=ft.MainAxisAlignment.CENTER),
             left=70, right=70, bottom=36, visible=False,
@@ -288,7 +292,7 @@ class MapView(View):
                         ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=self.t("path_close"),
                                       on_click=self._path_clear)],
                        tight=True, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                bgcolor=ft.Colors.with_opacity(0.95, ft.Colors.SURFACE), border_radius=20, expand=True,
+                bgcolor=ft.Colors.with_opacity(0.95, ft.Colors.SURFACE), border_radius=theme.RADIUS, expand=True,
                 padding=ft.Padding.only(left=12, right=2), shadow=ft.BoxShadow(blur_radius=4, color=ft.Colors.with_opacity(0.3, ft.Colors.BLACK)),
             )], alignment=ft.MainAxisAlignment.CENTER),
             left=70, right=70, bottom=84, visible=False,
@@ -302,19 +306,19 @@ class MapView(View):
         self.pause_btn = ft.Container(
             ft.Stack([self.back_ring, ft.Container(self.back_pause, alignment=ft.Alignment.CENTER, width=30, height=30)],
                      width=30, height=30),
-            padding=ft.Padding.only(left=4, right=6, top=6, bottom=6), border_radius=22,
+            padding=ft.Padding.only(left=4, right=6, top=6, bottom=6), border_radius=theme.RADIUS,
             tooltip=self.t("follow_pause_tip"), on_click=self._pause_follow,
         )
         self.back_btn = ft.Container(
             ft.Row([ft.Container(
                         ft.Row([ft.Icon(ft.Icons.MY_LOCATION, size=20, color=ft.Colors.ON_PRIMARY), self.back_text],
                                tight=True, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                        padding=ft.Padding.only(left=14, right=4, top=10, bottom=10), border_radius=22,
+                        padding=ft.Padding.only(left=14, right=4, top=10, bottom=10), border_radius=theme.RADIUS,
                         tooltip=self.t("follow_back_tip"), on_click=self._centre_me),
                     ft.Container(width=1, height=24, bgcolor=ft.Colors.with_opacity(0.35, ft.Colors.ON_PRIMARY)),
                     self.pause_btn],
                    tight=True, spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            bgcolor=ft.Colors.PRIMARY, border_radius=22,
+            bgcolor=ft.Colors.PRIMARY, border_radius=theme.RADIUS,
             shadow=ft.BoxShadow(blur_radius=6, color=ft.Colors.with_opacity(0.35, ft.Colors.BLACK)),
             left=8, bottom=40, visible=False,  # above the scale
         )
@@ -339,7 +343,7 @@ class MapView(View):
                         ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=self.t("nav_stop"),
                                       on_click=lambda _e: self.app.nav.stop())],
                        tight=True, spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                bgcolor=ft.Colors.with_opacity(0.95, ft.Colors.SURFACE), border_radius=16,
+                bgcolor=ft.Colors.with_opacity(0.95, ft.Colors.SURFACE), border_radius=theme.RADIUS,
                 padding=ft.Padding.only(left=12, right=2, top=4, bottom=4), on_click=self._nav_goal,
                 expand=True,  # as wide as the room between the margins, the text wrapping inside: never off the screen
                 shadow=ft.BoxShadow(blur_radius=6, color=ft.Colors.with_opacity(0.35, ft.Colors.BLACK)),
@@ -558,8 +562,13 @@ class MapView(View):
         self._draw_grid()
         self.app.update_shown()
 
+    def _me_counted(self) -> bool:
+        """Our own station is on the map too: counted (while searching, when its callsign has the text)."""
+        me = self._me_point
+        return bool(me) and (not self._search or self._search in me[2].upper())
+
     def _show_count(self) -> None:
-        self.count_text.value = self.t("map_count", n=len(self._count_points))
+        self.count_text.value = self.t("map_count", n=len(self._count_points) + self._me_counted())
 
     def _count_details(self, _e=None) -> None:
         """What is on the map now: how many points, how many callsigns (with and without the SSID; an object
@@ -586,7 +595,10 @@ class MapView(View):
             return ft.Container(row, padding=ft.Padding.symmetric(horizontal=8, vertical=6), border_radius=8,
                                 ink=True, on_click=go)
 
-        rows = [line(self.t("count_points"), str(len(points))),
+        if self._me_counted():  # ours counts as a point and a callsign; the nearest / furthest are the others
+            calls.add(self._me_point[2].upper())
+            bases.add(self._me_point[2].upper().split("-")[0])
+        rows = [line(self.t("count_points"), str(len(points) + self._me_counted())),
                 line(self.t("count_calls"), f"{len(calls)} ({self.t('count_no_ssid', n=len(bases))})")]
         if here and points:
             far = sorted(((distance_km(*here, p[0], p[1]), p) for p in points), key=lambda d: d[0])
@@ -1005,7 +1017,7 @@ class MapView(View):
         chips = {}
         for km, text in choices:
             chips[km] = ft.Container(
-                ft.Text(text, size=13), border_radius=14, alignment=ft.Alignment.CENTER,
+                ft.Text(text, size=13), border_radius=theme.RADIUS, alignment=ft.Alignment.CENTER,
                 padding=ft.Padding.symmetric(horizontal=10, vertical=5), width=50,
                 tooltip=f"{text} {units.current.unit}" if km else self.t("reach_any"),
                 on_click=lambda _e, k=km: pick(k))
@@ -1570,12 +1582,12 @@ class MapView(View):
         wanted.sort()  # a steady order: the list changes only where stations come, go or move
         self._draw_shapes(shapes)
         self._count_points = everywhere
+        self._me_point = (*here, self.engine.status()["callsign"] or "") if here else None
         self._show_count()
         if conf.map_trails:  # our own trail too, from the GPS
             points = tuple((p[1], p[2]) for p in self.engine.my_track.get("track", ()) if now - p[0] <= trail_s)
             if len(points) >= 2:
                 trails.append(("\x00me", points, TRAIL_COLOR))
-        self._me_point = (*here, self.engine.status()["callsign"] or "") if here else None
         if here:
             wanted.append((self.engine.status()["callsign"] or self.t("my_position"), *here,
                            self._icon(conf.symbol[:1], conf.symbol[1:]), COLOR_ME, True, None, "me" if conf.map_tag_colors else None,
@@ -2116,7 +2128,7 @@ class MapControls:
             self.compass,
         ], spacing=0, tight=True)
         self.control = ft.Container(column, bgcolor=ft.Colors.with_opacity(0.85, ft.Colors.SURFACE),
-                                    border_radius=self.SIZE // 2, right=8, bottom=22)
+                                    border_radius=theme.RADIUS, right=8, bottom=22)
         self.mode(heading_up)
 
     def mode(self, heading_up: bool) -> None:
@@ -2126,7 +2138,7 @@ class MapControls:
 
     def _button(self, content: ft.Control, tooltip: str, on_click) -> ft.Container:
         return ft.Container(content, width=self.SIZE, height=self.SIZE, alignment=ft.Alignment.CENTER,
-                            border_radius=self.SIZE // 2, tooltip=tooltip, on_click=on_click, ink=True)
+                            border_radius=theme.RADIUS, tooltip=tooltip, on_click=on_click, ink=True)
 
     async def _zoom_in(self, _e) -> None:
         await self.map.zoom_in()
