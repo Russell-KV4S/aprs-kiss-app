@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.2.0" date="2026-12-05" type="stable">
+      <description>
+        <p>Search in the Monitor (highlight every hit or show only the matching lines), APRS OTA log upload to QRZ Logbook and eQSL, a dark title bar with the dark look on Linux (X11), and the Packets tab fixed on a phone.</p>
+      </description>
+    </release>
     <release version="2.1.2" date="2026-12-05" type="development">
       <description><p>Linux: the window's title bar follows the app's dark or light look on X11 desktops such as Cinnamon.</p></description>
     </release>

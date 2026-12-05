@@ -4,6 +4,19 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.2.0 – 2026-12-05
+
+Stable version with everything of the betas 2.1.1–2.1.2:
+
+- **Monitor: search.** The magnifier opens a search field: every hit is highlighted, the arrows (or Enter) go from
+  one to the next (*2/10*), and the funnel shows only the lines with the text.
+- **APRS OTA log to QRZ Logbook and eQSL**: *Upload to QRZ* / *Upload to eQSL* in the log send the QSOs not there
+  yet, with the band you pick (2 m or 70 cm), and mark them. The login goes in *Settings › Online logbooks*
+  (QRZ needs a subscription with the Logbook API). Thanks to a contributor.
+- **Linux: the window's title bar dark with the dark look** on X11 desktops (Cinnamon, MATE, Xfce).
+- **Monitor › Packets on a phone**: the buttons as icons and the note on its own line – the note no longer runs
+  down the screen one letter a line.
+
 ## 2.1.2 – 2026-12-05 (beta)
 
 - **Linux: the window's title bar dark with the dark look** (X11 desktops such as Cinnamon, MATE, Xfce): the bar
