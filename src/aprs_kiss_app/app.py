@@ -28,7 +28,7 @@ from . import android_notify, ble_flet, charts, desktop_notify, nav_ui
 from aprs_kiss_core import connection, diskguard, startmode
 from aprs_kiss_core.config import SESSION_ONLY, VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
 
-from . import theme
+from . import theme, titlebar
 from aprs_kiss_core.engine import Engine, TransmitRefused
 
 from .about import show_about
@@ -1278,6 +1278,23 @@ class App:
         if mode != self.page.theme_mode:
             self.page.theme_mode = mode
             self.page.update()
+        self._title_bar()
+
+    def _title_bar(self) -> None:
+        """Linux on X11: the window manager's title bar dark or light with the app (Settings › Appearance).
+        At the start the window may not be listed yet: tried again for a few seconds."""
+        if self.mobile or getattr(self.page, "web", False) or not titlebar.usable():
+            return
+        mode = self.page.theme_mode
+        dark = True if mode == ft.ThemeMode.DARK else False if mode == ft.ThemeMode.LIGHT else None
+
+        async def go() -> None:
+            for _ in range(10):
+                if await asyncio.to_thread(titlebar.set_dark, dark):
+                    return
+                await asyncio.sleep(1)
+
+        self.page.run_task(go)
 
     def set_menu_hidden(self, hidden: bool) -> None:
         """From Settings (a computer): the menu behind ☰ or the rail, at once and saved."""
@@ -1314,6 +1331,7 @@ class App:
             self.page.dark_theme = theme.base(True, scheme, **self._look_extra())
         self.page.theme_mode = theme.theme_mode(mode, self._desktop_dark)
         self.page.update()
+        self._title_bar()
 
     def _update_status(self) -> None:
         st = self.engine.status()
