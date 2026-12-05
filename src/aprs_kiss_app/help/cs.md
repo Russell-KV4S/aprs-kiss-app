@@ -251,6 +251,9 @@ kopie (stejný rámec z více digipeaterů do 30 s), vysílání uzlů NODES, BE
 (RR, RNR, REJ). TAK a NET/ROM rámce (seznamy
 tras uzlů, síťové pakety) jsou dekódované.
 
+**Hledání** (lupa): hledaný text se zvýrazní ve všech řádcích, šipky (nebo Enter) skáčou z výskytu na výskyt
+a ukazují *2/10*; s **trychtýřem** se zobrazí jen řádky s hledaným textem. Na velikosti písmen nezáleží.
+
 Karta **Pakety**: každý přijatý a odeslaný rámec v surové podobě; klepnutím se ukáže pole po poli (cíl, zdroj, cesta,
 typ, PID, obsah) a **hex výpis**. **Uložit záznam (.pcap)** uloží posledních až 2 000 rámců pro **Wireshark** (ten
 AX.25 i APRS dekóduje) – hodí se pro hledání chyb a hlášení problémů. **Otevřít záznam** načte takový soubor zpět jen

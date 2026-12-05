@@ -29,6 +29,10 @@ class MonitorView(View):
 
     def build(self) -> ft.Control:
         self.paused = False
+        self.query = ""  # the text searched for, lower case ("" = no search)
+        self.only_hits = False  # True: only the lines with it; False: all lines, the hits highlighted
+        self.current: ft.Text | None = None  # the hit the arrows went to
+        self._typing = 0
         conf = self.engine.config
         self.filter = MonitorFilter(conf.monitor_dedupe, conf.monitor_quiet, conf.monitor_hide_s)
         self.lines = ft.ListView(expand=True, spacing=0, auto_scroll=True, auto_scroll_animation=0, padding=ft.Padding.all(8))
@@ -44,12 +48,29 @@ class MonitorView(View):
                              self._hide_s_changed)
         self.pause_btn = toggle(ft.Icons.PAUSE, ft.Icons.PLAY_ARROW, False, self.t("pause"), self._toggle)
         clear = ft.IconButton(ft.Icons.DELETE_SWEEP_OUTLINED, tooltip=self.t("clear"), on_click=self._clear)
+        # searching: the magnifier opens a field; the hits highlighted (arrows go from one to the next),
+        # or with the funnel only the lines with the text shown
+        self.search_btn = toggle(ft.Icons.SEARCH, ft.Icons.SEARCH, False, self.t("mon_search"), self._search_open)
+        self.search_field = ft.TextField(hint_text=self.t("mon_search"), prefix_icon=ft.Icons.SEARCH, dense=True,
+                                         expand=True, autofocus=True, on_change=self._search_changed,
+                                         on_submit=self._submit)
+        self.only_btn = toggle(ft.Icons.FILTER_ALT_OFF_OUTLINED, ft.Icons.FILTER_ALT, False,
+                               self.t("mon_search_only"), self._only_changed)
+        self.hits_text = ft.Text(color=ft.Colors.ON_SURFACE_VARIANT, size=13)
+        self.prev_btn = ft.IconButton(ft.Icons.KEYBOARD_ARROW_UP, tooltip=self.t("mon_search_prev"),
+                                      on_click=lambda _e: self._step(-1))
+        self.next_btn = ft.IconButton(ft.Icons.KEYBOARD_ARROW_DOWN, tooltip=self.t("mon_search_next"),
+                                      on_click=lambda _e: self._step(1))
+        self.search_row = ft.Row([self.search_field, ft.Container(self.hits_text, padding=ft.Padding.only(left=10, right=4)), self.prev_btn, self.next_btn, self.only_btn,
+                                  ft.IconButton(ft.Icons.CLOSE, tooltip=self.t("close"), on_click=self._search_close)],
+                                 spacing=0, visible=False, vertical_alignment=ft.CrossAxisAlignment.CENTER)
         # on a phone the six buttons fill the row: the hint gives way to them
         hint = ft.Text(self.t("monitor_hint"), color=ft.Colors.ON_SURFACE_VARIANT, expand=True,
                        visible=not self.app.compact)
         self.lines_box = ft.Column([
-            ft.Row([hint, self.internet, self.dedupe, self.quiet, self.hide_s, self.pause_btn, clear], spacing=0,
-                   alignment=ft.MainAxisAlignment.END),
+            ft.Row([hint, self.search_btn, self.internet, self.dedupe, self.quiet, self.hide_s, self.pause_btn, clear],
+                   spacing=0, alignment=ft.MainAxisAlignment.END),
+            self.search_row,
             ft.Container(ft.SelectionArea(self.lines), expand=True, border_radius=8,
                          bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
         ], expand=True)
@@ -162,11 +183,141 @@ class MonitorView(View):
         outgoing = " >> " in line[:12]
         internet = is_internet(line)
         color = ft.Colors.ORANGE if outgoing else (ft.Colors.BLUE_GREY if internet else None)
-        return ft.Text(line, font_family=MONO, size=12, color=color, no_wrap=False)
+        text = ft.Text(line, font_family=MONO, size=12, color=color, no_wrap=False, data=line)
+        if self.query and self.query in line.lower():
+            self._seq = getattr(self, "_seq", 0) + 1
+            text.key = ft.ScrollKey(f"hit{self._seq}")  # the arrows scroll to it
+            self._paint(text, False)
+        return text
+
+    def _paint(self, text: ft.Text, current: bool) -> None:
+        """The hits in the line marked: yellow, the one the arrows went to orange."""
+        line, low, q = text.data, text.data.lower(), self.query
+        mark = ft.TextStyle(bgcolor=ft.Colors.ORANGE_300 if current else ft.Colors.YELLOW_300, color=ft.Colors.BLACK)
+        spans, at = [], 0
+        while (i := low.find(q, at)) >= 0:
+            if i > at:
+                spans.append(ft.TextSpan(line[at:i]))
+            spans.append(ft.TextSpan(line[i:i + len(q)], style=mark))
+            at = i + len(q)
+        if at < len(line):
+            spans.append(ft.TextSpan(line[at:]))
+        text.value, text.spans = None, spans
+
+    # ─── searching ────────────────────────────────────────────────────────
+
+    def _hits(self) -> list[ft.Text]:
+        return [c for c in self.lines.controls if c.key is not None]
+
+    def _at(self, hits: list[ft.Text]) -> int:
+        """Where the current hit is among the hits, -1 when gone (controls equal by value: by identity)."""
+        return next((i for i, c in enumerate(hits) if c is self.current), -1)
+
+    def _search_open(self, _e=None) -> None:
+        if self.search_row.visible:
+            self._search_close()
+            return
+        self.search_row.visible = True
+        self.search_btn.selected = True
+        self._search_ui()
+        self.app.update_shown()
+        self.app.page.run_task(self.search_field.focus)
+
+    def _search_close(self, _e=None) -> None:
+        self.search_row.visible = False
+        self.search_btn.selected = False
+        self.search_field.value = ""
+        self.query = ""
+        self._research()
+
+    def can_back(self) -> bool:
+        return self.search_row.visible
+
+    def go_back(self) -> None:
+        self._search_close()
+
+    def _search_changed(self, e) -> None:
+        """Searched again a moment after the last key: 500 lines are not rebuilt for every letter."""
+        self._typing += 1
+        mine = self._typing
+
+        async def later() -> None:
+            await asyncio.sleep(0.3)
+            if mine == self._typing:
+                self.query = (e.control.value or "").strip().lower()
+                self._research()
+
+        self.app.page.run_task(later)
+
+    def _only_changed(self, _e) -> None:
+        self.only_hits = not self.only_hits
+        self.only_btn.selected = self.only_hits
+        self._research()
+
+    def _research(self) -> None:
+        self.current = None
+        if not self.paused:
+            self.lines.controls = self._all_lines()
+        else:  # paused: the lines on the screen stay, only marked again
+            for c in self.lines.controls:
+                c.key, c.spans, c.value = None, None, c.data
+                if self.query and self.query in c.data.lower():
+                    self._seq = getattr(self, "_seq", 0) + 1
+                    c.key = ft.ScrollKey(f"hit{self._seq}")
+                    self._paint(c, False)
+            if self.only_hits and self.query:
+                self.lines.controls = self._hits()
+        self._search_ui()
+        self.app.update_shown()
+
+    def _search_ui(self) -> None:
+        """The count of hits, the arrows only when highlighting; the list stays where the arrows went."""
+        found = self._hits() if self.query else []
+        hits = len(found)
+        browsing = bool(self.query) and not self.only_hits
+        at = self._at(found)
+        if at < 0:  # none yet, or dropped off the top of the list
+            self.current = None
+        self.hits_text.value = ((f"{at + 1}/{hits}" if self.current is not None
+                                 else self.t("mon_search_found", n=hits)) if self.query else "")
+        self.prev_btn.visible = self.next_btn.visible = browsing
+        self.prev_btn.disabled = self.next_btn.disabled = not hits
+        self.lines.auto_scroll = not (browsing and self.current is not None)
+
+    def _submit(self, _e) -> None:
+        """Enter goes to the next hit; the field keeps the keyboard for the next Enter."""
+        self._step(1)
+        self.app.page.run_task(self.search_field.focus)
+
+    def _step(self, by: int) -> None:
+        hits = self._hits()
+        if not hits or not self.query or self.only_hits:
+            return
+        if (at := self._at(hits)) >= 0:
+            self._paint(self.current, False)
+            at = (at + by) % len(hits)
+        else:  # the first arrow: up from the newest (the bottom) or down from the oldest
+            at = len(hits) - 1 if by < 0 else 0
+        target = self.current = hits[at]
+        self._paint(target, True)
+        self._search_ui()
+        self.app.update_shown()
+
+        async def scroll() -> None:
+            try:
+                await self.lines.scroll_to(scroll_key=target.key.value, duration=250)
+            except Exception:  # noqa: BLE001 - gone from the list meanwhile
+                pass
+
+        self.app.page.run_task(scroll)
 
     def on_event(self, kind, data) -> None:
         if kind == "monitor" and not self.paused and self._wanted(data["line"]):
-            capped_append(self.lines, self._line(data["line"]), LIMIT)
+            line = data["line"]
+            if not (self.query and self.only_hits and self.query not in line.lower()):
+                capped_append(self.lines, self._line(line), LIMIT)
+                if self.query and self.search_row.visible and self.query in line.lower():
+                    self._search_ui()
         if (kind == "monitor" and self.built and self.packets_box.visible and self.capture is None
                 and not self.paused and self.engine.packet_log.entries and not data["line"][12:17] == "[IS] "):
             capped_append(self.packets, self._packet_row(self.engine.packet_log.entries[-1]), PACKET_ROWS)
@@ -187,7 +338,10 @@ class MonitorView(View):
     def _all_lines(self) -> list[ft.Control]:
         source = self.engine.monitor if self.engine.config.monitor_internet else self.engine.monitor_rf
         self.filter.reset()
-        return [self._line(line) for line in source if self.filter.wanted(line)][-LIMIT:]
+        lines = [line for line in source if self.filter.wanted(line)]
+        if self.query and self.only_hits:
+            lines = [line for line in lines if self.query in line.lower()]
+        return [self._line(line) for line in lines[-LIMIT:]]
 
     def _internet_changed(self, e) -> None:
         """Saved like the map's choice; the lines already received are filtered again at once."""

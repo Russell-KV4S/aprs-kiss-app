@@ -257,6 +257,9 @@ same frame from more digipeaters within 30 s), the nodes' NODES, BEACON and ID b
 acknowledgements (RR, RNR, REJ). TAK and NET/ROM frames
 (the nodes' route lists, network packets) are decoded.
 
+**Search** (the magnifier): the text found is highlighted in every line, the arrows (or Enter) go from one hit to
+the next and show *2/10*; with the **funnel** only the lines with the text are shown. Capitals do not matter.
+
 The **Packets** tab: every frame received and sent, raw; a tap shows it field by field (destination, source, path,
 type, PID, contents) and as a **hex dump**. **Save capture (.pcap)** saves up to the last 2,000 frames for
 **Wireshark** (it decodes AX.25 and APRS) – handy for finding faults and reporting problems. **Open capture** loads

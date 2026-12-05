@@ -1,6 +1,7 @@
 NAME = 'Tiếng Việt'
 
 TEXTS = {
+    "mon_search": "Tìm", "mon_search_only": "Chỉ các dòng có chữ này", "mon_search_prev": "Trước", "mon_search_next": "Tiếp", "mon_search_found": "tìm thấy {n}",
     "logbook_section": "Nhật ký trực tuyến (QRZ, eQSL)", "logbook_hint": "Cho các nút tải lên trong nhật ký APRS OTA. QRZ: khóa truy cập API của sổ nhật ký (cần thuê bao QRZ). eQSL: thông tin đăng nhập; để trống người dùng = hô hiệu của bạn; biệt danh QTH chỉ khi tài khoản có nhiều.", "qrz_key": "Khóa API sổ nhật ký QRZ", "eqsl_user": "Người dùng eQSL", "eqsl_password": "Mật khẩu eQSL", "eqsl_nickname": "Biệt danh QTH eQSL (tùy chọn)", "ota_upload": "Tải lên {service}", "ota_upload_confirm": "Tải {n} QSO lên {service} với băng tần {band}? Chỉ tải các liên lạc thực hiện bằng vô tuyến trên băng đó.", "ota_upload_none": "{service}: không có gì mới để tải lên", "ota_upload_no_login": "Hãy nhập đăng nhập {service} trước: Cài đặt › Nhật ký trực tuyến", "ota_uploading": "{service}: đang tải lên…", "ota_upload_done": "{service}: đã tải {sent}, đã có {dup}, không được nhận {failed}",
     'monitor_hide_s': "Ẩn các xác nhận (RR, RNR, REJ)",
     'term_heard': "Nghe được trên packet",
