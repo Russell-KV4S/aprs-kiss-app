@@ -174,6 +174,9 @@ APRS messages through the **OTA** bot, which logs every contact on the website's
 - **The bell** in the header turns on new-op notifications for 12 hours (then it ends by itself): every 30 minutes the
   app asks (over the internet, not by radio, gentle on the bot) who is on the air and tells of an op you have not worked yet with a notification – in the background
   too. It goes by itself when the op ends or once you work it, so none are waiting in the morning.
+- **Upload to QRZ / eQSL** in the log sends the QSOs not yet there to your QRZ.com logbook (its API key; needs a
+  QRZ subscription) or to eQSL.cc, with the band you pick (2 m or 70 cm) – upload only contacts made by radio on
+  that band. Logins: Settings › *Online logbooks*. An uploaded QSO is marked *QRZ ✓* / *eQSL ✓*.
 - **The log** has *Export ADIF*: an .adi file for other logbooks (times in UTC, mode PKT, activity SIG APRSOTA;
   callsigns without the SSID, the band only when you pick *Band 2 m* – a QSO may have gone over the internet and the APRS frequency
   differs by region, so no frequency).

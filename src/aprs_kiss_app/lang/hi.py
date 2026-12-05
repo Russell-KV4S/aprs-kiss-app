@@ -1,6 +1,7 @@
 NAME = 'हिन्दी'
 
 TEXTS = {
+    "logbook_section": "ऑनलाइन लॉगबुक (QRZ, eQSL)", "logbook_hint": "APRS OTA लॉग के अपलोड बटनों के लिए। QRZ: लॉगबुक की API एक्सेस कुंजी (QRZ सदस्यता चाहिए)। eQSL: आपका लॉगिन; उपयोगकर्ता खाली = आपका कॉलसाइन; QTH उपनाम तभी जब खाते में कई हों।", "qrz_key": "QRZ लॉगबुक API कुंजी", "eqsl_user": "eQSL उपयोगकर्ता", "eqsl_password": "eQSL पासवर्ड", "eqsl_nickname": "eQSL QTH उपनाम (वैकल्पिक)", "ota_upload": "{service} पर अपलोड करें", "ota_upload_confirm": "{n} QSO को बैंड {band} के साथ {service} पर अपलोड करें? केवल उसी बैंड पर रेडियो से हुए संपर्क अपलोड करें।", "ota_upload_none": "{service}: अपलोड करने को कुछ नया नहीं", "ota_upload_no_login": "पहले अपना {service} लॉगिन भरें: सेटिंग्स › ऑनलाइन लॉगबुक", "ota_uploading": "{service}: अपलोड हो रहा है…", "ota_upload_done": "{service}: अपलोड {sent}, पहले से मौजूद {dup}, अस्वीकृत {failed}",
     'monitor_hide_s': "पावतियाँ छिपाएँ (RR, RNR, REJ)",
     'term_heard': "पैकेट पर सुने गए",
     'term_log': "हर कनेक्शन का टेक्स्ट फ़ाइल में सहेजें ({folder} में)",
