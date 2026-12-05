@@ -4,7 +4,7 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
-## Unreleased
+## 2.1.2 – 2026-12-05 (beta)
 
 - **Linux: the window's title bar dark with the dark look** (X11 desktops such as Cinnamon, MATE, Xfce): the bar
   drawn by the desktop follows the app's appearance, not only the desktop's theme.

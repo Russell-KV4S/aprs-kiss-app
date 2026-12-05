@@ -115,6 +115,9 @@
   </requires>
 
   <releases>
+    <release version="2.1.2" date="2026-12-05" type="development">
+      <description><p>Linux: the window's title bar follows the app's dark or light look on X11 desktops such as Cinnamon.</p></description>
+    </release>
     <release version="2.1.1" date="2026-12-05" type="development">
       <description><p>Monitor: search with highlighted hits or as a filter. The APRS OTA log uploads to QRZ Logbook and eQSL.</p></description>
     </release>
