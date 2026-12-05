@@ -79,12 +79,22 @@ class MonitorView(View):
         self.packets = ft.ListView(expand=True, spacing=0, auto_scroll=True, auto_scroll_animation=0,
                                    padding=ft.Padding.all(6))
         self.capture_note = ft.Text(size=12, color=ft.Colors.PRIMARY, expand=True)
-        self.live_btn = ft.TextButton(self.t("pk_live"), icon=ft.Icons.SENSORS, on_click=self._live, visible=False)
+        if self.app.compact:  # a phone: icons only, the note on its own line (else it is squeezed to a letter a line)
+            self.live_btn = ft.IconButton(ft.Icons.SENSORS, tooltip=self.t("pk_live"), on_click=self._live,
+                                          visible=False)
+            buttons = [self.live_btn,
+                       ft.IconButton(ft.Icons.SAVE_ALT, tooltip=self.t("pk_export"), on_click=self._export),
+                       ft.IconButton(ft.Icons.FOLDER_OPEN, tooltip=self.t("pk_open"), on_click=self._open)]
+            head = [ft.Row(buttons, spacing=0, alignment=ft.MainAxisAlignment.END), ft.Row([self.capture_note])]
+        else:
+            self.live_btn = ft.TextButton(self.t("pk_live"), icon=ft.Icons.SENSORS, on_click=self._live,
+                                          visible=False)
+            head = [ft.Row([self.capture_note, self.live_btn,
+                            ft.TextButton(self.t("pk_export"), icon=ft.Icons.SAVE_ALT, on_click=self._export),
+                            ft.TextButton(self.t("pk_open"), icon=ft.Icons.FOLDER_OPEN, on_click=self._open)],
+                           alignment=ft.MainAxisAlignment.END)]
         self.packets_box = ft.Column([
-            ft.Row([self.capture_note, self.live_btn,
-                    ft.TextButton(self.t("pk_export"), icon=ft.Icons.SAVE_ALT, on_click=self._export),
-                    ft.TextButton(self.t("pk_open"), icon=ft.Icons.FOLDER_OPEN, on_click=self._open)],
-                   alignment=ft.MainAxisAlignment.END),
+            *head,
             ft.Container(self.packets, expand=True, border_radius=8, bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
         ], expand=True, visible=False)
         self.tab = ft.SegmentedButton(
