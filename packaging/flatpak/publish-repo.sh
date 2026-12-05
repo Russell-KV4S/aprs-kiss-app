@@ -61,6 +61,7 @@ EOF
 cp "$HERE/site/index.html" site/index.html  # the app's web page
 cp "$HERE/site/flatpak.html" site/flatpak.html  # installing the Flatpak
 cp "$HERE/site/raspberry.html" site/raspberry.html  # the Raspberry Pi guide
+cp "$HERE/site/demo.mp4" "$HERE/site/demo.jpg" site/  # the demo video and its poster
 cp "$HERE/../raspberry/install.sh" site/pi.sh  # … and its one-command installer
 # our own domain (aprs.ok1sim.cz), when set: GitHub Pages keeps it in this file
 [ -f "$HERE/site/CNAME" ] && cp "$HERE/site/CNAME" site/CNAME

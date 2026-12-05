@@ -318,6 +318,14 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
 Pořízené se simulovaným TNC (`tests/fake_tnc.py --scene --tak`, `tools/screenshots.py`); kliknutím se
 zvětší. Řídí se motivem GitHubu, stejně jako aplikace: používá světlý nebo tmavý režim systému.
 
+### Video
+
+<p align="center"><a href="https://aprs.ok1sim.cz/demo.mp4"><img src="assets/demo-video.jpg" width="260" alt="Ukázkové video: APRS & Packet na telefonu"></a></p>
+
+Osmdesátisekundová prohlídka na telefonu (se simulovaným TNC, anglicky): živá mapa s ocásky, cesta paketu, zprávy,
+monitor, BBS přes packet, obrázek přes YAPP, APRS OTA, digipeater a tracker, který varuje před protijedoucím autem.
+[Přehrát video](https://aprs.ok1sim.cz/demo.mp4) (MP4, 14 MB).
+
 ### Na telefonu
 
 <table>

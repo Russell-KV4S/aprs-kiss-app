@@ -58,6 +58,9 @@
   .gallery figure { margin: 0; text-align: center; }
   .gallery img { width: 100%; border-radius: 18px; border: 1px solid var(--line); box-shadow: var(--shadow); }
   .gallery figcaption { margin-top: 8px; font-size: 14px; color: var(--muted); }
+  .video { display: grid; grid-template-columns: minmax(200px, 300px) 1fr; gap: 32px; align-items: center; margin-bottom: 36px; }
+  .video video { width: 100%; display: block; border-radius: 22px; border: 1px solid var(--line); box-shadow: var(--shadow); background: #000; }
+  .video p { color: var(--muted); font-size: 17px; margin: 0; }
   .desk { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 28px; }
   .desk img { width: 100%; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); }
   .desk figure { margin: 0; }
@@ -80,6 +83,8 @@
     .grid { grid-template-columns: repeat(2, 1fr); }
     .dl { grid-template-columns: repeat(2, 1fr); }
     .desk { grid-template-columns: 1fr; }
+    .video { grid-template-columns: 1fr; justify-items: center; }
+    .video video { max-width: 300px; }
     nav a.link { display: none; }
   }
   @media (max-width: 540px) {
@@ -148,6 +153,10 @@
   <section id="screens">
     <h2 data-t="screens">Screenshots</h2>
     <p class="sub" data-t="screens_sub">On a phone and on a computer, light or dark as your system is set.</p>
+    <div class="video">
+      <video src="demo.mp4" poster="demo.jpg" controls muted playsinline preload="none" width="300"></video>
+      <div><h3 data-t="video">The app in 80 seconds</h3><p data-t="video_p">A phone running the app with a simulated TNC: the live map with trails, the way a packet came, messages, the monitor, a BBS on packet, a picture over YAPP, APRS OTA, the digipeater, and the tracker that warns of a car coming towards you.</p></div>
+    </div>
     <div class="gallery" id="phones"></div>
     <div class="desk" id="desks"></div>
   </section>
@@ -188,6 +197,7 @@ const T = {
     title: "APRS and packet radio in one app",
     get: "Download – it's free", source: "Source code",
     features: "Features", features_sub: "Everything a radio amateur needs for APRS and packet radio – and a few things nobody else has.",
+    video: "The app in 80 seconds", video_p: "A phone running the app with a simulated TNC: the live map with trails, the way a packet came, messages, the monitor, a BBS on packet, a picture over YAPP, APRS OTA, the digipeater, and the tracker that warns of a car coming towards you.",
     screens: "Screenshots", screens_sub: "On a phone and on a computer, light or dark as your system is set.",
     download: "Download", download_sub: "Free and open source (MIT). New versions are offered by the app itself.",
     dl_android: "The APK – allow installing from your browser.", dl_windows: "Installer, or a ZIP to unpack anywhere.",
@@ -206,6 +216,7 @@ const T = {
     title: "APRS a packet rádio v jedné aplikaci",
     get: "Stáhnout – zdarma", source: "Zdrojový kód",
     features: "Funkce", features_sub: "Všechno, co radioamatér pro APRS a packet potřebuje – a pár věcí, které nikdo jiný nemá.",
+    video: "Aplikace za 80 sekund", video_p: "Telefon s aplikací a simulovaným TNC: živá mapa s ocásky, cesta paketu, zprávy, monitor, BBS přes packet, obrázek přes YAPP, APRS OTA, digipeater a tracker, který varuje před protijedoucím autem. Video je v angličtině.",
     screens: "Snímky obrazovky", screens_sub: "Na telefonu i na počítači, světlé nebo tmavé podle systému.",
     download: "Stažení", download_sub: "Zdarma a s otevřeným kódem (MIT). Nové verze nabídne aplikace sama.",
     dl_android: "Soubor APK – povol instalaci z prohlížeče.", dl_windows: "Instalátor, nebo ZIP k rozbalení kamkoli.",

@@ -322,6 +322,14 @@ Everything in the [CHANGELOG](CHANGELOG.md).
 Taken with the simulated TNC (`tests/fake_tnc.py --scene --tak`, `tools/screenshots.py`); click for
 full size. They follow your GitHub theme, and so does the app: it uses the system's light or dark mode.
 
+### Video
+
+<p align="center"><a href="https://aprs.ok1sim.cz/demo.mp4"><img src="assets/demo-video.jpg" width="260" alt="Demo video: APRS & Packet on a phone"></a></p>
+
+An 80-second tour on a phone (with the simulated TNC): the live map with trails, the way a packet came, messages,
+the monitor, a BBS on packet, a picture over YAPP, APRS OTA, the digipeater and the tracker warning of a car coming
+towards you. [Watch the video](https://aprs.ok1sim.cz/demo.mp4) (MP4, 14 MB).
+
 ### On a phone
 
 <table>
