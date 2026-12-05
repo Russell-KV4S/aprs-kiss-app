@@ -49,7 +49,7 @@ class UploadTest(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(self.dir.cleanup)
         self.config = Config(callsign="N0CALL-7", qrz_key="k", eqsl_password="p").validate()
         self.eng = Engine(self.config, pathlib.Path(self.dir.name))
-        self.eng.ota_log = [ota.qso(1000.0 + i, "chase", f"W{i}ABC") for i in range(5)]
+        self.eng.ota_log = [ota.qso(1000.0 + i, "chase", f"N{i}CALL") for i in range(5)]
 
     async def test_marked_and_not_sent_again(self):
         with mock.patch.object(logupload, "send_qrz", side_effect=["added", "duplicate", "added", "added", "added"]) as send:
