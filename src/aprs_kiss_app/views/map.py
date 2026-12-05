@@ -1507,9 +1507,10 @@ class MapView(View):
             label = st["callsign"] + (f" · {st['team']}" if st.get("team") else "")
             markers.append(fm.Marker(
                 coordinates=fm.MapLatitudeLongitude(st["lat"], st["lon"]), width=140, height=44,
-                content=ft.Semantics(ft.Column([dot, map_label(label, bold=True, opacity=0.6 if old else 1.0)],
-                                               spacing=2, tight=True,
-                                               horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                # content by name: Semantics' first positional argument is the tooltip (the marker drew grey)
+                content=ft.Semantics(content=ft.Column([dot, map_label(label, bold=True, opacity=0.6 if old else 1.0)],
+                                                       spacing=2, tight=True,
+                                                       horizontal_alignment=ft.CrossAxisAlignment.CENTER),
                                      label=f"TAK {label}")))
         self.tak_net.markers = markers
 
