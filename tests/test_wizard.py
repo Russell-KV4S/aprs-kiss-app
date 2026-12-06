@@ -74,5 +74,46 @@ class UsbGpsTest(unittest.TestCase):
         self.assertEqual((conf.gps_source, conf.gps_device), ("usb", "/dev/ttyACM0"))
 
 
+class ClosingTest(unittest.TestCase):
+    """Done and Skip close the assistant itself, not the newest open dialog: the update notice comes ten seconds
+    after the start and stayed open behind it, so Done closed that notice and the assistant stayed up."""
+
+    def setUp(self):
+        from aprs_kiss_app.app import App  # noqa: PLC0415
+
+        self.dialogs = []
+        page = types.SimpleNamespace(
+            update=lambda: None, run_task=lambda f, *a: None,
+            show_dialog=lambda d: (setattr(d, "open", True), self.dialogs.append(d)),
+            # Flet's pop_dialog: the newest dialog that is still open
+            pop_dialog=lambda: next((setattr(d, "open", False) for d in reversed(self.dialogs) if d.open), None))
+        self.app = fake_app(mobile=True)
+        self.app.page = page
+        self.app.close_dialog = lambda d: App.close_dialog(self.app, d)
+        self.app.show_dialog = page.show_dialog
+        self.wiz = wizard.Wizard(self.app)
+        self.wiz.dialog.update = lambda: None  # not on a page here
+        self.wiz.open()
+        self.notice = wizard.ft.SnackBar(wizard.ft.Text("update"))
+        page.show_dialog(self.notice)  # the update notice, over the assistant
+
+    def test_done(self):
+        import asyncio  # noqa: PLC0415
+
+        async def nothing(*_a):
+            return None
+
+        self.app.apply_config, self.app.build = nothing, lambda: None
+        self.app.select, self.app.has_view = lambda *a, **k: None, lambda _name: True
+        self.wiz.call.value, self.wiz.use_is.value = "N0CALL-7", False
+        asyncio.run(self.wiz._finish())
+        self.assertFalse(self.wiz.dialog.open)
+        self.assertTrue(self.notice.open)  # left alone: it closes by itself
+
+    def test_skip(self):
+        self.wiz._skip(None)
+        self.assertFalse(self.wiz.dialog.open)
+
+
 if __name__ == "__main__":
     unittest.main()
