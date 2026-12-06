@@ -4,6 +4,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.5.0 – 2026-12-06
+
+Stable version with the betas 2.4.1–2.4.2 below, and:
+
+- **Dialogs close reliably:** Close (and the like) closes the dialog even while a message bar is shown over it. Before,
+  it closed the message bar and the dialog stayed open; switching an ended object on in the object list could also
+  open the list twice.
+
 ## 2.4.2 – 2026-12-06 (beta)
 
 - **One station filter for the map and the station list:** a filter button on both screens with the same choices –

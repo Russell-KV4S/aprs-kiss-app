@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.5.0" date="2026-12-06" type="stable">
+      <description>
+        <p>One station filter shared by the map and the station list, TAK users in the station list, dialogs that close reliably, and MesNet fixes.</p>
+      </description>
+    </release>
     <release version="2.4.2" date="2026-12-06" type="development">
       <description>
         <p>One station filter shared by the map and the station list (sources and types), TAK users in the station list, and the first start assistant closes reliably.</p>
