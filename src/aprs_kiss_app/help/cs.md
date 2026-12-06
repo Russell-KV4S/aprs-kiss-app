@@ -253,7 +253,11 @@ V nabídce se vybírá chat; 👤+ založí chat se stanicí; 👥 ukáže slyš
 tvůj lokátor do CQ. Rámce MesNet jsou obyčejné AX.25, takže vše obstará TNC: **1200 Bd FM** (např. 144,650 MHz) nebo
 **300 Bd na KV** s TNC, které 300 Bd umí (Direwolf, 7,043 MHz USB) – co používáš, nastavíš v ⋮. Robustní režim 62 Bd
 a přenos souborů jsou jen v HAM Radio Control (nabídnutý soubor se odmítne a chat to oznámí). Experimentální, stejně
-jako provoz sám.
+jako provoz sám. Na KV může HAM Radio Control při slabém signálu zpomalit na 150 Bd nebo robustní režim, který TNC
+nepřijme: protistanice by si pro chat s tebou měla nastavit pevných 300 Bd.
+
+*Nezávislá implementace podle technického manuálu MesNet: IA5KRO ji nevyvíjel ani neschválil. Kompatibilita s HAM
+Radio Control je bez jakékoli záruky. MesNet a HAM Radio Control jsou dílem IA5KRO Alessandra.*
 
 ## Soubory
 

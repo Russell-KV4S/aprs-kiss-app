@@ -285,5 +285,9 @@ class MesnetPanel:
 
     def _about(self, _e) -> None:
         self.app.show_dialog(ft.AlertDialog(
-            title=ft.Text("MesNet"), content=ft.Container(ft.Text(self.t("mn_about"), size=13), width=480),
+            title=ft.Text("MesNet"),
+            content=ft.Container(ft.Column([
+                ft.Text(self.t("mn_about"), size=13), ft.Text(self.t("mn_hf_tip"), size=13),
+                ft.Text(self.t("mn_disclaimer"), size=12, italic=True, color=ft.Colors.ON_SURFACE_VARIANT),
+            ], tight=True, spacing=10, scroll=ft.ScrollMode.AUTO), width=480),
             actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())]))

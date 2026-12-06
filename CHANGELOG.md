@@ -4,6 +4,11 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **MesNet**: the app says that its MesNet chat is an independent implementation, not developed or endorsed by IA5KRO,
+  with compatibility "as is" (agreed with the author); a tip for HF – the other station should set a fixed 300 Bd.
+
 ## 2.2.2 – 2026-12-06 (beta)
 
 - **MesNet chat** (*Chat › MesNet*), compatible with the MesNet mode of HAM Radio Control by IA5KRO: private messages

@@ -260,7 +260,12 @@ The menu picks the chat; 👤+ starts one with a station; 👥 lists the station
 *Announce me* sends your locator to CQ. MesNet frames are plain AX.25, so the TNC does it: **1200 Bd FM** (e.g.
 144.650 MHz) or **300 Bd on HF** with a TNC that does 300 Bd (Direwolf, 7.043 MHz USB) – set which in ⋮. The robust
 62-baud mode and file transfer are only in HAM Radio Control (a file offered is declined, and said in the chat).
-Experimental, like the mode itself.
+Experimental, like the mode itself. On HF HAM Radio Control may slow down to 150 Bd or a robust mode on weak
+signals, which a TNC cannot receive: the other station should set a fixed 300 Bd for its chat with you.
+
+*An independent implementation, written from the MesNet technical manual: not developed or endorsed by IA5KRO.
+Compatibility with HAM Radio Control is provided as is, without any guarantee. MesNet and HAM Radio Control are by
+IA5KRO Alessandro.*
 
 ## Files
 

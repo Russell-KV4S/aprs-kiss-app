@@ -157,3 +157,12 @@ class EngineMesNetTest(unittest.IsolatedAsyncioTestCase):
         await engine.mesnet.send_text("CQ", "hello")
         self.assertEqual(sent[0].info, b"\x1eM\x02\x00hello")
         self.assertIn("mesnet", engine._state())
+
+
+class AckFormsTest(unittest.TestCase):
+    def test_two_three_four_byte_acks_and_extra_bytes(self):
+        self.assertEqual(mesnet.parse(b"\x1eA\x05"), {"type": "A", "id": 5, "report": None})
+        self.assertEqual(mesnet.parse(b"\x1eA\x05\xfb")["report"], -5)
+        self.assertEqual(mesnet.parse(b"\x1eA\x05\x0c\x01")["report"], 12)  # with the flags byte
+        m = mesnet.parse(b"\x1eM\x01\x82hi")  # an unknown flag (bit 7): ignored
+        self.assertEqual((m["text"], m["ack"]), ("hi", True))
