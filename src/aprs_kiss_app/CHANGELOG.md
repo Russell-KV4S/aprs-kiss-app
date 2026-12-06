@@ -4,6 +4,11 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **MesNet has its own line in the menu** (under Packet Radio, after Chat), with the count of unread messages – it
+  was a tab of the Chat screen, easy to miss.
+
 ## 2.3.0 – 2026-12-06
 
 Stable version with everything of the betas 2.2.1–2.2.2:

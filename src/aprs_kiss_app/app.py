@@ -45,6 +45,7 @@ from .views.tak import TakView
 from . import shared
 from .views.bulletins import BulletinsView
 from .views.chat import ChatView
+from .views.mesnet import MesnetView
 from .views.files import FilesView, size_text
 from .views.map import MapView
 from .views.messages import MessagesView
@@ -58,14 +59,14 @@ from .views.winlink import WinlinkView
 
 _LOGGER = logging.getLogger(__name__)
 
-VIEWS = [MapView, MessagesView, BulletinsView, ThursdayView, OtaView, StationsView, TerminalView, ChatView, FilesView, WinlinkView, MonitorView, BbsView,
+VIEWS = [MapView, MessagesView, BulletinsView, ThursdayView, OtaView, StationsView, TerminalView, ChatView, MesnetView, FilesView, WinlinkView, MonitorView, BbsView,
          TakView, SettingsView]
 # With BBS SERVER on the app is only the BBS; the monitor stays to see what the radio hears.
 BBS_VIEWS = [BbsView, MonitorView, SettingsView]
 TAK_VIEWS = [TakView, MonitorView, SettingsView]
 # The menu in sections: APRS, packet radio, then the settings (a heading each on a phone, a gap on a computer).
 SECTIONS = {"map": "aprs", "messages": "aprs", "bulletins": "aprs", "thursday": "aprs", "ota": "aprs", "stations": "aprs",
-            "terminal": "packet", "chat": "packet", "files": "packet", "winlink": "packet", "monitor": "packet", "bbs": "packet",
+            "terminal": "packet", "chat": "packet", "mesnet": "packet", "files": "packet", "winlink": "packet", "monitor": "packet", "bbs": "packet",
             "tak": "packet", "settings": "app"}
 # APRS screens used now and then: under "More" in the menu, with two dialogs (who hears me, our objects)
 MORE_KEYS = ("bulletins", "thursday", "ota")
@@ -1398,8 +1399,13 @@ class App:
             # on the plain and the selected icon: the count stays while Messages is open, until they are read
             self.rail_items["messages"].set_badge(badge)
             self.drawer_rows["messages"].set_badge(badge)  # a pill at the right of the row
-            total = (messages.unread_total if messages.unread else 0) + ota_new
+            mesnet_new = self.view("mesnet").unread_total if self.has_view("mesnet") else 0
+            total = (messages.unread_total if messages.unread else 0) + ota_new + mesnet_new
             self.menu_btn.badge = str(total) if total else None  # the menu is closed on a phone: shown on ☰
+        if self.has_view("mesnet") and "mesnet" in self.rail_items:
+            n = self.view("mesnet").unread_total
+            self.rail_items["mesnet"].set_badge(str(n) if n else None)
+            self.drawer_rows["mesnet"].set_badge(str(n) if n else None)
         more_new = ota_new
         for key, new in (("bulletins", 0 if self.current_key == "bulletins" or not self.has_view("bulletins")
                           else self.engine.bulletins_unread()), ("ota", ota_new)):
@@ -2078,8 +2084,7 @@ class App:
             return
         text = m.get("text") or m.get("file") or ""
         title = f"MesNet · {m['from']}" + ("" if direct else f" → {chat}")
-        looking = self.has_view("chat") and self.current_key == "chat" and self.view("chat").mesnet.shown \
-            and self.view("chat").mesnet.chat == chat
+        looking = self.current_key == "mesnet" and self.view("mesnet").panel.chat == chat
         if looking and not self._away():
             return
         self.sounds.play("message")
@@ -2123,9 +2128,9 @@ class App:
         android_notify.cancel(android_notify.OTA_MSG_ID)
         key, call = pending
         if key == "mesnet":
-            if self.has_view("chat"):
-                self.select("chat")
-                self.view("chat").show_mesnet(call)
+            if self.has_view("mesnet"):
+                self.select("mesnet")
+                self.view("mesnet").open_chat(call)
             return
         if not self.has_view(key):
             return

@@ -42,7 +42,7 @@ Any setting is quickly found with **Search settings** at the top of Settings (e.
 
 The screens are in two tinted sections: **APRS** (Map, Messages, Stations and **More**: Bulletins, APRS Thursday, APRS OTA,
 *Who hears me*, *Network analysis* and *My APRS objects*) and **Packet
-Radio** (Terminal, Chat, Files, Monitor, BBS SERVER, TAK). Settings is always last. On a phone the menu slides in with
+Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is always last. On a phone the menu slides in with
 ☰; on a computer it is the bar on the left (it can hide behind ☰ there too: *Settings › App*).
 
 ## The map
@@ -254,7 +254,10 @@ of its own, the app rings and tells you.
 Plain text to CQ, QST, ALL or your callsign – everybody on the frequency hears it. A place or a locator can be sent
 from the map's menu.
 
-**MesNet** (the second tab) is the chat mode of HAM Radio Control by IA5KRO: **private messages** with delivery
+
+## MesNet
+
+The chat mode of HAM Radio Control by IA5KRO: **private messages** with delivery
 confirmation (✓✓; repeated up to three times, a red mark to send again), **groups** (⋮ › *Join a group*) and **CQ**.
 The menu picks the chat; 👤+ starts one with a station; 👥 lists the stations heard, with their locators. ⋮ ›
 *Announce me* sends your locator to CQ. MesNet frames are plain AX.25, so the TNC does it: **1200 Bd FM** (e.g.

@@ -22,7 +22,11 @@ class MesnetPanel:
         self.view, self.app, self.engine, self.t = view, view.app, view.engine, view.t
         self.net: mesnet.MesNet = self.engine.mesnet
         self.chat = "CQ"
-        self.shown = False  # the MesNet tab is the one on screen
+
+    @property
+    def shown(self) -> bool:
+        """The MesNet screen is the one on screen."""
+        return self.app.current_key == "mesnet"
 
     def build(self) -> ft.Control:
         t = self.t
@@ -163,12 +167,10 @@ class MesnetPanel:
         self.picker.value = self.chat
         self._menu()
 
-    def show(self, on: bool) -> None:
-        self.shown = on
-        if on:
-            self.net.read(self.chat)
-            self._hint()
-            self._refresh_picker()
+    def show(self) -> None:
+        self.net.read(self.chat)
+        self._hint()
+        self._refresh_picker()
 
     def open_chat(self, chat: str) -> None:
         self.chat = chat.upper()

@@ -299,7 +299,7 @@ def out(name, lang, theme) -> Path:
 
 # the rail has a gap above each section (packet radio, settings)
 RAIL = {"map": 52, "messages": 116, "stations": 181, "more": 246, "terminal": 344,
-        "chat": 409, "files": 474, "winlink": 539, "monitor": 604, "bbs": 669, "tak": 734}
+        "chat": 409, "mesnet": 474, "files": 539, "winlink": 604, "monitor": 669, "bbs": 734, "tak": 799}
 MORE_TOP, MORE_STEP = 331, 48  # the More menu's first line and the step between lines
 MORE_ITEM = {"bulletins": 0, "thursday": 1, "ota": 2, "hearing": 3, "network": 4, "objects": 5}  # the rail's More menu, in its order
 
@@ -630,7 +630,7 @@ async def schemes(lang) -> None:
 
 # the menu has headings (APRS, Packet radio) and a line above the settings
 DRAWER = {"messages": 186, "stations": 234, "more": 282, "bulletins": 330, "terminal": 370, "chat": 418,
-          "files": 466, "winlink": 514, "monitor": 562, "tak": 610, "settings": 672, "help": 720}
+          "mesnet": 466, "files": 514, "winlink": 562, "monitor": 610, "tak": 658, "settings": 720, "help": 768}
 MORE_OPEN = 5 * 48  # More opened (it stays open while a screen under it is chosen): the rows below move down
 
 
