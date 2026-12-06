@@ -151,6 +151,7 @@ class Engine:
         self.aprsfi_synced = 0.0  # message history last fetched from aprs.fi (0: never)
         self._aprsfi_asked: dict[str, float] = {}  # "" (all) or a conversation: when last asked by itself
         self._aprsfi_fails = 0
+        self.aprsfi_error = ""  # why the last fetch from aprs.fi failed ("" after one that worked): shown to the user
         self._aprsfi_lock = asyncio.Lock()
         self.messages: deque[dict[str, Any]] = deque(maxlen=MESSAGE_HISTORY)
         self.monitor: deque[str] = deque(maxlen=MONITOR_LINES)
@@ -2001,7 +2002,7 @@ class Engine:
     async def _aprsfi_quietly(self, conversation: str) -> None:
         try:
             await self.sync_aprsfi(conversation, everything=not conversation)
-        except aprsfi.AprsFiError as err:
+        except aprsfi.AprsFiError as err:  # logged, and shown under the aprs.fi link (its terms: tell the user)
             _LOGGER.warning("Message history from aprs.fi: %s", err)
 
     async def sync_aprsfi(self, conversation: str = "", everything: bool = True) -> int:
@@ -2027,13 +2028,20 @@ class Engine:
                     await ask(self._aprsfi_partners(found, own, conversation))
                 if conversation and conversation not in own:
                     await ask([conversation])  # alone: ours to it are not crowded out by other conversations
-            except aprsfi.AprsFiError:
+            except aprsfi.AprsFiError as err:
                 self._aprsfi_fails = min(self._aprsfi_fails + 1, 6)
+                self._aprsfi_state(str(err))
                 raise
             self._aprsfi_fails = 0
+            self._aprsfi_state("")
             if str(self.me) != me or self.config.aprsfi_key != key:
                 return 0  # the settings changed while we asked
             return self._aprsfi_merge(found, everything)
+
+    def _aprsfi_state(self, error: str) -> None:
+        if error != self.aprsfi_error:
+            self.aprsfi_error = error
+            self._emit("aprsfi_state", {"error": error})
 
     def _aprsfi_partners(self, found: list[dict[str, Any]], own: list[str], skip: str) -> list[str]:
         """The stations talked with lately (here, or on another device as the answer shows), newest first: one

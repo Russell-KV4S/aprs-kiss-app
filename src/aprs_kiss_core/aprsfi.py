@@ -26,6 +26,7 @@ SITE = "https://aprs.fi/"
 ACCOUNT = "https://aprs.fi/account/"
 VIA = "aprs.fi"  # how a message fetched from there is marked
 PER_REQUEST = 10  # callsigns aprs.fi takes in one request
+TIMEOUT = 6  # seconds: aprs.fi answers in tens of milliseconds and asks for a timeout of a few seconds
 MAX_OWN = 20
 SAME_SECONDS = 15 * 60  # the same text between the same two within this time: one message (retries, other iGates)
 _ACK = re.compile(r"(ack|rej)[A-Za-z0-9}]{1,6}")
@@ -83,7 +84,7 @@ def fetch(calls: list[str], key: str, user_agent: str) -> list[dict[str, Any]]:
                                     "format": "json"})
     req = urllib.request.Request(f"{URL}?{query}", headers={"User-Agent": user_agent})
     try:
-        with urllib.request.urlopen(req, timeout=15, context=_tls()) as resp:  # noqa: S310 - a fixed https address
+        with urllib.request.urlopen(req, timeout=TIMEOUT, context=_tls()) as resp:  # noqa: S310 - a fixed https address
             payload = json.loads(resp.read(1_000_000).decode("utf-8", "replace"))
     except (OSError, ValueError) as err:
         raise AprsFiError(str(err).replace(key, "…") or type(err).__name__) from None
