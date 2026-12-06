@@ -2,7 +2,7 @@ import unittest
 
 from aprs_kiss_core import mapfilter
 from aprs_kiss_core.config import Config
-from aprs_kiss_core.mapfilter import is_moving, is_road, is_weather, shown
+from aprs_kiss_core.mapfilter import is_moving, is_road, is_weather, shown, source_shown, sources_of, type_of
 from aprs_kiss_core.station import _track
 
 NOW = 1_000_000.0
@@ -52,13 +52,13 @@ class KindsTest(unittest.TestCase):
 
 
 class ShownTest(unittest.TestCase):
-    def test_no_filter_shows_all_and_kinds_add_up(self):
+    def test_nothing_hidden_shows_all_and_types_hide(self):
         house = station(symbol_table="/", symbol="-")
         wx = station(symbol_table="/", symbol="_")
         crash = station(symbol_table="\\", symbol="'")
-        self.assertTrue(shown(house, set(), NOW))
-        self.assertEqual([shown(x, {"weather"}, NOW) for x in (house, wx, crash)], [False, True, False])
-        self.assertEqual([shown(x, {"weather", "road"}, NOW) for x in (house, wx, crash)], [False, True, True])
+        self.assertEqual([shown(x, set(), NOW) for x in (house, wx, crash)], [True, True, True])
+        self.assertEqual([shown(x, {"weather"}, NOW) for x in (house, wx, crash)], [True, False, True])
+        self.assertEqual([shown(x, {"weather", "road"}, NOW) for x in (house, wx, crash)], [True, False, False])
 
     def test_objects_shown_or_hidden(self):
         house = station(symbol_table="/", symbol="-")
@@ -66,14 +66,57 @@ class ShownTest(unittest.TestCase):
         repeater_obj = station(symbol_table="/", symbol="r", object_of="OK1ABC", comment="145.600MHz T088 -060")
         self.assertEqual([shown(x, set(), NOW) for x in (house, event)], [True, True])
         self.assertEqual([shown(x, set(), NOW, objects=False) for x in (house, event)], [True, False])
-        self.assertFalse(shown(repeater_obj, {"repeater"}, NOW, objects=False))  # hidden whatever the kinds
+        self.assertFalse(shown(repeater_obj, set(), NOW, objects=False))  # hidden whatever its type
         self.assertEqual(mapfilter.join(mapfilter.parse("object,weather")), "weather")  # 1.12.2's kind: dropped
 
-    def test_config_keeps_only_known_kinds(self):
+    def test_config_keeps_only_known_names(self):
         self.assertEqual(mapfilter.join(mapfilter.parse("road, weather,bogus")), "weather,road")
-        conf = Config(callsign="OK1ABC", map_filters="moving,xyz")
+        conf = Config(callsign="OK1ABC", hidden_types="other,xyz,weather", hidden_sources="is,igate,tak_net")
         conf.validate()
-        self.assertEqual(conf.map_filters, "moving")
+        self.assertEqual((conf.hidden_types, conf.hidden_sources), ("weather,other", "igate,tak_net"))
+
+
+class TypeTest(unittest.TestCase):
+    def test_one_type_each_in_order(self):
+        self.assertEqual(type_of(station(symbol_table="\\", symbol="'"), NOW), "road")
+        self.assertEqual(type_of(station(symbol_table="/", symbol="_", speed=40.0), NOW), "weather")  # not moving
+        self.assertEqual(type_of(station(symbol_table="/", symbol="r"), NOW), "repeater")
+        self.assertEqual(type_of(station(symbol_table="/", symbol="#"), NOW), "digi")
+        self.assertEqual(type_of(station(symbol_table="I", symbol="&"), NOW), "digi")  # an iGate (overlay I)
+        self.assertEqual(type_of(station(symbol_table="/", symbol=">", speed=50.0), NOW), "moving")
+        self.assertEqual(type_of(station(symbol_table="/", symbol="-"), NOW), "other")
+        self.assertEqual(type_of(station(symbol_table="/", symbol="-", first_heard=NOW - 60), NOW), "other")  # new
+        self.assertIsNone(type_of({"call": "ALPHA", "tak": {"net": True}}, NOW))  # a TAK user: no type
+
+    def test_tak_users_not_hidden_by_type(self):
+        self.assertTrue(shown({"call": "ALPHA", "tak": {"net": True}}, set(mapfilter.TYPES), NOW))
+
+
+class SourceTest(unittest.TestCase):
+    def test_sources(self):
+        self.assertEqual(sources_of(station(last_rf=NOW)), {"rf"})
+        self.assertEqual(sources_of(station(last_rf=NOW, gated_by="OK1IGT")), {"igate"})
+        self.assertEqual(sources_of(station(last_is=NOW)), {"is"})
+        self.assertEqual(sources_of(station(last_rf=NOW, last_is=NOW)), {"rf", "is"})
+        self.assertEqual(sources_of({"tak": {"net": True}}), {"tak_net"})
+        self.assertEqual(sources_of({"tak": {"via": "N0CALL-7"}}), {"tak_rf"})
+
+    def test_shown_while_any_source_is(self):
+        both = station(last_rf=NOW, last_is=NOW)
+        self.assertTrue(source_shown(both, {"rf"}))  # still on APRS-IS
+        self.assertFalse(source_shown(both, {"rf"}, internet=False))
+        self.assertFalse(source_shown(station(last_is=NOW), set(), internet=False))
+        self.assertTrue(source_shown(station(last_rf=NOW, gated_by="OK1IGT"), {"rf"}))
+        self.assertFalse(source_shown({"tak": {"net": True}}, {"tak_net"}))
+
+
+class OldFilterTest(unittest.TestCase):
+    def test_show_only_becomes_hide_the_rest(self):
+        conf = Config.from_dict({"map_filters": "weather,repeater"}).validate()
+        self.assertEqual(conf.hidden_types, "road,digi,moving,other")
+        self.assertEqual(conf.map_filters, "")
+        self.assertEqual(Config.from_dict({"map_filters": "weather", "hidden_types": ""}).validate().hidden_types, "")
+        self.assertEqual(Config.from_dict({}).validate().hidden_types, "")
 
 
 if __name__ == "__main__":

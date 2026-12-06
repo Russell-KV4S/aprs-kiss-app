@@ -38,8 +38,8 @@ class RepeaterTest(unittest.TestCase):
         r = e("OK0ABC", comment="Repeater Praha")
         self.assertTrue(is_repeater(r))
         self.assertIsNone(label(r))
-        self.assertTrue(shown(r, {"repeater"}, 0))
-        self.assertFalse(shown(e("OK1ABC", "/", "-"), {"repeater"}, 0))
+        self.assertFalse(shown(r, {"repeater"}, 0))  # repeaters hidden: this one too
+        self.assertTrue(shown(e("OK1ABC", "/", "-"), {"repeater"}, 0))
 
 
 if __name__ == "__main__":

@@ -24,6 +24,7 @@ from ..declutter import label_size, from_px, spread, spreads, to_px
 from .map_source import MapSourceButton, _label
 from . import objects as objects_ui
 from .hearing import open_hearing
+from .stationfilter import passes
 from .base import (STAY_WIDTH, View, bearing, bearing_deg, check_item, clock, distance_km, distance_text, menu_line, stay_item, toggle,
                    walkie_talkie)
 
@@ -977,115 +978,14 @@ class MapView(View):
             self.app.view("stations").force()
         self.app.update_shown()
 
-    # ─── filters: only weather stations, moving stations, repeaters, road incidents (any mix); objects on or off ─────
-
-    FILTER_ICONS = {"weather": ft.Icons.THUNDERSTORM_OUTLINED, "moving": ft.Icons.DIRECTIONS_CAR_OUTLINED,
-                    "repeater": ft.Icons.CELL_TOWER, "road": ft.Icons.WARNING_AMBER_ROUNDED}
+    # ─── the station filter (shared with the station list: views/stationfilter.py) ─────
 
     def _filter_btn(self) -> ft.Control:
-        # one line each (the explanation in brackets does not fit a phone's menu); a box each, the menu stays open
-        self.filter_items, self.filter_boxes = {}, {}
-        for kind, icon in self.FILTER_ICONS.items():
-            self.filter_items[kind], self.filter_boxes[kind] = check_item(
-                self.t(f"filter_{kind}").split(" (")[0], icon, False, lambda _e, k=kind: self._toggle_filter(k))
-        # APRS objects shown or hidden altogether (a box ticked by default), whatever the kinds above
-        self.objects_item, self.objects_box = check_item(
-            self.t("map_objects").split(" (")[0], ft.Icons.PLACE_OUTLINED, self.engine.config.map_objects,
-            lambda _e: self._toggle_objects())
-        self.filter_all, _ = stay_item(menu_line(ft.Icons.FILTER_ALT_OFF_OUTLINED, self.t("filter_all")),
-                                       lambda _e: self._show_all())  # the boxes clear, the menu stays
-        # how far: internet stations (the APRS-IS area asked from the server) and radio ones
-        self.reach_is, self.reach_is_chips = self._reach_item(
-            ft.Icon(ft.Icons.PUBLIC, size=20), self.t("reach_is", unit=units.current.unit),
-            units.current.reach_choices(), self._set_is_km)
-        self.reach_rf, self.reach_rf_chips = self._reach_item(
-            walkie_talkie(ft.Colors.ON_SURFACE, 20), self.t("reach_rf", unit=units.current.unit),
-            (*units.current.reach_choices(), (0, "∞")),
-            lambda km: self._set_filters(mapfilter.parse(self.engine.config.map_filters), rf_km=km))
-        self.filter_icon = ft.Icon(ft.Icons.FILTER_ALT_OUTLINED)
-        self.filter_face = ft.Container(self.filter_icon, padding=8, margin=4, shape=ft.BoxShape.CIRCLE)
-        self.filter_btn = ft.PopupMenuButton(content=self.filter_face, menu_position=ft.PopupMenuPosition.UNDER, tooltip=self.t("filter"),
-                                             items=[*self.filter_items.values(), ft.PopupMenuItem(),
-                                                    self.objects_item, ft.PopupMenuItem(),
-                                                    self.reach_is, self.reach_rf, ft.PopupMenuItem(), self.filter_all])
-        self._show_filters()
-        return self.filter_btn
+        from .stationfilter import FilterMenu  # noqa: PLC0415
 
-    def _reach_item(self, icon, label: str, choices: tuple, pick) -> tuple[ft.PopupMenuItem, dict]:
-        """A menu line with a label and a chip per distance ((km, label); 0 = no limit); a chip's tap keeps the
-        menu open. In miles the chips say 10 / 30 / 60 and keep the kilometres underneath."""
-        chips = {}
-        for km, text in choices:
-            chips[km] = ft.Container(
-                ft.Text(text, size=13), border_radius=theme.RADIUS, alignment=ft.Alignment.CENTER,
-                padding=ft.Padding.symmetric(horizontal=10, vertical=5), width=50,
-                tooltip=f"{text} {units.current.unit}" if km else self.t("reach_any"),
-                on_click=lambda _e, k=km: pick(k))
-        box = ft.Container(
-            ft.Column([ft.Row([icon, ft.Text(label, size=13, max_width=STAY_WIDTH - 40)], spacing=10),
-                       ft.Row(list(chips.values()), spacing=6)], spacing=6, tight=True),
-            width=STAY_WIDTH, padding=ft.Padding.symmetric(vertical=6),
-            on_click=lambda _e: None)  # a tap between the chips does not close the menu either
-        return ft.PopupMenuItem(content=box), chips
-
-    @staticmethod
-    def _mark_chips(chips: dict, chosen: int) -> None:
-        if chosen and chosen not in chips:  # e.g. 50 km saved, the chips in miles (16 / 48 / 97 km): the nearest
-            chosen = min((km for km in chips if km), key=lambda km: abs(km - chosen), default=chosen)
-        for km, chip in chips.items():
-            on = km == chosen
-            chip.bgcolor = ft.Colors.with_opacity(0.22, ft.Colors.PRIMARY) if on else None
-            chip.border = ft.Border.all(1, ft.Colors.PRIMARY if on else ft.Colors.with_opacity(0.4, ft.Colors.OUTLINE))
-            chip.content.weight = ft.FontWeight.BOLD if on else None
-            chip.content.color = ft.Colors.PRIMARY if on else None
-
-    def _show_filters(self) -> None:
-        conf = self.engine.config
-        kinds = mapfilter.parse(conf.map_filters)
-        for kind, box in self.filter_boxes.items():
-            box.value = kind in kinds
-        self._mark_chips(self.reach_is_chips, conf.aprsis_radius_km)
-        self._mark_chips(self.reach_rf_chips, conf.map_rf_km)
-        self.objects_box.value = conf.map_objects
-        active = bool(kinds) or bool(conf.map_rf_km) or not conf.map_objects
-        self.filter_icon.icon = ft.Icons.FILTER_ALT if active else ft.Icons.FILTER_ALT_OUTLINED
-        self.filter_icon.color = ft.Colors.PRIMARY if active else None
-        self.filter_face.bgcolor = ft.Colors.with_opacity(0.18, ft.Colors.PRIMARY) if active else None
-        names = [self.t(f"filter_{k}_short") for k in mapfilter.KINDS if k in kinds]
-        if conf.map_rf_km:
-            names.append(f"{self.t('reach_rf', unit=units.current.unit)} {units.current.from_km(conf.map_rf_km):.0f}")
-        if not conf.map_objects:
-            names.append(self.t("map_objects_off"))
-        self.filter_btn.tooltip = self.t("filter_on", what=", ".join(names)) if names else self.t("filter")
-
-    def _toggle_objects(self) -> None:
-        self.engine.config.map_objects = not self.engine.config.map_objects
-        self._set_filters(mapfilter.parse(self.engine.config.map_filters))
-
-    def _toggle_filter(self, kind: str) -> None:
-        self._set_filters(mapfilter.parse(self.engine.config.map_filters) ^ {kind})
-
-    def _show_all(self) -> None:
-        self.engine.config.map_objects = True
-        self._set_filters(set(), rf_km=0)
-
-    def _set_is_km(self, km: int) -> None:
-        """The APRS-IS area: the server is asked for it at once; the settings form shows it too."""
-        self.engine.set_is_radius(km)
-        if self.app.has_view("settings"):
-            form = self.app.view("settings")
-            if getattr(form, "radius", None) is not None:
-                form.radius.value = f"{units.current.from_km(km):.0f}"
-        self._set_filters(mapfilter.parse(self.engine.config.map_filters))
-
-    def _set_filters(self, kinds: set[str], rf_km: int | None = None) -> None:
-        if rf_km is not None:
-            self.engine.config.map_rf_km = rf_km
-        self.engine.config.map_filters = mapfilter.join(kinds)
-        self._show_filters()
-        self.app.save_config_soon()
-        self.force()
-        self.app.update_shown()
+        self.filters = FilterMenu(self.app)
+        self.filter_face = self.filters.face  # styled with the other buttons
+        return self.filters.button
 
     def _toggle_muted(self, _e) -> None:
         """Saved like the other view choices; only the tiles change, the markers keep their colours."""
@@ -1270,6 +1170,8 @@ class MapView(View):
 
     def force(self) -> None:
         self.internet.selected = self.engine.config.show_internet
+        if hasattr(self, "filters"):
+            self.filters.show()
         self._signature = None
         self._last_build = 0
         self.refresh()
@@ -1490,7 +1392,8 @@ class MapView(View):
         from .tak import AFFILIATION_COLORS, TEAM_COLORS  # noqa: PLC0415
 
         now = time.time()
-        net_units = [s for s in self.engine.tak_stations.values() if s.get("net")]
+        hidden = "tak_net" in mapfilter.parse_sources(self.engine.config.hidden_sources)  # the filter's TAK source
+        net_units = [] if hidden else [s for s in self.engine.tak_stations.values() if s.get("net")]
         key = tuple((s["uid"], s["lat"], s["lon"], s["received"], bool(s["stale"] and now > s["stale"])) for s in net_units)
         if key == self._tak_key:
             return
@@ -1524,7 +1427,6 @@ class MapView(View):
             self.app.page.run_task(self._ask_camera)
         now = time.time()
         heard = self.engine.station.heard
-        kinds = mapfilter.parse(self.engine.config.map_filters)
         conf = self.engine.config
         signature = (len(heard), next(reversed(heard), None),
                      heard[next(reversed(heard))]["count"] if heard else 0, self.engine.my_position(),
@@ -1557,10 +1459,8 @@ class MapView(View):
                 e = {**e, "last_heard": e.get("last_rf") or 0}  # the internet hidden: its age by radio only
             if recent and now - e["last_heard"] > recent:
                 continue
-            if not mapfilter.shown(e, kinds, now, conf.map_objects):
-                continue
-            if not mapfilter.in_reach(e, here, conf.aprsis_radius_km, conf.map_rf_km):
-                continue
+            if not passes(e, conf, now, here):
+                continue  # the filter: its source, its type, how far
             if self._search and self._search not in e["call"].upper():
                 continue  # searching: only the stations whose callsign (or object name) has the text
             if e.get("shape") and conf.map_wx_shapes:

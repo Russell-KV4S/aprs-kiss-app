@@ -11,6 +11,7 @@ from aprs_kiss_core import units
 from ..legend import show_legend, station_color, visible
 from ..symbols import symbol_info
 from .base import View, bearing, distance_km, distance_short, menu_line, toggle
+from .stationfilter import FilterMenu, hidden_names, passes
 
 
 def describe(app, entry: dict) -> str:
@@ -78,9 +79,8 @@ class StationsView(View):
         self.search_row = ft.Row([self.filter, ft.IconButton(ft.Icons.CLOSE, tooltip=self.t("close"),
                                                              on_click=self._search_close)],
                                  spacing=4, visible=False, vertical_alignment=ft.CrossAxisAlignment.CENTER)
-        self.internet = toggle(ft.Icons.PUBLIC_OFF, ft.Icons.PUBLIC, self.engine.config.show_internet,
-                               self.t("show_internet"),
-                               lambda _e: self.app.set_show_internet(not self.engine.config.show_internet))
+        # the filter shared with the map: sources (radio, iGate, APRS-IS, TAK), types, objects, how far
+        self.filters = FilterMenu(self.app)
         # "151 of 371": a tap says why the rest is hidden (the phone has no tooltips)
         self.count = ft.Text(color=ft.Colors.ON_SURFACE_VARIANT)
         self.count_box = ft.Container(self.count, padding=ft.Padding.symmetric(horizontal=4, vertical=8),
@@ -106,7 +106,7 @@ class StationsView(View):
         return ft.Column(
             [
                 ft.Row([self.search_btn, self.count_box, ft.Container(expand=True), self.sort_btn, ask, forget,
-                        self.internet,
+                        self.filters.button,
                         ft.IconButton(ft.Icons.HELP_OUTLINE, tooltip=self.t("legend"),
                                       on_click=lambda _e: show_legend(self.app))],
                        vertical_alignment=ft.CrossAxisAlignment.CENTER, spacing=4),
@@ -178,7 +178,7 @@ class StationsView(View):
 
     def force(self) -> None:
         self._signature = None
-        self.internet.selected = self.engine.config.show_internet
+        self.filters.show()
         self.refresh()
 
     def _count_info(self, _e=None) -> None:
@@ -204,9 +204,11 @@ class StationsView(View):
         needle = (self.filter.value or "").strip().upper() if self.search_row.visible else ""
         max_age = int(self.engine.config.map_max_age_min or 0) * 60  # as on the map (its clock button)
         hidden_is = not self.engine.config.show_internet
+        conf = self.engine.config
         entries = [({**e, "last_heard": e.get("last_rf") or 0} if hidden_is else e) for e in reversed(heard.values())
                    if (not needle or needle in e["call"].upper()) and visible(self.app, e)]  # internet hidden: by radio
         entries += [e for e in tak if not needle or needle in e["call"].upper()]  # TAK users, on radio or network
+        entries = [e for e in entries if passes(e, conf, now, here)]  # the filter shared with the map
         entries = [e for e in entries if not max_age or now - (e.get("last_heard") or 0) <= max_age]
         if order == "time":
             entries.sort(key=lambda e: e.get("last_heard") or 0, reverse=True)
@@ -229,6 +231,8 @@ class StationsView(View):
                 why = self.t("no_stations_filter")
             elif max_age and (tak or any(visible(self.app, e) for e in heard.values())):
                 why = self.t("no_stations_age", age=f"{max_age // 60} min" if max_age < 3600 else f"{max_age // 3600} h")
+            elif [n for n in hidden_names(self.t, conf) if n != "APRS-IS"]:
+                why = self.t("no_stations_filter")  # the filter hides more than the internet stations
             else:
                 why = self.t("no_stations_internet", n=len(heard))
             self.list.controls = [ft.Text(why, color=ft.Colors.ON_SURFACE_VARIANT)]
