@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.4.2" date="2026-12-06" type="development">
+      <description>
+        <p>One station filter shared by the map and the station list (sources and types), TAK users in the station list, and the first start assistant closes reliably.</p>
+      </description>
+    </release>
     <release version="2.4.1" date="2026-12-06" type="development">
       <description>
         <p>MesNet: the HF tip corrected (always fix 300 Bd) and longer messages fixed on Python 3.10.</p>

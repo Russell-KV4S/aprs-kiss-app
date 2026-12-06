@@ -4,6 +4,20 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.4.2 – 2026-12-06 (beta)
+
+- **One station filter for the map and the station list:** a filter button on both screens with the same choices –
+  sources (radio, radio via iGate, APRS-IS, TAK on the network, TAK over the radio) and types (warnings, weather
+  stations, repeaters, digipeaters and iGates, moving stations, other stations), each with All / None, plus objects
+  and the distance limits. Everything is shown by default; a change shows on both screens. Each station has exactly
+  one type. A saved "show only these kinds" map filter is turned into the matching hidden types. On the station list
+  the filter button replaces the globe button (APRS-IS is now one of the sources).
+- **TAK users in the station list:** ATAK, WinTAK and iTAK heard on the network and TAK / UV-CORE users heard over
+  the radio are listed with the APRS stations – team colour, distance, team, role, speed and battery; a tap shows
+  them on the map.
+- **First start: Done closes the assistant** even when the update notice appeared behind it; the update notice now
+  disappears by itself after ten seconds.
+
 ## 2.4.1 – 2026-12-06 (beta)
 
 - **MesNet on HF: the tip corrected** (as the author explained, specification section 9): with adaptive speed HAM
