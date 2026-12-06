@@ -1091,6 +1091,8 @@ class App:
             self._notify_message(data)
         elif kind == "chat" and not data.get("entry", {}).get("out"):
             self._notify_chat(data["entry"])
+        elif kind == "mesnet" and data.get("kind") == "message" and data["message"].get("dir") == "in":
+            self._notify_mesnet(data)
         elif kind == "ota" and data.get("entry", {}).get("kind") == "in":
             self._notify_ota(data["entry"])
         elif kind == "file_offer":
@@ -2067,6 +2069,26 @@ class App:
                 and self.android:
             self._open_pending = ("chat", "")  # a tap on it brings the app back: to the chat
 
+    def _notify_mesnet(self, data: dict[str, Any]) -> None:
+        """A MesNet message to us, or naming us (@CALL), or in a group we are in: a sound, a notice and – while
+        nobody looks – a notification. Plain CQ chatter only counts as unread."""
+        m, chat = data["message"], data.get("chat", "")
+        direct = chat not in ("CQ", *self.engine.mesnet.groups)
+        if not (direct or data.get("mention") or chat in self.engine.mesnet.groups):
+            return
+        text = m.get("text") or m.get("file") or ""
+        title = f"MesNet · {m['from']}" + ("" if direct else f" → {chat}")
+        looking = self.has_view("chat") and self.current_key == "chat" and self.view("chat").mesnet.shown \
+            and self.view("chat").mesnet.chat == chat
+        if looking and not self._away():
+            return
+        self.sounds.play("message")
+        if self._away():
+            if self._system_notify(title, text, android_notify.CHAT_ID) and self.android:
+                self._open_pending = ("mesnet", chat)
+        else:
+            self.toast(f"{title}: {text}"[:120])
+
     def _unread_notice(self) -> None:
         """Android: unread messages as a quiet notification that stays until they are read (the red count on ☰
         alone was easy to miss); gone when nothing is unread."""
@@ -2100,6 +2122,11 @@ class App:
         android_notify.cancel(android_notify.CHAT_ID)
         android_notify.cancel(android_notify.OTA_MSG_ID)
         key, call = pending
+        if key == "mesnet":
+            if self.has_view("chat"):
+                self.select("chat")
+                self.view("chat").show_mesnet(call)
+            return
         if not self.has_view(key):
             return
         if key == "messages":

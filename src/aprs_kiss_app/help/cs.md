@@ -247,6 +247,14 @@ průběh pokusů o připojení a *Zastavit připojování*. *Připojení: VARA* 
 Prostý text na CQ, QST, ALL nebo na tvou značku – slyší ho všichni na kmitočtu. Poloha a lokátor jdou poslat
 z nabídky mapy.
 
+**MesNet** (druhá záložka) je chatovací druh provozu z HAM Radio Control od IA5KRO: **soukromé zprávy** s potvrzením
+doručení (✓✓; opakují se až třikrát, červená značka = poslat znovu), **skupiny** (⋮ › *Přidat se ke skupině*) a **CQ**.
+V nabídce se vybírá chat; 👤+ založí chat se stanicí; 👥 ukáže slyšené stanice s lokátory. ⋮ › *Ohlásit se* pošle
+tvůj lokátor do CQ. Rámce MesNet jsou obyčejné AX.25, takže vše obstará TNC: **1200 Bd FM** (např. 144,650 MHz) nebo
+**300 Bd na KV** s TNC, které 300 Bd umí (Direwolf, 7,043 MHz USB) – co používáš, nastavíš v ⋮. Robustní režim 62 Bd
+a přenos souborů jsou jen v HAM Radio Control (nabídnutý soubor se odmítne a chat to oznámí). Experimentální, stejně
+jako provoz sám.
+
 ## Soubory
 
 Posílání a příjem souborů přes packet (YAPP, jako BPQ, WinPack, Paxon). Před odesláním odhad času, během přenosu

@@ -4,6 +4,12 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **MesNet chat** (*Chat › MesNet*), compatible with the MesNet mode of HAM Radio Control by IA5KRO: private messages
+  with delivery confirmation, groups and CQ, the stations heard with their locators, over the TNC at 1200 Bd FM or
+  300 Bd on HF. Experimental: the robust 62-baud mode and file transfer stay in HAM Radio Control.
+
 ## 2.2.1 – 2026-12-06 (beta)
 
 - **Network analysis** (*More › Network analysis*): how the stations heard reach you in the last 1, 6 or 24 hours –

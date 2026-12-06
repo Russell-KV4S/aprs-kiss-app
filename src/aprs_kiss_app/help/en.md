@@ -254,6 +254,14 @@ of its own, the app rings and tells you.
 Plain text to CQ, QST, ALL or your callsign – everybody on the frequency hears it. A place or a locator can be sent
 from the map's menu.
 
+**MesNet** (the second tab) is the chat mode of HAM Radio Control by IA5KRO: **private messages** with delivery
+confirmation (✓✓; repeated up to three times, a red mark to send again), **groups** (⋮ › *Join a group*) and **CQ**.
+The menu picks the chat; 👤+ starts one with a station; 👥 lists the stations heard, with their locators. ⋮ ›
+*Announce me* sends your locator to CQ. MesNet frames are plain AX.25, so the TNC does it: **1200 Bd FM** (e.g.
+144.650 MHz) or **300 Bd on HF** with a TNC that does 300 Bd (Direwolf, 7.043 MHz USB) – set which in ⋮. The robust
+62-baud mode and file transfer are only in HAM Radio Control (a file offered is declined, and said in the chat).
+Experimental, like the mode itself.
+
 ## Files
 
 Sending and receiving files over packet (YAPP, as BPQ, WinPack, Paxon). Before sending, the time it will take; while

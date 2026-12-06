@@ -11,6 +11,7 @@ import flet as ft
 from aprs_kiss_core.engine import CHAT_MAX_BYTES, chat_parts
 from aprs_kiss_core.geotext import find_positions
 
+from .mesnet_ui import MesnetPanel
 from .base import View, composer, send_button, capped_append, day_divider, day_of, message_text, stamp, position_menu, template_menu
 
 LIMIT = 500
@@ -34,7 +35,7 @@ class ChatView(View):
             ft.PopupMenuItem(self.t("chat_export"), icon=ft.Icons.SAVE_ALT, on_click=self._export),
             ft.PopupMenuItem(self.t("chat_clear"), icon=ft.Icons.DELETE_FOREVER_OUTLINED, on_click=self._clear),
         ])
-        return ft.Column(
+        self.packet_box = ft.Column(
             [
                 ft.Row([ft.Text(self.t("chat_hint"), color=ft.Colors.ON_SURFACE_VARIANT, expand=True), menu],
                        vertical_alignment=ft.CrossAxisAlignment.CENTER),
@@ -45,6 +46,38 @@ class ChatView(View):
             ],
             expand=True,
         )
+        # MesNet (HAM Radio Control's chat mode) in a tab of its own
+        self.mesnet = MesnetPanel(self)
+        self.mesnet_box = ft.Container(self.mesnet.build(), expand=True, visible=False)
+        self.mesnet_label = ft.Text("MesNet")
+        self.tab = ft.SegmentedButton(
+            selected=["packet"], show_selected_icon=False, on_change=self._tab_changed,
+            segments=[ft.Segment(value="packet", label=ft.Text(self.t("chat_tab_packet")),
+                                 icon=ft.Icon(ft.Icons.FORUM_OUTLINED)),
+                      ft.Segment(value="mesnet", label=self.mesnet_label, icon=ft.Icon(ft.Icons.CHAT_OUTLINED))])
+        self._mesnet_badge()
+        return ft.Column([ft.Row([self.tab]), self.packet_box, self.mesnet_box], expand=True)
+
+    def _tab_changed(self, e) -> None:
+        on = "mesnet" in e.control.selected
+        self.packet_box.visible, self.mesnet_box.visible = not on, on
+        self.mesnet.show(on)
+        self._mesnet_badge()
+        self.app.update_shown()
+
+    def show_mesnet(self, chat: str | None = None) -> None:
+        """The MesNet tab (a notification tapped): with that chat open."""
+        self.tab.selected = ["mesnet"]
+        self.packet_box.visible, self.mesnet_box.visible = False, True
+        if chat:
+            self.mesnet.chat = chat
+            self.mesnet._fill()
+        self.mesnet.show(True)
+        self._mesnet_badge()
+
+    def _mesnet_badge(self) -> None:
+        n = sum(self.engine.mesnet.unread.values())
+        self.mesnet_label.value = f"MesNet ({n})" if n else "MesNet"
 
     def _entry(self, e: dict) -> ft.Control:
         return ft.Row(
@@ -63,7 +96,10 @@ class ChatView(View):
     def on_event(self, kind, data) -> None:
         if not self.built:
             return
-        if kind == "chat":
+        if kind == "mesnet":
+            self.mesnet.on_event(data)
+            self._mesnet_badge()
+        elif kind == "chat":
             self._add(data["entry"], LIMIT)
         elif kind == "chat_cleared":
             self.lines.controls = []

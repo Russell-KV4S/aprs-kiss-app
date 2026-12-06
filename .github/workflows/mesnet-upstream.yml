@@ -1,0 +1,46 @@
+name: MesNet upstream
+
+# Once a week: is there a newer HAM Radio Control (the MesNet mode's reference program) than the one our MesNet
+# chat was checked against (docs/mesnet/UPSTREAM.md)? Then an issue, so its protocol changes are looked at.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare the latest release with ours
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ours=$(sed -n 's/^Checked against: \*\*\([0-9.]*\)\*\*.*/\1/p' docs/mesnet/UPSTREAM.md)
+          json=$(curl -fsSL https://sourceforge.net/projects/hamradio-control/best_release.json)
+          file=$(echo "$json" | jq -r '.release.filename')
+          date=$(echo "$json" | jq -r '.release.date')
+          latest=$(echo "$file" | cut -d/ -f2)
+          echo "ours=$ours latest=$latest ($date)"
+          if [ -z "$latest" ] || [ "$latest" = "$ours" ]; then exit 0; fi
+          newest=$(printf '%s\n%s\n' "$ours" "$latest" | sort -V | tail -1)
+          if [ "$newest" != "$latest" ]; then exit 0; fi
+          title="MesNet upstream: HAM Radio Control $latest"
+          if gh issue list --state all --search "\"$title\" in:title" --json title -q '.[].title' | grep -qxF "$title"; then
+            echo "already reported"; exit 0
+          fi
+          {
+            echo "HAM Radio Control **$latest** was released on $date (we follow **$ours**)."
+            echo
+            echo "Look at what changed in the MesNet technical manual (the \`documenti\` folder of the release):"
+            echo "https://sourceforge.net/projects/hamradio-control/files/$latest/"
+            echo
+            echo "Then update \`src/aprs_kiss_core/mesnet.py\` and its tests if the protocol changed, and the version"
+            echo "in \`docs/mesnet/UPSTREAM.md\`."
+          } > body.md
+          gh issue create --title "$title" --body-file body.md
