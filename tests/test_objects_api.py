@@ -130,6 +130,59 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         status, _ = await self.call("PUT", "/objects/X", {"lat": 49.7, "lon": 13.4, "frequency_mhz": float("inf")})
         self.assertEqual(status, 400)
 
+    async def test_stations_network_and_packets(self):
+        import time
+        now = time.time()
+        heard = self.engine.station.heard
+        heard["N1CALL"] = {"call": "N1CALL", "path": ["WIDE1-1"], "last_rf": now - 5, "last_heard": now - 5,
+                           "count": 3, "symbol_table": "/", "symbol": ">", "comment": "car"}
+        heard["N2CALL"] = {"call": "N2CALL", "path": ["DIGI2*", "DIGI1*"], "last_rf": now - 9, "last_heard": now - 9,
+                           "count": 1}
+        heard["N3CALL"] = {"call": "N3CALL", "path": ["TCPIP*", "qAC", "T2TEST"], "last_is": now - 9,
+                           "last_heard": now - 9, "count": 1}
+        status, body = await self.call("GET", "/stations")
+        self.assertEqual(status, 200)
+        rows = {r["call"]: r for r in body}
+        self.assertEqual((rows["N1CALL"]["category"], rows["N1CALL"]["symbol"], rows["N1CALL"]["packets"]),
+                         ("direct", "/>", 3))
+        self.assertEqual((rows["N2CALL"]["category"], rows["N2CALL"]["reply_path"]), ("digi", "DIGI1,DIGI2"))
+        self.assertEqual(rows["N3CALL"]["category"], "internet")
+        status, body = await self.call("GET", "/network?seconds=600")
+        self.assertEqual((body["total"], body["rf_only"], body["digipeaters"][0]["stations"]), (3, 2, 1))
+        status, _ = await self.call("GET", "/network?seconds=abc")
+        self.assertEqual(status, 400)
+
+        self.engine.packet_log.add(b"\x01\x02")
+        self.engine.packet_log.add(b"\x03", out=True)
+        status, body = await self.call("GET", "/packets")
+        self.assertEqual((body["next"], [p["seq"] for p in body["packets"]]), (2, [1, 2]))
+        self.assertEqual((body["packets"][1]["out"], body["packets"][1]["hex"]), (True, "03"))
+        status, body = await self.call("GET", "/packets?after=2&wait=0.3")  # nothing new: waits, then empty
+        self.assertEqual((status, body["packets"], body["next"]), (200, [], 2))
+
+    async def test_send(self):
+        status, body = await self.call("POST", "/send", {"to": "N1CALL", "text": "?APRSP"})
+        self.assertEqual(status, 403)  # not allowed in Settings
+        self.engine.config.api_send = True
+        status, body = await self.call("POST", "/send", {"to": "n1call", "text": "?APRSP", "via": "radio",
+                                                        "path": "DIGI1,DIGI2", "ack": False})
+        self.assertEqual((status, body["to"], body["path"]), (200, "N1CALL", "DIGI1,DIGI2"))
+        from aprs_kiss_core.ax25 import Frame
+        frame = Frame.decode(self.sent[-1])
+        self.assertEqual([str(d) for d in frame.path], ["DIGI1", "DIGI2"])
+        self.assertEqual(frame.info.decode(), ":N1CALL   :?APRSP")
+        for bad in ({"to": "N1CALL"}, {"to": "N1CALL", "text": "x", "via": "air"},
+                    {"to": "N1CALL", "text": "x", "path": "A,B", "via": "internet"},
+                    {"to": "N1CALL", "text": "x", "path": ["D"] * 9}, {"to": "N1CALL", "text": "x", "extra": 1}):
+            status, _ = await self.call("POST", "/send", bad)
+            self.assertEqual(status, 400, bad)
+        status, _ = await self.call("GET", "/send")
+        self.assertEqual(status, 405)
+        from unittest import mock
+        with mock.patch("aprs_kiss_core.objects_api.SEND_LIMIT", (1, 600.0)):
+            status, _ = await self.call("POST", "/send", {"to": "N1CALL", "text": "hi", "via": "radio", "ack": False})
+            self.assertEqual(status, 429)
+
 
 if __name__ == "__main__":
     unittest.main()

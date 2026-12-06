@@ -207,6 +207,7 @@ class Config:
     api_lan: bool = False  # also from other computers in the network (else this computer only)
     api_port: int = 8765
     api_key: str = ""  # Authorization: Bearer <key>
+    api_send: bool = False  # the API may also send messages and queries (POST /send), not only objects
     start_mode: str = "last"  # computers: what runs after the start (startmode.MODES); "last": as it was left
     tx_on_start: bool = False  # Transmit switched on by itself after every start (an unattended digipeater or iGate)
     object_via: str = ""  # how our APRS objects go (as message_via)

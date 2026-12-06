@@ -1,4 +1,4 @@
-# APRS objects API
+# The app's API: APRS objects, stations, frames
 
 *Česky: [API.cs.md](API.cs.md)*
 
@@ -9,7 +9,7 @@ described by **OpenAPI 3.1**.
 
 ## Switching it on
 
-**Settings › API for other programs › Allow the objects' API**, then **Save**.
+**Settings › API for other programs › Allow the API**, then **Save**.
 
 - By default only programs on **the same computer** can reach it (`127.0.0.1`). *Also from other computers in
   the network* opens it to your network (`0.0.0.0`). Do not forward the port to the internet.
@@ -31,6 +31,10 @@ The address is `http://<computer>:8765/api/v1`.
 | `PUT /objects/{name}` | make it, or replace everything it says (`lat` and `lon` needed) |
 | `PATCH /objects/{name}` | change some of it: only the fields sent |
 | `DELETE /objects/{name}` | off the maps (sent as killed a few times) and out of the list |
+| `GET /stations?seconds=3600` | the stations heard, each with how it reaches us (see below) |
+| `GET /network?seconds=3600` | how many stations reach us which way, and through which digipeaters |
+| `GET /packets?after=0&wait=0` | the frames heard and sent, numbered (see below) |
+| `POST /send` | a message or a query to a station – only when allowed (see below) |
 | `GET /openapi.json` | the full description (no key needed) |
 
 A name with a space goes in the address as `%20` (`/objects/FIELD%20DAY`).
@@ -79,8 +83,56 @@ An object goes out at once, again after 1 and 5 minutes, then every `every_minut
 ### Answers
 
 `200` done, `201` made, `204` deleted, `400` something is wrong (the reason in `{"error": "…"}`), `401` no key or
-a wrong one, `404` no such object, `503` not sent – transmitting is off and the internet is not connected;
+a wrong one, `403` sending not allowed, `429` too many messages, `404` no such object, `503` not sent – transmitting is off and the internet is not connected;
 nothing changed.
+
+## Your own scripts: stations, the network, frames, sending
+
+Instead of plug-ins inside the app, a script of your own – in any language, on the same computer or a Raspberry Pi
+– reads what the app knows. It cannot crash the app, and reading never transmits.
+
+### How the stations reach us
+
+`GET /stations?seconds=3600` (the default: the last hour) lists the stations heard, objects left out:
+
+```json
+{"call": "N0CALL-9", "category": "digi", "hops": 2, "digis": ["DIGI2", "DIGI1"], "reply_path": "DIGI1,DIGI2",
+ "igate": null, "also_internet": true, "last_rf": "2027-05-10T18:02:11", "last_is": "2027-05-10T18:02:12",
+ "lat": 49.75, "lon": 13.38, "path": "DIGI2*,DIGI1*,WIDE2*", "symbol": "/>", "comment": "…", "packets": 14}
+```
+
+| `category` | |
+|---|---|
+| `direct` | our radio heard it with no digipeater |
+| `digi` | our radio heard it through digipeaters (`digis`, in order) |
+| `rf_igate` | our radio heard it, but sent out by an iGate from the internet: the internet was on the way |
+| `gated` | only from the internet, put there by an iGate (`igate`) that heard it by radio |
+| `internet` | only from the internet, never on the air |
+
+`direct` and `digi` are the stations still heard with the internet down. `reply_path` is the way back to the
+station: its digipeaters the other way round. It is always from your own station's point of view.
+
+`GET /network?seconds=3600` gives the counts: `{"total", "rf_only", "counts": {category: n}, "digipeaters":
+[{"call", "stations"}]}`. The app shows the same under *More › Network analysis*, with a CSV export.
+
+### The frames on the air
+
+`GET /packets?after=0` gives the last frames heard and sent: `{"next": 1234, "packets": [{"seq", "time", "out",
+"tnc2", "hex"}]}`. Ask again with `after` = the `next` you got to get only the new ones; `wait=20` holds the
+answer up to 20 s until one comes (long polling), so a loop follows the frequency without asking all the time.
+
+### Sending a message or a query
+
+`POST /send {"to": "N0CALL-9", "text": "?APRSP", "via": "radio", "path": "DIGI1,DIGI2", "ack": false}`
+
+Off unless **Settings › API › Also send messages and queries** is ticked (`403` otherwise). At most 10 messages
+in 10 minutes through the API (`429`), and the app's own transmit limits apply. `via`: `radio`, `internet` or
+`both`; `path` (radio only) instead of the configured one; `ack: true` (the default) repeats it until it is
+acknowledged. The queries a station answers: `?APRSP` position, `?APRSS` status, `?APRSD` the stations it hears
+directly, `?APRST` the route. The APRS frequency is shared: ask slowly, a few stations at a time.
+
+[examples/network_report.py](examples/network_report.py) prints the radio/internet analysis and, with `--ask`,
+queries the stations heard by radio alone, one every 30 s.
 
 ## Examples
 

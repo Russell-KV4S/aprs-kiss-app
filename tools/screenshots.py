@@ -301,7 +301,7 @@ def out(name, lang, theme) -> Path:
 RAIL = {"map": 52, "messages": 116, "stations": 181, "more": 246, "terminal": 344,
         "chat": 409, "files": 474, "winlink": 539, "monitor": 604, "bbs": 669, "tak": 734}
 MORE_TOP, MORE_STEP = 331, 48  # the More menu's first line and the step between lines
-MORE_ITEM = {"bulletins": 0, "thursday": 1, "ota": 2, "hearing": 3, "objects": 4}  # the rail's More menu, in its order
+MORE_ITEM = {"bulletins": 0, "thursday": 1, "ota": 2, "hearing": 3, "network": 4, "objects": 5}  # the rail's More menu, in its order
 
 
 async def open_more(b, key: str) -> None:

@@ -41,7 +41,7 @@ Všechna nastavení najdeš rychle polem **Hledat v nastavení** nahoře v Nasta
 ## Menu
 
 Obrazovky jsou ve dvou podbarvených sekcích: **APRS** (Mapa, Zprávy, Stanice a **Ostatní**: Nástěnka, APRS Thursday, APRS OTA,
-*Kdo mě slyší* a *Moje APRS objekty*) a
+*Kdo mě slyší*, *Analýza sítě* a *Moje APRS objekty*) a
 **Packet Radio** (Terminál, Chat, Soubory, Monitor, BBS SERVER, TAK). Nastavení je vždy na konci. Na telefonu se menu
 vysouvá tlačítkem ☰; na počítači je to pruh vlevo (v *Nastavení › Aplikace* jde schovat za ☰ i na počítači).
 
@@ -216,6 +216,15 @@ Menu › Ostatní › *Kdo mě slyší*, nebo klepnutí na vlastní stanici na m
 **digipeatery** opakovaly tvé pakety a které **iGaty** je poslaly na internet, kolikrát, kdy naposledy, jak daleko a
 kterým směrem; a tvé poslední pakety, každý s tím, kdo ho předal (nebo „nikdo neslyšel“). Počítá se jen to, co
 odešlo rádiem.
+
+## Analýza sítě
+
+Menu › Ostatní › *Analýza sítě*. Za poslední 1, 6 nebo 24 hodin: kudy k tobě slyšené stanice docházejí – **přímo
+rádiem**, **rádiem přes digipeatery**, rádiem, ale z **iGate** (po cestě internet), nebo **jen z internetu** (vysílají
+jinde, nebo vůbec). Bez internetu zbydou jen první dvě skupiny. Níže digipeatery, které přinášejí nejvíc stanic, a
+stanice každé skupiny; klepnutí otevře stanici, ⋮ se jí zeptá (poloha, status, koho slyší, trasa) rádiem po
+**cestě zpět** – přes její digipeatery obráceně. *Uložit jako CSV* uloží seznam. Vždy jde o to, co slyší tvoje
+stanice. Vlastní skripty dostanou totéž přes API (*Nastavení › API pro jiné programy*, docs/API.md).
 
 ## Terminál
 

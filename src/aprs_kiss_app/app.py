@@ -950,6 +950,7 @@ class App:
         """(key, icon, label, colour) of what is under More: the screens there are, then the two dialogs."""
         out = [(v.key, v.icon, self.t(v.key), drawer.color(v.key)) for v in self.views if v.key in MORE_KEYS]
         out.append(("hearing", ft.Icons.HEARING, self.t("hear_title"), ft.Colors.CYAN_700))
+        out.append(("network", ft.Icons.HUB_OUTLINED, self.t("net_title"), ft.Colors.TEAL_400))
         out.append(("objects", ft.Icons.PLACE_OUTLINED, self.t("obj_mine"), ft.Colors.PINK_400))
         return out
 
@@ -959,6 +960,9 @@ class App:
         elif key == "hearing":
             from .views.hearing import open_hearing  # noqa: PLC0415
             open_hearing(self)
+        elif key == "network":
+            from .views.network import open_network  # noqa: PLC0415
+            open_network(self)
         elif key == "objects":
             from .views import objects as objects_ui  # noqa: PLC0415
             objects_ui.open_list(self)

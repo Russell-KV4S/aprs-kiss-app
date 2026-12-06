@@ -41,7 +41,7 @@ Any setting is quickly found with **Search settings** at the top of Settings (e.
 ## The menu
 
 The screens are in two tinted sections: **APRS** (Map, Messages, Stations and **More**: Bulletins, APRS Thursday, APRS OTA,
-*Who hears me* and *My APRS objects*) and **Packet
+*Who hears me*, *Network analysis* and *My APRS objects*) and **Packet
 Radio** (Terminal, Chat, Files, Monitor, BBS SERVER, TAK). Settings is always last. On a phone the menu slides in with
 ☰; on a computer it is the bar on the left (it can hide behind ☰ there too: *Settings › App*).
 
@@ -222,6 +222,16 @@ channel.
 Menu › More › *Who hears me*, or a tap on your own station on the map. In the last hour or day: which **digipeaters**
 repeated your packets and which **iGates** took them to the internet, how many times, when last, how far and which
 way; and your last packets, each with who passed it on (or "heard by nobody"). Only what went out by radio counts.
+
+## Network analysis
+
+Menu › More › *Network analysis*. For the last 1, 6 or 24 hours, how the stations heard reach you: **directly by
+radio**, **by radio via digipeaters**, by radio but from an **iGate** (the internet on the way), or from the **internet
+only** (on the air elsewhere, or never). With the internet down only the first two groups are left. Below: the
+digipeaters that bring the most stations, and the stations of each group; a tap opens a station, ⋮ asks it
+(position, status, whom it hears, route) by radio over the **path back** – its digipeaters the other way round.
+*Save as CSV* saves the list. It is always what your own station hears. Your own scripts get the same through the
+API (*Settings › API for other programs*, docs/API.md).
 
 ## Terminal
 

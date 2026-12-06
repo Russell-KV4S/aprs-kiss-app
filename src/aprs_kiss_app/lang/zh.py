@@ -1,6 +1,7 @@
 NAME = '中文（简体）'
 
 TEXTS = {
+    "net_title": "网络分析", "net_summary": "此时段 {total} 个电台，其中 {rf} 个仅靠无线电", "net_cat_direct": "无线电直接", "net_cat_digi": "无线电经数字中继", "net_cat_rf_igate": "无线电来自 iGate（途中经互联网）", "net_cat_gated": "仅互联网，在别处上空中（iGate）", "net_cat_internet": "仅互联网，从未上空中", "net_digis": "带来电台的数字中继", "net_digi_count": "{n} 个电台", "net_via": "经 {digis}", "net_back": "返回路径：{path}", "net_igate": "iGate {call}", "net_ask": "按返回路径用无线电询问", "net_csv": "保存为 CSV", "net_saved": "已保存（{n} 个电台）", "net_none": "此时段没有电台。", "net_more": "还有 {n} 个", "net_about": "从你的电台角度看：只有你的电台和 APRS-IS 带来的内容。互联网中断时只剩前两组。询问按返回路径（数字中继倒序）用无线电发送。", "api_send": "也发送消息和询问（POST /send，10 分钟内最多 10 条）",
     "mon_search": "搜索", "mon_search_only": "只显示含此文字的行", "mon_search_prev": "上一个", "mon_search_next": "下一个", "mon_search_found": "找到 {n} 个",
     "logbook_section": "在线日志 (QRZ, eQSL)", "logbook_hint": "用于 APRS OTA 日志中的上传按钮。QRZ:日志本的 API 访问密钥(需要 QRZ 订阅)。eQSL:你的登录信息;用户名留空即为你的呼号;仅当账户有多个 QTH 昵称时填写。", "qrz_key": "QRZ 日志本 API 密钥", "eqsl_user": "eQSL 用户名", "eqsl_password": "eQSL 密码", "eqsl_nickname": "eQSL QTH 昵称(可选)", "ota_upload": "上传到 {service}", "ota_upload_confirm": "以波段 {band} 将 {n} 条 QSO 上传到 {service}?请只上传在该波段通过无线电完成的通联。", "ota_upload_none": "{service}:没有新的内容可上传", "ota_upload_no_login": "请先输入 {service} 登录信息:设置 › 在线日志", "ota_uploading": "{service}:正在上传…", "ota_upload_done": "{service}:已上传 {sent},已存在 {dup},未接受 {failed}",
     'monitor_hide_s': "隐藏确认帧（RR、RNR、REJ）",

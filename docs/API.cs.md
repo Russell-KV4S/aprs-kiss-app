@@ -1,4 +1,4 @@
-# API pro APRS objekty
+# API aplikace: APRS objekty, stanice, rámce
 
 *English: [API.md](API.md)*
 
@@ -9,7 +9,7 @@ popsané standardem **OpenAPI 3.1**.
 
 ## Zapnutí
 
-**Nastavení › API pro jiné programy › Povolit API pro objekty**, pak **Uložit**.
+**Nastavení › API pro jiné programy › Povolit API**, pak **Uložit**.
 
 - Výchozí stav: dostanou se k němu jen programy na **stejném počítači** (`127.0.0.1`). *Povolit i z jiných
   počítačů v síti* ho otevře do tvé sítě (`0.0.0.0`). Port nepřesměrovávej do internetu.
@@ -31,6 +31,10 @@ Adresa je `http://<počítač>:8765/api/v1`.
 | `PUT /objects/{jméno}` | založí ho, nebo nahradí všechno, co říká (`lat` a `lon` jsou povinné) |
 | `PATCH /objects/{jméno}` | změní jen poslaná pole |
 | `DELETE /objects/{jméno}` | zmizí z map (několikrát se odešle jako zrušený) a ze seznamu |
+| `GET /stations?seconds=3600` | slyšené stanice, u každé kudy k nám dochází (viz níže) |
+| `GET /network?seconds=3600` | kolik stanic dochází kterou cestou a přes které digipeatery |
+| `GET /packets?after=0&wait=0` | přijaté a odeslané rámce, očíslované (viz níže) |
+| `POST /send` | zpráva nebo dotaz stanici – jen když je to povolené (viz níže) |
 | `GET /openapi.json` | celý popis (bez klíče) |
 
 Jméno s mezerou se v adrese píše jako `%20` (`/objects/FIELD%20DAY`).
@@ -59,8 +63,56 @@ vypne.
 ### Odpovědi
 
 `200` hotovo, `201` založeno, `204` smazáno, `400` něco je špatně (důvod v `{"error": "…"}`), `401` chybí klíč
-nebo je špatný, `404` takový objekt není, `503` neodesláno – vysílání je vypnuté a internet nepřipojený; nic se
+nebo je špatný, `403` odesílání není povolené, `429` příliš mnoho zpráv, `404` takový objekt není, `503` neodesláno – vysílání je vypnuté a internet nepřipojený; nic se
 nezměnilo.
+
+## Vlastní skripty: stanice, síť, rámce, odesílání
+
+Místo zásuvných modulů uvnitř aplikace si vlastní skript – v jakémkoli jazyce, na stejném počítači nebo na
+Raspberry Pi – přečte, co aplikace ví. Aplikaci nemůže shodit a čtení nikdy nic nevysílá.
+
+### Kudy k nám stanice docházejí
+
+`GET /stations?seconds=3600` (výchozí: poslední hodina) vrátí slyšené stanice, bez objektů:
+
+```json
+{"call": "N0CALL-9", "category": "digi", "hops": 2, "digis": ["DIGI2", "DIGI1"], "reply_path": "DIGI1,DIGI2",
+ "igate": null, "also_internet": true, "last_rf": "2027-05-10T18:02:11", "last_is": "2027-05-10T18:02:12",
+ "lat": 49.75, "lon": 13.38, "path": "DIGI2*,DIGI1*,WIDE2*", "symbol": "/>", "comment": "…", "packets": 14}
+```
+
+| `category` | |
+|---|---|
+| `direct` | slyšelo ji naše rádio, bez digipeateru |
+| `digi` | slyšelo ji naše rádio přes digipeatery (`digis`, v pořadí) |
+| `rf_igate` | slyšelo ji naše rádio, ale vyslal ji iGate z internetu: po cestě byl internet |
+| `gated` | jen z internetu, kam ji dal iGate (`igate`), který ji slyšel rádiem |
+| `internet` | jen z internetu, nikdy ve vzduchu |
+
+`direct` a `digi` jsou stanice, které uslyšíme i bez internetu. `reply_path` je cesta zpět ke stanici: její
+digipeatery obráceně. Vždy jde o pohled z tvé vlastní stanice.
+
+`GET /network?seconds=3600` vrátí počty: `{"total", "rf_only", "counts": {kategorie: n}, "digipeaters":
+[{"call", "stations"}]}`. Totéž ukazuje aplikace v *Ostatní › Analýza sítě*, i s exportem do CSV.
+
+### Rámce z éteru
+
+`GET /packets?after=0` vrátí poslední přijaté a odeslané rámce: `{"next": 1234, "packets": [{"seq", "time",
+"out", "tnc2", "hex"}]}`. Další dotaz s `after` = obdržené `next` vrátí jen nové; `wait=20` podrží odpověď až
+20 s, dokud nějaký nepřijde (long polling), takže smyčka sleduje kmitočet, aniž by se ptala pořád dokola.
+
+### Odeslání zprávy nebo dotazu
+
+`POST /send {"to": "N0CALL-9", "text": "?APRSP", "via": "radio", "path": "DIGI1,DIGI2", "ack": false}`
+
+Vypnuté, dokud není zaškrtnuto **Nastavení › API › Také posílat zprávy a dotazy** (jinak `403`). Přes API
+nejvýš 10 zpráv za 10 minut (`429`) a platí i limity vysílání aplikace. `via`: `radio`, `internet` nebo `both`;
+`path` (jen rádio) místo nastavené cesty; `ack: true` (výchozí) opakuje zprávu do potvrzení. Na dotazy stanice
+odpovídají: `?APRSP` poloha, `?APRSS` status, `?APRSD` stanice, které slyší přímo, `?APRST` trasa. APRS kmitočet
+je sdílený: ptej se pomalu a po pár stanicích.
+
+[examples/network_report.py](examples/network_report.py) vypíše rozbor rádio/internet a s `--ask` se zeptá
+stanic slyšených jen rádiem, jedné za 30 s.
 
 ## Příklady
 

@@ -4,6 +4,17 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Network analysis** (*More › Network analysis*): how the stations heard reach you in the last 1, 6 or 24 hours –
+  directly by radio, by radio via digipeaters, by radio from an iGate, or from the internet only – what would be
+  left with the internet down, the digipeaters bringing the most stations, a query to a station by radio over the
+  path back, and a CSV export (#59).
+- **The API for scripts of your own** instead of plug-ins (#60): `GET /stations` and `/network` (the same
+  analysis), `GET /packets` (the frames heard and sent, followed by long polling) and, only when *Settings › API ›
+  Also send messages and queries* is ticked, `POST /send` (a message or a query, also over a chosen path; at most
+  10 in 10 minutes). An example script in docs/examples/network_report.py.
+
 ## 2.2.0 – 2026-12-05
 
 Stable version with everything of the betas 2.1.1–2.1.2:

@@ -553,6 +553,7 @@ class SettingsView(View):
         # the objects' API for other programs: off, this computer only, or the network too; a key to copy
         self.api_on = ft.Checkbox(label=t("api_on"), value=c.api_enabled, on_change=lambda _e: self._api_changed())
         self.api_lan = ft.Checkbox(label=t("api_lan"), value=c.api_lan, on_change=lambda _e: self._api_changed())
+        self.api_send = ft.Checkbox(label=t("api_send"), value=c.api_send)
         self.api_port = ft.TextField(label=t("port"), value=str(c.api_port), width=120, input_filter=num, keyboard_type=ft.KeyboardType.NUMBER,
                                      on_change=lambda _e: self._api_changed())
         self.api_key = ft.Text(c.api_key or "", font_family="monospace", selectable=True, size=13)
@@ -560,6 +561,7 @@ class SettingsView(View):
         self.api_state = ft.Text(size=12)
         self.api_box = ft.Column([
             ft.Row([self.api_lan, self.api_port], wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            self.api_send,
             ft.Row([ft.Text(t("api_key"), size=13), self.api_key], wrap=True),
             ft.Row([ft.OutlinedButton(t("api_copy"), icon=ft.Icons.CONTENT_COPY, on_click=self._api_copy),
                     ft.OutlinedButton(t("api_new"), icon=ft.Icons.KEY, on_click=self._api_new_key)], wrap=True),
@@ -1302,6 +1304,7 @@ class SettingsView(View):
             "units_pressure": self.units_pressure.value or "",
             "date_format": self.date_format.value or "", "clock_format": self.clock_format.value or "",
             "api_enabled": bool(self.api_on.value), "api_lan": bool(self.api_lan.value),
+            "api_send": bool(self.api_send.value),
             "api_port": self.api_port.value or "8765", "api_key": self.api_key.value or "",
             "winlink_password": (self.wl_password.value or "").strip(),
             "qrz_key": self.qrz_key.value or "", "eqsl_user": self.eqsl_user.value or "",
