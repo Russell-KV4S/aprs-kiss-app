@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.2.2" date="2026-12-06" type="development">
+      <description>
+        <p>MesNet chat (compatible with HAM Radio Control's MesNet mode): private messages with delivery confirmation, groups and CQ over the TNC.</p>
+      </description>
+    </release>
     <release version="2.2.1" date="2026-12-06" type="development">
       <description>
         <p>Network analysis (stations by radio or the internet, what is left with the internet down), the API for scripts of one's own (stations, frames, sending), TAK users on the map fixed.</p>
