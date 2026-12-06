@@ -230,7 +230,15 @@ class MessagesView(View):
     def _aprsfi_credit(self) -> ft.Control:
         """aprs.fi asks to be named, with a link, where its data is shown."""
         self.aprsfi_credit = ft.TextButton(self.t("aprsfi_credit"), url=aprsfi.SITE, visible=self.engine.aprsfi_on)
-        return self.aprsfi_credit
+        # the last automatic fetch failed: said quietly here (aprs.fi asks that errors reach the user too)
+        self.aprsfi_problem = ft.Text(size=11, color=ft.Colors.ERROR, visible=False)
+        self._aprsfi_problem()
+        return ft.Column([self.aprsfi_credit, self.aprsfi_problem], spacing=0, tight=True)
+
+    def _aprsfi_problem(self) -> None:
+        error = self.engine.aprsfi_error if self.engine.aprsfi_on else ""
+        self.aprsfi_problem.value = self.t("aprsfi_error", error=error) if error else ""
+        self.aprsfi_problem.visible = bool(error)
 
     async def _aprsfi_sync(self, _e=None) -> None:
         if not self.engine.aprsfi_on:
@@ -254,6 +262,8 @@ class MessagesView(View):
     # ─── events ───────────────────────────────────────────────────────────
 
     def on_event(self, kind, data) -> None:
+        if kind == "aprsfi_state" and self.built:
+            self._aprsfi_problem()
         if kind == "messages_synced":
             self._signature = None  # with a full history the number of messages stays the same
             if not data.get("first"):  # the first fetch is old history: not shouted about
@@ -295,6 +305,7 @@ class MessagesView(View):
             return
         self._signature = signature
         self.aprsfi_credit.visible = self.engine.aprsfi_on
+        self._aprsfi_problem()
         self.via_picker.sync()  # not chosen yet: follows the APRS-IS switch in Settings
         self._show_filter(groups)
         shown = {c: m for c, m in groups.items() if c in self.unread} if self.only_unread else groups

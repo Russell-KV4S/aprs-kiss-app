@@ -114,5 +114,19 @@ class EngineSyncTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.asked), 2)
 
 
+    async def test_a_failure_is_kept_for_the_user_until_a_fetch_works(self):
+        def broken(calls, key, agent):
+            raise aprsfi.AprsFiError("timed out")
+        with mock.patch.object(aprsfi, "fetch", broken):
+            with self.assertRaises(aprsfi.AprsFiError):
+                await self.eng.sync_aprsfi()
+        self.assertEqual(self.eng.aprsfi_error, "timed out")
+        self.assertIn(("aprsfi_state", {"error": "timed out"}), self.events)
+        with mock.patch.object(aprsfi, "fetch", self.fake):
+            await self.eng.sync_aprsfi()
+        self.assertEqual(self.eng.aprsfi_error, "")
+        self.assertEqual(aprsfi.TIMEOUT, 6)
+
+
 if __name__ == "__main__":
     unittest.main()
