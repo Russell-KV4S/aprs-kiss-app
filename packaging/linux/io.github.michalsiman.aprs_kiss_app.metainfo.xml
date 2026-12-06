@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.4.0" date="2026-12-06" type="stable">
+      <description>
+        <p>MesNet has its own line in the menu and follows the official MesNet protocol specification 1.0, linked from About.</p>
+      </description>
+    </release>
     <release version="2.3.0" date="2026-12-06" type="stable">
       <description>
         <p>MesNet chat (compatible with HAM Radio Control's MesNet mode), network analysis (stations by radio or the internet, what is left with the internet down), the API for scripts of one's own, and TAK users on the map fixed.</p>
