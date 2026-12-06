@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.4.1" date="2026-12-06" type="development">
+      <description>
+        <p>MesNet: the HF tip corrected (always fix 300 Bd) and longer messages fixed on Python 3.10.</p>
+      </description>
+    </release>
     <release version="2.4.0" date="2026-12-06" type="stable">
       <description>
         <p>MesNet has its own line in the menu and follows the official MesNet protocol specification 1.0, linked from About.</p>

@@ -4,11 +4,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
-## Unreleased
+## 2.4.1 – 2026-12-06 (beta)
 
 - **MesNet on HF: the tip corrected** (as the author explained, specification section 9): with adaptive speed HAM
   Radio Control sends CQ and group messages at 62 Bd and starts at 62 Bd with a station not heard for an hour, so
   its users should always fix 300 Bd to work a TNC station – not only on weak signals.
+- **MesNet on Python 3.10:** sending a longer (compressed) message failed with an error; the packaged builds were
+  not affected.
 
 ## 2.4.0 – 2026-12-06
 
