@@ -166,3 +166,40 @@ class AckFormsTest(unittest.TestCase):
         self.assertEqual(mesnet.parse(b"\x1eA\x05\x0c\x01")["report"], 12)  # with the flags byte
         m = mesnet.parse(b"\x1eM\x01\x82hi")  # an unknown flag (bit 7): ignored
         self.assertEqual((m["text"], m["ack"]), ("hi", True))
+
+
+# The information fields of the author's test recordings (MesNet specification 1.0, recordings/frames.json, made by
+# HAM Radio Control 2.1.20; CC BY 4.0, "MesNet by IA5KRO Alessandro"). The sender's callsign is ours to choose here.
+REFERENCE = (
+    ("private_message", "OK1SIM", "1e4d110248656c6c6f204d696368616c2c20746869732069732061204d65734e657420746573742066726f6d20456c62612e20373321"),
+    ("private_message_deflate", "OK1SIM", "1e4d1203ad8ecb0dc2500c045bd90a52003724c28970a20193acf22cf97df46c14e81e25072ae0be33b313fdcec05c73eb74d75a10f43821923aac96951d99eeb212ea7096c0a691d065c365bcdece8f114fcef27222127f2a2e68f2b12acbc1653163472429c7ac99e8de7ac780e91f27862f"),
+    ("ack_4_bytes", "OK1SIM", "1e412a0701"),
+    ("ack_2_bytes", "OK1SIM", "1e412a"),
+    ("presence", "CQ", "1e504a4e3532435420515256204d65734e6574"),
+    ("burst_message", "OK1SIM", "1e4d140254776f206672616d657320696e206f6e65207472616e736d697373696f6e"),
+    ("burst_presence", "CQ", "1e504a4e35324354"),
+)
+
+
+class ReferenceFramesTest(unittest.IsolatedAsyncioTestCase):
+    async def test_the_authors_frames(self):
+        sent = []
+
+        async def send(raw):
+            sent.append(Frame.decode(raw))
+        net = mesnet.MesNet(lambda: Address.parse("OK1SIM-7"), send, lambda: None, lambda *a: None)
+        self.addCleanup(net.close)
+        parsed = {}
+        for name, dest, info in REFERENCE:
+            f = frame("N0CALL", dest, bytes.fromhex(info))
+            parsed[name] = mesnet.parse(f.info)
+            self.assertTrue(net.handle(f), name)
+        await asyncio.sleep(0)
+        self.assertEqual(parsed["private_message"], {"type": "M", "id": 17, "ack": True,
+                                                     "text": "Hello Michal, this is a MesNet test from Elba. 73!"})
+        self.assertTrue(parsed["private_message_deflate"]["text"].startswith("MesNet compression test: this longer"))
+        self.assertEqual(parsed["ack_4_bytes"], {"type": "A", "id": 42, "report": 7})
+        self.assertEqual(parsed["ack_2_bytes"], {"type": "A", "id": 42, "report": None})
+        self.assertEqual(net.heard["N0CALL"]["locator"], "JN52CT")
+        self.assertEqual([f.info for f in sent], [b"\x1eA\x11", b"\x1eA\x12", b"\x1eA\x14"])  # each message acked
+        self.assertEqual(len(net.messages), 3)
