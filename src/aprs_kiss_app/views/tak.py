@@ -31,6 +31,12 @@ TEAM_COLORS = {
 AFFILIATION_COLORS = {"f": "#1E88E5", "h": "#E53935", "n": "#43A047", "u": "#F9A825"}
 
 
+def tak_color(s: dict) -> str:
+    """A TAK station's colour: its team's, else its affiliation's (friend, hostile, neutral, unknown)."""
+    return TEAM_COLORS.get(s.get("team") or "", AFFILIATION_COLORS.get(s["type"].split("-")[1] if
+                                                                      s["type"].count("-") else "", "#1E88E5"))
+
+
 def tak_confirmed(text: str) -> bool:
     return bool(_plain(text)) and _plain(text) in {_plain(t["tak_confirm_text"]) for t in TEXTS.values()
                                                    if "tak_confirm_text" in t}
@@ -288,8 +294,7 @@ class TakView(View):
                                color=ft.Colors.ON_SURFACE_VARIANT)], alignment=ft.MainAxisAlignment.CENTER)
 
     def _color(self, s: dict) -> str:
-        return TEAM_COLORS.get(s.get("team") or "", AFFILIATION_COLORS.get(s["type"].split("-")[1] if
-                                                                          s["type"].count("-") else "", "#1E88E5"))
+        return tak_color(s)
 
     def _marker(self, lat: float, lon: float, label: str, color: str, stale: bool, me: bool = False) -> fm.Marker:
         dot = ft.Container(width=16 if me else 14, height=16 if me else 14, border_radius=8, bgcolor=color,
