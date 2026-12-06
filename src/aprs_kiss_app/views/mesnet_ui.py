@@ -292,4 +292,6 @@ class MesnetPanel:
                 ft.Text(self.t("mn_about"), size=13), ft.Text(self.t("mn_hf_tip"), size=13),
                 ft.Text(self.t("mn_disclaimer"), size=12, italic=True, color=ft.Colors.ON_SURFACE_VARIANT),
             ], tight=True, spacing=10, scroll=ft.ScrollMode.AUTO), width=480),
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())]))
+            actions=[ft.TextButton(self.t("about_mesnet"), icon=ft.Icons.OPEN_IN_NEW,
+                                   url="https://github.com/ia5krohrc/mesnet-protocol"),
+                     ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())]))

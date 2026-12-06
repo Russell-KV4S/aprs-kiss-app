@@ -1,7 +1,7 @@
 name: MesNet upstream
 
-# Once a week: is there a newer HAM Radio Control (the MesNet mode's reference program) than the one our MesNet
-# chat was checked against (docs/mesnet/UPSTREAM.md)? Then an issue, so its protocol changes are looked at.
+# Once a week: has the MesNet protocol specification (https://github.com/ia5krohrc/mesnet-protocol) a newer version
+# than the one our MesNet chat follows (docs/mesnet/UPSTREAM.md)? Then an issue, so the change is looked at.
 on:
   schedule:
     - cron: "17 6 * * 1"
@@ -16,31 +16,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compare the latest release with ours
+      - name: Compare the specification's version with ours
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          ours=$(sed -n 's/^Checked against: \*\*\([0-9.]*\)\*\*.*/\1/p' docs/mesnet/UPSTREAM.md)
-          json=$(curl -fsSL https://sourceforge.net/projects/hamradio-control/best_release.json)
-          file=$(echo "$json" | jq -r '.release.filename')
-          date=$(echo "$json" | jq -r '.release.date')
-          latest=$(echo "$file" | cut -d/ -f2)
-          echo "ours=$ours latest=$latest ($date)"
+          ours=$(sed -n 's/^Specification version followed: \*\*\([0-9.]*\)\*\*.*/\1/p' docs/mesnet/UPSTREAM.md)
+          log=$(curl -fsSL https://raw.githubusercontent.com/ia5krohrc/mesnet-protocol/main/CHANGELOG.md)
+          latest=$(echo "$log" | sed -n 's/^### \([0-9][0-9.]*\).*/\1/p' | sort -V | tail -1)
+          echo "ours=$ours latest=$latest"
           if [ -z "$latest" ] || [ "$latest" = "$ours" ]; then exit 0; fi
           newest=$(printf '%s\n%s\n' "$ours" "$latest" | sort -V | tail -1)
           if [ "$newest" != "$latest" ]; then exit 0; fi
-          title="MesNet upstream: HAM Radio Control $latest"
+          title="MesNet specification $latest"
           if gh issue list --state all --search "\"$title\" in:title" --json title -q '.[].title' | grep -qxF "$title"; then
             echo "already reported"; exit 0
           fi
           {
-            echo "HAM Radio Control **$latest** was released on $date (we follow **$ours**)."
+            echo "The MesNet protocol specification is at **$latest** (we follow **$ours**)."
             echo
-            echo "Look at what changed in the MesNet technical manual (the \`documenti\` folder of the release):"
-            echo "https://sourceforge.net/projects/hamradio-control/files/$latest/"
+            echo "Changelog: https://github.com/ia5krohrc/mesnet-protocol/blob/main/CHANGELOG.md"
+            echo "Changes since ours: https://github.com/ia5krohrc/mesnet-protocol/commits/main"
             echo
-            echo "Then update \`src/aprs_kiss_core/mesnet.py\` and its tests if the protocol changed, and the version"
-            echo "in \`docs/mesnet/UPSTREAM.md\`."
+            echo "Update \`src/aprs_kiss_core/mesnet.py\` and \`tests/test_mesnet.py\` if needed, then the version in"
+            echo "\`docs/mesnet/UPSTREAM.md\` (see that file)."
           } > body.md
           gh issue create --title "$title" --body-file body.md

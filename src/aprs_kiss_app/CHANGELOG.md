@@ -6,6 +6,8 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 
 ## Unreleased
 
+- **MesNet follows the official MesNet protocol specification 1.0** (github.com/ia5krohrc/mesnet-protocol), linked
+  from *About* and the MesNet screen; tested against its reference frames.
 - **MesNet has its own line in the menu** (under Packet Radio, after Chat), with the count of unread messages – it
   was a tab of the Chat screen, easy to miss.
 

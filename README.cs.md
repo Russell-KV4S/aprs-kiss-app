@@ -214,6 +214,9 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
   posílají **CP852, ISO 8859-2 nebo Windows-1250**, se čtou správně (kódování se pozná samo) a náš text dostanou
   v jejich kódování. Spojení přes digipeatery a při opakování čeká déle a po FRMR se znovu naváže.
 - **Terminál přes VARA FM**: stejný terminál přes VARA FM místo AX.25 – *Připojení: VARA FM*.
+- **MesNet**: chatovací druh provozu z HAM Radio Control – soukromé zprávy s potvrzením doručení, skupiny a CQ,
+  přes TNC na 1200 Bd FM nebo 300 Bd na KV. Podle [specifikace protokolu MesNet](https://github.com/ia5krohrc/mesnet-protocol) (verze 1.0).
+  Nezávislá implementace, autor MesNetu ji nevyvíjel ani neschválil; kompatibilita s HAM Radio Control bez záruky.
   VARA běží zvlášť (Windows, nebo Wine na Linuxu) s rádiem na zvukové kartě, např. kabelem AIOC;
   aplikace s ní mluví přes její TCP rozhraní (porty 8300/8301) a ukazuje průběh spojení, PTT
   a buffer pro vysílání.
@@ -631,5 +634,9 @@ Linux, Windows a Android se používají každý den; macOS a iOS se sestavují,
   ([náš fork](https://github.com/michalsiman/aprs-symbols)); původ a licence jednotlivých symbolů jsou v jejím COPYRIGHT.md.
 - [Firmware F4HWN](https://github.com/armel/uv-k1-k5v3-firmware-custom) pro Quansheng UV-K1/K5 V3 od **Armela F4HWN**,
   jeho [aplikace KISS TNC](https://github.com/armel/uv-k1-k5v3-firmware-custom/wiki/App-KISS-TNC) od **F4WAT**.
+- **MesNet by IA5KRO Alessandro**: [specifikace protokolu MesNet](https://github.com/ia5krohrc/mesnet-protocol) (CC BY 4.0;
+  [náš fork](https://github.com/michalsiman/mesnet-protocol)) a referenční program
+  [HAM Radio Control](https://sourceforge.net/projects/hamradio-control/). Náš MesNet chat je nezávislá implementace,
+  IA5KRO ji nevyvíjel ani neschválil; kompatibilita s HAM Radio Control je bez záruky.
 
 Licence MIT, viz [LICENSE](LICENSE).

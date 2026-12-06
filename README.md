@@ -220,6 +220,10 @@ Everything in the [CHANGELOG](CHANGELOG.md).
   themselves) and get our text in their code page. The link waits longer over digipeaters and on repeats, and a
   FRMR sets it up again.
 - **Terminal over VARA FM**: the same terminal over VARA FM instead of AX.25 – *Connection: VARA FM*.
+- **MesNet**: the chat mode of HAM Radio Control – private messages with delivery confirmation, groups and CQ,
+  through the TNC at 1200 Bd FM or 300 Bd on HF. Follows the [MesNet protocol specification](https://github.com/ia5krohrc/mesnet-protocol)
+  (version 1.0). An independent implementation, not developed or endorsed by the author of MesNet; compatibility
+  with HAM Radio Control "as is".
   VARA runs on its own (Windows, or Wine on Linux) with the radio on a sound card such as an AIOC cable;
   the app talks to it over its TCP interface (ports 8300/8301) and shows its progress, PTT and the
   transmit buffer.
@@ -636,5 +640,9 @@ Linux, Windows and Android are used every day; macOS and iOS are built but untes
   ([our fork](https://github.com/michalsiman/aprs-symbols)); where each symbol comes from and its licence: its COPYRIGHT.md.
 - [F4HWN firmware](https://github.com/armel/uv-k1-k5v3-firmware-custom) for the Quansheng UV-K1/K5 V3 by **Armel F4HWN**,
   its [KISS TNC app](https://github.com/armel/uv-k1-k5v3-firmware-custom/wiki/App-KISS-TNC) by **F4WAT**.
+- **MesNet by IA5KRO Alessandro**: the [MesNet protocol specification](https://github.com/ia5krohrc/mesnet-protocol) (CC BY 4.0;
+  [our fork](https://github.com/michalsiman/mesnet-protocol)) and its reference program
+  [HAM Radio Control](https://sourceforge.net/projects/hamradio-control/). Our MesNet chat is an independent
+  implementation, not developed or endorsed by IA5KRO; compatibility with HAM Radio Control is provided "as is".
 
 MIT licence, see [LICENSE](LICENSE).

@@ -25,6 +25,7 @@ LINKS = [
     ("about_kiss_app", "walkie",
      "https://github.com/armel/uv-k1-k5v3-firmware-custom/wiki/App-KISS-TNC"),
     ("about_ha", ft.Icons.HOME_OUTLINED, "https://github.com/michalsiman/aprs-kiss-ha"),
+    ("about_mesnet", ft.Icons.CHAT_OUTLINED, "https://github.com/ia5krohrc/mesnet-protocol"),
 ]
 AUTHOR_URL = "https://ok1sim.cz/"
 
