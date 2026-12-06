@@ -4,10 +4,22 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
-## Unreleased
+## 2.3.0 – 2026-12-06
 
-- **MesNet**: the app says that its MesNet chat is an independent implementation, not developed or endorsed by IA5KRO,
-  with compatibility "as is" (agreed with the author); a tip for HF – the other station should set a fixed 300 Bd.
+Stable version with everything of the betas 2.2.1–2.2.2:
+
+- **MesNet chat** (*Chat › MesNet*), compatible with the MesNet mode of HAM Radio Control by IA5KRO: private messages
+  with delivery confirmation, groups and CQ, the stations heard with their locators, over the TNC at 1200 Bd FM or
+  300 Bd on HF. An independent implementation, not developed or endorsed by IA5KRO; compatibility with HAM Radio
+  Control "as is", without any guarantee (agreed with the author). On HF the other station should set a fixed
+  300 Bd. The robust 62-baud mode and file transfer stay in HAM Radio Control.
+- **Network analysis** (*More › Network analysis*): how the stations heard reach you – directly by radio, via
+  digipeaters, from an iGate, or from the internet only – what would be left with the internet down, the
+  digipeaters bringing the most stations, a query by radio over the path back, and a CSV export.
+- **The API for scripts of your own** instead of plug-ins: stations, the network analysis, the frames on the air
+  and (when allowed in Settings) sending messages and queries; an example script in docs/examples.
+- **The map: TAK users from the network drawn again** as a coloured square with the callsign, not a grey box.
+  Thanks to a contributor.
 
 ## 2.2.2 – 2026-12-06 (beta)
 
