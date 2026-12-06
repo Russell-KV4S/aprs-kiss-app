@@ -188,7 +188,7 @@ def open_routes(app: App) -> None:
                    for c in routes.COLORS])
 
     def follow(item: dict, reverse: bool) -> None:
-        app.page.pop_dialog()
+        app.pop_dialog()
         lib.update(item["id"], shown=True)
         nav.route(item["id"], reverse)
 
@@ -223,7 +223,7 @@ def open_routes(app: App) -> None:
         route = lib.route(item["id"])
         if not route:
             return
-        app.page.pop_dialog()
+        app.pop_dialog()
         lib.update(item["id"], shown=True)
         changed()
         pts = route.joined() or [(p[0], p[1]) for p in route.points]
@@ -290,7 +290,7 @@ def open_routes(app: App) -> None:
                 items=[ft.PopupMenuItem(t(key), on_click=lambda _e, h=h: app.page.run_task(export, h))
                        for key, h in (("way_hours", 3), ("way_day", 24), ("way_week", 0))]),
             ft.FilledButton(t("routes_import"), icon=ft.Icons.FILE_OPEN, on_click=import_files),
-            ft.TextButton(t("close"), on_click=lambda _e: app.page.pop_dialog()),
+            ft.TextButton(t("close"), on_click=lambda _e: app.pop_dialog()),
         ],
         actions_alignment=ft.MainAxisAlignment.END, actions_overflow_button_spacing=4,
     ))
@@ -301,7 +301,7 @@ def waypoint_dialog(app: App, lat: float, lon: float, name: str) -> None:
     t = app.t
 
     def go(_e) -> None:
-        app.page.pop_dialog()
+        app.pop_dialog()
         app.nav.place(lat, lon, name)
 
     app.show_dialog(ft.AlertDialog(
@@ -309,5 +309,5 @@ def waypoint_dialog(app: App, lat: float, lon: float, name: str) -> None:
         content=ft.Column([ft.Text(f"{lat:.5f}, {lon:.5f}", selectable=True), app.place_buttons(lat, lon, name)],
                           tight=True, spacing=8, width=380),
         actions=[ft.FilledButton(t("nav_app"), icon=ft.Icons.NAVIGATION, on_click=go),
-                 ft.TextButton(t("close"), on_click=lambda _e: app.page.pop_dialog())],
+                 ft.TextButton(t("close"), on_click=lambda _e: app.pop_dialog())],
     ))

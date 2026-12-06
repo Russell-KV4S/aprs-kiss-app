@@ -53,6 +53,6 @@ def show(app: App, text: str) -> None:
             ft.Column([ft.Markdown(text, selectable=True, extension_set=ft.MarkdownExtensionSet.GITHUB_WEB)],
                       scroll=ft.ScrollMode.AUTO, tight=True),
             width=600, height=min(520, max(240, (app.page.height or 700) - 220))),
-        actions=[ft.FilledButton(t("whatsnew_close"), on_click=lambda _e: app.page.pop_dialog())],
+        actions=[ft.FilledButton(t("whatsnew_close"), on_click=lambda _e: app.pop_dialog())],
     )
     app.show_dialog(dialog)

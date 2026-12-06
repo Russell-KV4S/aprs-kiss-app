@@ -57,7 +57,7 @@ def show(app: App, then) -> None:
         conf = app.engine.config
         conf.language, conf.language_asked = choice.value or "", True
         await asyncio.to_thread(save_config, conf, app.folder)
-        app.page.pop_dialog()
+        app.pop_dialog()
         if (choice.value or detected) != app.t.language:
             app.build()  # everything in the chosen language
         then()

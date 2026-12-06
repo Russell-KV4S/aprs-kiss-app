@@ -591,7 +591,7 @@ class MapView(View):
                 return ft.Container(row, padding=ft.Padding.symmetric(horizontal=8, vertical=6))
 
             def go(_e) -> None:
-                self.app.page.pop_dialog()
+                self.app.pop_dialog()
                 self.app.show_station(call)
             return ft.Container(row, padding=ft.Padding.symmetric(horizontal=8, vertical=6), border_radius=8,
                                 ink=True, on_click=go)
@@ -615,7 +615,7 @@ class MapView(View):
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Row([ft.Icon(ft.Icons.PLACE, color=ft.Colors.PRIMARY), ft.Text(self.t("count_title"))], spacing=8),
             content=ft.Column(rows, tight=True, spacing=2, width=420),
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())],
         ))
 
     def _toggle_tag_colors(self, _e) -> None:
@@ -656,7 +656,7 @@ class MapView(View):
                 ft.Checkbox(label=self.t("tag_arrow"), value=conf.map_course_arrow, on_change=arrow_changed),
                 ft.Text(self.t("map_tags_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
             ], tight=True, spacing=2, width=400),
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())],
         ))
 
     def _toggle_aprs_symbols(self, _e) -> None:
@@ -744,7 +744,7 @@ class MapView(View):
 
         def open_station(call: str):
             def go(_e) -> None:
-                self.app.page.pop_dialog()
+                self.app.pop_dialog()
                 self.app.show_station(call)
             return go
 
@@ -773,7 +773,7 @@ class MapView(View):
             # as tall as the stations need, scrolling when there are many
             content=ft.Column(rows, spacing=4, width=420, scroll=ft.ScrollMode.AUTO,
                               height=min(110 + 56 * len(wx["list"]), 460)),
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())],
         ))
 
     def _toggle_weather(self, _e) -> None:
@@ -1356,7 +1356,7 @@ class MapView(View):
 
         def pick(c: str | None):
             def go(_e) -> None:
-                self.app.page.pop_dialog()
+                self.app.pop_dialog()
                 open_one(c)
             return go
 
@@ -1369,7 +1369,7 @@ class MapView(View):
                 ft.ListTile(leading=ft.Container(self._symbol(drawn[c][1], None), width=32), title=ft.Text(c or me, weight=ft.FontWeight.BOLD if c is None else None),
                             dense=True, on_click=pick(c))
                 for c in calls], tight=True, scroll=ft.ScrollMode.AUTO, width=340),
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())],
         ))
 
     def _toggle_spread(self, _e) -> None:
@@ -1688,14 +1688,14 @@ class MapView(View):
                                  color=ft.Colors.ON_SURFACE_VARIANT))
 
         def station(_e) -> None:
-            self.app.page.pop_dialog()
+            self.app.pop_dialog()
             self.app.show_station(e["call"])
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Row([ft.Icon(ft.Icons.WARNING_AMBER, color=SHAPE_COLORS.get(
                 multiline.LINE_STYLES.get(e["shape"]["style"], ("red", ""))[0])), ft.Text(e["call"])], spacing=8),
             content=ft.Column(lines, tight=True, spacing=6, width=420),
             actions=[ft.TextButton(t("wx_shape_station"), on_click=station),
-                     ft.TextButton(t("close"), on_click=lambda _e: self.app.page.pop_dialog())]))
+                     ft.TextButton(t("close"), on_click=lambda _e: self.app.pop_dialog())]))
 
     def _tap(self, e) -> None:
         """While measuring: a tap puts (or moves) the far end there. Otherwise a tap into a warning's area says

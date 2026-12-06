@@ -228,11 +228,11 @@ class MesnetPanel:
                 field.error = str(err)
                 self.app.update_shown()
                 return
-            self.app.page.pop_dialog()
+            self.app.pop_dialog()
 
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Text(title), content=ft.Container(field, width=360),
-            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.pop_dialog()),
                      ft.FilledButton(self.t("mn_open"), on_click=go)]))
 
     def _new_chat(self, _e) -> None:
@@ -254,14 +254,14 @@ class MesnetPanel:
         chat = self.chat
 
         def go(_e) -> None:
-            self.app.page.pop_dialog()
+            self.app.pop_dialog()
             self.net.delete_chat(chat)
             self.open_chat("CQ" if chat not in self.net.groups else chat)
 
         self.app.show_dialog(ft.AlertDialog(
             modal=True, title=ft.Text(self.t("mn_delete_chat")),
             content=ft.Text(self.t("mn_delete_ask", chat=chat), width=400),
-            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.pop_dialog()),
                      ft.FilledButton(self.t("mn_delete_go"), icon=ft.Icons.DELETE_FOREVER, on_click=go,
                                      style=ft.ButtonStyle(bgcolor=ft.Colors.ERROR, color=ft.Colors.ON_ERROR))]))
 
@@ -278,12 +278,12 @@ class MesnetPanel:
                 dense=True, leading=ft.Icon(ft.Icons.PERSON_OUTLINE,
                                             color=ft.Colors.GREEN if now - h["last"] < 600 else None),
                 title=ft.Text(h["call"], weight=ft.FontWeight.BOLD), subtitle=ft.Text(" · ".join(bits), size=12),
-                on_click=lambda _e, c=h["call"]: (self.app.page.pop_dialog(), self.open_chat(mesnet.base(c)))))
+                on_click=lambda _e, c=h["call"]: (self.app.pop_dialog(), self.open_chat(mesnet.base(c)))))
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Text(t("mn_heard")),
             content=ft.Column(rows or [ft.Text(t("mn_heard_none"), italic=True, size=12)], tight=True,
                               scroll=ft.ScrollMode.AUTO, width=420),
-            actions=[ft.TextButton(t("close"), on_click=lambda _e: self.app.page.pop_dialog())]))
+            actions=[ft.TextButton(t("close"), on_click=lambda _e: self.app.pop_dialog())]))
 
     def _about(self, _e) -> None:
         self.app.show_dialog(ft.AlertDialog(
@@ -294,4 +294,4 @@ class MesnetPanel:
             ], tight=True, spacing=10, scroll=ft.ScrollMode.AUTO), width=480),
             actions=[ft.TextButton(self.t("about_mesnet"), icon=ft.Icons.OPEN_IN_NEW,
                                    url="https://github.com/ia5krohrc/mesnet-protocol"),
-                     ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())]))
+                     ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())]))

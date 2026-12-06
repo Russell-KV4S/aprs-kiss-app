@@ -397,7 +397,7 @@ class MessagesView(View):
 
     def _ask_delete(self, call: str) -> None:
         def yes(_e) -> None:
-            self.app.page.pop_dialog()
+            self.app.pop_dialog()
             self.engine.delete_conversation(call)
             self._set_unread(call, False)
             if self.selected == call:
@@ -409,7 +409,7 @@ class MessagesView(View):
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Text(self.t("conv_delete_title", call=call)),
             content=ft.Text(self.t("conv_delete_ask")),
-            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.pop_dialog()),
                      ft.FilledButton(self.t("conv_delete"), icon=ft.Icons.DELETE_OUTLINE, on_click=yes)],
         ))
 
@@ -621,7 +621,7 @@ class MessagesView(View):
                 "program": spot.program, "reference": ref.value or "", "frequency": freq.value or "",
                 "mode": mode.value or "", "gateway": gateway.value or ""})
             self.app.save_config_soon()
-            self.app.page.pop_dialog()
+            self.app.pop_dialog()
             self.open_conversation(to)
 
         self.app.show_dialog(ft.AlertDialog(
@@ -636,7 +636,7 @@ class MessagesView(View):
                 test, hint, preview, error,
             ], tight=True, spacing=10, horizontal_alignment=ft.CrossAxisAlignment.STRETCH), width=480),
             scrollable=True,
-            actions=[ft.TextButton(t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
+            actions=[ft.TextButton(t("cancel"), on_click=lambda _e: self.app.pop_dialog()),
                      ft.FilledButton(t("spot_send"), icon=ft.Icons.SEND, on_click=send)],
         ))
 
@@ -649,7 +649,7 @@ class MessagesView(View):
 
         def use(call: str, command: str):
             async def go(_e) -> None:
-                self.app.page.pop_dialog()
+                self.app.pop_dialog()
                 self.compose_to(call)
                 self.text.value = command
                 self._count()
@@ -667,14 +667,14 @@ class MessagesView(View):
                 ft.Row(buttons, wrap=True, spacing=6, run_spacing=4),
             ], tight=True, spacing=4))
         nets_btn = ft.FilledTonalButton(t("nets_open"), icon=ft.Icons.GROUPS,
-                                        on_click=lambda _e: (self.app.page.pop_dialog(), self.app.page.run_task(self._nets)))
+                                        on_click=lambda _e: (self.app.pop_dialog(), self.app.page.run_task(self._nets)))
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Text(t("services_title")),
             content=ft.Container(ft.Column([nets_btn, ft.Text(t("services_hint"), size=12), *rows], tight=True,
                                            spacing=14),
                                  width=480),
             scrollable=True,
-            actions=[ft.TextButton(t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+            actions=[ft.TextButton(t("close"), on_click=lambda _e: self.app.pop_dialog())],
         ))
 
     async def _nets(self) -> None:
@@ -685,7 +685,7 @@ class MessagesView(View):
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Text(t("nets_title")), content=ft.Container(body, width=520, height=460),
             actions=[ft.TextButton("aprsnets.com", icon=ft.Icons.OPEN_IN_NEW, url=nets_mod.URL),
-                     ft.TextButton(t("close"), on_click=lambda _e: self.app.page.pop_dialog())]))
+                     ft.TextButton(t("close"), on_click=lambda _e: self.app.pop_dialog())]))
         agent = f"aprs-kiss/{VERSION} (+https://github.com/michalsiman/aprs-kiss-app)"
         try:
             items = await asyncio.to_thread(nets_mod.fetch, agent)
@@ -707,7 +707,7 @@ class MessagesView(View):
                 if not net.to:
                     self.app.toast(t("nets_no_checkin"), error=True)
                     return
-                self.app.page.pop_dialog()
+                self.app.pop_dialog()
                 self.compose_to(net.to)
                 self.text.value = nets_mod.checkin_text(net, place)
                 self._count()

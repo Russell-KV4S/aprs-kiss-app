@@ -144,7 +144,7 @@ class StationsView(View):
         app = self.app
 
         def go(_e) -> None:
-            app.page.pop_dialog()
+            app.pop_dialog()
             n = self.engine.forget_heard()
             self.refresh()
             app.toast(self.t("forget_heard_done", n=n))
@@ -154,7 +154,7 @@ class StationsView(View):
             modal=True,
             title=ft.Text(self.t("forget_heard")),
             content=ft.Text(self.t("forget_heard_ask", n=len(self.engine.station.heard)), width=420),
-            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: app.page.pop_dialog()),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: app.pop_dialog()),
                      ft.FilledButton(self.t("forget_heard_go"), icon=ft.Icons.DELETE_SWEEP, on_click=go,
                                      style=ft.ButtonStyle(bgcolor=ft.Colors.ERROR, color=ft.Colors.ON_ERROR))],
         ))

@@ -53,7 +53,7 @@ def show(app: App, then=None) -> None:
 async def _accept(app: App, dialog: ft.AlertDialog, then=None) -> None:
     app.engine.config.disclaimer_accepted = True
     await asyncio.to_thread(save_config, app.engine.config, app.folder)
-    app.page.pop_dialog()
+    app.pop_dialog()
     app.page.update()
     if then:
         then()
@@ -68,11 +68,11 @@ async def _decline(app: App, dialog: ft.AlertDialog, then=None) -> None:
         except Exception:  # noqa: BLE001 - e.g. in a browser: ask again below
             pass
     t = app.t
-    app.page.pop_dialog()
+    app.pop_dialog()
     again = ft.AlertDialog(
         modal=True,
         title=ft.Text(t("disc_title")),
         content=ft.Text(t("disc_declined")),
-        actions=[ft.FilledButton(t("disc_again"), on_click=lambda _e: (app.page.pop_dialog(), show(app, then)))],
+        actions=[ft.FilledButton(t("disc_again"), on_click=lambda _e: (app.pop_dialog(), show(app, then)))],
     )
     app.show_dialog(again)

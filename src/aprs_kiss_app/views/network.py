@@ -31,11 +31,11 @@ def open_network(app, seconds: int = netanalysis.PERIODS[0]) -> None:
     period = ft.SegmentedButton(
         selected=[str(seconds)], allow_empty_selection=False,
         segments=[ft.Segment(value=str(p), label=ft.Text(_label(p))) for p in netanalysis.PERIODS],
-        on_change=lambda e: (app.page.pop_dialog(), open_network(app, int(e.control.selected[0]))))
+        on_change=lambda e: (app.pop_dialog(), open_network(app, int(e.control.selected[0]))))
 
     def show(call: str):
         def go(_e) -> None:
-            app.page.pop_dialog()
+            app.pop_dialog()
             app.show_station(call)
         return go
 
@@ -124,6 +124,6 @@ def open_network(app, seconds: int = netanalysis.PERIODS[0]) -> None:
         actions=[*([ft.TextButton(t("net_csv"), icon=ft.Icons.FILE_DOWNLOAD_OUTLINED, on_click=save_csv)]
                    if a["total"] else []),
                  ft.TextButton(t("hear_refresh"), icon=ft.Icons.REFRESH,
-                               on_click=lambda _e: (app.page.pop_dialog(), open_network(app, seconds))),
-                 ft.TextButton(t("close"), on_click=lambda _e: app.page.pop_dialog())],
+                               on_click=lambda _e: (app.pop_dialog(), open_network(app, seconds))),
+                 ft.TextButton(t("close"), on_click=lambda _e: app.pop_dialog())],
     ))

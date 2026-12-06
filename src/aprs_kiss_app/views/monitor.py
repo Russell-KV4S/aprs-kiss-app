@@ -138,7 +138,7 @@ class MonitorView(View):
             content=ft.Column([*rows, ft.Divider(),
                                ft.Text(packetlog.hexdump(entry.raw), font_family=MONO, size=11, selectable=True)],
                               tight=True, scroll=ft.ScrollMode.AUTO, width=640),
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())],
         ))
 
     async def _export(self, _e) -> None:

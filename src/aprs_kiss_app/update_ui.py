@@ -41,7 +41,7 @@ async def run(app: App) -> None:
         if not closed:
             closed = True
             with contextlib.suppress(Exception):
-                app.page.pop_dialog()
+                app.pop_dialog()
 
     def dismissed(_e=None) -> None:
         nonlocal closed

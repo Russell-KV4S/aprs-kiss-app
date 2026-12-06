@@ -156,17 +156,17 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None) -> None:
             offset_khz=v["offset_khz"], via=via.value(), minutes=v["minutes"],
             replaces=entry["name"] if renamed else None, start=v["start"], until=v["until"]))
         if ok:
-            app.page.pop_dialog()
+            app.pop_dialog()
             later = v["start"] and v["start"] > time.time()
             app.toast(t("obj_scheduled", name=v["name"], when=u.date_text(v["start"])) if later
                       else t("obj_sent", name=v["name"]))
             app.page.update()
 
-    actions = [ft.TextButton(t("cancel"), on_click=lambda _e: app.page.pop_dialog())]
+    actions = [ft.TextButton(t("cancel"), on_click=lambda _e: app.pop_dialog())]
     if entry:
         actions.insert(0, ft.TextButton(t("obj_delete"), icon=ft.Icons.DELETE_OUTLINE,
                                         style=ft.ButtonStyle(color=ft.Colors.ERROR),
-                                        on_click=lambda _e: (app.page.pop_dialog(),
+                                        on_click=lambda _e: (app.pop_dialog(),
                                                              confirm_delete(app, entry["name"]))))
     actions.append(ft.FilledButton(t("obj_send"), icon=ft.Icons.ADD_LOCATION_ALT, on_click=send))
     app.show_dialog(ft.AlertDialog(
@@ -194,7 +194,7 @@ def confirm_delete(app, name: str, after=None) -> None:
     t = app.t
 
     async def go(_e) -> None:
-        app.page.pop_dialog()
+        app.pop_dialog()
         await app.engine.delete_object(name)
         app.toast(t("obj_deleted", name=name))
         if after:
@@ -204,7 +204,7 @@ def confirm_delete(app, name: str, after=None) -> None:
     app.show_dialog(ft.AlertDialog(
         title=ft.Text(t("obj_delete_title", name=name)),
         content=ft.Text(t("obj_delete_text"), width=420),
-        actions=[ft.TextButton(t("cancel"), on_click=lambda _e: app.page.pop_dialog()),
+        actions=[ft.TextButton(t("cancel"), on_click=lambda _e: app.pop_dialog()),
                  ft.FilledButton(t("obj_delete"), icon=ft.Icons.DELETE_OUTLINE, on_click=go,
                                  style=ft.ButtonStyle(bgcolor=ft.Colors.ERROR, color=ft.Colors.ON_ERROR))],
     ))
@@ -238,13 +238,13 @@ def open_list(app, lat: float | None = None, lon: float | None = None) -> None:
 
     def edit(e: dict):
         def go(_e) -> None:
-            app.page.pop_dialog()
+            app.pop_dialog()
             open_editor(app, e["lat"], e["lon"], e)
         return go
 
     def on_map(e: dict):
         async def go(_e) -> None:
-            app.page.pop_dialog()
+            app.pop_dialog()
             app.select("map")
             await app.view("map").show_here(e["lat"], e["lon"], 14)
         return go
@@ -255,7 +255,7 @@ def open_list(app, lat: float | None = None, lon: float | None = None) -> None:
                 await app.engine.switch_object(e["name"], bool(ev.control.value))
             except ValueError:  # past its end: the dates have to change first
                 app.toast(t("obj_ended_switch"), error=True)
-            app.page.pop_dialog()
+            app.pop_dialog()
             open_list(app, lat, lon)  # drawn again: the state and the times
         return go
 
@@ -272,7 +272,7 @@ def open_list(app, lat: float | None = None, lon: float | None = None) -> None:
             trailing=ft.Row([ft.IconButton(ft.Icons.MAP_OUTLINED, tooltip=t("show_on_map"), on_click=on_map(e)),
                              ft.IconButton(ft.Icons.DELETE_OUTLINE, tooltip=t("obj_delete"),
                                            on_click=lambda _e, n=e["name"]: (
-                                               app.page.pop_dialog(),
+                                               app.pop_dialog(),
                                                confirm_delete(app, n, after=lambda: open_list(app, lat, lon))))],
                             tight=True, spacing=0),
         ))
@@ -281,10 +281,10 @@ def open_list(app, lat: float | None = None, lon: float | None = None) -> None:
     here = (lat, lon) if lat is not None and lon is not None else app.engine.my_position()
 
     def new(_e) -> None:
-        app.page.pop_dialog()
+        app.pop_dialog()
         open_editor(app, *(here or (0.0, 0.0)))
 
-    actions = [ft.TextButton(t("close"), on_click=lambda _e: app.page.pop_dialog())]
+    actions = [ft.TextButton(t("close"), on_click=lambda _e: app.pop_dialog())]
     if here:
         actions.insert(0, ft.TextButton(t("obj_new"), icon=ft.Icons.ADD_LOCATION_ALT, on_click=new))
     app.show_dialog(ft.AlertDialog(

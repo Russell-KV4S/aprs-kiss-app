@@ -27,7 +27,7 @@ async def show(app: App) -> None:
     body = ft.Column([ft.Row([ft.ProgressRing(width=18, height=18), ft.Text(t("iss_loading"))])], tight=True,
                      spacing=8, scroll=ft.ScrollMode.AUTO)
     app.show_dialog(ft.AlertDialog(title=ft.Text(t("iss_title")), content=ft.Container(body, width=520),
-                                   actions=[ft.TextButton(t("close"), on_click=lambda _e: app.page.pop_dialog())]))
+                                   actions=[ft.TextButton(t("close"), on_click=lambda _e: app.pop_dialog())]))
     here = app.engine.my_position()
     if here is None:
         body.controls = [ft.Text(t("iss_no_position"), color=ft.Colors.ERROR)]

@@ -190,11 +190,11 @@ class ThursdayView(View):
                 ft.Row([ft.TextButton(self.t("th_map"), icon=ft.Icons.MAP_OUTLINED, url=thursday.MAP_URL),
                         self.leave_btn], wrap=True),
             ], tight=True, spacing=8, width=520),
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())],
         ))
 
     async def _leave_from_dialog(self, e) -> None:
-        self.app.page.pop_dialog()
+        self.app.pop_dialog()
         self.app.update_shown()  # the dialog goes at once, not after the message is out
         await self._leave(e)
 

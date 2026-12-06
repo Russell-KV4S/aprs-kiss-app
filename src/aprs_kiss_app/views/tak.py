@@ -357,7 +357,7 @@ class TakView(View):
                 error.value = self.t("bbs_confirm_wrong")
                 self.app.update_shown()
                 return
-            self.app.page.pop_dialog()
+            self.app.pop_dialog()
             self.engine.config.tak_sentence_ok = True
             await self._apply(True)
 
@@ -367,7 +367,7 @@ class TakView(View):
             content=ft.Column([ft.Text(self.t("tak_confirm_ask")),
                                ft.Text(self.t("tak_confirm_text"), weight=ft.FontWeight.BOLD, selectable=True),
                                field, error], tight=True, width=520),
-            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.pop_dialog()),
                      ft.FilledButton(self.t("bbs_enable"), icon=ft.Icons.RADAR, on_click=enable)],
         ))
 

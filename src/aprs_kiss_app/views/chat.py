@@ -97,7 +97,7 @@ class ChatView(View):
         app = self.app
 
         def go(_e) -> None:
-            app.page.pop_dialog()
+            app.pop_dialog()
             self.engine.clear_chat()
             app.toast(self.t("chat_cleared"))
             app.page.update()
@@ -106,7 +106,7 @@ class ChatView(View):
             modal=True,
             title=ft.Text(self.t("chat_clear_title")),
             content=ft.Text(self.t("chat_clear_ask", n=len(self.engine.chat)), width=420),
-            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: app.page.pop_dialog()),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: app.pop_dialog()),
                      ft.FilledButton(self.t("chat_clear_go"), icon=ft.Icons.DELETE_FOREVER, on_click=go,
                                      style=ft.ButtonStyle(bgcolor=ft.Colors.ERROR, color=ft.Colors.ON_ERROR))],
         ))

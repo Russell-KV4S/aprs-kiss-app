@@ -165,7 +165,7 @@ def open_help(app: App, chapter: int | str = 0, query: str = "") -> None:
         content=ft.Container(ft.Column([search, body], expand=True, spacing=8),
                              width=860 if wide else 600, height=max(320, page_h - (180 if wide else 140))),
         content_padding=ft.Padding.only(left=16, right=16, top=12, bottom=4) if not wide else None,
-        actions=[ft.TextButton(t("close"), on_click=lambda _e: app.page.pop_dialog())],
+        actions=[ft.TextButton(t("close"), on_click=lambda _e: app.pop_dialog())],
     ))
     if wide and state["current"]:
         app.page.run_task(to_chapter)

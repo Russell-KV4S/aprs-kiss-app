@@ -184,7 +184,7 @@ class WinlinkView(View):
             title=ft.Text(self.t("wm_log")),
             content=ft.Container(ft.ListView([ft.Text(line, size=12, font_family="monospace", selectable=True)
                                               for line in lines], spacing=0), width=620, height=420),
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())]))
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())]))
 
     # ── reading ──
     def _open(self, folder: str, mid: str) -> None:
@@ -226,7 +226,7 @@ class WinlinkView(View):
         self.app.update_shown()
 
     def _close(self) -> None:
-        self.app.page.pop_dialog()
+        self.app.pop_dialog()
         self.refresh()
         self.app.update_shown()
 
@@ -251,13 +251,13 @@ class WinlinkView(View):
         self._close()
 
     def _reply(self, m: wl2k.Message) -> None:
-        self.app.page.pop_dialog()
+        self.app.pop_dialog()
         subject = m.subject if m.subject.lower().startswith("re:") else f"Re: {m.subject}"
         quoted = "\n".join("> " + line for line in m.body.rstrip().splitlines())
         self._compose([wl2k.display_address(m.sender)], subject, f"\n\n{quoted}\n")
 
     def _forward(self, m: wl2k.Message) -> None:
-        self.app.page.pop_dialog()
+        self.app.pop_dialog()
         subject = m.subject if m.subject.lower().startswith("fw:") else f"Fw: {m.subject}"
         head = (f"\n\n----- {self.t('wm_forwarded')} -----\n{self.t('wm_from')}: {wl2k.display_address(m.sender)}\n"
                 f"{units.current.date_time_text(m.date.timestamp(), year=True)}\n\n")
@@ -320,7 +320,7 @@ class WinlinkView(View):
                 error.value, error.visible = t("wm_missing"), True
                 self.app.update_shown()
                 return
-            self.app.page.pop_dialog()
+            self.app.pop_dialog()
             self.folder = wl2k.OUTBOX
             self._signature = None
             self.refresh()
@@ -339,7 +339,7 @@ class WinlinkView(View):
                                            iter(a.strip() for a in (to_f.value or "").split(",") if a.strip()),
                                            None))]),
                                chips, error], tight=True, spacing=8, width=600, scroll=ft.ScrollMode.AUTO),
-            actions=[ft.TextButton(t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
+            actions=[ft.TextButton(t("cancel"), on_click=lambda _e: self.app.pop_dialog()),
                      ft.TextButton(t("wm_later"), icon=ft.Icons.OUTBOX, on_click=lambda _e: queue(False)),
                      ft.FilledButton(t("wm_send"), icon=ft.Icons.SEND, on_click=lambda _e: queue(True))]))
 
@@ -349,7 +349,7 @@ class WinlinkView(View):
             content=ft.Column([ft.Text(self.t("wm_about"), size=13),
                                ft.Text(self.t("wm_about_account"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)],
                               tight=True, spacing=8, width=520),
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())]))
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())]))
 
 
 def _size(n: int) -> str:

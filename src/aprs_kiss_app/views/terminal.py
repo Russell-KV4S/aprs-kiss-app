@@ -261,7 +261,7 @@ class TerminalView(View):
             self._show_new()
             self._reload_lines()
             self.refresh()
-            self.app.page.pop_dialog()
+            self.app.pop_dialog()
             self.app.update_shown()
 
         tiles = []
@@ -277,4 +277,4 @@ class TerminalView(View):
                    else ft.Text(self.t("heard_none")))
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Text(self.t("term_heard")), content=content,
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())]))
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())]))

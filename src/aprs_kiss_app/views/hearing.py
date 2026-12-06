@@ -33,12 +33,12 @@ def open_hearing(app, seconds: int = PERIODS[0]) -> None:
         segments=[ft.Segment(value=str(p), label=ft.Text("1 h" if p == 3600 else "24 h"),
                              tooltip=t("hear_hour") if p == 3600 else t("hear_day"))
                   for p in PERIODS],
-        on_change=lambda e: (app.page.pop_dialog(), open_hearing(app, int(e.control.selected[0]))))
+        on_change=lambda e: (app.pop_dialog(), open_hearing(app, int(e.control.selected[0]))))
 
     def on_map(call: str):
         async def go(_e) -> None:
             entry = engine.station.heard.get(call) or {}
-            app.page.pop_dialog()
+            app.pop_dialog()
             if entry.get("latitude") is not None:
                 app.select("map")
                 await app.view("map").show_here(entry["latitude"], entry["longitude"], 12)
@@ -94,6 +94,6 @@ def open_hearing(app, seconds: int = PERIODS[0]) -> None:
                                       app.save_track, str(app.engine.me), app.engine.my_track.get("track"), "gpx"))]
                    if len(app.engine.my_track.get("track") or ()) >= 2 else []),
                  ft.TextButton(t("hear_refresh"), icon=ft.Icons.REFRESH,
-                               on_click=lambda _e: (app.page.pop_dialog(), open_hearing(app, seconds))),
-                 ft.TextButton(t("close"), on_click=lambda _e: app.page.pop_dialog())],
+                               on_click=lambda _e: (app.pop_dialog(), open_hearing(app, seconds))),
+                 ft.TextButton(t("close"), on_click=lambda _e: app.pop_dialog())],
     ))

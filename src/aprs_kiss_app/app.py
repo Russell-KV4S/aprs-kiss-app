@@ -250,12 +250,12 @@ class App:
             what.append(self.t("quit_sessions", n=len(st["sessions"])))
 
         async def quit_now(_e) -> None:
-            self.page.pop_dialog()
+            self.pop_dialog()
             await self.shutdown()
             await self.page.window.destroy()
 
         async def minimize(_e) -> None:
-            self.page.pop_dialog()
+            self.pop_dialog()
             self.page.window.minimized = True
             self.page.update()
 
@@ -266,7 +266,7 @@ class App:
                               tight=True, spacing=6, width=420),
             actions=[
                 ft.TextButton(self.t("quit_minimize"), icon=ft.Icons.MINIMIZE, on_click=minimize),
-                ft.TextButton(self.t("quit_stay"), on_click=lambda _e: self.page.pop_dialog()),
+                ft.TextButton(self.t("quit_stay"), on_click=lambda _e: self.pop_dialog()),
                 ft.FilledButton(self.t("quit_yes"), icon=ft.Icons.POWER_SETTINGS_NEW, on_click=quit_now,
                                 style=ft.ButtonStyle(bgcolor=ft.Colors.ERROR, color=ft.Colors.ON_ERROR)),
             ],
@@ -414,7 +414,7 @@ class App:
         same block (a station's details keep all their actions together, in one look)."""
 
         def in_app(_e) -> None:
-            self.page.pop_dialog()
+            self.pop_dialog()
             if station:
                 self.nav.station(station)
             else:
@@ -594,6 +594,18 @@ class App:
             adapt(dialog)
         self.page.show_dialog(dialog)
 
+    def pop_dialog(self) -> ft.DialogControl | None:
+        """Close the newest open dialog that is not a message bar. Flet's page.pop_dialog() closes the newest one of
+        all, and message bars (toast, notices) sit on the same stack: a dialog's Close tapped while a toast was up
+        closed the toast and left the dialog open."""
+        stack = getattr(getattr(self.page, "_dialogs", None), "controls", None)
+        if stack is None:  # not a real page (tests)
+            return self.page.pop_dialog()
+        dialog = next((d for d in reversed(stack) if d.open and not isinstance(d, ft.SnackBar)), None)
+        if dialog is not None:
+            self.close_dialog(dialog)
+        return dialog
+
     def close_dialog(self, dialog: ft.DialogControl) -> None:
         """Close this dialog. page.pop_dialog() closes the newest open one, which may be a message bar shown
         while this dialog was up (the update notice ten seconds after the start, over the first start's assistant)."""
@@ -711,14 +723,14 @@ class App:
         settings = self.view("settings")
 
         async def save(_e) -> None:
-            self.page.pop_dialog()
+            self.pop_dialog()
             if await settings._save(None):
                 self.select(then, back=back, force=True)
             else:
                 self.page.update()  # the form shows what is wrong
 
         def discard(_e) -> None:
-            self.page.pop_dialog()
+            self.pop_dialog()
             settings.discard()
             self.select(then, back=back, force=True)
 
@@ -1148,7 +1160,7 @@ class App:
         remote = offer["remote"]
 
         def answer(yes: bool) -> None:
-            self.page.pop_dialog()
+            self.pop_dialog()
             self.engine.answer_file(remote, yes)
             if yes and self.has_view("files"):
                 self.select("files")
@@ -1278,7 +1290,7 @@ class App:
             title=ft.Row([ft.Icon(ft.Icons.BLUETOOTH_DISABLED, color=ft.Colors.ERROR),
                           ft.Text(self.t("bt_silent_title"))], spacing=8),
             content=ft.Text(self.t("bt_silent_text", device=conf.device), width=460),
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.page.pop_dialog())]))
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.pop_dialog())]))
 
     async def apply_theme(self) -> None:
         if self.engine.config.theme == "auto":
@@ -1738,7 +1750,7 @@ class App:
             )
 
         def edit(_e) -> None:
-            self.page.pop_dialog()
+            self.pop_dialog()
             self.select("settings")
 
         rows: list[ft.Control] = [tile(i, p) for i, p in enumerate(items)]
@@ -1748,12 +1760,12 @@ class App:
             title=ft.Text(self.t("profile_title")),
             content=ft.Column(rows, tight=True, width=360, spacing=4),
             actions=[ft.TextButton(self.t("profile_edit"), on_click=edit),
-                     ft.TextButton(self.t("cancel"), on_click=lambda _e: self.page.pop_dialog())],
+                     ft.TextButton(self.t("cancel"), on_click=lambda _e: self.pop_dialog())],
         ))
 
     async def _use_profile(self, index: int) -> None:
         """From now on everything goes out under this profile: saved, and the radio side set up again."""
-        self.page.pop_dialog()
+        self.pop_dialog()
         conf = self.engine.config
         if index == conf.profile:
             return
@@ -1801,17 +1813,17 @@ class App:
             return
 
         def answer(yes: bool) -> None:
-            self.page.pop_dialog()
+            self.pop_dialog()
             if yes and not self.engine.config.tracker_on:
                 self.position_btn._toggle(None)  # noqa: SLF001 - the same as the menu's "start"
 
         def not_today(_e) -> None:
-            self.page.pop_dialog()
+            self.pop_dialog()
             self.engine.config.offer_tracker_skip_day = date.today().isoformat()
             self.save_config_soon()
 
         def never(_e) -> None:  # the offer off for good (Settings › Tracker can bring it back)
-            self.page.pop_dialog()
+            self.pop_dialog()
             self.engine.config.offer_tracker = False
             self.save_config_soon()
             self.toast(self.t("offer_never_done"))
@@ -1860,12 +1872,12 @@ class App:
         from .views.thursday import duration  # noqa: PLC0415
 
         def answer(off: bool) -> None:
-            self.page.pop_dialog()
+            self.pop_dialog()
             if off and self.engine.config.tracker_on:
                 self.position_btn._toggle(None)  # noqa: SLF001 - the same as the menu's "stop"
 
         def never(_e) -> None:  # the offer off for good (Settings › Tracker can bring it back)
-            self.page.pop_dialog()
+            self.pop_dialog()
             self.engine.config.offer_tracker_off = False
             self.save_config_soon()
             self.toast(self.t("offer_never_done"))
@@ -2149,13 +2161,13 @@ class App:
     def _end_emergency(self, _e=None) -> None:
         """EMERGENCY is on: a tap on the red chip ends it (the status goes back to En route)."""
         async def end(_e) -> None:
-            self.page.pop_dialog()
+            self.pop_dialog()
             conf = Config.from_dict({**self.engine.config.to_dict(), "mic_e_status": "en_route"}).validate()
             await self.apply_config(conf)
 
         self.show_dialog(ft.AlertDialog(
             title=ft.Text(self.t("mice_sos_end_title")), content=ft.Text(self.t("mice_sos_end_text")),
-            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.page.pop_dialog()),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.pop_dialog()),
                      ft.FilledButton(self.t("mice_sos_end"), on_click=end)]))
 
     # ─── Winlink (APRSLink, WLNK-1) ──────────────────────────────────────
@@ -2181,7 +2193,7 @@ class App:
         async def save(_e) -> None:
             if not (field.value or "").strip():
                 return
-            self.page.pop_dialog()
+            self.pop_dialog()
             self.engine.config.winlink_password = field.value.strip()
             self.save_config_soon()
             then()
@@ -2189,7 +2201,7 @@ class App:
         self.show_dialog(ft.AlertDialog(
             title=ft.Text("Winlink"),
             content=ft.Column([ft.Text(self.t("wl_password_hint")), field], tight=True, spacing=12, width=420),
-            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.page.pop_dialog()),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.pop_dialog()),
                      ft.FilledButton(self.t("save"), on_click=save)]))
 
     def _winlink_answer(self, message: dict[str, Any]) -> None:
@@ -2229,7 +2241,7 @@ class App:
         self._unread_notice()  # on a phone also in the notifications, where it stays until read
 
         def open_it(_e) -> None:
-            self.page.pop_dialog()
+            self.pop_dialog()
             self.view("messages").open_conversation(sender)
             self.select("messages")
 
@@ -2353,16 +2365,16 @@ class App:
 
         # ─── the actions: three at hand, the rest under More ───
         async def on_map(_e) -> None:
-            self.page.pop_dialog()
+            self.pop_dialog()
             self.select("map")
             await self.view("map").show_here(entry["latitude"], entry["longitude"])
 
         def in_app(_e) -> None:
-            self.page.pop_dialog()
+            self.pop_dialog()
             self.nav.station(call)
 
         def message(_e) -> None:
-            self.page.pop_dialog()
+            self.pop_dialog()
             self.view("messages").compose_to(call)
             self.select("messages")
 
@@ -2385,13 +2397,13 @@ class App:
             if len(known) >= 2:  # the way its last packet came: station → digipeaters → iGate → us
 
                 async def show_path(_e) -> None:
-                    self.page.pop_dialog()
+                    self.pop_dialog()
                     self.select("map")
                     await self.view("map").show_path(call)
                 more.append(ft.PopupMenuItem(self.t("st_path"), icon=ft.Icons.ALT_ROUTE, on_click=show_path))
             if len(entry.get("track") or ()) >= 2:  # where it went: a way to follow
                 more.append(ft.PopupMenuItem(self.t("nav_trail"), icon=ft.Icons.ROUTE,
-                                             on_click=lambda _e: (self.page.pop_dialog(), self.nav.trail(call))))
+                                             on_click=lambda _e: (self.pop_dialog(), self.nav.trail(call))))
                 more += [ft.PopupMenuItem(self.t(f"trail_save_{fmt}"), icon=ft.Icons.FILE_DOWNLOAD_OUTLINED,
                                           on_click=lambda _e, f=fmt: self.page.run_task(
                                               self.save_track, call, entry.get("track"), f))
@@ -2401,12 +2413,12 @@ class App:
             from .views import objects as objects_ui  # noqa: PLC0415
 
             def edit(_e) -> None:
-                self.page.pop_dialog()
+                self.pop_dialog()
                 objects_ui.open_editor(self, own["lat"], own["lon"], own)
 
             buttons.append(ft.OutlinedButton(self.t("obj_edit"), icon=ft.Icons.EDIT_LOCATION_ALT, on_click=edit))
             more.append(ft.PopupMenuItem(self.t("obj_delete"), icon=ft.Icons.DELETE_OUTLINE,
-                                         on_click=lambda _e: (self.page.pop_dialog(),
+                                         on_click=lambda _e: (self.pop_dialog(),
                                                               objects_ui.confirm_delete(self, call))))
         else:
             buttons.append(ft.OutlinedButton(self.t("send_message"), icon=ft.Icons.MAIL, on_click=message))
@@ -2501,7 +2513,7 @@ class App:
                           ft.Text(call, expand=True), graph_btn, info],
                          spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             content=body,
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.page.pop_dialog())],
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.pop_dialog())],
         ))
 
 TRAIL_PALETTE = ("#1E88E5", "#43A047", "#FB8C00", "#8E24AA", "#00ACC1", "#D81B60", "#FDD835", "#6D4C41")

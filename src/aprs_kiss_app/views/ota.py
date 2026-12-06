@@ -272,7 +272,7 @@ class OtaView(View):
             title=ft.Row([ft.Icon(ft.Icons.PODCASTS, color=ft.Colors.PRIMARY), self.ops_title],
                          spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             content=ft.Container(self.ops, width=480),
-            actions=[self.cq_btn, ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+            actions=[self.cq_btn, ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())],
             actions_alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         ))
 
@@ -355,7 +355,7 @@ class OtaView(View):
                        ft.PopupMenuItem(self.t("ota_adif_2m"),
                                         on_click=lambda _e: self.app.page.run_task(self._export_adif, "2m"))])]
                        if eng.ota_log else []),
-                     ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+                     ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())],
         ))
 
     def _upload_button(self, service: str) -> ft.Control:
@@ -385,8 +385,8 @@ class OtaView(View):
             if asked:  # a second tap while the window closes
                 return
             asked = True
-            self.app.page.pop_dialog()  # the question
-            self.app.page.pop_dialog()  # the log under it: opened again, it shows the new marks
+            self.app.pop_dialog()  # the question
+            self.app.pop_dialog()  # the log under it: opened again, it shows the new marks
             self.app.toast(self.t("ota_uploading", service=name))
             self.app.page.run_task(self._upload, service, band)
 
@@ -394,7 +394,7 @@ class OtaView(View):
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Text(title),
             content=ft.Text(self.t("ota_upload_confirm", n=n, service=name, band=band), width=440),
-            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.pop_dialog()),
                      ft.FilledButton(title, on_click=go)],
         ))
 
@@ -422,7 +422,7 @@ class OtaView(View):
             self.app.toast(str(err), error=True)
 
     def _chase_from_list(self, station: str) -> None:
-        self.app.page.pop_dialog()  # the list closes; the call's own dialog comes instead
+        self.app.pop_dialog()  # the list closes; the call's own dialog comes instead
         self._chase(station)
 
     def _chaser_row(self, call: str) -> ft.Control:
@@ -522,7 +522,7 @@ class OtaView(View):
             nonlocal closed
             if not closed:
                 closed = True
-                self.app.page.pop_dialog()
+                self.app.pop_dialog()
 
         def on_dismiss(_e=None) -> None:
             nonlocal closed
@@ -553,7 +553,7 @@ class OtaView(View):
             if ok:
                 if not closed:
                     closed = True
-                    self.app.page.pop_dialog()
+                    self.app.pop_dialog()
                     self.app.update_shown()
                 return
             done = False
@@ -599,5 +599,5 @@ class OtaView(View):
                         ft.TextButton(self.t("ota_handbook"), icon=ft.Icons.MENU_BOOK_OUTLINED, url=ota.HELP_URL)],
                        wrap=True),
             ], tight=True, spacing=8, width=520),
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())],
         ))

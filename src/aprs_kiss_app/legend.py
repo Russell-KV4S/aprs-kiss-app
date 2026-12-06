@@ -164,5 +164,5 @@ def show_legend(app: App) -> None:
     app.show_dialog(ft.AlertDialog(
         title=ft.Text(t("legend")),
         content=ft.Column(rows, tight=True, spacing=6, width=440, scroll=ft.ScrollMode.AUTO),
-        actions=[ft.TextButton(t("close"), on_click=lambda _e: app.page.pop_dialog())],
+        actions=[ft.TextButton(t("close"), on_click=lambda _e: app.pop_dialog())],
     ))

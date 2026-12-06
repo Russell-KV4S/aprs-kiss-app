@@ -219,7 +219,7 @@ async def restore(app: App, say=None) -> None:
         return
 
     async def go(_e) -> None:
-        app.page.pop_dialog()
+        app.pop_dialog()
         try:
             await asyncio.to_thread(backup.stage, app.folder, source)
         except (backup.BackupError, OSError) as err:
@@ -240,6 +240,6 @@ async def restore(app: App, say=None) -> None:
                       platform=manifest.get("platform", "?"), n=manifest.get("files", "?"))),
             ft.Text(t("backup_restore_warn"), color=ft.Colors.ERROR),
         ], tight=True, width=520),
-        actions=[ft.TextButton(t("cancel"), on_click=lambda _e: app.page.pop_dialog()),
+        actions=[ft.TextButton(t("cancel"), on_click=lambda _e: app.pop_dialog()),
                  ft.FilledButton(t("backup_restore_go"), icon=ft.Icons.SETTINGS_BACKUP_RESTORE, on_click=go)],
     ))

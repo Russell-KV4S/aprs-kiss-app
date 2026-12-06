@@ -447,7 +447,7 @@ class BbsConfig:
             content=ft.Container(
                 ft.Text(text.rstrip("\n"), font_family=MONO, size=13, selectable=True, color=ft.Colors.GREEN_200),
                 bgcolor=ft.Colors.BLACK, padding=12, border_radius=6, width=640),
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())],
         ))
 
     # ─── called by the BBS screen ─────────────────────────────────────────

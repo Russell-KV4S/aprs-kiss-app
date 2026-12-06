@@ -252,7 +252,7 @@ class BulletinsView(View):
             ok = await self.app.guard(self.engine.send_bulletin(line.value, g, body, via.value(),
                                                                 float(hours.value or 4)))
             if ok:
-                self.app.page.pop_dialog()
+                self.app.pop_dialog()
                 self._signature = None
                 self.refresh()
                 self.app.toast(t("bln_sent", addr=a))
@@ -271,7 +271,7 @@ class BulletinsView(View):
                 ft.Row([ft.Text(t("via"), size=13), via.control], tight=True, visible=via.control.visible),
                 preview, error,
             ], tight=True, spacing=10, width=520, scroll=ft.ScrollMode.AUTO),
-            actions=[ft.TextButton(t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
+            actions=[ft.TextButton(t("cancel"), on_click=lambda _e: self.app.pop_dialog()),
                      ft.FilledButton(t("bln_send"), icon=ft.Icons.CAMPAIGN, on_click=send)],
         ))
         update_preview()
@@ -282,5 +282,5 @@ class BulletinsView(View):
             content=ft.Column([ft.Text(self.t("bln_about"), size=13),
                                ft.Text(self.t("bln_about_reach"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)],
                               tight=True, spacing=8, width=520),
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())],
         ))

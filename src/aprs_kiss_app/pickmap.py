@@ -64,13 +64,13 @@ def show(app: App, start: tuple[float, float] | None, on_pick: Callable[[float, 
     controls = MapControls(the_map, t, lambda: None)
 
     def done(_e) -> None:
-        app.page.pop_dialog()
+        app.pop_dialog()
         app.page.update()
         if picked:
             on_pick(*picked[0])
 
     def cancel(_e) -> None:
-        app.page.pop_dialog()
+        app.pop_dialog()
         app.page.update()
 
     show_where()

@@ -169,7 +169,7 @@ class BbsView(View):
                         size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                 ft.Text(m["body"], font_family=MONO, selectable=True),
             ], tight=True, scroll=ft.ScrollMode.AUTO, width=560),
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())],
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())],
         ))
 
     def _delete(self, number: int) -> None:
@@ -216,7 +216,7 @@ class BbsView(View):
                 error.value = self.t("bbs_confirm_wrong")
                 self.app.update_shown()
                 return
-            self.app.page.pop_dialog()
+            self.app.pop_dialog()
             self.engine.config.bbs_sentence_ok = True
             await self._apply(True)
 
@@ -229,7 +229,7 @@ class BbsView(View):
                 ft.Text(self.t("bbs_confirm_text"), weight=ft.FontWeight.BOLD, selectable=True),
                 field, error,
             ], tight=True, width=520),
-            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.pop_dialog()),
                      ft.FilledButton(self.t("bbs_enable"), icon=ft.Icons.DNS, on_click=enable)],
         ))
 

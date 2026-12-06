@@ -435,7 +435,7 @@ def confirm_link(app, url: str) -> None:
     t = app.t
 
     async def go(_e) -> None:
-        app.page.pop_dialog()
+        app.pop_dialog()
         await ft.UrlLauncher().launch_url(url)
 
     app.show_dialog(ft.AlertDialog(
@@ -445,7 +445,7 @@ def confirm_link(app, url: str) -> None:
             ft.Text(url, selectable=True, size=13, font_family="monospace", color=ft.Colors.PRIMARY),
             ft.Text(t("link_warning")),
         ], tight=True, spacing=12, width=420),
-        actions=[ft.TextButton(t("cancel"), on_click=lambda _e: app.page.pop_dialog()),
+        actions=[ft.TextButton(t("cancel"), on_click=lambda _e: app.pop_dialog()),
                  ft.FilledButton(t("link_open"), icon=ft.Icons.OPEN_IN_NEW, on_click=go)],
     ))
 
@@ -556,7 +556,7 @@ def edit_templates(app) -> None:
         for menu in list(_TEMPLATE_MENUS):
             with contextlib.suppress(Exception):
                 menu.data()
-        app.page.pop_dialog()
+        app.pop_dialog()
         app.toast(t("tpl_saved"))
         app.page.update()
 
@@ -564,5 +564,5 @@ def edit_templates(app) -> None:
         title=ft.Row([ft.Icon(ft.Icons.TEXT_SNIPPET_OUTLINED, color=ft.Colors.PRIMARY), ft.Text(t("tpl_title"))],
                      spacing=8),
         content=ft.Column([field, help_text], tight=True, spacing=8, width=520, scroll=ft.ScrollMode.AUTO),
-        actions=[ft.TextButton(t("cancel"), on_click=lambda _e: app.page.pop_dialog()),
+        actions=[ft.TextButton(t("cancel"), on_click=lambda _e: app.pop_dialog()),
                  ft.FilledButton(t("save"), on_click=save)]))

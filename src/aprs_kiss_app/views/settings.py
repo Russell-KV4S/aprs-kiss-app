@@ -848,7 +848,7 @@ class SettingsView(View):
             title=ft.Text("Direwolf"),
             content=ft.Column([ft.Text("\n".join(lines), size=11, font_family="monospace", selectable=True)],
                               scroll=ft.ScrollMode.AUTO, height=420, width=640),
-            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.page.pop_dialog())]))
+            actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())]))
 
     def _port_options(self, current: str = "") -> list[ft.DropdownOption]:
         kind = self.connection.value if hasattr(self, "connection") else self.engine.config.connection
@@ -1341,7 +1341,7 @@ class SettingsView(View):
             return
 
         def answer(yes: bool) -> None:
-            self.app.page.pop_dialog()
+            self.app.pop_dialog()
             self.mic_e_status.value = "emergency" if yes else self._mic_e_last
             if yes:
                 self._mic_e_last = "emergency"

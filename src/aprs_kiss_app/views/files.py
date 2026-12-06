@@ -234,12 +234,12 @@ class FilesView(View):
             except Exception as err:  # noqa: BLE001
                 self.app.toast(str(err), error=True)
                 return
-            self.app.page.pop_dialog()
+            self.app.pop_dialog()
             await self._take(time.strftime("photo_%Y%m%d_%H%M%S.jpg"), bytes(data))
 
         dialog = ft.AlertDialog(
             content=ft.Container(cam, width=360, height=480),
-            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.page.pop_dialog()),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.pop_dialog()),
                      ft.FilledButton(self.t("files_shoot"), icon=ft.Icons.CAMERA, on_click=shoot)])
         self.app.show_dialog(dialog)
         try:
@@ -249,7 +249,7 @@ class FilesView(View):
                 raise OSError(self.t("files_camera_none"))
             await cam.initialize(back, fc.ResolutionPreset.HIGH, enable_audio=False)
         except Exception as err:  # noqa: BLE001 - no camera, no permission
-            self.app.page.pop_dialog()
+            self.app.pop_dialog()
             self.app.toast(f"{self.t('files_camera_none')} ({err})", error=True)
 
     def _vara(self) -> bool:
