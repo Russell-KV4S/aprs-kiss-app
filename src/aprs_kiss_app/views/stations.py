@@ -6,6 +6,8 @@ import time
 
 import flet as ft
 
+from aprs_kiss_core import units
+
 from ..legend import show_legend, station_color, visible
 from ..symbols import symbol_info
 from .base import View, bearing, distance_km, distance_short, menu_line, toggle
@@ -31,6 +33,32 @@ def describe(app, entry: dict) -> str:
     text = entry.get("comment") or entry.get("status") or ""
     if text:
         parts.append(str(text))
+    return " · ".join(parts)
+
+
+TAK_GONE = 3600  # a TAK user stale for this long is no longer listed (nor on the map)
+
+
+def tak_users(engine, now: float) -> list[dict]:
+    """TAK users heard (ATAK, WinTAK, iTAK on the network; TAK and UV-CORE over the radio) as station list rows."""
+    return [{"call": st["callsign"], "latitude": st["lat"], "longitude": st["lon"], "last_heard": st["received"],
+             "tak": st} for st in engine.tak_stations.values()
+            if not (st.get("stale") and now - st["stale"] > TAK_GONE)]
+
+
+def describe_tak(app, st: dict) -> str:
+    """One line about a TAK user: distance, how it was heard, team, role, speed, battery."""
+    here = app.engine.my_position()
+    parts = ["TAK"]
+    if here:
+        d = distance_km(*here, st["lat"], st["lon"])
+        parts.append(f"{distance_short(d)} {bearing(*here, st['lat'], st['lon'])}")
+    parts.append(app.t("via_heard_net") if st.get("net") else app.t("via_heard_rf"))
+    parts += [x for x in (st.get("team"), st.get("role")) if x]
+    if st.get("speed"):
+        parts.append(units.current.speed(st["speed"] * 3.6))
+    if st.get("battery"):  # 0: not sent (TAK's protobuf has no "unknown")
+        parts.append(f"{st['battery']} %")
     return " · ".join(parts)
 
 
@@ -166,7 +194,9 @@ class StationsView(View):
         # Ages are shown rounded, so a refresh every 30 s is enough when nothing new was heard.
         order = self.engine.config.stations_sort
         here = self.engine.my_position()
+        tak = tak_users(self.engine, now)
         signature = (len(heard), next(reversed(heard), None), heard[next(reversed(heard))]["count"] if heard else 0,
+                     tuple((e["tak"]["uid"], e["last_heard"]) for e in tak),
                      int(now // 30), order, here if order == "distance" else None)
         if signature == self._signature:
             return
@@ -176,6 +206,7 @@ class StationsView(View):
         hidden_is = not self.engine.config.show_internet
         entries = [({**e, "last_heard": e.get("last_rf") or 0} if hidden_is else e) for e in reversed(heard.values())
                    if (not needle or needle in e["call"].upper()) and visible(self.app, e)]  # internet hidden: by radio
+        entries += [e for e in tak if not needle or needle in e["call"].upper()]  # TAK users, on radio or network
         entries = [e for e in entries if not max_age or now - (e.get("last_heard") or 0) <= max_age]
         if order == "time":
             entries.sort(key=lambda e: e.get("last_heard") or 0, reverse=True)
@@ -187,16 +218,16 @@ class StationsView(View):
                     return distance_km(*here, e["latitude"], e["longitude"])
                 return float("inf")
             entries.sort(key=lambda e: (far(e), -(e.get("last_heard") or 0)))
-        self._counts = (len(entries), len(heard))
-        self.count.value = (str(len(heard)) if len(entries) == len(heard)
-                            else self.t("stations_of", n=len(entries), total=len(heard)))
+        total = len(heard) + len(tak)
+        self._counts = (len(entries), total)
+        self.count.value = str(total) if len(entries) == total else self.t("stations_of", n=len(entries), total=total)
         if not entries:
             # say why the list is empty: nothing heard, the filter, or only stations from the internet (hidden)
-            if not heard:
+            if not heard and not tak:
                 why = self.t("no_stations")
             elif needle:
                 why = self.t("no_stations_filter")
-            elif max_age and any(visible(self.app, e) for e in heard.values()):
+            elif max_age and (tak or any(visible(self.app, e) for e in heard.values())):
                 why = self.t("no_stations_age", age=f"{max_age // 60} min" if max_age < 3600 else f"{max_age // 3600} h")
             else:
                 why = self.t("no_stations_internet", n=len(heard))
@@ -205,6 +236,9 @@ class StationsView(View):
         lang = self.t.language
         self.list.controls = []
         for e in entries[:300]:
+            if "tak" in e:
+                self.list.controls.append(self._tak_tile(e["tak"], now))
+                continue
             pic, name, _known = symbol_info(e.get("symbol_table"), e.get("symbol"), lang)
             self.list.controls.append(ft.ListTile(
                 leading=ft.Text(pic, size=24, tooltip=name or None),
@@ -214,3 +248,24 @@ class StationsView(View):
                 dense=True,
                 on_click=lambda _e, c=e["call"]: self.app.show_station(c),
             ))
+
+    def _tak_tile(self, st: dict, now: float) -> ft.ListTile:
+        """A TAK user: a square in its team's colour (as on the map), a tap shows it on the map."""
+        from .tak import tak_color  # noqa: PLC0415
+
+        old = bool(st.get("stale") and now > st["stale"])
+
+        async def on_map(_e) -> None:
+            self.app.select("map")
+            await self.app.view("map").show_here(st["lat"], st["lon"])
+
+        return ft.ListTile(
+            leading=ft.Container(width=18, height=18, border_radius=3, bgcolor=tak_color(st),
+                                 opacity=0.45 if old else 1.0, border=ft.Border.all(2, ft.Colors.BLACK),
+                                 tooltip="TAK"),
+            title=ft.Text(st["callsign"], weight=ft.FontWeight.BOLD),
+            subtitle=ft.Text(describe_tak(self.app, st), max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+            trailing=ft.Text(self.t.age(now - st["received"]), size=12),
+            dense=True,
+            on_click=on_map,
+        )

@@ -1247,7 +1247,7 @@ TEXTS = {
     'back': "पीछे",
     'last_2h': "पिछले 2 घंटे",
     'via_heard_rf': "रेडियो",
-    'via_heard_is': "इंटरनेट",
+    'via_heard_is': "इंटरनेट", 'via_heard_net': "नेटवर्क",
     'quit_title': "APRS & Packet बंद करें?",
     'quit_text': "ऐप बंद होने पर, यह रुक जाता है:",
     'quit_rx': "पैकेट और संदेश प्राप्त करना",

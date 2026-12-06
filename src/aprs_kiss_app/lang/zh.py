@@ -1247,7 +1247,7 @@ TEXTS = {
     'back': "返回",
     'last_2h': "过去 2 小时",
     'via_heard_rf': "无线电",
-    'via_heard_is': "互联网",
+    'via_heard_is': "互联网", 'via_heard_net': "网络",
     'quit_title': "退出 APRS & Packet？",
     'quit_text': "关闭应用后，以下功能将停止：",
     'quit_rx': "接收数据包和消息",

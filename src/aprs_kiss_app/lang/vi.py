@@ -1247,7 +1247,7 @@ TEXTS = {
     'back': "Quay lại",
     'last_2h': "2 giờ qua",
     'via_heard_rf': "vô tuyến",
-    'via_heard_is': "internet",
+    'via_heard_is': "internet", 'via_heard_net': "mạng",
     'quit_title': "Thoát APRS & Packet?",
     'quit_text': "Khi đóng ứng dụng, những việc sau sẽ dừng:",
     'quit_rx': "nhận gói và tin nhắn",

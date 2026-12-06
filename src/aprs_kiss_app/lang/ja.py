@@ -1247,7 +1247,7 @@ TEXTS = {
     'back': "戻る",
     'last_2h': "過去 2 時間",
     'via_heard_rf': "無線",
-    'via_heard_is': "インターネット",
+    'via_heard_is': "インターネット", 'via_heard_net': "ネットワーク",
     'quit_title': "APRS & Packet を終了しますか？",
     'quit_text': "アプリを閉じると、次が停止します：",
     'quit_rx': "パケットとメッセージの受信",
