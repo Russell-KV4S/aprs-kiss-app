@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.2.1" date="2026-12-06" type="development">
+      <description>
+        <p>Network analysis (stations by radio or the internet, what is left with the internet down), the API for scripts of one's own (stations, frames, sending), TAK users on the map fixed.</p>
+      </description>
+    </release>
     <release version="2.2.0" date="2026-12-05" type="stable">
       <description>
         <p>Search in the Monitor (highlight every hit or show only the matching lines), APRS OTA log upload to QRZ Logbook and eQSL, a dark title bar with the dark look on Linux (X11), and the Packets tab fixed on a phone.</p>
