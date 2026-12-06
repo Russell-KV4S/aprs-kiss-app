@@ -2,7 +2,6 @@
 
 import asyncio
 import unittest
-import zlib
 from unittest import mock
 
 from aprs_kiss_core import mesnet
@@ -16,7 +15,7 @@ def frame(src, dest, info, path=()):
 def m_info(msg_id, text, ack=True, zipped=False):
     data = text.encode()
     if zipped:
-        data = zlib.compress(data, 9, -15)
+        data = mesnet.deflate(data)
     return bytes([0x1E, ord("M"), msg_id, (1 if zipped else 0) | (2 if ack else 0)]) + data
 
 
