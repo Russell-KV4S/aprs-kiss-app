@@ -594,6 +594,13 @@ class App:
             adapt(dialog)
         self.page.show_dialog(dialog)
 
+    def close_dialog(self, dialog: ft.DialogControl) -> None:
+        """Close this dialog. page.pop_dialog() closes the newest open one, which may be a message bar shown
+        while this dialog was up (the update notice ten seconds after the start, over the first start's assistant)."""
+        if dialog.open:
+            dialog.open = False
+            dialog.update()
+
     def _is_compact(self, width: float | None = None, height: float | None = None) -> bool:
         page = self.page
         if page.platform in (ft.PagePlatform.ANDROID, ft.PagePlatform.IOS):
@@ -1608,7 +1615,8 @@ class App:
                 ft.Text(self.t("update_available", version=st.latest)),
                 action=ft.SnackBarAction(label=self.t("update_download" if self.android else "update_show"),
                                          on_click=lambda _e: self.page.run_task(self._open_release)),
-                duration=10000, behavior=ft.SnackBarBehavior.FLOATING, width=520,
+                # persist=False: with an action button Flutter would keep the bar until it is closed by hand
+                duration=10000, persist=False, behavior=ft.SnackBarBehavior.FLOATING, width=520,
             ))
         self.refresh_now()
 

@@ -257,7 +257,7 @@ class Wizard:
         self.app.page.run_task(self._finish)
 
     def _skip(self, _e) -> None:
-        self.app.page.pop_dialog()
+        self.app.close_dialog(self.dialog)
         self.app.page.update()
 
     # ─── saving ─────────────────────────────────────────────────────────
@@ -287,7 +287,7 @@ class Wizard:
             self.error.value, self.error.visible = f"{self.t('invalid')}: {err}", True
             self.app.page.update()
             return
-        self.app.page.pop_dialog()
+        self.app.close_dialog(self.dialog)
         await self.app.apply_config(conf)
         self.app.build()  # Settings and the rest show what was filled in
         if self.use_tnc.value:
