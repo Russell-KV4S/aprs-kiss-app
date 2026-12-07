@@ -1594,7 +1594,8 @@ class App:
         return bool(self.engine.config.map_offline or self.no_internet)
 
     async def _check_updates_later(self) -> None:
-        """Once a day at most, a while after the start so it does not slow it down."""
+        """Once a day at most: a while after the start so it does not slow it down, then while the app runs (an
+        iGate or a digipeater may run for weeks: it heard of no new version before)."""
         self.update_state = await asyncio.to_thread(updates.load, self.folder)
         self._show_update()
         if self.android:  # a package of an update that went in only takes space now
@@ -1602,8 +1603,13 @@ class App:
 
             await asyncio.to_thread(android_update.clean)
         await asyncio.sleep(10)
-        if self.engine.config.check_updates and not self._closing and not distribution.store_updates():
-            await self.check_updates(force=False)
+        while not self._closing:
+            if self.engine.config.check_updates and not distribution.store_updates():
+                try:
+                    await self.check_updates(force=False)  # asks GitHub only when the last check is a day old
+                except Exception:  # noqa: BLE001 - the next hour tries again
+                    _LOGGER.exception("Update check")
+            await asyncio.sleep(updates.WAKE_EVERY)
 
     async def _device_db(self) -> None:
         """The APRS device database (who sends with what): the fetched copy, a fresh one once a week."""

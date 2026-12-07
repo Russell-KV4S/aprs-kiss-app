@@ -4,6 +4,11 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **New versions are looked for while the app runs too** (once a day), not only after the start: an app left running
+  for days (an iGate, a digipeater) did not hear of a new version until it was started again.
+
 ## 2.5.1 – 2026-12-07 (beta)
 
 - **Message history from aprs.fi:** with your own aprs.fi API key (Settings › Message history), messages that arrived

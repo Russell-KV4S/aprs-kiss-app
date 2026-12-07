@@ -89,3 +89,34 @@ class BetaTest(unittest.TestCase):
             with mock.patch.object(updates, "_get", return_value="bad"):
                 with self.assertRaises(ValueError):
                     updates.fetch_latest(beta=True)
+
+
+class WhileRunningTest(unittest.IsolatedAsyncioTestCase):
+    """The check is repeated while the app runs (an iGate may run for weeks), not only after the start."""
+
+    async def test_checked_again_every_hour_until_closed(self):
+        try:
+            from aprs_kiss_app.app import App  # noqa: PLC0415
+        except ImportError:
+            self.skipTest("flet is not installed")
+        import types  # noqa: PLC0415
+
+        checks, sleeps = [], []
+        app = types.SimpleNamespace(folder=pathlib.Path(tempfile.mkdtemp()), android=False, _closing=False,
+                                    _show_update=lambda: None,
+                                    engine=types.SimpleNamespace(config=types.SimpleNamespace(check_updates=True)))
+
+        async def check_updates(force=True):
+            checks.append(force)
+            if len(checks) == 2:
+                raise OSError("offline")  # a failure: tried again an hour later
+        app.check_updates = check_updates
+
+        async def sleep(seconds):
+            sleeps.append(seconds)
+            if len(sleeps) == 4:
+                app._closing = True
+        with mock.patch("aprs_kiss_app.app.asyncio.sleep", sleep):
+            await App._check_updates_later(app)
+        self.assertEqual(sleeps, [10, updates.WAKE_EVERY, updates.WAKE_EVERY, updates.WAKE_EVERY])
+        self.assertEqual(checks, [False, False, False])  # never forced: GitHub is asked once a day at most

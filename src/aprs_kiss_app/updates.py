@@ -24,6 +24,7 @@ ALL_URL = "https://api.github.com/repos/michalsiman/aprs-kiss-app/releases?per_p
 RELEASES_URL = "https://github.com/michalsiman/aprs-kiss-app/releases/latest"
 CHECK_EVERY = 24 * 3600
 RECHECK_NO_APK = 600  # seconds: a release seen without its .apk is checked again soon
+WAKE_EVERY = 3600  # seconds: while the app runs, it looks this often whether a day has passed since the last check
 TIMEOUT = 10
 
 
