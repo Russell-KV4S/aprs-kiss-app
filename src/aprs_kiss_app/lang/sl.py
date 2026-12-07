@@ -205,6 +205,16 @@ TEXTS = {
     "about_licence": "Licenca MIT. Podatki zemljevida © sodelavci OpenStreetMap. Razčlenjevanje APRS: aprslib. "
                      "Firmware F4HWN: Armel F4HWN, aplikacija KISS TNC: F4WAT.",
     "about_data": "Nastavitve in zgodovina",
+    "alerts_section": "Vremenska opozorila (NWS)",
+    "alerts_enabled": "Uporabljaj opozorila ameriške vremenske službe (NWS)",
+    "alerts_hint": "Opozorila ameriške National Weather Service (NWS-WARN, NWS-WATCH, NWS-ADVIS…) navajajo okrožja in cone, na katere se nanašajo. Vklopljeno: oglasna deska jih presoja po oddaljenosti teh območij, zemljevid jih nariše (Vremenska opozorila (območja) v meniju zemljevida), preklic pa jih konča. Obrisi območij so del aplikacije; sveža kopija se prenese enkrat na mesec, ko prihajajo opozorila. Izklopljeno: so navadni bilteni.",
+    "alerts_opacity": "Polnilo območij opozoril na zemljevidu: {pct} %",
+    "alerts_areas": "Obrisi območij: {n} okrožij in con ({source})",
+    "alerts_areas_none": "Obrisi območij še niso preneseni – pridejo s prvim opozorilom.",
+    "alerts_clear": "Počisti vsa vremenska opozorila",
+    "alerts_clear_ask": "Odstranim vseh {n} vremenskih opozoril z oglasne deske in zemljevida? Opozorila, ki še veljajo, se vrnejo, ko jih pošiljatelj ponovi; preklicana ne.",
+    "alerts_clear_go": "Počisti vse",
+    "alerts_cleared": "Počiščena vremenska opozorila: {n}",
 }
 
 SSIDS = [

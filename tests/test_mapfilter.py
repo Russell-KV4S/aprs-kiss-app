@@ -88,6 +88,18 @@ class TypeTest(unittest.TestCase):
         self.assertEqual(type_of(station(symbol_table="/", symbol="-", first_heard=NOW - 60), NOW), "other")  # new
         self.assertIsNone(type_of({"call": "ALPHA", "tak": {"net": True}}, NOW))  # a TAK user: no type
 
+    def test_weather_warning_areas_are_warnings(self):
+        """The NWS servers' multiline objects: a storm reporting its motion (\\T, 67 km/h) and a tornado are
+        warnings, not moving stations; hiding moving stations keeps them."""
+        area = {"style": "d", "closed": True, "points": [[35.0, -82.0], [35.1, -82.0], [35.1, -82.1], [35.0, -82.0]]}
+        storm = station(call="GSPSVRu6A", object_of="GSPSVR", symbol_table="\\", symbol="T", speed=66.7, course=78,
+                        shape=area, track=[[NOW - 300, 35.0, -82.0], [NOW - 60, 35.05, -81.9]])
+        self.assertEqual(type_of(storm, NOW), "road")
+        self.assertEqual(type_of(station(symbol_table="\\", symbol="t", shape=area), NOW), "road")
+        self.assertTrue(shown(storm, {"moving"}, NOW))
+        self.assertFalse(shown(storm, {"road"}, NOW))
+        self.assertEqual(type_of({k: v for k, v in storm.items() if k != "shape"}, NOW), "moving")  # no area
+
     def test_tak_users_not_hidden_by_type(self):
         self.assertTrue(shown({"call": "ALPHA", "tak": {"net": True}}, set(mapfilter.TYPES), NOW))
 

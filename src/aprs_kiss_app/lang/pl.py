@@ -207,6 +207,16 @@ TEXTS = {
     "about_licence": "Licencja MIT. Dane mapy © współtwórcy OpenStreetMap. Dekodowanie APRS: aprslib. "
                      "Firmware F4HWN: Armel F4HWN, aplikacja KISS TNC: F4WAT.",
     "about_data": "Ustawienia i historia",
+    "alerts_section": "Ostrzeżenia pogodowe (NWS)",
+    "alerts_enabled": "Używaj ostrzeżeń amerykańskiej służby meteorologicznej (NWS)",
+    "alerts_hint": "Ostrzeżenia amerykańskiej National Weather Service (NWS-WARN, NWS-WATCH, NWS-ADVIS…) podają hrabstwa i strefy, których dotyczą. Włączone: tablica ocenia je według odległości tych obszarów, mapa je rysuje (Ostrzeżenia pogodowe (obszary) w menu mapy), a odwołanie je kończy. Kontury obszarów są dołączone do aplikacji; świeża kopia pobiera się raz w miesiącu, gdy przychodzą ostrzeżenia. Wyłączone: to zwykłe biuletyny.",
+    "alerts_opacity": "Wypełnienie obszarów ostrzeżeń na mapie: {pct} %",
+    "alerts_areas": "Kontury obszarów: {n} hrabstw i stref ({source})",
+    "alerts_areas_none": "Kontury obszarów nie są jeszcze pobrane – przyjdą z pierwszym ostrzeżeniem.",
+    "alerts_clear": "Usuń wszystkie ostrzeżenia pogodowe",
+    "alerts_clear_ask": "Usunąć wszystkie {n} ostrzeżenia pogodowe z tablicy i mapy? Ostrzeżenia, które nadal obowiązują, wrócą, gdy nadawca je powtórzy; odwołane już nie.",
+    "alerts_clear_go": "Usuń wszystkie",
+    "alerts_cleared": "Usunięto ostrzeżeń pogodowych: {n}",
 }
 
 SSIDS = [

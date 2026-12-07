@@ -205,6 +205,16 @@ TEXTS = {
     "about_licence": "MIT-lisens. Kartdata © OpenStreetMap-bidragsytere. APRS-tolking med aprslib. "
                      "F4HWN-fastvare av Armel F4HWN, KISS TNC-app av F4WAT.",
     "about_data": "Innstillinger og historikk",
+    "alerts_section": "Farevarsler for vær (NWS)",
+    "alerts_enabled": "Bruk varslene fra den amerikanske værtjenesten (NWS)",
+    "alerts_hint": "Varslene fra amerikanske National Weather Service (NWS-WARN, NWS-WATCH, NWS-ADVIS…) nevner fylkene og sonene de gjelder. På: Oppslagstavlen vurderer dem etter hvor langt unna områdene er, kartet tegner dem (Farevarsler for vær (områder) i kartmenyen), og en avlysning avslutter dem. Områdenes omriss følger med appen; en fersk kopi lastes ned én gang i måneden mens det kommer varsler. Av: de er vanlige bulletiner.",
+    "alerts_opacity": "Fyll i varselområdene på kartet: {pct} %",
+    "alerts_areas": "Områdeomriss: {n} fylker og soner ({source})",
+    "alerts_areas_none": "Områdeomriss er ikke lastet ned ennå – de kommer med det første varselet.",
+    "alerts_clear": "Fjern alle farevarsler for vær",
+    "alerts_clear_ask": "Fjerne alle {n} værvarsler fra Oppslagstavlen og kartet? Varsler som fortsatt gjelder, kommer tilbake når avsenderen gjentar dem; avlyste blir borte.",
+    "alerts_clear_go": "Fjern alle",
+    "alerts_cleared": "Værvarsler fjernet: {n}",
 }
 
 SSIDS = [

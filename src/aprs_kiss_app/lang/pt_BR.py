@@ -205,6 +205,16 @@ TEXTS = {
     "about_licence": "Licença MIT. Dados do mapa © colaboradores do OpenStreetMap. Leitura de APRS: aprslib. "
                      "Firmware F4HWN por Armel F4HWN, aplicativo KISS TNC por F4WAT.",
     "about_data": "Configurações e histórico",
+    "alerts_section": "Alertas de tempo (NWS)",
+    "alerts_enabled": "Usar os alertas do serviço meteorológico dos EUA (NWS)",
+    "alerts_hint": "Os alertas do National Weather Service dos EUA (NWS-WARN, NWS-WATCH, NWS-ADVIS…) indicam os condados e zonas que abrangem. Ligado: o mural os avalia pela distância dessas áreas, o mapa os desenha (Alertas de tempo (áreas) no menu do mapa) e um cancelamento os encerra. Os contornos das áreas vêm com o app; uma cópia atualizada é baixada uma vez por mês enquanto chegam alertas. Desligado: são boletins comuns.",
+    "alerts_opacity": "Preenchimento das áreas de alerta no mapa: {pct} %",
+    "alerts_areas": "Contornos das áreas: {n} condados e zonas ({source})",
+    "alerts_areas_none": "Contornos das áreas ainda não baixados – chegam com o primeiro alerta.",
+    "alerts_clear": "Limpar todos os alertas de tempo",
+    "alerts_clear_ask": "Remover todos os {n} alertas de tempo do mural e do mapa? Alertas ainda em vigor voltam quando o remetente os repete; os cancelados não.",
+    "alerts_clear_go": "Limpar todos",
+    "alerts_cleared": "Alertas de tempo removidos: {n}",
 }
 
 SSIDS = [

@@ -205,6 +205,16 @@ TEXTS = {
     "about_licence": "MIT-Lizenz. Kartendaten © OpenStreetMap-Mitwirkende. APRS-Auswertung mit aprslib. "
                      "F4HWN-Firmware von Armel F4HWN, KISS-TNC-App von F4WAT.",
     "about_data": "Einstellungen und Verlauf",
+    "alerts_section": "Wetterwarnungen (NWS)",
+    "alerts_enabled": "Warnungen des US-Wetterdienstes verwenden (NWS)",
+    "alerts_hint": "Die Warnungen des US National Weather Service (NWS-WARN, NWS-WATCH, NWS-ADVIS…) nennen die Countys und Zonen, für die sie gelten. Ein: Die Pinnwand beurteilt sie nach der Entfernung dieser Gebiete, die Karte zeichnet sie (Wetterwarnungen (Gebiete) im Kartenmenü), und eine Aufhebung beendet sie. Die Umrisse der Gebiete sind in der App enthalten; eine frische Kopie wird einmal im Monat geladen, solange Warnungen eintreffen. Aus: Es sind gewöhnliche Bulletins.",
+    "alerts_opacity": "Füllung der Warngebiete auf der Karte: {pct} %",
+    "alerts_areas": "Gebietsumrisse: {n} Countys und Zonen ({source})",
+    "alerts_areas_none": "Gebietsumrisse noch nicht geladen – sie kommen mit der ersten Warnung.",
+    "alerts_clear": "Alle Wetterwarnungen löschen",
+    "alerts_clear_ask": "Alle {n} Wetterwarnungen von der Pinnwand und der Karte entfernen? Noch gültige Warnungen kommen zurück, wenn der Absender sie wiederholt; aufgehobene bleiben weg.",
+    "alerts_clear_go": "Alle löschen",
+    "alerts_cleared": "Wetterwarnungen gelöscht: {n}",
 }
 
 SSIDS = [

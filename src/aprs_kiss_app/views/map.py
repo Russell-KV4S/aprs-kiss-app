@@ -11,6 +11,8 @@ import time
 import flet as ft
 import flet_map as fm
 from aprs_kiss_core import localwx, mapfilter, maptags, multiline, navigate, pktroute, radar, repeater, rfpaths, units
+from aprs_kiss_core import bulletins as bln
+from aprs_kiss_core import nwsalert
 from aprs_kiss_core.config import VERSION
 from aprs_kiss_core import locgrid
 from .. import iss_ui, theme
@@ -80,6 +82,7 @@ NAV_STALE_SECONDS = 15 * 60  # a station navigated to, heard longer ago: its pla
 GRID_LABEL_PX = (64, 18)  # a locator name's room on screen (JN69qr, 11 pt bold)
 GRID_TEXT = "#CCC62828"  # …and the squares' names
 SHAPE_COLORS = {"red": "#E53935", "yellow": "#FDD835", "blue": "#1E88E5", "green": "#43A047"}  # warning areas
+ALERT_COLORS = {"warn": SHAPE_COLORS["red"], "watch": SHAPE_COLORS["yellow"], "advisory": SHAPE_COLORS["blue"]}
 PATH_COLOR = "#00897B"  # the way a packet came: station → digipeaters → iGate → us
 NAV_COLOR = "#0D47A1"  # the line to where the navigation goes, a followed station's way
 COURSE_COLOR = "#C62828"  # the arrow at a moving station's symbol
@@ -172,6 +175,7 @@ class MapView(View):
         self.wx_lines = fm.PolylineLayer(polylines=[])
         self._wx_shapes: list[dict] = []  # the entries drawn, for a tap into one
         self._wx_key: tuple | None = None
+        self._wx_alerts: list[dict] = []
         self.base = BaseMap(self.markers, center, self._zoom, MUTED_OPACITY if conf.map_muted else 1.0, self.trails,
                             overlays=(self.tak_net, self.packet_ways, self.path_line, self.measure_line, self.measure_pins,
                                       self.path_pins, self.points, self.flash),
@@ -1140,6 +1144,8 @@ class MapView(View):
         hidden = self.app.screen_hidden()
         if kind == "packet" and self.engine.config.map_packet_ways and self.built and not hidden:
             self._packet_way(data)
+        if kind == "bulletin":  # a weather alert came, ended or was cancelled: its areas with the next refresh
+            self._signature = None
         if kind in ("objects", "stations_cleared"):  # ours made, moved or deleted: on the map at once, not with the next packet heard
             if hidden:
                 self._signature, self._last_build = None, 0  # drawn anew on resume
@@ -1481,7 +1487,7 @@ class MapView(View):
                 if len(points) >= 2:
                     trails.append((e["call"], points, own_color or TRAIL_COLOR))
         wanted.sort()  # a steady order: the list changes only where stations come, go or move
-        self._draw_shapes(shapes)
+        self._draw_shapes(shapes, self.engine.alerts_on_map(now) if conf.map_wx_shapes else [])
         self._count_points = everywhere
         self._me_point = (*here, self.engine.status()["callsign"] or "") if here else None
         self._show_count()
@@ -1641,22 +1647,42 @@ class MapView(View):
 
     # ─── measuring a distance ─────────────────────────────────────────────
 
-    def _draw_shapes(self, entries: list[dict]) -> None:
-        """The areas of weather warnings and other multiline objects: drawn again only when they changed."""
-        key = tuple((e["call"], e["last_heard"], e["shape"]["style"], tuple(map(tuple, e["shape"]["points"])))
-                    for e in entries)
+    def _draw_shapes(self, entries: list[dict], alerts: list[dict] = ()) -> None:
+        """The areas of weather warnings and other multiline objects, and of the weather service's alerts (their
+        counties and zones; under the objects): drawn again only when they changed."""
+        key = (tuple((e["call"], e["last_heard"], e["shape"]["style"], tuple(map(tuple, e["shape"]["points"])))
+                     for e in entries),
+               tuple((a["from"], bln.key_of(a), a["alert"]["level"], a["alert"]["ends"], tuple(a["alert"]["areas"]))
+                     for a in alerts),
+               self.engine.config.alert_opacity)
         if key == self._wx_key:
             return
+        if (len(entries), len(alerts)) != (len(self._wx_shapes), len(self._wx_alerts)):
+            board = self.engine.weather_alerts()
+            _LOGGER.info("Map: %d weather alerts drawn (%d on the board, areas %s, position %s), %d warning objects",
+                         len(alerts), board, "loaded" if self.engine.nws_areas.loaded else "not loaded",
+                         "known" if self.engine.my_position() else "not known", len(entries))
         self._wx_key = key
         self._wx_shapes = entries
+        self._wx_alerts = list(alerts)
         fills, lines = [], []
+        areas = self.engine.nws_areas
+        fill = self.engine.config.alert_opacity / 100  # Settings › Weather alerts
+        for a in alerts:
+            color = ALERT_COLORS[a["alert"]["level"]]
+            for code in a["alert"]["areas"]:
+                for ring in areas.rings(code):
+                    points = [fm.MapLatitudeLongitude(lat, lon) for lat, lon in ring]
+                    fills.append(fm.PolygonMarker(coordinates=points, color=ft.Colors.with_opacity(fill, color),
+                                                  border_stroke_width=0))
+                    lines.append(fm.PolylineMarker(coordinates=points + points[:1], color=color, stroke_width=2))
         for e in entries:
             shape = e["shape"]
             color, pattern = SHAPE_COLORS.get(multiline.LINE_STYLES.get(shape["style"], ("red", ""))[0]), \
                 multiline.LINE_STYLES.get(shape["style"], ("", "solid"))[1]
             points = [fm.MapLatitudeLongitude(lat, lon) for lat, lon in shape["points"]]
             if shape["closed"]:
-                fills.append(fm.PolygonMarker(coordinates=points, color=ft.Colors.with_opacity(0.12, color),
+                fills.append(fm.PolygonMarker(coordinates=points, color=ft.Colors.with_opacity(fill, color),
                                               border_stroke_width=0))
                 points = points + points[:1]
             lines.append(fm.PolylineMarker(
@@ -1669,16 +1695,37 @@ class MapView(View):
         self.wx_lines.polylines = lines
 
     def _shape_at(self, lat: float, lon: float) -> dict | None:
-        """The smallest drawn area the place is in (warnings overlap: the most local one)."""
-        hits = [e for e in self._wx_shapes if e["shape"]["closed"]
-                and multiline.contains([tuple(p) for p in e["shape"]["points"]], lat, lon)]
-        if not hits:
-            return None
-        def size(e):
-            lats = [p[0] for p in e["shape"]["points"]]
-            lons = [p[1] for p in e["shape"]["points"]]
+        """The smallest drawn area the place is in (warnings overlap: the most local one). An object's entry, or
+        a weather service alert as {"alert": its board entry}."""
+        def size(points):
+            lats = [p[0] for p in points]
+            lons = [p[1] for p in points]
             return (max(lats) - min(lats)) * (max(lons) - min(lons))
-        return min(hits, key=size)
+        hits = [(size(e["shape"]["points"]), e) for e in self._wx_shapes if e["shape"]["closed"]
+                and multiline.contains([tuple(p) for p in e["shape"]["points"]], lat, lon)]
+        for a in self._wx_alerts:
+            for code in a["alert"]["areas"]:
+                hits += [(size(ring), {"alert": a}) for ring in self.engine.nws_areas.rings(code)
+                         if multiline.contains(ring, lat, lon)]
+        return min(hits, key=lambda hit: hit[0])[1] if hits else None
+
+    def _show_alert(self, e: dict) -> None:
+        """A weather service alert: what, until when, where (the areas by name), from whom, its text."""
+        t, alert, areas = self.t, e["alert"], self.engine.nws_areas
+        names = [f"{areas.name(code) or code} ({code})" for code in alert["areas"]]
+        lines = [ft.Text(", ".join(names), selectable=True)]
+        if alert.get("ends") and not alert.get("guessed"):  # no end time sent: a day, not said
+            lines.append(ft.Text(t("bln_until", when=units.current.time_text(alert["ends"])),
+                                 weight=ft.FontWeight.BOLD))
+        lines += [ft.Text(t("wx_shape_from", call=e["from"], ago=clock(e["time"])), size=12,
+                          color=ft.Colors.ON_SURFACE_VARIANT),
+                  ft.Text(f"{e['addressee']}: {e['text']}", size=12, color=ft.Colors.ON_SURFACE_VARIANT,
+                          selectable=True)]
+        self.app.show_dialog(ft.AlertDialog(
+            title=ft.Row([ft.Icon(ft.Icons.WARNING_AMBER, color=ALERT_COLORS.get(alert["level"])),
+                          ft.Text(nwsalert.kind_text(alert["kind"]) or e["addressee"], expand=True)], spacing=8),
+            content=ft.Column(lines, tight=True, spacing=6, width=420),
+            actions=[ft.TextButton(t("close"), on_click=lambda _e: self.app.pop_dialog())]))
 
     def _show_shape(self, e: dict) -> None:
         t = self.t
@@ -1705,7 +1752,7 @@ class MapView(View):
         if not self._measure:
             hit = self._shape_at(e.coordinates.latitude, (e.coordinates.longitude + 180) % 360 - 180)
             if hit:
-                self._show_shape(hit)
+                self._show_alert(hit["alert"]) if "alert" in hit else self._show_shape(hit)
             return
         lon = (e.coordinates.longitude + 180) % 360 - 180
         self._measure = [self._measure[0], (e.coordinates.latitude, lon)]

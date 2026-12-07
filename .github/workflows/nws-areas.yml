@@ -1,0 +1,62 @@
+name: NWS areas
+
+# Once a week: has the NWS published newer county or forecast-zone shapefiles than the ones
+# src/aprs_kiss_core/nws_areas.json.gz was built from (its "source")? Then rebuild it and open a pull request,
+# so the new outlines are looked at before the apps download them (aprs_kiss_core/nwsareas.py: URL).
+# Needs Settings › Actions › General › "Allow GitHub Actions to create and approve pull requests".
+on:
+  schedule:
+    - cron: "41 6 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Newer shapefiles?
+        id: check
+        run: python3 tools/check_nws_areas.py --download shp | tee -a "$GITHUB_OUTPUT"
+      - name: Rebuild, test, open a pull request
+        if: steps.check.outputs.newer == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.check.outputs.latest }}
+          OURS: ${{ steps.check.outputs.ours }}
+        run: |
+          set -euo pipefail
+          branch="nws-areas/${LATEST// /-}"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "already proposed on $branch"; exit 0
+          fi
+          python3 tools/build_nws_areas.py shp
+          pip install "aprslib>=0.7.2" platformdirs pyserial-asyncio-fast
+          python -m unittest tests.test_nwsareas tests.test_nwsalert -v
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add src/aprs_kiss_core/nws_areas.json.gz
+          git commit -m "NWS areas: rebuilt from $LATEST"
+          git push origin "$branch"
+          {
+            echo "The NWS has published new shapefiles: **$LATEST** (the bundled outlines are from **$OURS**)."
+            echo
+            echo "- Counties: https://www.weather.gov/gis/Counties"
+            echo "- Public forecast zones: https://www.weather.gov/gis/PublicZones"
+            echo
+            echo "Rebuilt with \`python3 tools/build_nws_areas.py\`; \`tests.test_nwsareas\` and \`tests.test_nwsalert\` pass."
+            echo "Once merged, the apps download it within a month (\`aprs_kiss_core/nwsareas.py\`), and the next"
+            echo "release bundles it."
+            echo
+            echo "A pull request opened by this workflow does not start the Tests workflow by itself:"
+            echo "close and reopen it to run them."
+          } > body.md
+          gh pr create --base "${{ github.event.repository.default_branch }}" --head "$branch" \
+            --title "NWS areas: $LATEST" --body-file body.md

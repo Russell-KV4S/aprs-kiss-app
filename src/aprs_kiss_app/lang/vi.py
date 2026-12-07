@@ -1279,6 +1279,16 @@ TEXTS = {
     'about_together': "Được viết cùng Claude Code (Anthropic).",
     'about_licence': "Giấy phép MIT. Dữ liệu bản đồ © những người đóng góp OpenStreetMap. Phân tích APRS bằng aprslib. Firmware F4HWN của Armel F4HWN, ứng dụng KISS TNC của F4WAT.",
     'about_data': "Cài đặt và lịch sử",
+    "alerts_section": "Cảnh báo thời tiết (NWS)",
+    "alerts_enabled": "Dùng cảnh báo của cơ quan thời tiết Hoa Kỳ (NWS)",
+    "alerts_hint": "Cảnh báo của National Weather Service Hoa Kỳ (NWS-WARN, NWS-WATCH, NWS-ADVIS…) nêu các quận và vùng mà chúng áp dụng. Bật: màn hình Bản tin đánh giá chúng theo khoảng cách tới các khu vực đó, bản đồ vẽ chúng (Cảnh báo thời tiết (vùng) trong menu bản đồ), và lệnh hủy sẽ kết thúc chúng. Đường viền các khu vực đi kèm ứng dụng; bản mới được tải về mỗi tháng một lần khi có cảnh báo. Tắt: chúng là bản tin thông thường.",
+    "alerts_opacity": "Độ tô các khu vực cảnh báo trên bản đồ: {pct} %",
+    "alerts_areas": "Đường viền khu vực: {n} quận và vùng ({source})",
+    "alerts_areas_none": "Chưa tải đường viền khu vực – chúng sẽ đến cùng cảnh báo đầu tiên.",
+    "alerts_clear": "Xóa mọi cảnh báo thời tiết",
+    "alerts_clear_ask": "Xóa tất cả {n} cảnh báo thời tiết khỏi màn hình Bản tin và bản đồ? Cảnh báo còn hiệu lực sẽ quay lại khi người gửi lặp lại; cảnh báo đã hủy thì không.",
+    "alerts_clear_go": "Xóa tất cả",
+    "alerts_cleared": "Đã xóa cảnh báo thời tiết: {n}",
 }
 
 SSIDS = [
