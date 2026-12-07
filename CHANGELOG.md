@@ -4,6 +4,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.5.1 – 2026-12-07 (beta)
+
+- **Message history from aprs.fi:** with your own aprs.fi API key (Settings › Message history), messages that arrived
+  while this device was off, or were exchanged on another device with an SSID of the same callsign, are merged into
+  the conversations. Asked at the start and when messages are looked at (at most once in 10 minutes, longer after
+  failures) and from the Messages menu; nothing is transmitted or acknowledged. A failed fetch is shown under the
+  aprs.fi link.
+
 ## 2.5.0 – 2026-12-06
 
 Stable version with the betas 2.4.1–2.4.2 below, and:

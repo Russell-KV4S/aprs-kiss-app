@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.5.1" date="2026-12-07" type="development">
+      <description>
+        <p>Message history from aprs.fi: with your own API key, messages received while the device was off or exchanged on another device are added to the conversations.</p>
+      </description>
+    </release>
     <release version="2.5.0" date="2026-12-06" type="stable">
       <description>
         <p>One station filter shared by the map and the station list, TAK users in the station list, dialogs that close reliably, and MesNet fixes.</p>
