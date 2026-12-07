@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.5.2" date="2026-12-07" type="development">
+      <description>
+        <p>US weather service alerts (NWS) judged by the distance of their counties and zones, and filled on the map; new versions looked for while the app runs too.</p>
+      </description>
+    </release>
     <release version="2.5.1" date="2026-12-07" type="development">
       <description>
         <p>Message history from aprs.fi: with your own API key, messages received while the device was off or exchanged on another device are added to the conversations.</p>
