@@ -36,7 +36,7 @@ from . import aprsfi
 from . import direwolf
 from . import locgrid, logupload, mesnet, ota, queries, thursday, watch
 from . import bulletins as bln
-from . import nwsareas
+from . import nwsalert, nwsareas
 from . import objects as objects_mod
 from . import objects_api
 from .hearing import Hearing
@@ -342,12 +342,13 @@ class Engine:
 
         With the weather alerts on, the weather service's alert messages too (g/NWS*: addressed to NWS-WARN,
         NWS_WARN, …; t/n brings only the warnings drawn as areas, and an area filter none – they carry no
-        position). Also added to a filter typed in, unless it asks for them already."""
+        position). Also added to a filter typed in, unless it asks for them already. Only while we are in or
+        near the US (nwsalert.near_us): elsewhere they would be thousands of alerts for places far away."""
         if self.config.aprsis_filter:  # typed in whole (Settings › APRS-IS): sent as it is, never moved
             self._is_center = None
             typed = self.config.aprsis_filter.strip()
             asked = any(t.upper().startswith("G/") and "NWS" in t.upper() for t in typed.split())
-            if self.config.nws_alerts and not asked:
+            if self._want_nws() and not asked:
                 typed = f"{typed} g/NWS*"
             return typed
         radius = int(self.config.aprsis_radius_km or 0)
@@ -358,7 +359,12 @@ class Engine:
         self._is_center = here
         # g/BLN*: the bulletins too (they carry no position, the area alone leaves them out); the board
         # shows only those from stations within its distance
-        return f"r/{here[0]:.3f}/{here[1]:.3f}/{radius} g/BLN*{'/NWS*' if self.config.nws_alerts else ''}"
+        return f"r/{here[0]:.3f}/{here[1]:.3f}/{radius} g/BLN*{'/NWS*' if self._want_nws(here) else ''}"
+
+    def _want_nws(self, here: tuple[float, float] | None = None) -> bool:
+        """Ask APRS-IS for the weather service's alerts: on, and we are in or near the US."""
+        here = here or self.my_position()
+        return bool(self.config.nws_alerts and here and nwsalert.near_us(*here))
 
     def refresh_is_filter(self) -> None:
         """The APRS-IS filter sent again (the weather alerts switched on or off): at once, no reconnecting."""
@@ -1533,6 +1539,13 @@ class Engine:
             return None
         return self.nws_areas.km_to(areas, *here)
 
+    def _alert_nowhere(self, entry: dict[str, Any]) -> bool:
+        """A weather alert with areas, none of them in the outlines read (marine and fire zones are not):
+        not shown within a distance – from the internet it may be from anywhere in the US."""
+        areas = (entry.get("alert") or {}).get("areas")
+        return bool(areas and self.config.nws_alerts and self.nws_areas.loaded and len(self.nws_areas)
+                    and not any(code in self.nws_areas for code in areas))
+
     def bulletins_shown(self) -> list[dict[str, Any]]:
         """The bulletins within the board's distance (Settings: bulletin_km), newest first; the distance
         looked up again (the sender's position may have come after its bulletin). A weather alert: how far
@@ -1542,6 +1555,8 @@ class Engine:
         for e in sorted(self.board.heard, key=lambda e: e.get("time", 0), reverse=True):
             km = self._alert_km(e)
             if km is None:
+                if limit and e.get("via") != "radio" and self._alert_nowhere(e):
+                    continue  # its areas not in the outlines (marine zones): where it is is not known
                 km = self._distance_to(e["from"]).get("km")
             if km is not None:
                 e["km"] = km

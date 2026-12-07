@@ -205,6 +205,20 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual([round(e["km"]) for e in near.bulletins_shown()], [11])
             self.assertEqual(far.bulletins_shown(), [])  # beyond 50 km
 
+    async def test_alert_of_areas_not_known_kept_within_distance(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = pathlib.Path(tmp)
+            areas_file(folder / nwsareas.CACHE_NAME)
+            engine = self.engine(folder, (34.4, -86.8))
+            for line, via in (("CLEMWS>APRS::NWS-WARN :070500z,Special Marine Warning,LEZ144{F20AA", "internet"),
+                              ("CLEMWS>APRS::NWS-WARN :070500z,Special Marine Warning,LEZ145{F30AA", "radio")):
+                engine._bulletin_in({**parse(line), "received_at": self.NOW}, via)
+            await asyncio.sleep(0.1)
+            shown = engine.bulletins_shown()  # a marine zone (no outline): only the one heard by radio
+            self.assertEqual([e["alert"]["areas"] for e in shown], [["LEZ145"]])
+            engine.config.bulletin_km = 0  # no distance limit: both
+            self.assertEqual(len(engine.bulletins_shown()), 2)
+
     async def test_alerts_on_map(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = pathlib.Path(tmp)
@@ -242,7 +256,7 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
             engine = self.engine(pathlib.Path(tmp), (34.4, -86.8))
             for line in ("HUNTOR>APRS::NWS-WARN :061930z,TORNADO,ALC043{H00AA",
                          "HUNTOR>APRS::NWS-CANCL:061930z,TORNADO,ALC095{H00AB",
-                         "K4ABC>APRS::BLN1     :Net tonight 8 pm"):
+                         "N1CALL>APRS::BLN1     :Net tonight 8 pm"):
                 engine._bulletin_in({**parse(line), "received_at": self.NOW}, "radio")
             self.assertEqual(engine.weather_alerts(), 2)
             self.assertEqual(engine.clear_alerts(), 2)

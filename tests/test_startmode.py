@@ -76,7 +76,9 @@ class FilterTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         e = Engine(conf, pathlib.Path(tmp.name))
-        self.assertEqual(e._is_area(), "m/100 t/n -p/CW g/NWS*")  # the weather alerts' messages too
+        self.assertEqual(e._is_area(), "m/100 t/n -p/CW")  # no position: no weather alerts asked for
+        conf.latitude, conf.longitude = 36.16, -86.78  # in the US: the weather alerts' messages too
+        self.assertEqual(e._is_area(), "m/100 t/n -p/CW g/NWS*")
         self.assertEqual(conf.aprsis_filter, "m/100 t/n -p/CW")  # what was typed stays as it is
         e2 = Engine(Config(callsign="N0CALL", latitude=50.0, longitude=13.0, aprsis_radius_km=30).validate(), pathlib.Path(tmp.name))
         self.assertTrue(e2._is_area().startswith("r/50.000/13.000/30"))
@@ -85,11 +87,16 @@ class FilterTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         folder = pathlib.Path(tmp.name)
-        auto = Engine(Config(callsign="N0CALL", latitude=50.0, longitude=13.0, aprsis_radius_km=30).validate(), folder)
-        self.assertEqual(auto._is_area(), "r/50.000/13.000/30 g/BLN*/NWS*")
+        auto = Engine(Config(callsign="N0CALL", latitude=36.16, longitude=-86.78, aprsis_radius_km=30).validate(), folder)
+        self.assertEqual(auto._is_area(), "r/36.160/-86.780/30 g/BLN*/NWS*")
         auto.config.nws_alerts = False
-        self.assertEqual(auto._is_area(), "r/50.000/13.000/30 g/BLN*")
-        typed = Engine(Config(callsign="N0CALL", aprsis_filter="t/n g/NWS-*/NWS_*").validate(), folder)
+        self.assertEqual(auto._is_area(), "r/36.160/-86.780/30 g/BLN*")
+        europe = Engine(Config(callsign="N0CALL", latitude=50.0, longitude=13.0, aprsis_radius_km=30).validate(), folder)
+        self.assertEqual(europe._is_area(), "r/50.000/13.000/30 g/BLN*")  # far from the US: not asked for
+        europe.config.aprsis_filter = "m/100 t/n"
+        self.assertEqual(europe._is_area(), "m/100 t/n")
+        typed = Engine(Config(callsign="N0CALL", latitude=36.16, longitude=-86.78,
+                              aprsis_filter="t/n g/NWS-*/NWS_*").validate(), folder)
         self.assertEqual(typed._is_area(), "t/n g/NWS-*/NWS_*")  # asks for them already: nothing added
         typed.config.nws_alerts = False
         typed.config.aprsis_filter = "m/100 t/n"

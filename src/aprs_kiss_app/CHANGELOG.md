@@ -6,6 +6,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 
 ## Unreleased
 
+- **US weather service alerts (NWS) by their areas** (#64): an alert to NWS-WARN, NWS-WATCH, NWS-ADVIS … is judged on
+  the Bulletins screen by how far its counties and zones are, not its sender; the map fills them red, yellow or blue
+  (Settings › Weather alerts: on/off, the fill, clearing them). A cancel ends an alert, and it leaves at its end time.
+  The outlines of all US counties and forecast zones come with the app and are refreshed once a month. The alerts
+  are asked from APRS-IS only while the station is in or near the US; an alert for zones the app has no outline of
+  (marine zones) is shown within the board's distance only when heard by radio.
+- **Weather warning areas** (multiline objects) count as Warnings in the station filter, and are shown however far
+  they are.
 - **New versions are looked for while the app runs too** (once a day), not only after the start: an app left running
   for days (an iGate, a digipeater) did not hear of a new version until it was started again.
 

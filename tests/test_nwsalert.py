@@ -77,7 +77,7 @@ class BoardTest(unittest.TestCase):
         return {**parse(line), "received_at": NOW}
 
     def test_from_packet_keeps_the_alert(self):
-        item = bln.from_packet(self.packet("HUNTOR>APRS,qAO,AE5PL-WX::NWS-WARN :061930z,TORNADO,ALC043,ALC095{H00AA"))
+        item = bln.from_packet(self.packet("HUNTOR>APRS,qAO,N0CALL-WX::NWS-WARN :061930z,TORNADO,ALC043,ALC095{H00AA"))
         self.assertEqual(item["text"], "061930z,TORNADO,ALC043,ALC095")
         self.assertEqual(item["alert"]["areas"], ["ALC043", "ALC095"])
 

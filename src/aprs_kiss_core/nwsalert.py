@@ -40,6 +40,21 @@ KIND_RE = re.compile(r"^[A-Z0-9_]{2,40}$")
 NO_END_LASTS = 24 * 3600  # an alert without its end time: a day from when it was heard
 
 
+# Where the NWS alerts are for (rough boxes: the states, Alaska, Hawaii, Puerto Rico, Guam and the islands
+# around, and some 500 km of sea and Canada around them): a station elsewhere does not ask APRS-IS for them.
+US_BOXES = ((17.0, 55.0, -130.0, -60.0),  # the lower 48, Puerto Rico and the Virgin Islands
+            (50.0, 73.0, -180.0, -128.0),  # Alaska
+            (50.0, 56.0, 170.0, 180.0),  # the Aleutians west of 180°
+            (16.0, 25.0, -162.0, -152.0),  # Hawaii
+            (11.0, 22.0, 142.0, 148.0),  # Guam and the Northern Marianas
+            (-16.0, -12.0, -173.0, -168.0))  # American Samoa
+
+
+def near_us(lat: float, lon: float) -> bool:
+    """In or near the US, where its weather service's alerts are worth asking for."""
+    return any(s <= lat <= n and w <= lon <= e for s, n, w, e in US_BOXES)
+
+
 def is_alert(addressee: str) -> bool:
     return addressee.strip().upper().startswith(PREFIXES)
 
