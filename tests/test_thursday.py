@@ -71,8 +71,8 @@ class EngineThursdayTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):  # one CQ per 30 minutes
             await self.engine.send_thursday("again")
         self.relay("ANSRVR", "Message has been sent to HOTG")
-        self.relay("W1ABC-9", "CQ HOTG Greetings from Maine")
-        self.relay("W1ABC-9", "CQ HOTG Greetings from Maine", via="radio")  # same relay twice
+        self.relay("N1CALL-9", "CQ HOTG Greetings from Maine")
+        self.relay("N1CALL-9", "CQ HOTG Greetings from Maine", via="radio")  # same relay twice
         self.assertEqual([(e["kind"], e["text"]) for e in self.engine.thursday],
                          [("out", "Hello from Stod"), ("server", "Message has been sent to HOTG"),
                           ("in", "Greetings from Maine")])
