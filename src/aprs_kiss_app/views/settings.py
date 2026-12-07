@@ -663,6 +663,7 @@ class SettingsView(View):
                          ft.Row([ft.OutlinedButton(t("bbs_more_open"), icon=ft.Icons.TUNE,
                                                    on_click=lambda _e: self._open_bbs_settings())]))]),
                 self._maps_section(),
+                self._alerts_section(),
                 _section(t("bg_section"), ft.Icons.PHONELINK_LOCK,
                          *([self.run_bg, ft.Text(t("bg_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)]
                            if self.app.mobile else []),
@@ -1067,6 +1068,70 @@ class SettingsView(View):
             self.app.update_shown()
 
     # ─── imported offline maps: take effect at once, no Save needed ─────
+
+    def _alerts_section(self) -> ft.Control:
+        """The US weather service's alerts: on or off, how strongly their areas are filled (both apply at once:
+        the map shows the fill while the slider moves), whether the areas' outlines are here yet."""
+        t, conf = self.t, self.engine.config
+        self.alerts_on = ft.Checkbox(label=t("alerts_enabled"), value=conf.nws_alerts, on_change=self._alerts_changed)
+        self.alerts_fill_text = ft.Text(t("alerts_opacity", pct=conf.alert_opacity))
+        self.alerts_fill = ft.Slider(min=0, max=60, divisions=12, value=conf.alert_opacity,
+                                     label="{value} %", on_change=self._alerts_fill_changed)
+        self.alerts_status = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        self._alerts_status()
+        return _section(t("alerts_section"), ft.Icons.WARNING_AMBER, self.alerts_on,
+                        ft.Text(t("alerts_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                        self.alerts_fill_text, self.alerts_fill, self.alerts_status,
+                        ft.Row([ft.OutlinedButton(t("alerts_clear"), icon=ft.Icons.DELETE_SWEEP,
+                                                  on_click=self._clear_alerts)]))
+
+    def _clear_alerts(self, _e=None) -> None:
+        """Every weather alert off the board and the map, asked first (as forgetting the heard stations)."""
+        app, n = self.app, self.engine.weather_alerts()
+        if not n:
+            app.toast(self.t("alerts_cleared", n=0))
+            return
+
+        def go(_e) -> None:
+            app.pop_dialog()
+            app.toast(self.t("alerts_cleared", n=self.engine.clear_alerts()))
+            self._alerts_redraw()
+
+        app.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=ft.Text(self.t("alerts_clear")),
+            content=ft.Text(self.t("alerts_clear_ask", n=n), width=420),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: app.pop_dialog()),
+                     ft.FilledButton(self.t("alerts_clear_go"), icon=ft.Icons.DELETE_SWEEP, on_click=go,
+                                     style=ft.ButtonStyle(bgcolor=ft.Colors.ERROR, color=ft.Colors.ON_ERROR))],
+        ))
+
+    def _alerts_status(self) -> None:
+        areas = self.engine.nws_areas
+        known = areas.loaded or any(f is not None and f.exists() for f in (areas.path, areas.fallback))
+        self.alerts_status.value = (t := self.t)("alerts_areas", n=len(areas), source=areas.source) \
+            if known and len(areas) else t("alerts_areas_none")
+
+    def _alerts_redraw(self) -> None:
+        self.app.save_config_soon()
+        if self.app.has_view("map") and self.app.view("map").built:
+            self.app.view("map").force()
+        if self.app.has_view("bulletins") and self.app.view("bulletins").built:
+            board = self.app.view("bulletins")
+            board._signature = None  # the same alerts, judged anew (by their areas, or as bulletins)
+            board.refresh()
+        self.app.update_shown()
+
+    def _alerts_changed(self, e) -> None:
+        self.engine.config.nws_alerts = bool(e.control.value)
+        self.engine.refresh_is_filter()  # the alert messages asked from the server, or no longer
+        self._alerts_redraw()
+
+    def _alerts_fill_changed(self, e) -> None:
+        pct = int(round(float(e.control.value or 0)))
+        self.engine.config.alert_opacity = pct
+        self.alerts_fill_text.value = self.t("alerts_opacity", pct=pct)
+        self._alerts_redraw()
 
     def _maps_section(self) -> ft.Control:
         t = self.t

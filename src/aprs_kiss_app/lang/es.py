@@ -205,6 +205,16 @@ TEXTS = {
     "about_licence": "Licencia MIT. Datos del mapa © colaboradores de OpenStreetMap. Análisis APRS con aprslib. "
                      "Firmware F4HWN de Armel F4HWN, aplicación KISS TNC de F4WAT.",
     "about_data": "Ajustes e historial",
+    "alerts_section": "Avisos meteorológicos (NWS)",
+    "alerts_enabled": "Usar los avisos del servicio meteorológico de EE. UU. (NWS)",
+    "alerts_hint": "Los avisos del National Weather Service de EE. UU. (NWS-WARN, NWS-WATCH, NWS-ADVIS…) indican los condados y zonas que abarcan. Activado: el tablón los valora según la distancia a esas zonas, el mapa los dibuja (Avisos meteorológicos (zonas) en el menú del mapa) y una cancelación los termina. Los contornos de las zonas vienen con la app; se descarga una copia actualizada una vez al mes mientras llegan avisos. Desactivado: son boletines normales.",
+    "alerts_opacity": "Relleno de las zonas de aviso en el mapa: {pct} %",
+    "alerts_areas": "Contornos de zonas: {n} condados y zonas ({source})",
+    "alerts_areas_none": "Contornos de zonas aún no descargados: llegan con el primer aviso.",
+    "alerts_clear": "Borrar todos los avisos meteorológicos",
+    "alerts_clear_ask": "¿Quitar los {n} avisos meteorológicos del tablón y del mapa? Los avisos aún vigentes vuelven cuando su emisor los repite; los cancelados no.",
+    "alerts_clear_go": "Borrar todos",
+    "alerts_cleared": "Avisos meteorológicos borrados: {n}",
 }
 
 SSIDS = [

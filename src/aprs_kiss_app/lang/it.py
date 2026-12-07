@@ -206,6 +206,16 @@ TEXTS = {
     "about_licence": "Licenza MIT. Dati della mappa © contributori di OpenStreetMap. Analisi APRS: aprslib. "
                      "Firmware F4HWN di Armel F4HWN, app KISS TNC di F4WAT.",
     "about_data": "Impostazioni e cronologia",
+    "alerts_section": "Allerte meteo (NWS)",
+    "alerts_enabled": "Usa le allerte del servizio meteo statunitense (NWS)",
+    "alerts_hint": "Le allerte del National Weather Service statunitense (NWS-WARN, NWS-WATCH, NWS-ADVIS…) indicano le contee e le zone interessate. Attivo: la bacheca le valuta in base alla distanza di quelle aree, la mappa le disegna (Allerte meteo (aree) nel menu della mappa) e un annullamento le termina. I contorni delle aree sono inclusi nell'app; una copia aggiornata viene scaricata una volta al mese mentre arrivano allerte. Disattivo: sono bollettini normali.",
+    "alerts_opacity": "Riempimento delle aree di allerta sulla mappa: {pct} %",
+    "alerts_areas": "Contorni delle aree: {n} contee e zone ({source})",
+    "alerts_areas_none": "Contorni delle aree non ancora scaricati – arrivano con la prima allerta.",
+    "alerts_clear": "Cancella tutte le allerte meteo",
+    "alerts_clear_ask": "Rimuovere tutte le {n} allerte meteo dalla bacheca e dalla mappa? Le allerte ancora in vigore tornano quando il mittente le ripete; quelle annullate no.",
+    "alerts_clear_go": "Cancella tutto",
+    "alerts_cleared": "Allerte meteo cancellate: {n}",
 }
 
 SSIDS = [

@@ -1279,6 +1279,16 @@ TEXTS = {
     'about_together': "Claude Code（Anthropic）と一緒に書かれました。",
     'about_licence': "MIT ライセンス。地図データ © OpenStreetMap contributors。APRS の解析は aprslib。F4HWN ファームウェアは Armel F4HWN、KISS TNC アプリは F4WAT による。",
     'about_data': "設定と履歴",
+    "alerts_section": "気象警報（NWS）",
+    "alerts_enabled": "米国気象局の警報を使う（NWS）",
+    "alerts_hint": "米国 National Weather Service の警報（NWS-WARN、NWS-WATCH、NWS-ADVIS…）は対象の郡とゾーンを示します。オン：掲示板はその地域までの距離で判断し、地図に描画し（地図メニューの気象警報（エリア））、取り消しで終了します。地域の輪郭はアプリに含まれています。警報が届いている間、月に一度新しいコピーをダウンロードします。オフ：通常の掲示として扱います。",
+    "alerts_opacity": "地図上の警報範囲の塗り：{pct} %",
+    "alerts_areas": "地域の輪郭：{n} の郡とゾーン（{source}）",
+    "alerts_areas_none": "地域の輪郭はまだダウンロードされていません – 最初の警報とともに届きます。",
+    "alerts_clear": "すべての気象警報を消去",
+    "alerts_clear_ask": "掲示板と地図から {n} 件の気象警報をすべて削除しますか？まだ有効な警報は送信元が再送すると戻ります。取り消された警報は戻りません。",
+    "alerts_clear_go": "すべて消去",
+    "alerts_cleared": "消去した気象警報：{n}",
 }
 
 SSIDS = [

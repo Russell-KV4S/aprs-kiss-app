@@ -1279,6 +1279,16 @@ TEXTS = {
     'about_together': "与 Claude Code（Anthropic）共同编写。",
     'about_licence': "MIT 许可证。地图数据 © OpenStreetMap 贡献者。APRS 解析使用 aprslib。F4HWN 固件由 Armel F4HWN 制作，KISS TNC 应用由 F4WAT 制作。",
     'about_data': "设置和历史",
+    "alerts_section": "天气警报（NWS）",
+    "alerts_enabled": "使用美国气象局的警报（NWS）",
+    "alerts_hint": "美国 National Weather Service 的警报（NWS-WARN、NWS-WATCH、NWS-ADVIS…）会列出所涉及的县和区域。开启：公告板按这些区域的距离判断它们，地图会绘制它们（地图菜单中的气象警报（区域）），取消消息会结束它们。区域轮廓随应用一起提供；收到警报期间，每月下载一次最新副本。关闭：它们作为普通公告处理。",
+    "alerts_opacity": "地图上警报区域的填充：{pct} %",
+    "alerts_areas": "区域轮廓：{n} 个县和区域（{source}）",
+    "alerts_areas_none": "区域轮廓尚未下载——将随第一条警报一起到来。",
+    "alerts_clear": "清除所有天气警报",
+    "alerts_clear_ask": "从公告板和地图上移除全部 {n} 条天气警报？仍然有效的警报会在发送方重发时回来；已取消的不会。",
+    "alerts_clear_go": "全部清除",
+    "alerts_cleared": "已清除天气警报：{n}",
 }
 
 SSIDS = [

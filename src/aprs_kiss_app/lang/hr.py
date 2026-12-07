@@ -205,6 +205,16 @@ TEXTS = {
     "about_licence": "MIT licenca. Podaci karte © OpenStreetMap suradnici. Obrada APRS-a: aprslib. "
                      "F4HWN firmware: Armel F4HWN, KISS TNC aplikacija: F4WAT.",
     "about_data": "Postavke i povijest",
+    "alerts_section": "Vremenska upozorenja (NWS)",
+    "alerts_enabled": "Koristi upozorenja američke meteorološke službe (NWS)",
+    "alerts_hint": "Upozorenja američkog National Weather Servicea (NWS-WARN, NWS-WATCH, NWS-ADVIS…) navode okruge i zone na koje se odnose. Uključeno: oglasna ploča ih procjenjuje prema udaljenosti tih područja, karta ih crta (Vremenska upozorenja (područja) u izborniku karte), a opoziv ih završava. Obrisi područja dolaze s aplikacijom; svježa kopija preuzima se jednom mjesečno dok stižu upozorenja. Isključeno: to su obični bilteni.",
+    "alerts_opacity": "Ispuna područja upozorenja na karti: {pct} %",
+    "alerts_areas": "Obrisi područja: {n} okruga i zona ({source})",
+    "alerts_areas_none": "Obrisi područja još nisu preuzeti – stižu s prvim upozorenjem.",
+    "alerts_clear": "Obriši sva vremenska upozorenja",
+    "alerts_clear_ask": "Ukloniti svih {n} vremenskih upozorenja s oglasne ploče i karte? Upozorenja koja još vrijede vratit će se kad ih pošiljatelj ponovi; opozvana ne.",
+    "alerts_clear_go": "Obriši sve",
+    "alerts_cleared": "Obrisano vremenskih upozorenja: {n}",
 }
 
 SSIDS = [

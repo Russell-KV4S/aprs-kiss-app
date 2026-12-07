@@ -206,6 +206,16 @@ TEXTS = {
     "about_licence": "Licence MIT. Données cartographiques © contributeurs OpenStreetMap. Décodage APRS : aprslib. "
                      "Firmware F4HWN par Armel F4HWN, application KISS TNC par F4WAT.",
     "about_data": "Réglages et historique",
+    "alerts_section": "Alertes météo (NWS)",
+    "alerts_enabled": "Utiliser les alertes du service météo américain (NWS)",
+    "alerts_hint": "Les alertes du National Weather Service américain (NWS-WARN, NWS-WATCH, NWS-ADVIS…) indiquent les comtés et zones concernés. Activé : le tableau les juge selon la distance de ces zones, la carte les dessine (Alertes météo (zones) dans le menu de la carte) et une annulation y met fin. Les contours des zones sont fournis avec l'application ; une copie à jour est téléchargée une fois par mois tant que des alertes arrivent. Désactivé : ce sont des bulletins ordinaires.",
+    "alerts_opacity": "Remplissage des zones d'alerte sur la carte : {pct} %",
+    "alerts_areas": "Contours des zones : {n} comtés et zones ({source})",
+    "alerts_areas_none": "Contours des zones pas encore téléchargés – ils arrivent avec la première alerte.",
+    "alerts_clear": "Effacer toutes les alertes météo",
+    "alerts_clear_ask": "Retirer les {n} alertes météo du tableau et de la carte ? Les alertes encore en vigueur reviennent quand leur expéditeur les répète ; les annulées non.",
+    "alerts_clear_go": "Tout effacer",
+    "alerts_cleared": "Alertes météo effacées : {n}",
 }
 
 SSIDS = [

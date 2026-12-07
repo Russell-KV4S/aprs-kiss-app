@@ -205,6 +205,16 @@ TEXTS = {
     "about_licence": "MIT-licens. Kartdata © OpenStreetMap-bidragsgivare. APRS-tolkning med aprslib. "
                      "F4HWN-firmware av Armel F4HWN, KISS TNC-app av F4WAT.",
     "about_data": "Inställningar och historik",
+    "alerts_section": "Vädervarningar (NWS)",
+    "alerts_enabled": "Använd varningarna från den amerikanska vädertjänsten (NWS)",
+    "alerts_hint": "Varningarna från amerikanska National Weather Service (NWS-WARN, NWS-WATCH, NWS-ADVIS…) anger de counties och zoner de gäller. På: Anslagstavlan bedömer dem efter hur långt bort områdena är, kartan ritar dem (Vädervarningar (områden) i kartans meny) och en avlysning avslutar dem. Områdenas konturer följer med appen; en färsk kopia hämtas en gång i månaden medan varningar kommer. Av: de är vanliga bulletiner.",
+    "alerts_opacity": "Fyllning av varningsområden på kartan: {pct} %",
+    "alerts_areas": "Områdeskonturer: {n} counties och zoner ({source})",
+    "alerts_areas_none": "Områdeskonturer är inte hämtade än – de kommer med den första varningen.",
+    "alerts_clear": "Rensa alla vädervarningar",
+    "alerts_clear_ask": "Ta bort alla {n} vädervarningar från Anslagstavlan och kartan? Varningar som fortfarande gäller kommer tillbaka när avsändaren upprepar dem; avlysta förblir borta.",
+    "alerts_clear_go": "Rensa alla",
+    "alerts_cleared": "Vädervarningar rensade: {n}",
 }
 
 SSIDS = [

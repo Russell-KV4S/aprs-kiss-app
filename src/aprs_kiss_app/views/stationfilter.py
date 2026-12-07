@@ -75,9 +75,11 @@ class FilterMenu:
         self.reach_rf_chips: dict[int, ft.Container] = {}
         if with_distance:
             # how far: internet stations (the APRS-IS area asked from the server) and radio ones
+            # no limit (∞) only with a filter typed in (Settings › APRS-IS): the server is then not asked for an
+            # area, the radius only limits what is shown; without it the radius is all the server sends
             reach_is, self.reach_is_chips = self._reach_item(
                 ft.Icon(ft.Icons.PUBLIC, size=20), t("reach_is", unit=units.current.unit),
-                units.current.reach_choices(), self._set_is_km)
+                (*units.current.reach_choices(), (0, "∞")), self._set_is_km)
             reach_rf, self.reach_rf_chips = self._reach_item(
                 walkie_talkie(ft.Colors.ON_SURFACE, 20), t("reach_rf", unit=units.current.unit),
                 (*units.current.reach_choices(), (0, "∞")), self._set_rf_km)
@@ -141,6 +143,8 @@ class FilterMenu:
         for kind, box in self.type_boxes.items():
             box.value = kind not in hidden_types
         self.objects_box.value = conf.map_objects
+        if 0 in self.reach_is_chips:
+            self.reach_is_chips[0].visible = bool(conf.aprsis_filter)
         self._mark_chips(self.reach_is_chips, conf.aprsis_radius_km)
         self._mark_chips(self.reach_rf_chips, conf.map_rf_km)
         names = hidden_names(self.t, conf)

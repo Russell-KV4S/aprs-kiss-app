@@ -15,6 +15,9 @@ from .base import View, ViaPicker, insert_text, message_text, template_menu
 KM_CHOICES = (50, 150, 500, 0)  # the board's distance (0 = all); shown in the user's unit
 KIND_COLORS = {"bulletin": ft.Colors.PRIMARY, "group": ft.Colors.TEAL, "announcement": ft.Colors.DEEP_PURPLE,
                "nws": ft.Colors.RED_700}
+# a weather alert's chip by its level (as Xastir colours them); a cancel or a test is grey
+LEVEL_COLORS = {"warn": ft.Colors.RED_700, "watch": ft.Colors.AMBER_800, "advisory": ft.Colors.BLUE_700,
+                "cancel": ft.Colors.GREY_700, "test": ft.Colors.GREY_700}
 
 
 def copies(kind: str, hours: float) -> int:
@@ -79,7 +82,7 @@ class BulletinsView(View):
 
     def shown(self) -> None:
         """Opened: what was unread is marked new on the screen, and read for the badge."""
-        self._fresh = {(e["from"], e["addressee"]) for e in self.engine.bulletins_shown() if not e.get("read")}
+        self._fresh = {(e["from"], bln.key_of(e)) for e in self.engine.bulletins_shown() if not e.get("read")}
         self.engine.bulletins_read()
         self._signature = None
         self.refresh()
@@ -89,7 +92,7 @@ class BulletinsView(View):
         now = time.time()
         shown = eng.bulletins_shown()
         if self.app.current_key == self.key:  # came while on screen: new here, read for the badge
-            arrived = {(e["from"], e["addressee"]) for e in shown if not e.get("read")}
+            arrived = {(e["from"], bln.key_of(e)) for e in shown if not e.get("read")}
             if arrived:
                 self._fresh |= arrived
                 eng.bulletins_read()
@@ -116,8 +119,8 @@ class BulletinsView(View):
                                     color=ft.Colors.ON_SURFACE_VARIANT))
         self.feed.controls = controls
 
-    def _chip(self, addr: str, kind: str) -> ft.Control:
-        color = KIND_COLORS.get(kind, ft.Colors.PRIMARY)
+    def _chip(self, addr: str, kind: str, level: str = "") -> ft.Control:
+        color = LEVEL_COLORS.get(level) or KIND_COLORS.get(kind, ft.Colors.PRIMARY)
         label = addr if kind != "announcement" else f"{addr} · {self.t('bln_kind_announcement')}"
         return ft.Container(ft.Text(label, size=11, weight=ft.FontWeight.BOLD, color=color),
                             padding=ft.Padding.symmetric(horizontal=8, vertical=2), border_radius=10,
@@ -125,15 +128,19 @@ class BulletinsView(View):
 
     def _card(self, e: dict, now: float) -> ft.Control:
         meta = [self.t.age(now - e["time"])]
+        alert = e.get("alert") or {}
+        if alert.get("ends") and alert.get("level") != "cancel" and not alert.get("guessed"):
+            meta.append(self.t("bln_until", when=units.current.time_text(alert["ends"])))
         if e.get("km") is not None:
             meta.append(units.current.distance_short(e["km"]))
         meta.append(self.t("via_radio") if e.get("via") == "radio" else self.t("via_internet"))
         if e.get("count", 1) > 1:
             meta.append(self.t("bln_heard_times", n=e["count"]))
-        new = (e["from"], e["addressee"]) in self._fresh
+        new = (e["from"], bln.key_of(e)) in self._fresh
         sender = ft.TextButton(e["from"], on_click=lambda _e, c=e["from"]: self.app.show_station(c),
                                style=ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=4)))
-        head = [self._chip(e["addressee"], e.get("kind", "")), sender, ft.Container(expand=True)]
+        head = [self._chip(e["addressee"], e.get("kind", ""), alert.get("level", "")), sender,
+                ft.Container(expand=True)]
         if new:
             head.append(ft.Container(ft.Text(self.t("bln_new_badge"), size=10, color=ft.Colors.ON_PRIMARY,
                                              weight=ft.FontWeight.BOLD),
@@ -143,7 +150,7 @@ class BulletinsView(View):
             ft.PopupMenuItem(content=ft.Text(self.t("bln_reply")), icon=ft.Icons.REPLY,
                              on_click=lambda _e, c=e["from"]: self._reply(c)),
             ft.PopupMenuItem(content=ft.Text(self.t("bbs_delete")), icon=ft.Icons.DELETE_OUTLINE,
-                             on_click=lambda _e, s=e["from"], a=e["addressee"]: self._delete(s, a)),
+                             on_click=lambda _e, s=e["from"], a=e["addressee"], k=e.get("key"): self._delete(s, a, k)),
         ]))
         return ft.Container(
             ft.Column([ft.Row(head, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
@@ -185,8 +192,8 @@ class BulletinsView(View):
         self.refresh()
         self.app.update_shown()
 
-    def _delete(self, sender: str, addr: str) -> None:
-        self.engine.delete_bulletin(sender, addr)
+    def _delete(self, sender: str, addr: str, key: str | None = None) -> None:
+        self.engine.delete_bulletin(sender, addr, key)
         self._signature = None
         self.refresh()
         self.app.update_shown()

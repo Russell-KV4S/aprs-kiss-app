@@ -426,6 +426,16 @@ class MapReachTest(unittest.TestCase):
         self.assertTrue(in_reach(far, here, 100, 0))
         self.assertTrue(in_reach(far, None, 25, 20))  # where we are not known: all
 
+    def test_areas_however_far(self):
+        """A weather warning's polygon is shown whatever the limits; the same place without its area is not."""
+        from aprs_kiss_core.mapfilter import in_reach
+        here = (50.0, 14.0)
+        away = {"latitude": 51.5, "longitude": 14.0,
+                "shape": {"points": [[51.2, 13.5], [51.8, 13.5], [51.8, 14.5], [51.2, 14.5], [51.2, 13.5]]}}
+        self.assertTrue(in_reach(away, here, 50, 0))
+        self.assertTrue(in_reach({**away, "last_rf": 1}, here, 0, 20))
+        self.assertFalse(in_reach({k: v for k, v in away.items() if k != "shape"}, here, 50, 0))
+
 
 if __name__ == "__main__":
     unittest.main()

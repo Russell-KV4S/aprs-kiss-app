@@ -205,6 +205,16 @@ TEXTS = {
     "about_licence": "Licencia MIT. Mapové dáta © prispievatelia OpenStreetMap. Spracovanie APRS: aprslib. "
                      "Firmvér F4HWN od Armela F4HWN, aplikácia KISS TNC od F4WAT.",
     "about_data": "Nastavenia a história",
+    "alerts_section": "Výstrahy počasia (NWS)",
+    "alerts_enabled": "Používať výstrahy americkej meteorologickej služby (NWS)",
+    "alerts_hint": "Výstrahy americkej National Weather Service (NWS-WARN, NWS-WATCH, NWS-ADVIS…) uvádzajú okresy a zóny, ktorých sa týkajú. Zapnuté: nástenka ich posudzuje podľa vzdialenosti tých oblastí, mapa ich kreslí (Výstrahy počasia (oblasti) v ponuke mapy) a zrušenie ich ukončí. Obrysy oblastí sú súčasťou aplikácie; čerstvá kópia sa stiahne raz za mesiac, keď prichádzajú výstrahy. Vypnuté: sú to obyčajné bulletiny.",
+    "alerts_opacity": "Výplň oblastí výstrah na mape: {pct} %",
+    "alerts_areas": "Obrysy oblastí: {n} okresov a zón ({source})",
+    "alerts_areas_none": "Obrysy oblastí ešte nie sú stiahnuté – prídu s prvou výstrahou.",
+    "alerts_clear": "Vymazať všetky výstrahy počasia",
+    "alerts_clear_ask": "Odstrániť všetkých {n} výstrah počasia z nástenky a z mapy? Výstrahy, ktoré stále platia, sa vrátia, keď ich odosielateľ zopakuje; zrušené už nie.",
+    "alerts_clear_go": "Vymazať všetko",
+    "alerts_cleared": "Vymazané výstrahy počasia: {n}",
 }
 
 SSIDS = [
