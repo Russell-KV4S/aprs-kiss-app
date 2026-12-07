@@ -409,6 +409,17 @@ e.g. `m/100 p/OK t/n -p/CW` (100 km around your position, callsigns starting OK,
 CW). Useful with special servers (e.g. firenet.aprs2.net). Each server remembers its own filter: change the server
 and the filter you typed for it before comes back. Empty = the area as before. The filters: aprs-is.net › Filters.
 
+## Settings › Message history
+
+With your own **aprs.fi API key** (free, shown in your aprs.fi account) your conversations are completed from aprs.fi:
+messages that came while this device was off, and those on your other devices. Enter the same key on each device and
+list their callsigns (e.g. N0CALL-7 N0CALL-10; the one in use and the one without SSID are included). The app asks
+aprs.fi when it starts and when you look at Messages, at most once in 10 minutes, and on *⋮ › Get messages from
+aprs.fi* (with a conversation open, also your messages in it). Fetched messages are marked *aprs.fi*; nothing is
+acknowledged or transmitted. Limits: aprs.fi only has what reached the internet; one request gives the latest 10
+messages, so a long absence may not be filled completely; messages you wrote on another device are found only for the
+stations you have lately talked with; they show no delivery state.
+
 ## Settings › Station telemetry
 
 For a digipeater or an iGate: every 10–60 minutes five numbers (heard by radio, digipeated, to the internet, to the

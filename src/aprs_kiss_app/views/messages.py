@@ -15,7 +15,7 @@ from aprs_kiss_core.aprs import MAX_MESSAGE_PARTS, message_parts
 from aprs_kiss_core.config import VERSION
 from aprs_kiss_core.geotext import find_callsigns, find_positions, position_to_locator, resolve_callsign
 from aprs_kiss_core import nets as nets_mod
-from aprs_kiss_core import units, winlink
+from aprs_kiss_core import aprsfi, units, winlink
 from aprs_kiss_core.services import SERVICES
 from aprs_kiss_core.spotting import CAMILLA, GATEWAY_NAMES, MODES, PROGRAMS, Spot, SpotError, build as build_spot, default_gateway, gateways_for
 
@@ -113,10 +113,13 @@ class MessagesView(View):
                         wrap=True, spacing=6, expand=True),
                         ft.PopupMenuButton(icon=ft.Icons.MORE_VERT, tooltip=self.t("more"), items=[
                             ft.PopupMenuItem(self.t("mark_all_read"), icon=ft.Icons.MARK_EMAIL_READ,
-                                             on_click=self._mark_all_read)])],
+                                             on_click=self._mark_all_read),
+                            ft.PopupMenuItem(self.t("aprsfi_sync"), icon=ft.Icons.CLOUD_DOWNLOAD_OUTLINED,
+                                             on_click=self._aprsfi_sync)])],
                        spacing=0),  # one line: + for a new message, Spot, Services; ⋮ at the right end
                 self._filter_row(),
                 self.conversations,
+                self._aprsfi_credit(),
             ],
             width=None if compact else 330,
             expand=compact,
@@ -222,10 +225,52 @@ class MessagesView(View):
         self.refresh()
         self.app.update_shown()
 
+    # ─── message history from aprs.fi ─────────────────────────────────────
+
+    def _aprsfi_credit(self) -> ft.Control:
+        """aprs.fi asks to be named, with a link, where its data is shown."""
+        self.aprsfi_credit = ft.TextButton(self.t("aprsfi_credit"), url=aprsfi.SITE, visible=self.engine.aprsfi_on)
+        # the last automatic fetch failed: said quietly here (aprs.fi asks that errors reach the user too)
+        self.aprsfi_problem = ft.Text(size=11, color=ft.Colors.ERROR, visible=False)
+        self._aprsfi_problem()
+        return ft.Column([self.aprsfi_credit, self.aprsfi_problem], spacing=0, tight=True)
+
+    def _aprsfi_problem(self) -> None:
+        error = self.engine.aprsfi_error if self.engine.aprsfi_on else ""
+        self.aprsfi_problem.value = self.t("aprsfi_error", error=error) if error else ""
+        self.aprsfi_problem.visible = bool(error)
+
+    async def _aprsfi_sync(self, _e=None) -> None:
+        if not self.engine.aprsfi_on:
+            self.app.toast(self.t("aprsfi_no_key"), error=True)
+            return
+        try:
+            n = await self.engine.sync_aprsfi(self.selected or "")
+        except aprsfi.AprsFiError as err:
+            self.app.toast(self.t("aprsfi_error", error=str(err)), error=True)
+            return
+        self.app.toast(self.t("aprsfi_done", n=n))
+
+    def shown(self) -> None:
+        super().shown()
+        self.engine.aprsfi_wanted()
+
+    def resumed(self) -> None:
+        if self.app.current_key == self.key:  # back on screen with the messages in front: what came meanwhile
+            self.engine.aprsfi_wanted()
+
     # ─── events ───────────────────────────────────────────────────────────
 
     def on_event(self, kind, data) -> None:
-        if kind == "message":
+        if kind == "aprsfi_state" and self.built:
+            self._aprsfi_problem()
+        if kind == "messages_synced":
+            self._signature = None  # with a full history the number of messages stays the same
+            if not data.get("first"):  # the first fetch is old history: not shouted about
+                for m in data["new"]:
+                    if m["direction"] == "in" and not self._reading(m["from"].upper()):
+                        self._set_unread(m["from"].upper(), True)
+        elif kind == "message":
             sender = data["from"].upper()
             if not self._reading(sender):
                 self._set_unread(sender, True)
@@ -242,6 +287,7 @@ class MessagesView(View):
         self._signature = None
         self.refresh()
         self.app.update_shown()
+        self.engine.aprsfi_wanted(self.selected)
 
     def refresh(self) -> None:
         if self.selected and self._reading(self.selected):
@@ -258,6 +304,8 @@ class MessagesView(View):
         if signature == self._signature:
             return
         self._signature = signature
+        self.aprsfi_credit.visible = self.engine.aprsfi_on
+        self._aprsfi_problem()
         self.via_picker.sync()  # not chosen yet: follows the APRS-IS switch in Settings
         self._show_filter(groups)
         shown = {c: m for c, m in groups.items() if c in self.unread} if self.only_unread else groups

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import flet as ft
 
-from aprs_kiss_core import objects_api
+from aprs_kiss_core import aprsfi, objects_api
 from aprs_kiss_core import android_bt, android_usb, ble, direwolf, profiles, roadalert, telemetry, tilemaps, tracker, units, watch
 from aprs_kiss_core.aprs import AMBIGUITY_KM, MIC_E_STATUS
 from aprs_kiss_core.aprsis import licence_confirmed
@@ -449,6 +449,12 @@ class SettingsView(View):
         self.eqsl_password = ft.TextField(label=t("eqsl_password"), value=c.eqsl_password, width=420,
                                           password=True, can_reveal_password=True)
         self.eqsl_nickname = ft.TextField(label=t("eqsl_nickname"), value=c.eqsl_nickname, width=420)
+        # message history from aprs.fi
+        self.aprsfi_key = ft.TextField(label=t("aprsfi_key"), value=c.aprsfi_key, width=420, password=True,
+                                       can_reveal_password=True)
+        self.aprsfi_calls = ft.TextField(label=t("aprsfi_calls"), value=c.aprsfi_calls, width=420,
+                                         helper=t("aprsfi_calls_hint"),
+                                         capitalization=ft.TextCapitalization.CHARACTERS)
 
         # App
         # APRS digipeater
@@ -626,6 +632,10 @@ class SettingsView(View):
                 _section(t("logbook_section"), ft.Icons.CLOUD_UPLOAD_OUTLINED,
                          ft.Text(t("logbook_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          self.qrz_key, self.eqsl_user, self.eqsl_password, self.eqsl_nickname),
+                _section(t("aprsfi_section"), ft.Icons.HISTORY,
+                         ft.Text(t("aprsfi_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                         self.aprsfi_key, self.aprsfi_calls,
+                         ft.TextButton(t("aprsfi_account"), icon=ft.Icons.OPEN_IN_NEW, url=aprsfi.ACCOUNT)),
                 _section(t("tel_section"), ft.Icons.QUERY_STATS, ft.Row([self.tel_via, self.tel_minutes], wrap=True),
                          ft.Text(t("tel_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT), self.tel_last, self.tel_graphs),
                 # VARA FM / HF and Data2G: programs for a computer – nothing of them on a phone
@@ -1309,6 +1319,7 @@ class SettingsView(View):
             "winlink_password": (self.wl_password.value or "").strip(),
             "qrz_key": self.qrz_key.value or "", "eqsl_user": self.eqsl_user.value or "",
             "eqsl_password": self.eqsl_password.value or "", "eqsl_nickname": self.eqsl_nickname.value or "",
+            "aprsfi_key": (self.aprsfi_key.value or "").strip(), "aprsfi_calls": self.aprsfi_calls.value or "",
             "position_ambiguity": int(self.ambiguity.value or 0), "send_motion": bool(self.send_motion.value),
             "send_altitude": bool(self.send_altitude.value),
             "mic_e": bool(self.mic_e.value), "message_ascii": bool(self.message_ascii.value), "msg_retries": self.msg_retries.value or "", "mic_e_status": self.mic_e_status.value or "en_route",

@@ -142,6 +142,9 @@ class Config:
     eqsl_user: str = ""
     eqsl_password: str = ""
     eqsl_nickname: str = ""  # eQSL's "QTH Nickname", when the account has more than one
+    # message history from aprs.fi: the user's own API key; the callsigns of the other devices (SSIDs of ours)
+    aprsfi_key: str = ""
+    aprsfi_calls: str = ""
     winlink_password: str = ""  # Winlink (APRSLink, WLNK-1): only characters of it go on air, never the password
     stations_sort: str = "time"  # the Stations list: "time" (last heard first), "distance" (nearest first), "call"
     map_rf_direct: bool = False  # map: green lines to the stations heard straight (no digipeater)
@@ -253,6 +256,8 @@ class Config:
         self.backup_folder = str(self.backup_folder or "").strip()
         for name in ("qrz_key", "eqsl_user", "eqsl_password", "eqsl_nickname"):
             setattr(self, name, str(getattr(self, name) or "").strip())
+        self.aprsfi_key = str(self.aprsfi_key or "").strip()
+        self.aprsfi_calls = " ".join(str(self.aprsfi_calls or "").upper().replace(",", " ").split())[:200]
         if self.callsign:
             self.callsign = str(Address.parse(self.callsign.strip()))
         for p in self.paths():
