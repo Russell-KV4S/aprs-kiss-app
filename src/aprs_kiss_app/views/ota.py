@@ -1,9 +1,11 @@
 """APRS On The Air: the OTA bot made easy. Who is on the air (CQ!), chasing one of them, hosting our own op
-(HOST, +30 min, who waits on our QSL, QSL, the end), and the whole talk with the bot underneath."""
+(HOST, +30 min, time left, who waits on our QSL, QSL, a message to all, the end), planning ops ahead (PLAN,
+UNPLAN), PING, and the whole talk with the bot underneath."""
 
 from __future__ import annotations
 
 import contextlib
+import datetime as dt
 import time
 from pathlib import Path
 
@@ -14,6 +16,11 @@ from aprs_kiss_core import logupload, ota, units
 from .base import View, ViaPicker, composer, send_button, clock, stamp, with_days, distance_km, distance_short, message_text, template_menu
 from .messages import STATE_ICONS
 from .thursday import duration
+
+
+def ota_text_room(head: str) -> int:
+    """How many characters are left for the text after `head` in one APRS message (67)."""
+    return 67 - len(head)
 
 
 FEED_MAX = 150  # the newest lines drawn (all are kept): hundreds of bubbles made the screen slow to answer
@@ -56,13 +63,22 @@ class OtaView(View):
         self.chasers_btn = ft.OutlinedButton(self.t("ota_chasers"), icon=ft.Icons.GROUP_OUTLINED,
                                              tooltip=self.t("ota_chasers_tip"),
                                              on_click=lambda _e: self._send_now("CHASERS!"))
+        self.time_btn = ft.OutlinedButton(self.t("ota_time"), icon=ft.Icons.TIMER_OUTLINED, tooltip=self.t("ota_time_tip"),
+                                          on_click=lambda _e: self._send_now("TIME!"))
+        self.blast_btn = ft.OutlinedButton(self.t("ota_blast"), icon=ft.Icons.CAMPAIGN_OUTLINED, on_click=self._blast)
         self.done_btn = ft.OutlinedButton(self.t("ota_done"), icon=ft.Icons.STOP_CIRCLE_OUTLINED, on_click=self._done)
         self.chasers = ft.Column(spacing=4, tight=True)
+        # ops ahead: announced (PLAN), listed with a way to take each back (UNPLAN); and is the bot hearing us
+        self.plan_btn = ft.OutlinedButton(self.t("ota_plan"), icon=ft.Icons.EVENT_OUTLINED, on_click=self._plan)
+        self.ping_btn = ft.OutlinedButton(self.t("ota_ping"), icon=ft.Icons.NETWORK_PING, tooltip=self.t("ota_ping_tip"),
+                                          on_click=lambda _e: self._send_now("PING"))
+        self.plans = ft.Column(spacing=4, tight=True)
         # who is on the air: a window over the screen, opened by this button (the list took half a phone's screen)
         self.ops_btn = ft.OutlinedButton(self.t("ota_refresh"), icon=ft.Icons.PODCASTS, on_click=self._show_ops)
-        self.host_box = ft.Column([ft.Row([self.host_btn, self.ops_btn, self.stay_btn, self.chasers_btn, self.done_btn],
+        self.host_box = ft.Column([ft.Row([self.host_btn, self.ops_btn, self.plan_btn, self.ping_btn, self.stay_btn,
+                                           self.time_btn, self.chasers_btn, self.blast_btn, self.done_btn],
                                           wrap=True, spacing=8, run_spacing=6),
-                                   self.chasers], spacing=6, tight=True)
+                                   self.plans, self.chasers], spacing=6, tight=True)
         # the ops on the air, as the bot last told them
         self.cq_btn = ft.TextButton(self.t("hear_refresh"), icon=ft.Icons.REFRESH, tooltip="CQ!", on_click=lambda _e: self._send_now("CQ!"))
         self.ops_title = ft.Text(weight=ft.FontWeight.BOLD, expand=True)
@@ -136,6 +152,7 @@ class OtaView(View):
         st = eng.ota_state
         st.expire(now)  # the op we called is over: no more waiting for its QSL (saved with the next change)
         hosting = eng.ota_hosting(now)
+        st.drop_past_plans(now)  # its time went by (saved with the next change)
         if self._sending:
             self.status.value = self.t("ota_sending")
         elif st.awaiting_beacon:
@@ -150,17 +167,19 @@ class OtaView(View):
         # the rest only when something in it changed (not every few seconds: on a phone each rebuild of the lists
         # was sent whole and made the screen slow to answer taps)
         signature = (hosting, st.chasing, tuple(st.chasers), st.awaiting_beacon, eng.aprsis is not None,
-                     len(eng.ota_log), int(now // 60))
+                     len(eng.ota_log), int(now // 60), tuple(st.plans))
         self._parts = [self.header, self.composer]
         if signature == self._signature and not self._feed_changed():
             return
         self._parts.append(self.host_box)
         self._signature = signature
         self.host_btn.visible = not hosting
-        for b in (self.stay_btn, self.chasers_btn, self.done_btn):
+        for b in (self.stay_btn, self.time_btn, self.chasers_btn, self.blast_btn, self.done_btn):
             b.visible = hosting
         self.chasers.controls = [self._chaser_row(c) for c in st.chasers] if hosting else []
-        self.ops_btn.visible = not hosting
+        for b in (self.ops_btn, self.plan_btn, self.ping_btn):
+            b.visible = not hosting
+        self.plans.controls = [self._plan_row(p) for p in st.plans] if not hosting else []
         self.log_btn.badge = (ft.Badge(label=str(len(eng.ota_log)), bgcolor=ft.Colors.PRIMARY, text_color=ft.Colors.ON_PRIMARY)
                               if eng.ota_log else None)  # not red: nothing unread, just how many
         self._fill_ops(now)
@@ -434,6 +453,18 @@ class OtaView(View):
             bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
         )
 
+    def _plan_row(self, start: float) -> ft.Control:
+        """One of our planned ops: when (our clock, and as the bot has it), and a way to take it back."""
+        return ft.Container(
+            ft.Row([ft.Icon(ft.Icons.EVENT, size=18, color=ft.Colors.PRIMARY),
+                    ft.Text(f"{units.current.date_time_text(start)} ({ota.plan_time(start)[11:]})", expand=True),
+                    ft.TextButton(self.t("ota_unplan"), icon=ft.Icons.EVENT_BUSY_OUTLINED,
+                                  on_click=lambda _e, p=start: self._unplan(p))],
+                   vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            padding=ft.Padding.only(left=10, right=4, top=2, bottom=2), border_radius=8,
+            bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
+        )
+
     def _bubble(self, e: dict) -> ft.Control:
         kind = e.get("kind")
         meta: list[ft.Control] = [ft.Text(stamp(e["time"]), size=11, color=ft.Colors.ON_SURFACE_VARIANT)]
@@ -507,8 +538,8 @@ class OtaView(View):
             self.text.update()
 
     def _ask(self, title: str, hint: str, command, note: str | None = None, value: str = "",
-             action: str | None = None, call: str | None = None) -> None:
-        """A small dialog: one line of text, then `command(text)` is sent."""
+             action: str | None = None, call: str | None = None, required: bool = False) -> None:
+        """A small dialog: one line of text, then `command(text)` is sent (`required`: not without the text)."""
         field = ft.TextField(hint_text=hint, value=value, autofocus=True, dense=True, max_length=50)
 
         done = False
@@ -544,7 +575,7 @@ class OtaView(View):
             """A second tap while it is being sent does nothing; the dialog closes once the command went out (or
             stays, with the spinner gone, when it could not – the reason in a bar)."""
             nonlocal done, closed
-            if done:
+            if done or (required and not (field.value or "").strip()):
                 return
             done = True
             text = command((field.value or "").strip())
@@ -588,6 +619,111 @@ class OtaView(View):
     def _done(self, _e=None) -> None:
         self._ask(self.t("ota_done_title"), self.t("ota_done_hint"), lambda text: f"DONE {text}".strip(),
                   action=self.t("ota_done"))
+
+    def _blast(self, _e=None) -> None:
+        self._ask(self.t("ota_blast_title"), self.t("ota_blast_hint"), lambda text: f"BLAST {text}",
+                  action=self.t("ota_blast"), required=True)
+
+    def _unplan(self, start: float) -> None:
+        """A plan taken back: asked first (the bot tells Discord, and a plan made again goes to the end of the
+        list there)."""
+        def go(_e=None) -> None:
+            self.app.pop_dialog()
+            self._send_now(f"UNPLAN {ota.plan_time(start)}")
+
+        self.app.show_dialog(ft.AlertDialog(
+            title=ft.Text(self.t("ota_unplan_title", when=units.current.date_time_text(start))),
+            actions=[ft.TextButton(self.t("ota_unplan_keep"), on_click=lambda _e: self.app.pop_dialog()),
+                     ft.FilledButton(self.t("ota_unplan"), on_click=go)],
+        ))
+
+    def _plan(self, _e=None) -> None:
+        """A planned op: the day (today and the next 7), the start in our own time, what it is; what goes to the
+        bot (in UTC) shown as it is typed, and not sent when the bot would refuse it (it says why once a day,
+        then nothing)."""
+        now = time.time()
+        today = dt.date.today()
+        days = [today + dt.timedelta(days=i) for i in range(ota.PLAN_MAX_DAYS + 1)]
+        soon = dt.datetime.fromtimestamp(now + 3600).replace(minute=0, second=0, microsecond=0)
+        day = ft.Dropdown(label=self.t("ota_plan_day"), value=soon.date().isoformat(), dense=True, expand=True,
+                          options=[ft.DropdownOption(key=d.isoformat(),
+                                                     text=units.current.date_text(time.mktime(d.timetuple())))
+                                   for d in days])
+        clock_field = ft.TextField(label=self.t("ota_plan_time"), value=soon.strftime("%H:%M"), dense=True, width=120,
+                                   keyboard_type=ft.KeyboardType.DATETIME)
+        what = ft.TextField(hint_text=self.t("ota_plan_hint"), dense=True, max_length=ota_text_room("PLAN 2026-01-01T00:00Z "))
+        sends = ft.Text(size=12, font_family="monospace", color=ft.Colors.ON_SURFACE_VARIANT, selectable=True)
+        problem = ft.Text(size=12, color=ft.Colors.ERROR, visible=False)
+        go_btn = ft.FilledButton(self.t("ota_plan_go"))
+        closed = False
+
+        def command() -> str | None:
+            """The PLAN command for what is filled in; None (the reason shown) when it would not go."""
+            start = ota.plan_start(dt.date.fromisoformat(day.value or today.isoformat()).timetuple()[:3],
+                                   clock_field.value or "")
+            why = "bad_time" if start is None else ota.plan_problem(start, time.time(), self.engine.ota_state.plans)
+            problem.value = self.t(f"ota_plan_{why}") if why else ""
+            problem.visible = bool(why)
+            go_btn.disabled = bool(why)
+            text = f"PLAN {ota.plan_time(start)} {(what.value or '').strip()}".strip() if start is not None else ""
+            sends.value = self.t("ota_plan_sends", text=text) if text and not why else ""
+            return None if why else text
+
+        def changed(_e=None) -> None:
+            command()
+            with contextlib.suppress(RuntimeError):
+                dialog.update()
+
+        def picked(e) -> None:
+            if e.control.value:
+                clock_field.value = e.control.value.strftime("%H:%M")
+                changed()
+
+        def pick_time(_e=None) -> None:
+            start = ota.plan_start(today.timetuple()[:3], clock_field.value or "")
+            value = dt.datetime.fromtimestamp(start).time() if start is not None else soon.time()
+            self.app.page.show_dialog(ft.TimePicker(value=value, on_change=picked, cancel_text=self.t("cancel"),
+                                                    confirm_text="OK", help_text=self.t("ota_plan_time")))
+
+        def on_dismiss(_e=None) -> None:
+            nonlocal closed
+            closed = True
+
+        async def go(_e=None) -> None:
+            nonlocal closed
+            text = command()
+            if not text or go_btn.disabled:
+                return
+            go_btn.disabled = True
+            changed()
+            if await self._go(text):
+                if not closed:
+                    closed = True
+                    self.app.pop_dialog()
+                    self.app.update_shown()
+                return
+            changed()  # not sent (why: in a bar): the button back
+
+        day.on_select = changed
+        clock_field.on_change = changed
+        what.on_change = changed
+        what.on_submit = go
+        go_btn.on_click = go
+        dialog = ft.AlertDialog(
+            title=ft.Text(self.t("ota_plan")),
+            content=ft.Column([
+                ft.Row([day, clock_field, ft.IconButton(ft.Icons.SCHEDULE, tooltip=self.t("ota_plan_pick"),
+                                                        on_click=pick_time)],
+                       vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                what, sends, problem,
+                ft.Text(self.t("ota_plan_note"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                ft.TextButton(self.t("ota_plans_site"), icon=ft.Icons.PUBLIC, url=ota.PLANS_URL),
+            ], tight=True, spacing=8, width=460),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.pop_dialog()), go_btn],
+            on_dismiss=on_dismiss,
+        )
+        command()
+        self.app.show_dialog(dialog)
 
     def _info(self, _e=None) -> None:
         self.app.show_dialog(ft.AlertDialog(

@@ -284,6 +284,64 @@ class AdifTest(unittest.TestCase):
         self.assertEqual(ota.adif_record({"station": "", "time": 1}, "OK1SIM"), "")
 
 
+class PlanTest(unittest.TestCase):
+    """Planned ops: PLAN <time> [what], UNPLAN <time>, and the plans the bot took, kept until their time."""
+
+    AUG12 = 1786559400.0  # 2026-08-12 18:30 UTC
+
+    def test_plan_time_is_utc_iso(self):
+        self.assertEqual(ota.plan_time(self.AUG12), "2026-08-12T18:30Z")
+        self.assertEqual(ota.command_of("PLAN 2026-08-12T18:30Z lake op"), "PLAN")
+        self.assertEqual(ota.command_of("QRX 2026-08-12T18:30Z"), "PLAN")
+        self.assertEqual(ota.command_of("cancel 2026-08-12T18:30Z"), "UNPLAN")
+
+    def test_plan_start_reads_the_clock(self):
+        import time as _time
+
+        for typed in ("18:30", "1830", "18.30", "18h30"):
+            start = ota.plan_start((2026, 8, 12), typed)
+            self.assertEqual(_time.localtime(start)[:5], (2026, 8, 12, 18, 30), typed)
+        self.assertEqual(_time.localtime(ota.plan_start((2026, 8, 12), "7"))[3:5], (7, 0))
+        for bad in ("", "24:00", "12:60", "noon", "1:2"):
+            self.assertIsNone(ota.plan_start((2026, 8, 12), bad), bad)
+
+    def test_plan_problem_keeps_the_bots_rules(self):
+        now = self.AUG12 - 86400
+        self.assertIsNone(ota.plan_problem(self.AUG12, now, []))
+        self.assertEqual(ota.plan_problem(now - 60, now, []), "past")
+        self.assertEqual(ota.plan_problem(now + 7 * 86400 + 60, now, []), "far")
+        self.assertIsNone(ota.plan_problem(now + 7 * 86400, now, []))
+        self.assertEqual(ota.plan_problem(self.AUG12, now, [self.AUG12 + 3600]), "close")
+        self.assertIsNone(ota.plan_problem(self.AUG12, now, [self.AUG12 + 2 * 3600]))
+        three = [self.AUG12 + h * 3600 for h in (3, 6, 9)]
+        self.assertEqual(ota.plan_problem(self.AUG12, now, three), "many")
+        # a plan whose time went by does not count
+        self.assertIsNone(ota.plan_problem(self.AUG12, now, [now - 60, *three[:2]]))
+
+    def test_bot_answers_add_and_take_back_plans(self):
+        st = ota.State()
+        now = self.AUG12 - 86400
+        self.assertEqual(ota.follow(st, "Op planned for 12 Aug 2026 18:30Z. aprsota.org/plans", now, "OK1ABC-7"),
+                         "plan")
+        self.assertEqual(ota.follow(st, "Op planned for 13 Aug 2026 09:00Z. aprsota.org/plans", now, "OK1ABC-7"),
+                         "plan")
+        self.assertEqual(st.plans, [self.AUG12, self.AUG12 + 14.5 * 3600])
+        ota.follow(st, "Op planned for 12 Aug 2026 18:30Z. aprsota.org/plans", now, "OK1ABC-7")  # again: once
+        self.assertEqual(len(st.plans), 2)
+        self.assertEqual(ota.follow(st, "Plan for 12 Aug 2026 18:30Z canceled.", now, "OK1ABC-7"), "plan")
+        self.assertEqual(st.plans, [self.AUG12 + 14.5 * 3600])
+        self.assertIsNone(ota.follow(st, "Plan for what?", now, "OK1ABC-7"))
+
+    def test_plans_saved_and_dropped_when_past(self):
+        st = ota.State(plans=[self.AUG12, self.AUG12 + 86400])
+        again = ota.State.from_dict(st.as_dict(), self.AUG12 + 60)
+        self.assertEqual(again.plans, [self.AUG12 + 86400])
+        self.assertTrue(st.drop_past_plans(self.AUG12 + 60))
+        self.assertEqual(st.plans, [self.AUG12 + 86400])
+        self.assertFalse(st.drop_past_plans(self.AUG12 + 60))
+        self.assertEqual(ota.State.from_dict({"plans": ["x", None, 5]}, 10).plans, [])
+
+
 if __name__ == "__main__":
     unittest.main()
 
