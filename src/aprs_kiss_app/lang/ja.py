@@ -85,6 +85,7 @@ TEXTS = {
     'ota_beacon_sent': "位置報告を送信しました",
     'ota_beacon_failed': "位置報告は送信されませんでした（送信オフまたは未接続）",
     'ota_no_position': "位置が不明です：設定で入力するか GPS を待ってください",
+    "ota_time": "残り時間", "ota_time_tip": "運用が終わるまでの時間をボットに尋ねる", "ota_blast": "全員へ", "ota_blast_title": "運用中の全員へのメッセージ", "ota_blast_hint": "メッセージ", "ota_plan": "運用を予定", "ota_plan_go": "告知する", "ota_plan_day": "日", "ota_plan_time": "開始（あなたの時刻）", "ota_plan_pick": "時刻を選ぶ", "ota_plan_hint": "運用の内容（任意）例: POTA JA-0001", "ota_plan_note": "ボットは aprsota.org/plans と Discord に表示します。予定は3件まで、7日先まで、2時間以上あけて。1時間前から2時間後までに開始した運用が予定の代わりになります。", "ota_plan_sends": "送信内容: {text}", "ota_plan_bad_time": "時刻は HH:MM で入力", "ota_plan_past": "その時刻は過ぎています", "ota_plan_far": "7日先まで", "ota_plan_many": "予定はすでに3件あります", "ota_plan_close": "ほかの予定から2時間以内です", "ota_plans_site": "予定の運用", "ota_unplan": "予定を取り消す", "ota_unplan_title": "{when} の予定を取り消しますか？", "ota_unplan_keep": "残す", "ota_ping": "Ping", "ota_ping_tip": "ボットに届くか、無線経由かを確認",
     'app_title': "APRS & Packet",
     'map': "地図",
     'messages': "メッセージ",

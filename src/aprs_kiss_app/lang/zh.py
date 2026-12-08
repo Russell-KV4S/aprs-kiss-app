@@ -85,6 +85,7 @@ TEXTS = {
     'ota_beacon_sent': "位置报告已发送",
     'ota_beacon_failed': "位置报告未发送（发射关闭或未连接）",
     'ota_no_position': "位置未知：请在设置中填写或等待 GPS",
+    "ota_time": "剩余时间", "ota_time_tip": "询问机器人你的运行还有多久结束", "ota_blast": "群发", "ota_blast_title": "发给你运行中所有人的消息", "ota_blast_hint": "消息", "ota_plan": "计划运行", "ota_plan_go": "发布", "ota_plan_day": "日期", "ota_plan_time": "开始（你的时间）", "ota_plan_pick": "选择时间", "ota_plan_hint": "运行说明（可选），如 POTA BY-0001", "ota_plan_note": "机器人会在 aprsota.org/plans 和 Discord 上显示。最多 3 个计划，最多提前 7 天，相隔 2 小时。在计划前 1 小时到后 2 小时内开始的运行将取代它。", "ota_plan_sends": "将发送：{text}", "ota_plan_bad_time": "按 HH:MM 输入时间", "ota_plan_past": "该时间已过", "ota_plan_far": "最多提前 7 天", "ota_plan_many": "你已有 3 个计划", "ota_plan_close": "与你的另一个计划相隔不到 2 小时", "ota_plans_site": "计划中的运行", "ota_unplan": "取消计划", "ota_unplan_title": "取消 {when} 的计划？", "ota_unplan_keep": "保留", "ota_ping": "Ping", "ota_ping_tip": "检查机器人是否听到你，以及是否经由无线电",
     'app_title': "APRS & Packet",
     'map': "地图",
     'messages': "消息",

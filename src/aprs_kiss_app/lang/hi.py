@@ -85,6 +85,7 @@ TEXTS = {
     'ota_beacon_sent': "स्थिति रिपोर्ट भेजी गई",
     'ota_beacon_failed': "स्थिति रिपोर्ट नहीं भेजी गई (ट्रांसमिट बंद या कोई कनेक्शन नहीं)",
     'ota_no_position': "स्थिति ज्ञात नहीं: सेटिंग्स में दर्ज करें या GPS की प्रतीक्षा करें",
+    "ota_time": "बचा समय", "ota_time_tip": "बॉट से पूछें कि आपका ऑप कितनी देर में बंद होगा", "ota_blast": "सभी को", "ota_blast_title": "आपके ऑप पर सभी को संदेश", "ota_blast_hint": "संदेश", "ota_plan": "ऑप की योजना बनाएँ", "ota_plan_go": "घोषित करें", "ota_plan_day": "दिन", "ota_plan_time": "शुरुआत (आपका समय)", "ota_plan_pick": "समय चुनें", "ota_plan_hint": "ऑप क्या है (वैकल्पिक), जैसे POTA VU-0001", "ota_plan_note": "बॉट इसे aprsota.org/plans और Discord पर दिखाता है। अधिकतम 3 योजनाएँ, अधिकतम 7 दिन आगे, 2 घंटे के अंतर पर। 1 घंटा पहले से 2 घंटे बाद तक शुरू किया गया ऑप इसकी जगह ले लेता है।", "ota_plan_sends": "भेजेगा: {text}", "ota_plan_bad_time": "समय HH:MM के रूप में लिखें", "ota_plan_past": "वह समय बीत चुका है", "ota_plan_far": "अधिकतम 7 दिन आगे", "ota_plan_many": "आपकी पहले से 3 योजनाएँ हैं", "ota_plan_close": "आपकी किसी दूसरी योजना से 2 घंटे के भीतर", "ota_plans_site": "नियोजित ऑप", "ota_unplan": "योजना रद्द करें", "ota_unplan_title": "{when} की योजना रद्द करें?", "ota_unplan_keep": "रहने दें", "ota_ping": "Ping", "ota_ping_tip": "जाँचें कि बॉट आपको सुनता है, और क्या रेडियो से",
     'app_title': "APRS & Packet",
     'map': "नक्शा",
     'messages': "संदेश",

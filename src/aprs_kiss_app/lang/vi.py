@@ -85,6 +85,7 @@ TEXTS = {
     'ota_beacon_sent': "Đã gửi báo cáo vị trí",
     'ota_beacon_failed': "Chưa gửi báo cáo vị trí (tắt phát hoặc không có kết nối)",
     'ota_no_position': "Chưa biết vị trí: đặt trong Cài đặt hoặc chờ GPS",
+    "ota_time": "Thời gian còn lại", "ota_time_tip": "Hỏi bot còn bao lâu op của bạn kết thúc", "ota_blast": "Gửi tất cả", "ota_blast_title": "Tin nhắn cho mọi người trong op của bạn", "ota_blast_hint": "Tin nhắn", "ota_plan": "Lên kế hoạch op", "ota_plan_go": "Thông báo", "ota_plan_day": "Ngày", "ota_plan_time": "Bắt đầu (giờ của bạn)", "ota_plan_pick": "Chọn giờ", "ota_plan_hint": "Op là gì (tùy chọn), vd. POTA 3W-0001", "ota_plan_note": "Bot hiển thị trên aprsota.org/plans và Discord. Tối đa 3 kế hoạch, tối đa 7 ngày trước, cách nhau 2 giờ. Op bắt đầu từ 1 giờ trước đến 2 giờ sau sẽ thay cho kế hoạch.", "ota_plan_sends": "Gửi: {text}", "ota_plan_bad_time": "Nhập giờ dạng HH:MM", "ota_plan_past": "Thời điểm đó đã qua", "ota_plan_far": "Tối đa 7 ngày trước", "ota_plan_many": "Bạn đã có 3 kế hoạch", "ota_plan_close": "Cách kế hoạch khác của bạn dưới 2 giờ", "ota_plans_site": "Op đã lên kế hoạch", "ota_unplan": "Hủy kế hoạch", "ota_unplan_title": "Hủy kế hoạch lúc {when}?", "ota_unplan_keep": "Giữ lại", "ota_ping": "Ping", "ota_ping_tip": "Kiểm tra bot có nghe bạn không, và có qua radio không",
     'app_title': "APRS & Packet",
     'map': "Bản đồ",
     'messages': "Tin nhắn",
