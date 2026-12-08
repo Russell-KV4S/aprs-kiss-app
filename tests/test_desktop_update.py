@@ -56,10 +56,12 @@ class AppFolderTest(unittest.TestCase):
                 self.assertIsNone(desktop_update.app_folder())  # not Windows
 
     def test_available(self):
-        st = updates.UpdateState(latest="999.0", win_url="https://x/s-setup.exe")
+        st = updates.UpdateState(latest="999.0", win_url="https://x/s-setup.exe", win_sha256="sha256:cc")
         with mock.patch.object(desktop_update, "app_folder", return_value=Path("C:/app")):
             self.assertTrue(desktop_update.available(st))
             self.assertFalse(desktop_update.available(updates.UpdateState(latest="999.0")))
+            # no SHA-256 published: not run unchecked, the release page instead
+            self.assertFalse(desktop_update.available(updates.UpdateState(latest="999.0", win_url="https://x/s-setup.exe")))
             self.assertFalse(desktop_update.available(updates.UpdateState(latest="0.0.1", win_url="https://x")))
         with mock.patch.object(desktop_update, "app_folder", return_value=None):
             self.assertFalse(desktop_update.available(st))

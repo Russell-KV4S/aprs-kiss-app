@@ -96,6 +96,9 @@ def _phone_gps_screen(app) -> None:
             _LOGGER.exception("Phone location")
 
 
+EXIT_GRACE_SECONDS = 3  # the window closed: the process ends this much later (App.exit_soon)
+
+
 class App:
     def __init__(self, page: ft.Page) -> None:
         self.page = page
@@ -252,6 +255,7 @@ class App:
         async def quit_now(_e) -> None:
             self.pop_dialog()
             await self.shutdown()
+            self.exit_soon()
             await self.page.window.destroy()
 
         async def minimize(_e) -> None:
@@ -274,6 +278,25 @@ class App:
 
     async def _on_page_close(self, _e) -> None:
         await self.shutdown()
+        self.exit_soon()
+
+    def exit_soon(self) -> None:
+        """The desktop app: the process ends a few seconds after the window went, whatever still holds it (a
+        thread blocked in a read of a port or a socket kept it running, on Windows only to be ended in the Task
+        Manager – #67). Called after shutdown: the engine stopped and everything is saved. Not on a phone
+        (the system ends the app) nor for the station server (the engine goes on for the other browsers)."""
+        if shared.engine() or self.page.web or self.page.platform not in (
+                ft.PagePlatform.WINDOWS, ft.PagePlatform.LINUX, ft.PagePlatform.MACOS):
+            return
+
+        def end() -> None:
+            _LOGGER.info("Exiting")
+            logging.shutdown()
+            os._exit(0)
+
+        timer = threading.Timer(EXIT_GRACE_SECONDS, end)
+        timer.daemon = True
+        timer.start()
 
     async def shutdown(self) -> None:
         if self._closing:

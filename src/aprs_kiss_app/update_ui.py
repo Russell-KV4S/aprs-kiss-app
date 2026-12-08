@@ -232,6 +232,7 @@ async def run_windows(app: App) -> None:
             return
         close()
         await app.shutdown()  # the installer replaces the files once the app is gone, then starts it again
+        app.exit_soon()
         await app.page.window.destroy()
 
     action.on_click = install

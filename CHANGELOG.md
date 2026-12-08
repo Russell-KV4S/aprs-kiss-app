@@ -4,6 +4,20 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.5.3 – 2026-12-08 (beta)
+
+- **Windows: the update installs itself** (#65): the update dialog downloads the new version's installer, checks it
+  against the SHA-256 GitHub publishes (without one, the release page opens as before), and after *Install* the app
+  closes, the installer puts the new version in and starts it again. Settings and data stay.
+- **The app really ends when it is closed** (#67): on Windows it could stay running in the background after Quit,
+  to be ended only in the Task Manager. Now the process ends a few seconds after the window closes, once everything
+  is saved.
+- **APRS OTA: plan an op ahead** (#68): *Plan an op* (the day, the start in local time, a description) with the bot's
+  rules checked before sending, the planned ops listed with *Cancel plan*; *Ping*, and while hosting *Time left*
+  and *Blast* (one message to everyone on the op).
+- **Settings › TNC connection:** Connect and Disconnect that cannot save (an invalid field elsewhere in the settings)
+  put the switch back and say why, instead of seeming to do nothing (#66).
+
 ## 2.5.2 – 2026-12-07 (beta)
 
 - **US weather service alerts (NWS) by their areas** (#64): an alert to NWS-WARN, NWS-WATCH, NWS-ADVIS … is judged on

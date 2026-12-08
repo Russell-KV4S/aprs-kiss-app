@@ -55,8 +55,9 @@ def app_folder() -> Path | None:
 
 
 def available(state: updates.UpdateState) -> bool:
-    """Can this copy install the update itself (Windows, the built app, a release with the installer)?"""
-    return bool(state.available and state.win_url and app_folder())
+    """Can this copy install the update itself (Windows, the built app, a release with the installer and its
+    SHA-256 – a program that is run must be checked: without the hash the release page opens instead)?"""
+    return bool(state.available and state.win_url and state.win_sha256.startswith("sha256:") and app_folder())
 
 
 def cache_folder() -> Path:
