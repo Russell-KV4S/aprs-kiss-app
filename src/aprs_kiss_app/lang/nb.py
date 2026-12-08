@@ -1,6 +1,7 @@
 NAME = "Norsk bokmål"
 
 TEXTS = {
+    "tnc_init": "Kommandoer til KISS (én per linje)", "tnc_init_preset": "Eldre TNC", "tnc_init_none": "Ingen (alltid i KISS)", "tnc_exit_kiss": "Forlat KISS-modus ved frakobling", "tnc_init_hint": "For maskinvare-TNC-er som starter i kommandomodus (MFJ, AEA, Kantronics): kommandoene sendes som tekst hver gang appen kobler til, før KISS. En TNC som allerede er i KISS, ignorerer dem. La feltet stå tomt for TNC-er og radioer som alltid er i KISS.",
     "about_mesnet": "MesNet-protokollspesifikasjon (av IA5KRO)",
     "mesnet": "MesNet",
     "mn_disclaimer": "En uavhengig implementering skrevet ut fra MesNets tekniske manual: ikke utviklet eller godkjent av IA5KRO. Kompatibilitet med HAM Radio Control leveres som den er, uten noen garanti. MesNet og HAM Radio Control er laget av IA5KRO Alessandro.", "mn_hf_tip": "På HF: med adaptiv hastighet sender HAM Radio Control CQ- og gruppemeldinger med 62 Bd og starter med 62 Bd mot en stasjon som ikke er hørt på en time – en TNC mottar ingen av dem. Brukerne bør låse hastigheten på 300 Bd (for chatten med deg og for CQ og grupper). FM er ikke berørt.",

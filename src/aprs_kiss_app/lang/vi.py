@@ -1,6 +1,7 @@
 NAME = 'Tiếng Việt'
 
 TEXTS = {
+    "tnc_init": "Lệnh chuyển sang KISS (mỗi dòng một lệnh)", "tnc_init_preset": "TNC đời cũ", "tnc_init_none": "Không (luôn ở KISS)", "tnc_exit_kiss": "Thoát chế độ KISS khi ngắt kết nối", "tnc_init_hint": "Dành cho TNC phần cứng khởi động ở chế độ lệnh (MFJ, AEA, Kantronics): các lệnh được gửi dạng văn bản mỗi lần kết nối, trước KISS. TNC đã ở KISS sẽ bỏ qua chúng. Để trống với TNC và máy bộ đàm luôn ở KISS.",
     "about_mesnet": "Đặc tả giao thức MesNet (của IA5KRO)",
     "mesnet": "MesNet",
     "mn_disclaimer": "Một bản triển khai độc lập, viết theo sổ tay kỹ thuật MesNet: không do IA5KRO phát triển hay chấp thuận. Khả năng tương thích với HAM Radio Control được cung cấp nguyên trạng, không có bất kỳ bảo đảm nào. MesNet và HAM Radio Control là của IA5KRO Alessandro.", "mn_hf_tip": "Trên HF: với tốc độ thích ứng, HAM Radio Control gửi CQ và tin nhóm ở 62 Bd và bắt đầu ở 62 Bd với trạm không nghe thấy trong một giờ – TNC không nhận được cả hai. Người dùng nên cố định 300 Bd (cho cuộc chat với bạn và cho CQ, nhóm). FM không bị ảnh hưởng.",

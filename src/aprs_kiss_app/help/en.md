@@ -360,6 +360,7 @@ notification.
   or text (TNC2) mode, the app tells by itself.
 - **Sound-card modem (Direwolf)** on a computer: the sound card and PTT (VOX, CM108, serial port); the app sets
   Direwolf up and starts it. *Direwolf log* shows its output.
+- **Older TNC** (serial): an MFJ, AEA or Kantronics TNC that wakes up in its command mode is typed into KISS on every connect – pick it, or type its commands; *Leave KISS mode when disconnecting* gives it back to its command mode.
 - **TX delay** for the TNC; **Switch transmitting on after every start** (an unattended digipeater or iGate).
 - **Radio frequency**: VR-N76, UV-PRO and GA-5WB radios are tuned from the app (*Tune*, *Original*). Other radios (Kenwood TH-D74/D75, Yaesu…) ignore the command in KISS mode, even though the app says it was sent.
 

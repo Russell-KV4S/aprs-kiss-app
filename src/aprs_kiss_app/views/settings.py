@@ -29,6 +29,12 @@ from .base import View, edit_templates, short_path, walkie_talkie
 _LOGGER = logging.getLogger(__name__)
 
 BAUDRATES = ["1200", "4800", "9600", "19200", "38400", "57600", "115200"]
+# Older hardware TNCs that wake up in their command mode, and their commands into KISS
+TNC_INIT_PRESETS = [
+    ("MFJ-1270 / 1278, TAPR TNC-2", "KISS ON\nRESTART"),
+    ("AEA / Timewave PK-232, PK-88, PK-900", "KISS ON\nRESTART"),  # RESTART: harmless where KISS ON is enough
+    ("Kantronics KPC-3, KPC-9612, KAM", "INTFACE KISS\nRESET"),
+]
 
 
 PATHS = ("WIDE1-1,WIDE2-1", "WIDE1-1", "WIDE2-1", "WIDE2-2", "WIDE1-1,WIDE2-2")
@@ -256,6 +262,20 @@ class SettingsView(View):
         self.serial_row = ft.Row([self.device, ft.IconButton(ft.Icons.REFRESH, tooltip=t("refresh_ports"),
                                                              on_click=self._refresh_ports), self.baudrate])
         self.txdelay = ft.TextField(label=t("txdelay"), value=str(c.txdelay_ms or 0), width=320, input_filter=num, keyboard_type=ft.KeyboardType.NUMBER)
+        # An older hardware TNC (MFJ, AEA, Kantronics) wakes up in its command mode: its commands into KISS
+        self.tnc_init = ft.TextField(label=t("tnc_init"), value=c.tnc_init, multiline=True, min_lines=1, max_lines=4,
+                                     width=320, hint_text="KISS ON\nRESTART")
+        self.tnc_init_preset = ft.Dropdown(
+            label=t("tnc_init_preset"), width=380, value=next((k for k, v in TNC_INIT_PRESETS if v == c.tnc_init), None),
+            options=[ft.DropdownOption(key="", text=t("tnc_init_none")),
+                     *[ft.DropdownOption(key=k, text=k) for k, _ in TNC_INIT_PRESETS]],
+            on_select=self._tnc_init_preset)
+        self.tnc_exit_kiss = ft.Checkbox(label=t("tnc_exit_kiss"), value=c.tnc_exit_kiss)
+        self.init_box = ft.Column([
+            ft.Row([self.tnc_init_preset, self.tnc_init], wrap=True, vertical_alignment=ft.CrossAxisAlignment.START),
+            self.tnc_exit_kiss,
+            ft.Text(t("tnc_init_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+        ], spacing=8, visible=False)
         self.tx_on_start = ft.Checkbox(label=t("tx_on_start"), value=c.tx_on_start)
         # A radio with a built-in KISS TNC over Bluetooth (VR-N76, UV-PRO, GA-5WB): its frequency from here.
         # Not a setting to save: sent at once, the radio keeps it until "its own" or until it is retuned.
@@ -607,7 +627,7 @@ class SettingsView(View):
         form = ft.Column(
             [
                 self.intro,
-                tnc := _section(t("tnc_section"), ft.Icons.CABLE, self.tnc_enabled, self.tnc_box, self.connection, self.tcp_row, self.serial_row, self.baud_note, self.dw_box, self.txdelay, self.tx_on_start, self.radio_freq_row, expanded=first),
+                tnc := _section(t("tnc_section"), ft.Icons.CABLE, self.tnc_enabled, self.tnc_box, self.connection, self.tcp_row, self.serial_row, self.baud_note, self.init_box, self.dw_box, self.txdelay, self.tx_on_start, self.radio_freq_row, expanded=first),
                 station := _section(t("station"), ft.Icons.PERSON_PIN_CIRCLE, ft.Row([self.call]), self.profile_rows,
                          ft.Row([self.comment]), self.path,
                          ft.Row([self.lat, self.lon, self.pick_btn], wrap=True,
@@ -927,6 +947,11 @@ class SettingsView(View):
         self.app.toast(self.t("d2g_set"))
         self.app.update_shown()
 
+    def _tnc_init_preset(self, _e=None) -> None:
+        """A known TNC picked: its commands into KISS fill the field (still editable)."""
+        self.tnc_init.value = dict(TNC_INIT_PRESETS).get(self.tnc_init_preset.value or "", "")
+        self.app.update_shown()
+
     def _connection_changed(self, update: bool = True) -> None:
         kind = self.connection.value
         serial = kind in ("serial", "usb", "bt", "ble")
@@ -935,6 +960,7 @@ class SettingsView(View):
         self.serial_row.visible = serial
         self.baudrate.visible = kind not in ("bt", "ble")  # a Bluetooth link has no line speed
         self.baud_note.visible = kind == "serial" and bool(suggested_baud(self.device.value or ""))
+        self.init_box.visible = kind in ("serial", "usb")  # older hardware TNCs hang on a cable
         self.radio_freq_row.visible = kind in ("bt", "ble")  # the radios with a KISS TNC talk Bluetooth
         self.device.label = {"bt": self.t("bt_device"), "ble": self.t("ble_device")}.get(kind, self.t("device"))
         if update:
@@ -967,7 +993,7 @@ class SettingsView(View):
 
     def _tnc_enabled_changed(self, _e=None, update: bool = True) -> None:
         on = bool(self.tnc_enabled.value)
-        for control in (self.connection, self.tcp_row, self.serial_row, self.dw_box, self.txdelay):
+        for control in (self.connection, self.tcp_row, self.serial_row, self.init_box, self.dw_box, self.txdelay):
             control.disabled = not on  # kept, not lost: greyed while no TNC is wanted
         if update:
             self.app.update_shown()
@@ -1359,6 +1385,7 @@ class SettingsView(View):
             "device": (self.device.value or "").strip(), "baudrate": self.baudrate.value,
             "direwolf_adevice": (self.dw_card.value or "").strip(), "direwolf_ptt": self.dw_ptt.value or "",
             "txdelay_ms": self.txdelay.value, "tx_on_start": bool(self.tx_on_start.value),
+            "tnc_init": (self.tnc_init.value or "").strip(), "tnc_exit_kiss": bool(self.tnc_exit_kiss.value),
             "callsign": profiles.full_call(call, items[active]["ssid"]),
             "symbol": items[active]["symbol"], "profiles": "" if one else profiles.dump(items),
             "profile": 0 if one else active, "comment": items[active]["comment"], "path": self.path.value, "own_paths": self._own_paths(),

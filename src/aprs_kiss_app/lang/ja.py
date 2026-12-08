@@ -1,6 +1,7 @@
 NAME = '日本語'
 
 TEXTS = {
+    "tnc_init": "KISS に入るコマンド（1 行に 1 つ）", "tnc_init_preset": "古い TNC", "tnc_init_none": "なし（常に KISS）", "tnc_exit_kiss": "切断時に KISS モードを終了する", "tnc_init_hint": "コマンドモードで起動するハードウェア TNC（MFJ、AEA、Kantronics）向け：接続のたびに KISS の前にテキストとして送信します。すでに KISS の TNC は無視します。常に KISS の TNC や無線機では空のままにしてください。",
     "about_mesnet": "MesNet プロトコル仕様（IA5KRO）",
     "mesnet": "MesNet",
     "mn_disclaimer": "MesNet 技術マニュアルに基づく独立した実装です：IA5KRO が開発・承認したものではありません。HAM Radio Control との互換性は現状のまま提供され、いかなる保証もありません。MesNet と HAM Radio Control は IA5KRO Alessandro によるものです。", "mn_hf_tip": "HF では：適応速度が有効だと HAM Radio Control は CQ とグループのメッセージを 62 Bd で送り、1 時間聞こえなかった局には 62 Bd で始めます – TNC ではどちらも受信できません。その利用者は速度を 300 Bd に固定してください（あなたとのチャットと CQ・グループ用）。FM は影響を受けません。",

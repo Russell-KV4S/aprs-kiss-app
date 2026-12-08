@@ -1,6 +1,7 @@
 NAME = "Deutsch"
 
 TEXTS = {
+    "tnc_init": "Befehle zum Wechsel in KISS (einer pro Zeile)", "tnc_init_preset": "Älterer TNC", "tnc_init_none": "Keine (immer in KISS)", "tnc_exit_kiss": "Beim Trennen den KISS-Modus verlassen", "tnc_init_hint": "Für Hardware-TNCs, die im Befehlsmodus starten (MFJ, AEA, Kantronics): Die Befehle werden bei jeder Verbindung als Text gesendet, vor KISS. Ein TNC, der schon in KISS ist, ignoriert sie. Für TNCs und Funkgeräte, die immer in KISS sind, leer lassen.",
     "about_mesnet": "MesNet-Protokollspezifikation (von IA5KRO)",
     "mesnet": "MesNet",
     "mn_disclaimer": "Eine unabhängige Umsetzung nach dem technischen MesNet-Handbuch: nicht von IA5KRO entwickelt oder gebilligt. Die Kompatibilität mit HAM Radio Control besteht ohne jede Gewähr. MesNet und HAM Radio Control stammen von IA5KRO Alessandro.", "mn_hf_tip": "Auf KW: Mit adaptiver Geschwindigkeit sendet HAM Radio Control CQ- und Gruppennachrichten mit 62 Bd und beginnt mit 62 Bd bei einer Station, die eine Stunde nicht gehört wurde – ein TNC empfängt beides nicht. Seine Nutzer sollten fest 300 Bd einstellen (für den Chat mit dir und für CQ und Gruppen). FM ist nicht betroffen.",

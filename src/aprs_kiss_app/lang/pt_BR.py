@@ -1,6 +1,7 @@
 NAME = "Português (Brasil)"
 
 TEXTS = {
+    "tnc_init": "Comandos para entrar em KISS (um por linha)", "tnc_init_preset": "TNC antigo", "tnc_init_none": "Nenhum (sempre em KISS)", "tnc_exit_kiss": "Sair do modo KISS ao desconectar", "tnc_init_hint": "Para TNCs de hardware que iniciam no modo de comando (MFJ, AEA, Kantronics): os comandos são enviados como texto a cada conexão, antes do KISS. Um TNC já em KISS os ignora. Deixe vazio para TNCs e rádios sempre em KISS.",
     "about_mesnet": "Especificação do protocolo MesNet (de IA5KRO)",
     "mesnet": "MesNet",
     "mn_disclaimer": "Uma implementação independente, escrita a partir do manual técnico do MesNet: não desenvolvida nem endossada por IA5KRO. A compatibilidade com o HAM Radio Control é fornecida como está, sem nenhuma garantia. MesNet e HAM Radio Control são de IA5KRO Alessandro.", "mn_hf_tip": "Em HF: com velocidade adaptativa, o HAM Radio Control envia CQ e mensagens de grupo a 62 Bd e começa a 62 Bd com uma estação não ouvida há uma hora – um TNC não recebe nenhum. Seus usuários devem fixar 300 Bd (no chat com você e para CQ e grupos). FM não é afetado.",

@@ -1,6 +1,7 @@
 NAME = "Slovenščina"
 
 TEXTS = {
+    "tnc_init": "Ukazi za prehod v KISS (en na vrstico)", "tnc_init_preset": "Starejši TNC", "tnc_init_none": "Brez (vedno v KISS)", "tnc_exit_kiss": "Ob prekinitvi zapusti način KISS", "tnc_init_hint": "Za strojne TNC-je, ki se zaženejo v ukaznem načinu (MFJ, AEA, Kantronics): ukazi se pošljejo kot besedilo ob vsaki povezavi, pred KISS. TNC, ki je že v KISS, jih prezre. Pusti prazno za TNC-je in radijske postaje, ki so vedno v KISS.",
     "about_mesnet": "Specifikacija protokola MesNet (avtor IA5KRO)",
     "mesnet": "MesNet",
     "mn_disclaimer": "Neodvisna izvedba po tehničnem priročniku MesNet: IA5KRO je ni razvil ali odobril. Združljivost s HAM Radio Control je zagotovljena takšna, kot je, brez kakršnega koli jamstva. MesNet in HAM Radio Control sta delo IA5KRO Alessandra.", "mn_hf_tip": "Na KV: s prilagodljivo hitrostjo HAM Radio Control pošilja CQ in skupinska sporočila pri 62 Bd in s postajo, ki je ni slišal eno uro, začne pri 62 Bd – TNC ne sprejme nobenega. Njegovi uporabniki naj nastavijo fiksnih 300 Bd (za klepet s tabo ter za CQ in skupine). FM to ne zadeva.",
