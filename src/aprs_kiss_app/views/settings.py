@@ -974,19 +974,26 @@ class SettingsView(View):
 
     async def _tnc_connect(self, _e=None) -> None:
         """Save (the whole form, as Save does) with the TNC on, and connect at once."""
-        self.tnc_enabled.value = True
-        self._tnc_enabled_changed()
-        if await self._save(None):
-            self._show_tnc()
-            self.app.update_shown()
+        await self._tnc_switch(True)
 
     async def _tnc_disconnect(self, _e=None) -> None:
         """No TNC from now on (until Connect), its settings kept."""
-        self.tnc_enabled.value = False
+        await self._tnc_switch(False)
+
+    async def _tnc_switch(self, on: bool) -> None:
+        """Connect / Disconnect: the switch set and the whole form saved. When the form cannot be saved (an
+        invalid field elsewhere), the switch goes back to how it was and the reason is shown here – it is
+        otherwise written only at the bottom of the settings, out of sight, and the TNC stayed as it was."""
+        was = bool(self.tnc_enabled.value)
+        self.tnc_enabled.value = on
         self._tnc_enabled_changed()
         if await self._save(None):
             self._show_tnc()
             self.app.update_shown()
+            return
+        self.tnc_enabled.value = was
+        self._tnc_enabled_changed()
+        self.app.toast(self.error.value or self.t("invalid"), error=True, seconds=8)
 
     async def _radio_freq_set(self, _e) -> None:
         try:
