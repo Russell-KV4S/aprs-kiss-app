@@ -4,6 +4,15 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.6.0 – 2026-12-08
+
+Stable version with the betas 2.5.1–2.5.3 below, and:
+
+- **Older hardware TNCs** (Settings › TNC connection, serial port): an MFJ-1270/1278, TAPR TNC-2, AEA/Timewave
+  PK-232/PK-88/PK-900 or Kantronics KPC/KAM that wakes up in its command mode is now typed into KISS each time the
+  app connects – pick the TNC (*Older TNC*) or type its commands, one per line. A TNC already in KISS ignores them.
+  *Leave KISS mode when disconnecting* gives the TNC back to its command mode, for programs that expect it there.
+
 ## 2.5.3 – 2026-12-08 (beta)
 
 - **Windows: the update installs itself** (#65): the update dialog downloads the new version's installer, checks it
