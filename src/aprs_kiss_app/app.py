@@ -1602,6 +1602,10 @@ class App:
             from . import android_update  # noqa: PLC0415
 
             await asyncio.to_thread(android_update.clean)
+        else:  # Windows: an installer of an update that went in (elsewhere there is none to find)
+            from . import desktop_update  # noqa: PLC0415
+
+            await asyncio.to_thread(desktop_update.clean)
         await asyncio.sleep(10)
         while not self._closing:
             if self.engine.config.check_updates and not distribution.store_updates():
@@ -1631,7 +1635,8 @@ class App:
             await asyncio.to_thread(updates.save, self.folder, st)
             self.show_dialog(ft.SnackBar(
                 ft.Text(self.t("update_available", version=st.latest)),
-                action=ft.SnackBarAction(label=self.t("update_download" if self.android else "update_show"),
+                action=ft.SnackBarAction(label=self.t("update_download" if self.android or self._self_update()
+                                                      else "update_show"),
                                          on_click=lambda _e: self.page.run_task(self._open_release)),
                 # persist=False: with an action button Flutter would keep the bar until it is closed by hand
                 duration=10000, persist=False, behavior=ft.SnackBarBehavior.FLOATING, width=520,
@@ -1659,6 +1664,14 @@ class App:
     def android(self) -> bool:
         return self.page.platform == ft.PagePlatform.ANDROID
 
+    def _self_update(self) -> bool:
+        """The built Windows app installs the update itself (after asking); elsewhere the release page opens."""
+        if self.page.web or distribution.store_updates():
+            return False
+        from . import desktop_update  # noqa: PLC0415
+
+        return desktop_update.available(self.update_state)
+
     def update_url(self) -> str:
         """Android: the new .apk itself (the browser downloads it, a tap installs it); elsewhere the release page."""
         st = self.update_state
@@ -1674,6 +1687,11 @@ class App:
             from . import update_ui  # noqa: PLC0415 - downloaded and installed by the app itself
 
             await update_ui.run(self)
+            return
+        if self._self_update():
+            from . import update_ui  # noqa: PLC0415
+
+            await update_ui.run_windows(self)
             return
         url = self.update_url()
         await ft.UrlLauncher().launch_url(url)

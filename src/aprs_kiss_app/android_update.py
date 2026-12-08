@@ -48,24 +48,27 @@ def cache_folder() -> Path:
     return Path(str(activity.getCacheDir().getAbsolutePath())) / FOLDER
 
 
-def apk_name(url: str) -> str:
+def apk_name(url: str, suffix: str = ".apk") -> str:
+    """The file name at the end of the release asset's URL; it must end with `suffix` (.apk, or -setup.exe on
+    Windows)."""
     name = url.rsplit("/", 1)[-1].split("?", 1)[0]
-    if not name.endswith(".apk") or "/" in name or name.startswith("."):
-        raise UpdateError("upd_failed", "not an .apk")
+    if not name.endswith(suffix) or "/" in name or "\\" in name or name.startswith("."):
+        raise UpdateError("upd_failed", f"not a {suffix} file")
     return name
 
 
 def download(url: str, folder: Path, sha256: str = "", size: int = 0,
              progress: Callable[[int, int], None] | None = None,
-             cancelled: Callable[[], bool] | None = None) -> Path:
-    """The .apk into `folder` (blocking: run it in a thread). A finished, matching file is reused; a part file
-    is written first and renamed only once complete and checked. Raises UpdateError."""
+             cancelled: Callable[[], bool] | None = None, suffix: str = ".apk") -> Path:
+    """The .apk (or, with `suffix`, the Windows installer) into `folder` (blocking: run it in a thread). A
+    finished, matching file is reused; a part file is written first and renamed only once complete and checked.
+    Raises UpdateError."""
     folder.mkdir(parents=True, exist_ok=True)
-    target = folder / apk_name(url)
+    target = folder / apk_name(url, suffix)
     want = sha256.lower().removeprefix("sha256:")
     if target.exists() and want and _sha256(target) == want:
         return target
-    for old in folder.glob("*.apk*"):  # other versions, or a broken try
+    for old in folder.glob(f"*{suffix}*"):  # other versions, or a broken try
         old.unlink(missing_ok=True)
     if size and shutil.disk_usage(folder).free < size + 20 * 1024 * 1024:
         raise UpdateError("upd_no_space", str(size // (1024 * 1024) + 20))

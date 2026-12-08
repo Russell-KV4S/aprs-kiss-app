@@ -1213,7 +1213,7 @@ TEXTS = {
     'upd_failed': "Không tải được bản cập nhật: {error}",
     'upd_bad_file': "Tệp đã tải không khớp với bản phát hành (checksum) – hãy thử lại.",
     'upd_no_space': "Không đủ dung lượng trống: cần khoảng {mb} MB.",
-    'upd_cancelled': "Đã hủy",
+    'upd_cancelled': "Đã hủy", "upd_note_win": "Ứng dụng tải trình cài đặt mới và kiểm tra nó; không có gì được cài cho đến khi bạn chọn Cài đặt.", "upd_ready_win": "Đã tải và kiểm tra. Cài đặt ngay? Ứng dụng sẽ đóng, trình cài đặt cập nhật và mở phiên bản mới – cài đặt và dữ liệu được giữ nguyên.", "upd_later": "Để sau",
     'tpl_button': "Mẫu",
     'tpl_manage': "Quản lý mẫu…",
     'tpl_title': "Mẫu tin nhắn",

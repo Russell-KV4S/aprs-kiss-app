@@ -98,3 +98,11 @@ Name: "{autodesktop}\APRS & Packet"; Filename: "{app}\{#Exe}"; Tasks: desktopico
 
 [Run]
 Filename: "{app}\{#Exe}"; Description: "{cm:LaunchProgram,APRS & Packet}"; Flags: nowait postinstall skipifsilent
+; The app's own update (desktop_update.py) runs us with /SILENT /RESTARTAPP=1: the new version starts again.
+Filename: "{app}\{#Exe}"; Flags: nowait postinstall skipifnotsilent runasoriginaluser; Check: RestartApp
+
+[Code]
+function RestartApp: Boolean;
+begin
+  Result := ExpandConstant('{param:RESTARTAPP|0}') = '1';
+end;

@@ -1213,7 +1213,7 @@ TEXTS = {
     'upd_failed': "无法下载更新：{error}",
     'upd_bad_file': "下载的文件与发布版本不匹配（校验和）——请重试。",
     'upd_no_space': "可用空间不足：约需 {mb} MB。",
-    'upd_cancelled': "已取消",
+    'upd_cancelled': "已取消", "upd_note_win": "应用会下载新的安装程序并进行校验；在你选择“安装”之前不会安装任何内容。", "upd_ready_win": "已下载并校验。现在安装吗？应用将关闭，安装程序会更新它并启动新版本——设置和数据都会保留。", "upd_later": "稍后",
     'tpl_button': "模板",
     'tpl_manage': "管理模板…",
     'tpl_title': "消息模板",
