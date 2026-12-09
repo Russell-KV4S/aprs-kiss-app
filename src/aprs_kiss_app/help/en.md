@@ -85,6 +85,11 @@ Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is a
   CelesTrak, once a day.
 - **A trail to a file**: on a station's card *More › Save the trail as GPX / KML*; your own GPS track in *Who hears me ›
   My track (GPX)*.
+- **Where a moving station would be now** (dead reckoning, as Xastir draws it): from a station's last position that
+  gave a course and speed, a **dotted line** runs to a **faded symbol** where it would be by now, and a **dashed arc**
+  through that symbol, round the last position, shows how unsure that is – it widens as time goes (a quarter circle
+  every 5 minutes, half on each side of the course). Pointing at the faded symbol (a long press on a phone) says whose it is and how old. Shown for 10 minutes
+  after the last position; a station standing, without a course, or with an ambiguous position gets none.
 - **Stations close together**: zoomed in (a 500 m scale or less), markers that would cover each other are spread around
   the real place, and a grey line with a dot shows where the station really is. *Spread out overlapping stations* in the
   map's menu (the cloud) switches it off: every marker is then exactly where its station is, over each other if need be.

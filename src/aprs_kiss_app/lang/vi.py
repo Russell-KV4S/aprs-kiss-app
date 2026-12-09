@@ -186,7 +186,7 @@ TEXTS = {
     'tag_altitude': "Độ cao",
     'tag_weather': "Thời tiết (nhiệt độ)",
     'tag_age': "Nghe cách đây bao lâu",
-    'tag_arrow': "Mũi tên theo hướng đài đang di chuyển",
+    'tag_arrow': "Mũi tên theo hướng đài đang di chuyển", 'dr_tooltip': "{call}: vị trí ước tính hiện tại, {min} phút sau vị trí cuối (dự đoán theo hướng và tốc độ)",
     'map_tags_hint': "Giống nhau cho mọi đài, dưới hô hiệu; chỉ những gì đài gửi. Mũi tên nằm ở biểu tượng của đài được nghe đang di chuyển trong nửa giờ qua.",
     'map_age': "Các đài nghe được trong",
     'map_age_all': "Tất cả (giữ ngày gần nhất)",

@@ -10,7 +10,7 @@ import time
 
 import flet as ft
 import flet_map as fm
-from aprs_kiss_core import localwx, mapfilter, maptags, multiline, navigate, pktroute, radar, repeater, rfpaths, units
+from aprs_kiss_core import deadreckon, localwx, mapfilter, maptags, multiline, navigate, pktroute, radar, repeater, rfpaths, units
 from aprs_kiss_core import bulletins as bln
 from aprs_kiss_core import nwsalert
 from aprs_kiss_core.config import VERSION
@@ -90,6 +90,9 @@ WAY_SECONDS = 8  # how long a packet's way stays drawn
 COVER_COLORS = (ft.Colors.BLUE_700, ft.Colors.PURPLE_600, ft.Colors.ORANGE_800, ft.Colors.TEAL_700, ft.Colors.PINK_600,
                 ft.Colors.INDIGO_500, ft.Colors.BROWN_500, ft.Colors.CYAN_800)
 OVERLAP_PX = 22  # markers closer than this (their symbols' discs touch) count as one place for a tap
+DR_OPACITY = 0.3  # the symbol where a moving station would be now (dead reckoning): very faded
+DR_MIN_PX = 8  # nearer to the last position on the screen: no estimate drawn (it would hide under the symbol)
+DR_STEP_SECONDS = 10  # while an estimate is drawn, the map is redrawn this often: the faded symbol moves on
 LEADER_COLOR = "#8E8E8E"  # from a spread-out marker to where the station really is
 FOLLOW_ZOOM = 13.0  # while the tracker runs the map follows us at this zoom…
 FOLLOW_IDLE_SECONDS = 15.0  # …and comes back to it this long after the map was last moved by hand
@@ -144,6 +147,10 @@ class MapView(View):
         self._radar_wanted = 0.0  # ask again no sooner than this (monotonic)
         self.app.page.run_task(self._watch_radar)
         self.trails = fm.PolylineLayer(polylines=[])  # where moving stations went (15 min … 24 h back)
+        # dead reckoning: where moving stations would be now – a dotted line, a faded symbol, an arc of uncertainty
+        self.dr_lines = fm.PolylineLayer(polylines=[])
+        self.dr_ghosts = fm.MarkerLayer(markers=[], rotate=True)
+        self._dr_on = False  # an estimate is drawn: the map is redrawn every DR_STEP_SECONDS
         self._trail_cache: dict[tuple, fm.PolylineMarker] = {}
         # measuring a distance: a dashed line between two points, a pin at each end
         self.measure_line = fm.PolylineLayer(polylines=[])
@@ -181,7 +188,7 @@ class MapView(View):
                                       self.path_pins, self.points, self.flash),
                             under=(self.grid_lines, self.grid_labels, self.wx_fill, self.wx_lines, self.rf_layer,
                                    self.routes_layer, self.nav_line,
-                                   self.route_points))
+                                   self.route_points, self.dr_lines, self.dr_ghosts))
         self.tiles = self.base.tiles
         self.map = fm.Map(
             expand=True,
@@ -1437,6 +1444,7 @@ class MapView(View):
         signature = (len(heard), next(reversed(heard), None),
                      heard[next(reversed(heard))]["count"] if heard else 0, self.engine.my_position(),
                      int(now // 60),  # as time goes: standing stations, old ones and the tags' colours change
+                     int(now // DR_STEP_SECONDS) if self._dr_on else 0,  # where moving stations would be now
                      conf.aprsis_radius_km, conf.map_rf_km, conf.callsign, conf.symbol, conf.tracked_callsigns)
         if signature == self._signature or now - self._last_build < REBUILD_SECONDS:
             return
@@ -1453,6 +1461,7 @@ class MapView(View):
         everywhere: list[tuple[float, float, str]] = []
         colors = self.app.trail_colors()
         tracked = self.app.tracked()  # callsigns highlighted on the map (Settings): a blue tag
+        estimates = []  # dead reckoning: (call, icon, colour, estimate)
         coloured = conf.map_tag_colors  # off: every tag white, as before
         fields = maptags.chosen(conf.map_tag_fields)  # what the tags say under the callsign (Station tags)
         for e in reversed(heard.values()):
@@ -1461,7 +1470,8 @@ class MapView(View):
                 continue
             if not visible(self.app, e):
                 continue
-            if not conf.show_internet and e.get("last_heard") != e.get("last_rf"):
+            by_internet = e.get("last_heard") != e.get("last_rf")
+            if not conf.show_internet and by_internet:
                 e = {**e, "last_heard": e.get("last_rf") or 0}  # the internet hidden: its age by radio only
             if recent and now - e["last_heard"] > recent:
                 continue
@@ -1482,6 +1492,9 @@ class MapView(View):
                            else heard_via(e, now),
                            self._course(e, now)))
             own_color = colors.get(e["call"].upper())  # its own colour: its trail even with the trails off
+            est = deadreckon.estimate(e, now) if conf.show_internet or not by_internet else None
+            if est:  # the last position (heard by internet hidden: none) said it moves
+                estimates.append((e["call"], wanted[-1][3], own_color or TRAIL_COLOR, est))
             if conf.map_trails or own_color:
                 points = tuple((p[1], p[2]) for p in e.get("track", ()) if now - p[0] <= trail_s)
                 if len(points) >= 2:
@@ -1540,8 +1553,36 @@ class MapView(View):
         if [id(m) for m in markers] != [id(m) for m in self.markers.markers]:
             self.markers.markers = markers
         self._draw_trails(trails + leaders)
+        self._draw_dr(estimates)
         self._draw_rf(here)
         self.update_nav()  # a followed station has moved, or we have
+
+    def _draw_dr(self, estimates: list) -> None:
+        """Dead reckoning, as Xastir draws it: a dotted line from the last position to a faded symbol where the
+        station would be now, and a dashed arc through it that widens as time goes (how unsure the guess is)."""
+        lines, ghosts = [], []
+        for call, icon, color, est in estimates:
+            (sx, sy), (ex, ey) = to_px(*est.start, self._zoom), to_px(*est.end, self._zoom)
+            if math.hypot(ex - sx, ey - sy) < DR_MIN_PX:
+                continue  # still under its own symbol at this zoom
+            end = fm.MapLatitudeLongitude(*est.end)
+            lines.append(fm.PolylineMarker(
+                coordinates=[fm.MapLatitudeLongitude(*est.start), end], color=ft.Colors.with_opacity(0.85, color),
+                stroke_width=2.5, stroke_pattern=fm.DottedStrokePattern(spacing_factor=2.0)))
+            arc = est.arc()
+            if len(arc) >= 2:
+                lines.append(fm.PolylineMarker(
+                    coordinates=[fm.MapLatitudeLongitude(lat, lon) for lat, lon in arc],
+                    color=ft.Colors.with_opacity(0.6, color), stroke_width=1.5,
+                    stroke_pattern=fm.DashedStrokePattern(segments=[6, 5])))
+            # under the stations: it never takes a tap meant for a station's marker (its own is at the line's start);
+            # pointing at it (a long press on a phone) says whose it is and how old
+            ghosts.append(fm.Marker(coordinates=end, width=30, height=30, content=ft.Container(
+                self._disc(icon), opacity=DR_OPACITY, tooltip=self.t("dr_tooltip", call=call,
+                                                                     min=max(1, round(est.age / 60))))))
+        self._dr_on = bool(estimates)
+        self.dr_lines.polylines = lines
+        self.dr_ghosts.markers = ghosts
 
     def _draw_trails(self, trails: list) -> None:
         """A thin red line joining where the station was (the marker shows where it is now); unchanged ones
