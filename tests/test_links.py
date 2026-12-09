@@ -15,6 +15,19 @@ class LinksTest(unittest.TestCase):
         self.assertEqual(split_links("73 de OK1SIM, 145.500"), [("73 de OK1SIM, 145.500", None)])
         self.assertEqual(split_links(""), [])
         self.assertEqual(split_links("javascript:alert(1) ftp://x.cz"), [("javascript:alert(1) ftp://x.cz", None)])
+        for plain in ("KV4S-9 EM63qi. 13.3776", "see app.py and README.md", "mail ok1sim@ok1sim.cz",
+                      "v2.6.0 at 144.390", "ok.then"):
+            self.assertEqual(split_links(plain), [(plain, None)], plain)
+
+    def test_bare_addresses(self):
+        """Bots leave out https:// (the APRS OTA bot: "aprsota.org/KV4S"); a known ending makes it a link."""
+        self.assertEqual(split_links("KV4S is on the air from EM63qi. aprsota.org/KV4S"),
+                         [("KV4S is on the air from EM63qi. ", None),
+                          ("aprsota.org/KV4S", "https://aprsota.org/KV4S")])
+        self.assertEqual(split_links("look on aprs.fi."),
+                         [("look on ", None), ("aprs.fi", "https://aprs.fi"), (".", None)])
+        self.assertEqual(split_links("You earned First plan kept! aprsota.org/KV4S"),
+                         [("You earned First plan kept! ", None), ("aprsota.org/KV4S", "https://aprsota.org/KV4S")])
 
 
 if __name__ == "__main__":
