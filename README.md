@@ -137,7 +137,7 @@ Everything in the [CHANGELOG](CHANGELOG.md).
   with transmitting off it all goes over the internet only.
 - **Mic-E**: the position shorter on air, with a status – and **EMERGENCY** (asked first, a red SOS in the top
   bar until ended); stations in emergency stand out in red on the map.
-- **Position privacy** (Settings › Position privacy): your position less exact – about 200 m, 2 km, 20 km or
+- **Position privacy** (Settings › My Location): your position less exact – about 200 m, 2 km, 20 km or
   110 km (APRS position ambiguity: the last digits are left out, others' maps show only the square you are
   in), for the beacon, the tracker and Mic-E; and whether speed and course, and altitude, go with it.
   EMERGENCY always goes exact.
@@ -203,7 +203,7 @@ Everything in the [CHANGELOG](CHANGELOG.md).
 - **APRS-IS** (internet) with an optional RX and TX **iGate**; messages an iGate relays to you by
   radio are received and acknowledged. Instead of the area around you, a **whole APRS-IS filter** can be typed in
   (e.g. `m/100 p/OK t/n -p/CW`), remembered for each server.
-- **Station telemetry** for a digipeater or an iGate (Settings › Station telemetry): every 10–60 minutes the
+- **Station telemetry** for a digipeater or an iGate (Settings › Digipeater): every 10–60 minutes the
   packets heard by radio, digipeated, gated RF→internet and internet→RF and the farthest station heard
   directly (km), as APRS telemetry over the internet, by radio or both – aprs.fi draws graphs of them.
 - **Your position from a GPS**: the phone's own GPS (the default on a phone with no position typed in;
@@ -315,7 +315,7 @@ Everything in the [CHANGELOG](CHANGELOG.md).
   BLE: a LoRa APRS tracker, Mobilinkd TNC4, PicoAPRS …, and – new, testers wanted – the Radtel RT-950 Pro with the
   [Ferrite](https://ferritefw.dev) firmware; found by a scan in Settings); or over the network.
 - **The phone's GPS** as your position.
-- **Running in the background** (Settings › Background and screen): receiving, beacons, messages and TAK
+- **Running in the background** (Settings › App): receiving, beacons, messages and TAK
   go on when the app is not on screen or the phone is locked, with a notification.
 
 > **Transmitting is off by default.** Switch *Transmit* on in the top bar only if you hold an amateur
@@ -447,7 +447,7 @@ Quansheng with the F4HWN KISS firmware and other CDC-ACM TNCs, CP210x and FTDI c
 to allow the app to use it) or **over the network (KISS over TCP)**: Direwolf on a computer, the radio
 shared with [`kiss_tcp_bridge.py`](https://github.com/michalsiman/aprs-kiss-ha/tree/main/bridge), or a
 Wi-Fi TNC. The screens fit a phone and are switched in a menu that slides in from the side (☰). Your position can come
-from **the phone's GPS** (Settings › GPS). BBS SERVER and USB GPS modules are for computers only.
+from **the phone's GPS** (Settings › My Location). BBS SERVER and USB GPS modules are for computers only.
 The .apk is signed with the project's own key, so a new version installs over the previous one (from
 0.1.30 on; an older one has to be uninstalled once); the app tells you when one is out and downloads it.
 A Google Play release is being prepared.

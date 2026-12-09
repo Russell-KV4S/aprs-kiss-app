@@ -43,14 +43,14 @@ class ManualTest(unittest.TestCase):
                     self.assertIsNotNone(i)
                     self.assertIn(TEXTS["cs" if lang == "cs" else "en"][key].split(" (")[0],
                                   manual.chapters(lang)[i][0])
-            for literal in ("GPS", "VARA · Data2G"):  # blocks named the same in every language
+            for literal in ("VARA · Data2G",):  # blocks named the same in every language
                 self.assertIsNotNone(manual.section_chapter(lang, literal))
         self.assertIsNone(manual.section_chapter("cs", "Nic takového"))
 
     def test_every_settings_block_has_a_chapter(self):
         titles = [t for t, _b in manual.chapters("cs")]
-        for key in ("tnc_section", "station", "priv_section", "trk_section", "digi", "aprsis", "tel_section",
-                    "tak", "bbs", "maps_section", "bg_section", "messaging_section", "sounds", "app_section", "api_section"):
+        for key in ("tnc_section", "station", "loc_section", "messaging_section", "notif_section", "trk_section", "digi",
+                    "aprsis", "tak", "bbs", "maps_section", "app_section", "api_section"):
             name = TEXTS["cs"][key]
             self.assertTrue(any(name.split(" (")[0] in t for t in titles), name)
 

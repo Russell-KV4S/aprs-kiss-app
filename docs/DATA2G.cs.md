@@ -35,7 +35,7 @@ jsme to zatím nezkoušeli.
 **Nastavení › TNC**: připojení *TCP*, klepni na **Data2G (KV)** (vyplní `127.0.0.1` a `8100`), **Uložit**.
 Kontrolka TNC zezelená, jakmile je aplikace připojená k Data2G; zapni vysílání. Celé APRS pak jde přes Data2G.
 
-- Použij cestu bez digipeaterů (vymaž *Cestu* v Nastavení › Stanice, nebo nejvýš `WIDE1-1`): KV APRS
+- Použij cestu bez digipeaterů (vymaž *Cestu* v Nastavení › Připojení k TNC, nebo nejvýš `WIDE1-1`): KV APRS
   digipeaterů je málo a s Data2G zatím žádný.
 - Domluv se s ostatními na kmitočtu. Vyhni se volacím kmitočtům VARA a jiných provozů.
 

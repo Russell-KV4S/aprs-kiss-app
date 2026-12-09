@@ -35,7 +35,7 @@ cleanly. Not yet tried by us on the air.
 **Settings › TNC**: connection *TCP*, tap **Data2G (HF)** (fills in `127.0.0.1` and `8100`), **Save**. The TNC lamp
 goes green when the app is connected to Data2G; switch transmitting on. Everything APRS then goes through Data2G.
 
-- Use a path without digipeaters (clear *Path* in Settings › Station, or `WIDE1-1` at most): there are few HF
+- Use a path without digipeaters (clear *Path* in Settings › TNC, or `WIDE1-1` at most): there are few HF
   APRS digipeaters, and none running Data2G yet.
 - Agree on a frequency with the other stations. Keep off VARA's and others' calling frequencies.
 

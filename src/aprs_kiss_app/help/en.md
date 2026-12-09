@@ -17,7 +17,7 @@ position known, it opens over the country the device is set to.
 2. **The radio.** In *Settings › TNC connection* choose how the TNC or radio is connected: network (KISS over TCP),
    USB / serial port, Bluetooth, Bluetooth LE, the Direwolf sound-card modem (on a computer) or Data2G. The **TNC** lamp
    in the top bar turns green once it is connected.
-3. **Your position.** Type it in *Settings › Station* (degrees, e.g. 49.7458 and 13.3772), use *Pick on the map*
+3. **Your position.** Type it in *Settings › My Location* (degrees, e.g. 49.7458 and 13.3772), use *Pick on the map*
    there (zoom, tap the place, OK), take it from a GPS (the phone's, a USB GPS), or long-press (right-click) the map › *Set as my position*.
 4. **Transmitting** is **off** at first – the app only listens. The **TX** button in the top bar switches it on; only
    licensed radio amateurs may transmit.
@@ -132,8 +132,8 @@ aprs.fi show it on its own, not as your station.
 - **A new message**: the round **+**. A message is repeated until the other side acknowledges it; its delivery state
   shows by it: 🕓 waiting, ✓ sent, 📡 **repeated by a digipeater** (the app heard its message come back – it is on its
   way; hover for which one and how many tries), ✓✓ delivered, ⛔ rejected, ⚠ not delivered. The retry gaps (30, 60,
-  120, 240 s by default) are set in *Settings › Station › Message retries*. A longer text goes as several messages (1/2, 2/2…). When the other side acknowledges it, a short
-  "ding-ding" sounds (*Settings › Sounds*).
+  120, 240 s by default) are set in *Settings › Messaging › Message retries*. A longer text goes as several messages (1/2, 2/2…). When the other side acknowledges it, a short
+  "ding-ding" sounds (*Settings › Notifications*).
 - **Cancel pending**: while messages to the station are still repeated, *Cancel pending (n)* above the conversation
   stops them all; they show as cancelled (an ack that still comes marks one delivered).
 - **Not acknowledged**: a message of yours that got no ack after all its retries has a red outline, *Not
@@ -147,7 +147,7 @@ aprs.fi show it on its own, not as your station.
   also carries the number of its latest message (`{0B}3F`) – a free ack. Its free acks acknowledge your messages, and
   its messages are acknowledged exactly as they came (`ack3F}0A`). Stations that do not know the format are not
   affected.
-- **Without accents**: radios like many Kenwoods and Yaesus garble accented letters. *Settings › Station › Send
+- **Without accents**: radios like many Kenwoods and Yaesus garble accented letters. *Settings › Messaging › Send
   messages without accents* sends "Děkuji" as "Dekuji" (bulletins, APRS Thursday and OTA too).
 - **Message groups**: messages to ALL, QST and CQ (and other groups set in *Settings › Messaging*) are read too, each
   group in its own conversation under the group's name, marked with a group icon; the sender stands over every
@@ -163,7 +163,7 @@ aprs.fi show it on its own, not as your station.
   next starts. *Check in* puts the net's message ready in the conversation (your locator for your town); just send it.
 - **Services**: FIND, REPEAT (nearest repeaters), WXNOW (weather), UTC, satellite passes, MAILMY – a tap puts the
   command in the message.
-- **Winlink over APRS (WLNK-1)**: log in with one button (the password in *Settings › Station*; only three of its
+- **Winlink over APRS (WLNK-1)**: log in with one button (the password in *Settings › Messaging*; only three of its
   characters go on air), list, read, reply to and write e-mails.
 - **Notifications**: on Android also in the background, on a computer when the window is not in front.
 
@@ -237,7 +237,7 @@ reply); a station with nothing to report, or that does not know the query, does 
 The megaphone button above the list asks everyone around
 by radio: *Stations around* (?APRS? – they send their positions), *iGates around* (?IGATE?) and *Weather stations
 around* (?WX?) – each at most once in 5 minutes. The app answers others' queries
-itself (can be switched off in *Settings › Station*), after a random wait and only so often, so it never floods the
+itself (can be switched off in *Settings › Messaging*), after a random wait and only so often, so it never floods the
 channel.
 
 ## Who hears me
@@ -260,7 +260,7 @@ API (*Settings › API for other programs*, docs/API.md).
 
 A packet connection (AX.25) to a BBS or a node, also via digipeaters. **Saved BBSs** to pick from, *New station…*, the
 connection attempts and *Stop connecting*. *Connection: VARA* goes through VARA FM or Data2G (*Settings › VARA ·
-Data2G*). Incoming connections are allowed in *Settings › Station*. When the other side sends *:BELL* (or *:RING*) on a line
+Data2G*). Incoming connections are allowed in *Settings › Messaging*. When the other side sends *:BELL* (or *:RING*) on a line
 of its own, the app rings and tells you.
 
 - **Heard on packet** (the mast icon): nodes, BBSes and links heard on packet (not APRS), with the way, the number of
@@ -363,9 +363,9 @@ Not a way along the roads: an **arrow and a distance**, as with geocaching.
 ## Tracker and alerts
 
 The tracker (▶ in the position button) sends your GPS position by itself: at a fixed interval or **smart**
-(SmartBeaconing – rarely when standing, the faster the more often, at once in a turn). *Settings › Tracker* has
-**alerts** for warnings and **other moving stations** ahead of you (a bubble and a sound), and offering the tracker when
-it looks like you are driving. The other way round: with the tracker on and you standing in one place (within some
+(SmartBeaconing – rarely when standing, the faster the more often, at once in a turn). *Settings › Notifications* has
+**alerts** for warnings and **other moving stations** ahead of you (a bubble and a sound); *Settings › Tracker* offers
+the tracker when it looks like you are driving. The other way round: with the tracker on and you standing in one place (within some
 150 m) for **an hour and a half**, the app offers to switch it off – once a stop; on a phone in the background as a
 notification.
 
@@ -385,35 +385,43 @@ notification.
   Direwolf up and starts it. *Direwolf log* shows its output.
 - **Older TNC** (serial): an MFJ, AEA or Kantronics TNC that wakes up in its command mode is typed into KISS on every connect – pick it, or type its commands; *Leave KISS mode when disconnecting* gives it back to its command mode.
 - **TX delay** for the TNC; **Switch transmitting on after every start** (an unattended digipeater or iGate).
+- The **path via digipeaters** your packets go out with (e.g. WIDE1-1,WIDE2-1): pick a usual one from the list in the
+  field, or type your own.
 - **Radio frequency**: VR-N76, UV-PRO and GA-5WB radios are tuned from the app (*Tune*, *Original*). Other radios (Kenwood TH-D74/D75, Yaesu…) ignore the command in KISS mode, even though the app says it was sent.
 
 ## Settings › Station
 
-Callsign, **profiles** (up to three SSIDs, each with an icon, a comment and how the position goes), the **path via
-digipeaters** (e.g. WIDE1-1,WIDE2-1), your position in degrees, the **beacon** (every N minutes, at least 10), also
-over the internet, **Mic-E** (a shorter packet with a status), callsigns highlighted on the map,
-incoming packet connections, the Winlink password for WLNK-1.
+Callsign and **profiles** (up to three SSIDs, each with an icon, a comment and how the position goes).
 
-**Alerts about the highlighted callsigns**: when one comes on the air after an hour of silence, when it comes closer
-than the distance chosen, or when it is heard directly without a digipeater – a bubble with a sound, and the system's
-notification while the app is not in front. A callsign without an SSID stands for all its SSIDs. **Answer APRS
-queries** (?APRS?, ?APRSP …): on; by radio only while transmitting.
-
-## Settings › Position privacy
-
-How exactly your position goes out: exact, or about 200 m, 2 km, 20 km, 110 km (others see only a square). Whether to
-send speed and course and altitude. An EMERGENCY always goes exact.
-
-## Settings › GPS
+## Settings › My Location
 
 Where your position comes from: typed in, the **phone's GPS**, or a **USB GPS module** (NMEA, the speed is found by
-itself). With a fix the map and the beacon use the GPS position.
+itself). With a fix the map and the beacon use the GPS position. Without a GPS, your position in degrees (e.g. 49.7458
+and 13.3772), or *Pick on the map*.
+
+The **beacon** (every N minutes, at least 10) and **Mic-E** (a shorter packet with a status).
+
+**Position privacy**: how exactly your position goes out: exact, or about 200 m, 2 km, 20 km, 110 km (others see only
+a square). Whether to send speed and course and altitude. An EMERGENCY always goes exact.
+
+## Settings › Messaging
+
+**Incoming packet connections** allowed or not. **Answer APRS queries** (?APRS?, ?APRSP …): on; by radio only while
+transmitting. **Send messages without accents** (for radios that garble them), the **message retries** (the gaps between
+tries), the Winlink password for WLNK-1.
+
+**Message groups** (APRS 1.2, chapter 14): addressees read besides your own callsign, separated by commas – *ALL, QST,
+CQ* unless changed. Each group has its own conversation in Messages, with the sender over every message. A message to a
+group is never acknowledged – only one to your own callsign is – and one you send to a group goes once, without a
+message number. By radio they come from what your radio hears; over the internet from anywhere, because the APRS-IS
+filter asks for them (also added to a filter you typed yourself). Bulletins (BLN…) and weather alerts (NWS…) have
+their own board and are not groups here. **Message templates**: your own ready texts for every message field,
+*Manage templates…*.
 
 ## Settings › Tracker
 
-A fixed interval or smart (SmartBeaconing), how often when standing, alerts for warnings and moving stations ahead
-(how far ahead), offering the tracker when it looks like you are driving, and offering to switch it off after
-standing still for an hour and a half.
+A fixed interval or smart (SmartBeaconing), how often when standing, offering the tracker when it looks like you are
+driving, and offering to switch it off after standing still for an hour and a half.
 
 ## Settings › Digipeater
 
@@ -421,6 +429,9 @@ Off, **fill-in** (WIDE1-1 – the right choice for a home station) or **full** (
 agreed with the local network). Aliases (e.g. RELAY). It repeats only while transmitting is on; the same packet at
 most once in 30 s. The **viscous delay** for fill-in (on by default): the digipeater waits 5 s, and when a wide
 digipeater repeats the packet meanwhile, it stays quiet – a calmer network.
+
+**Station telemetry**: for a digipeater or an iGate: every 10–60 minutes five numbers (heard by radio, digipeated, to the internet, to the
+radio, the farthest station) as APRS telemetry; aprs.fi draws graphs of them (*Graphs on aprs.fi*).
 
 ## Settings › APRS-IS
 
@@ -444,19 +455,14 @@ acknowledged or transmitted. Limits: aprs.fi only has what reached the internet;
 messages, so a long absence may not be filled completely; messages you wrote on another device are found only for the
 stations you have lately talked with; they show no delivery state.
 
-## Settings › Station telemetry
+## Settings › TAK
 
-For a digipeater or an iGate: every 10–60 minutes five numbers (heard by radio, digipeated, to the internet, to the
-radio, the farthest station) as APRS telemetry; aprs.fi draws graphs of them (*Graphs on aprs.fi*).
+Your TAK callsign (empty = yours), team (colour), role and how often your position goes.
 
 ## Settings › VARA · Data2G
 
 The address and port of the VARA FM or Data2G modem for Terminal sessions (an empty address = off). *Fill in Data2G*
 sets 127.0.0.1:8300. Details in the DATA2G.md guide.
-
-## Settings › TAK
-
-Your TAK callsign (empty = yours), team (colour), role and how often your position goes.
 
 ## Settings › BBS SERVER
 
@@ -468,25 +474,17 @@ Import your own maps for use without the internet: raster **MBTiles, PMTiles, SQ
 z/x/y tiles or a ZIP/7z of such files, and **APRSdos** maps (*.MAP) – also with the APRSdos look (black background).
 They are chosen with the map button.
 
-## Settings › Background and screen
+## Settings › Notifications
 
-**Run in the background** (Android): receiving, beacons and messages go on with the phone locked (with a
-notification; more battery). **Keep the screen on**: never, while TAK runs, or always.
+The **callsigns highlighted on the map**, and **alerts about them**: when one comes on the air after an hour of
+silence, when it comes closer than the distance chosen, or when it is heard directly without a digipeater – a bubble
+with a sound, and the system's notification while the app is not in front. A callsign without an SSID stands for all
+its SSIDs.
 
-## Settings › Messaging
+**Alerts for warnings and moving stations ahead** (how far ahead), while the tracker runs.
 
-**Message groups** (APRS 1.2, chapter 14): addressees read besides your own callsign, separated by commas – *ALL, QST,
-CQ* unless changed. Each group has its own conversation in Messages, with the sender over every message. A message to a
-group is never acknowledged – only one to your own callsign is – and one you send to a group goes once, without a
-message number. By radio they come from what your radio hears; over the internet from anywhere, because the APRS-IS
-filter asks for them (also added to a filter you typed yourself). Bulletins (BLN…) and weather alerts (NWS…) have
-their own board and are not groups here. **Message templates**: your own ready texts for every message field,
-*Manage templates…*.
-
-## Settings › Sounds
-
-A beep when transmitting, a new message, the chat, TAK GeoChat, a warning and a moving station ahead – each on its
-own, with *Play*.
+**Sounds**: a beep when transmitting, a new message, the chat, TAK GeoChat, a warning and a moving station ahead –
+each on its own, with *Play*.
 
 ## Settings › Backup and restore
 
@@ -513,6 +511,9 @@ internet messages to the radio. The iGate needs the licence sentence confirmed o
 For one run (a desktop shortcut, autostart, systemd) the mode can be given on the command line: `aprs-kiss --start
 tracker` (or `digi`, `igate`, `digigate`, `bbs`, `last`), the same for `aprs-kiss-server`, or the environment variable
 `APRS_KISS_START`. Such a run leaves the saved settings as they were.
+
+**Background and screen**: **Run in the background** (Android): receiving, beacons and messages go on with the phone
+locked (with a notification; more battery). **Keep the screen on**: never, while TAK runs, or always.
 
 ## Settings › API for other programs
 
