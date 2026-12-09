@@ -524,6 +524,11 @@ class App:
             return None
         return max(220.0, (self.page.width or 400) - 56)
 
+    @property
+    def dialog_fit_width(self) -> float:
+        """On a phone: how wide a field or box inside a dialog may be."""
+        return max(200.0, (self.page.width or 400) - 120)
+
     def _tnc_info(self, _e=None) -> None:
         """A phone has no hover: a tap on "TNC" tells what is going on with it."""
         st = self.engine.status()
@@ -606,7 +611,7 @@ class App:
     def show_dialog(self, dialog: ft.DialogControl) -> None:
         """A dialog or message bar that fits the screen."""
         if self.compact:
-            limit = max(200.0, (self.page.width or 400) - 120)
+            limit = self.dialog_fit_width
             if isinstance(dialog, ft.SnackBar):
                 dialog.width = None
             else:

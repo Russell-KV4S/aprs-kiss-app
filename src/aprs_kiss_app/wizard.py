@@ -17,6 +17,7 @@ from aprs_kiss_core.aprsis import DEFAULT_SERVER, licence_confirmed
 from aprs_kiss_core.ax25 import Address
 
 from . import i18n
+from .views.base import adapt
 
 if TYPE_CHECKING:
     from .app import App
@@ -73,6 +74,7 @@ class Wizard:
         t = self.t = app.t
         conf = app.engine.config
         self.step = 1
+        self._pages: dict[int, ft.Column] = {}  # each step's controls, built (and fitted to a phone) once
         self.call = ft.TextField(label=t("callsign"), hint_text="N0CALL-7", value=conf.callsign, autofocus=True,
                                  capitalization=ft.TextCapitalization.CHARACTERS, width=300,
                                  on_submit=lambda _e: self._next(None))
@@ -132,8 +134,22 @@ class Wizard:
         t = self.t
         self.counter.value = t("wiz_step", n=self.step, total=STEPS)
         self.error.visible = False
+        if self.step not in self._pages:
+            # each step is built and fitted to a phone's screen once: show_dialog fits only what is shown at the
+            # start, and fitting a step twice would lose the labels it moved (checkboxes, long field labels)
+            page = ft.Column(self._step_controls(), tight=True, spacing=12)
+            if self.app.compact:
+                adapt(page, self.app.dialog_fit_width)
+            self._pages[self.step] = page
+        self.body.controls = [self._pages[self.step]]
+        self.back.visible = self.step > 1
+        self.next.content = t("wiz_done") if self.step == STEPS else t("wiz_next")
+        self.next.icon = ft.Icons.CHECK if self.step == STEPS else ft.Icons.ARROW_FORWARD
+
+    def _step_controls(self) -> list[ft.Control]:
+        t = self.t
         if self.step == 1:
-            self.body.controls = [ft.Text(t("wiz_call_title"), weight=ft.FontWeight.BOLD, size=16),
+            return [ft.Text(t("wiz_call_title"), weight=ft.FontWeight.BOLD, size=16),
                                   self._hint("wiz_call_hint"), self.call,
                                   # moving from another computer or phone: everything back from its backup
                                   ft.Container(ft.Column([
@@ -141,21 +157,16 @@ class Wizard:
                                       ft.OutlinedButton(t("backup_restore"), icon=ft.Icons.SETTINGS_BACKUP_RESTORE,
                                                         on_click=self._restore)], spacing=4, tight=True),
                                       padding=ft.Padding.only(top=8))]
-        elif self.step == 2:
-            self.body.controls = [ft.Text(t("wiz_pos_title"), weight=ft.FontWeight.BOLD, size=16),
-                                  self._hint("wiz_pos_hint"), self.source, self.gps_port,
-                                  ft.Row([self.pos, self.pick], wrap=True,
-                                         vertical_alignment=ft.CrossAxisAlignment.CENTER), self.pos_note]
-        elif self.step == 3:
-            self.body.controls = [ft.Text(t("wiz_net_title"), weight=ft.FontWeight.BOLD, size=16),
-                                  self._hint("wiz_net_hint"), self.use_is, self.is_box, self.use_tnc, self.tnc_hint]
-        else:
-            self.body.controls = [ft.Text(t("wiz_tx_title"), weight=ft.FontWeight.BOLD, size=16),
-                                  ft.Text(t("wiz_tx_hint")), self._tx_picture(),
-                                  self._hint("wiz_tx_more")]
-        self.back.visible = self.step > 1
-        self.next.content = t("wiz_done") if self.step == STEPS else t("wiz_next")
-        self.next.icon = ft.Icons.CHECK if self.step == STEPS else ft.Icons.ARROW_FORWARD
+        if self.step == 2:
+            return [ft.Text(t("wiz_pos_title"), weight=ft.FontWeight.BOLD, size=16),
+                    self._hint("wiz_pos_hint"), self.source, self.gps_port,
+                    ft.Row([self.pos, self.pick], wrap=True,
+                           vertical_alignment=ft.CrossAxisAlignment.CENTER), self.pos_note]
+        if self.step == 3:
+            return [ft.Text(t("wiz_net_title"), weight=ft.FontWeight.BOLD, size=16),
+                    self._hint("wiz_net_hint"), self.use_is, self.is_box, self.use_tnc, self.tnc_hint]
+        return [ft.Text(t("wiz_tx_title"), weight=ft.FontWeight.BOLD, size=16),
+                ft.Text(t("wiz_tx_hint")), self._tx_picture(), self._hint("wiz_tx_more")]
 
     def _tx_picture(self) -> ft.Control:
         """The TX lamp of the top bar as it looks off (grey) and on (red), an arrow between them."""
