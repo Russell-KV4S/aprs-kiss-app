@@ -134,6 +134,19 @@ aprs.fi show it on its own, not as your station.
   way; hover for which one and how many tries), ✓✓ delivered, ⛔ rejected, ⚠ not delivered. The retry gaps (30, 60,
   120, 240 s by default) are set in *Settings › Station › Message retries*. A longer text goes as several messages (1/2, 2/2…). When the other side acknowledges it, a short
   "ding-ding" sounds (*Settings › Sounds*).
+- **Cancel pending**: while messages to the station are still repeated, *Cancel pending (n)* above the conversation
+  stops them all; they show as cancelled (an ack that still comes marks one delivered).
+- **Not acknowledged**: a message of yours that got no ack after all its retries has a red outline, *Not
+  acknowledged* and a *Re-TX* button (also after a restart); the conversation has a red mark in the list.
+- **A message's own actions** (⋯ by it): *Re-TX* sends one of yours again with its own message number and repeats it
+  until acknowledged – a station that has it already (only its ack got lost) just acknowledges it again, it does not
+  show it twice; *Edit* puts its text into the message field to change and send; *Cancel sending* stops repeating one
+  that is still waiting.
+- **Message numbers** follow the new format of the APRS specification (APRS 1.2, chapter 14, "New Message Number
+  Format"): two characters and a "}" (`{0A}`); when the other station uses the format too, each of your messages
+  also carries the number of its latest message (`{0B}3F`) – a free ack. Its free acks acknowledge your messages, and
+  its messages are acknowledged exactly as they came (`ack3F}0A`). Stations that do not know the format are not
+  affected.
 - **Without accents**: radios like many Kenwoods and Yaesus garble accented letters. *Settings › Station › Send
   messages without accents* sends "Děkuji" as "Dekuji" (bulletins, APRS Thursday and OTA too).
 - **By radio / over the internet**: two icons by the message field (a handheld and a globe), one or both; remembered.

@@ -130,6 +130,18 @@ samostatně, ne jako tvoje stanice.
   240 s) jdou změnit v *Nastavení › Stanice › Opakování zpráv*.
   Delší text odejde jako více zpráv (1/2, 2/2…). Když protistanice zprávu potvrdí, ozve se krátké „ding-ding“
   (*Nastavení › Zvuky*).
+- **Zrušit čekající**: dokud se zprávy stanici ještě opakují, *Zrušit čekající (n)* nad konverzací je všechny zastaví;
+  ukážou se jako zrušené (potvrzení, které ještě přijde, označí zprávu jako doručenou).
+- **Nepotvrzeno**: tvoje zpráva, na kterou po všech opakováních nepřišlo potvrzení, má červený rámeček, nápis
+  *Nepotvrzeno* a tlačítko *Znovu odvysílat* (i po restartu); konverzace má v seznamu červenou značku.
+- **Akce se zprávou** (⋯ u ní): *Znovu odvysílat* pošle tvou zprávu znovu s jejím vlastním číslem a opakuje ji, dokud
+  nepřijde potvrzení – stanice, která ji už má (ztratilo se jen potvrzení), ji jen potvrdí znovu a nezobrazí dvakrát;
+  *Upravit* vloží její text do pole zprávy k úpravě a odeslání; *Zrušit odesílání* zastaví opakování té, která ještě
+  čeká.
+- **Čísla zpráv** jsou v novém formátu specifikace APRS (APRS 1.2, kapitola 14, „New Message Number Format“): dva
+  znaky a „}“ (`{0A}`); když protistanice formát zná také, nese každá tvoje zpráva i číslo její poslední zprávy
+  (`{0B}3F`) – potvrzení zdarma. Její potvrzení zdarma potvrzují tvoje zprávy a její zprávy se potvrzují přesně tak,
+  jak přišly (`ack3F}0A`). Stanic, které formát neznají, se to nijak nedotkne.
 - **Bez diakritiky**: rádia jako mnohé Kenwoody a Yaesu háčky a čárky zkomolí. *Nastavení › Stanice › Posílat zprávy
   bez diakritiky* pošle „Děkuji“ jako „Dekuji“ (i nástěnku, APRS Thursday a OTA).
 - **Rádiem / internetem**: dvě ikony u pole zprávy (ručka a zeměkoule), jedna nebo obě; volba se pamatuje.

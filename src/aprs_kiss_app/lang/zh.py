@@ -514,7 +514,7 @@ TEXTS = {
     'q_d': "询问它直接收到谁",
     'q_t': "询问我的数据包经过哪条路线",
     'q_asked': "已询问 {call}；答复会出现在消息中（位置会显示在地图上）",
-    'q_answered': "{call} 询问了 {query}——已答复", 'q_all': "更多查询…", 'q_all_title': "询问 {call}", 'q_all_hint': "点按即发送一次查询，不带消息编号；回复会出现在消息中。没有可报告内容或不认识该查询的电台不会回答。", 'q_o': "重新发送它的对象", 'q_m': "那里等待我的消息", 'q_hc': "它收到过这个呼号吗？", 'q_send': "发送", 'q_asked_code': "已向 {call} 查询 {query}；回复会出现在消息中", 'q_wx': "附近的气象站：请报告（?WX?）",
+    'q_answered': "{call} 询问了 {query}——已答复", 'msg_cancel_pending': "取消待发（{n}）", 'msg_cancel_pending_tip': "停止重发我发给该电台但尚未被确认的消息", 'msg_cancelled_n': "已取消发给 {call} 的 {n} 条待发消息", 'msg_cancelled_one': "已取消发给 {call} 的消息", 'state_cancelled': "已取消——不再重发", 'msg_actions': "消息操作", 'msg_resend': "重新发送", 'msg_resent': "已重新发送给 {call}", 'msg_edit': "编辑", 'msg_cancel_one': "取消发送", 'msg_not_acked': "未确认", 'q_all': "更多查询…", 'q_all_title': "询问 {call}", 'q_all_hint': "点按即发送一次查询，不带消息编号；回复会出现在消息中。没有可报告内容或不认识该查询的电台不会回答。", 'q_o': "重新发送它的对象", 'q_m': "那里等待我的消息", 'q_hc': "它收到过这个呼号吗？", 'q_send': "发送", 'q_asked_code': "已向 {call} 查询 {query}；回复会出现在消息中", 'q_wx': "附近的气象站：请报告（?WX?）",
     'answer_queries': "答复 APRS 查询（?APRS?、?APRSP …）；通过无线电仅在发射开启时",
     'watch_title': "高亮呼号的提醒",
     'watch_on_air': "当其开始播出时（沉默一小时后）",
