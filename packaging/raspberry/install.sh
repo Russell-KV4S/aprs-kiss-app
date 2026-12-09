@@ -104,7 +104,8 @@ fi
 HAS_PW=$("$PREFIX/venv/bin/python" -c "from aprs_kiss_app.server import load_password; from aprs_kiss_core.config import data_dir; print(1 if load_password(data_dir()) else 0)")
 if [ "$HAS_PW" = 0 ] && [ -r /dev/tty ]; then
   say "A password for the web (the web can transmit: set one; Enter = none)"
-  "$PREFIX/venv/bin/aprs-kiss-server" --set-password </dev/tty || true
+  if [ -r /dev/tty ] && : </dev/tty 2>/dev/null; then "$PREFIX/venv/bin/aprs-kiss-server" --set-password </dev/tty || true
+  else echo "No terminal here: set it later with $PREFIX/venv/bin/aprs-kiss-server --set-password"; fi
 fi
 
 say "The service (runs at boot, restarts by itself)"
@@ -202,7 +203,7 @@ fi
 ADDR=$(hostname -I 2>/dev/null | awk '{print $1}')
 say "Done"
 cat <<END
-The station server runs: http://$(hostname).local:$PORT  or  http://${ADDR:-<the Pi's address>}:$PORT
+The station server runs: http://$(hostname).local:$PORT  or  http://${ADDR:-<the Pi address>}:$PORT
 (open it on a phone or a computer in the same network and set everything there)
 Dashboard: http://${ADDR:-localhost}:$PORT/display
 $( [ "$DISPLAY_ON" = 1 ] && echo "The Pi's screen shows the $( [ -n "$PAGE" ] && echo dashboard || echo app ) after a restart: sudo reboot")
