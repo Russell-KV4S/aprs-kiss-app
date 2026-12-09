@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.6.1" date="2026-12-09" type="development">
+      <description>
+        <p>Web addresses without https:// are links in messages; the welcome assistant fits a phone's screen in every step.</p>
+      </description>
+    </release>
     <release version="2.6.0" date="2026-12-08" type="stable">
       <description>
         <p>Older hardware TNCs (MFJ, AEA, Kantronics) are switched into KISS by the app; US weather service alerts by their areas; message history from aprs.fi; the app ends reliably when closed; on Windows it installs its updates itself; APRS OTA planned ops.</p>

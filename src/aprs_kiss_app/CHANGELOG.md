@@ -4,6 +4,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.6.1 – 2026-12-09 (beta)
+
+- **Web addresses without https:// are links** (#70): an address with a known ending, such as `aprsota.org/…` from
+  the APRS OTA bot or `aprs.fi`, opens like other links (after the same question) in messages, the chat, bulletins,
+  MesNet and the nets. Callsigns, locators, frequencies and file names stay plain text.
+- **Phone: the welcome assistant fits the screen in every step** (#69): the texts of step 3's checkboxes ran off
+  the right edge of the dialog.
+
 ## 2.6.0 – 2026-12-08
 
 Stable version with the betas 2.5.1–2.5.3 below, and:

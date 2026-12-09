@@ -150,13 +150,13 @@ class Wizard:
         t = self.t
         if self.step == 1:
             return [ft.Text(t("wiz_call_title"), weight=ft.FontWeight.BOLD, size=16),
-                                  self._hint("wiz_call_hint"), self.call,
-                                  # moving from another computer or phone: everything back from its backup
-                                  ft.Container(ft.Column([
-                                      self._hint("wiz_restore_hint"),
-                                      ft.OutlinedButton(t("backup_restore"), icon=ft.Icons.SETTINGS_BACKUP_RESTORE,
-                                                        on_click=self._restore)], spacing=4, tight=True),
-                                      padding=ft.Padding.only(top=8))]
+                    self._hint("wiz_call_hint"), self.call,
+                    # moving from another computer or phone: everything back from its backup
+                    ft.Container(ft.Column([
+                        self._hint("wiz_restore_hint"),
+                        ft.OutlinedButton(t("backup_restore"), icon=ft.Icons.SETTINGS_BACKUP_RESTORE,
+                                          on_click=self._restore)], spacing=4, tight=True),
+                        padding=ft.Padding.only(top=8))]
         if self.step == 2:
             return [ft.Text(t("wiz_pos_title"), weight=ft.FontWeight.BOLD, size=16),
                     self._hint("wiz_pos_hint"), self.source, self.gps_port,
