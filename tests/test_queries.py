@@ -1,4 +1,5 @@
 import asyncio
+import importlib.util
 import pathlib
 import tempfile
 import unittest
@@ -314,6 +315,7 @@ class QueryOnceTest(unittest.IsolatedAsyncioTestCase):
                 self.assertFalse(queries.is_query(t), t)
 
 
+@unittest.skipIf(importlib.util.find_spec("flet") is None, "flet is not installed")
 class AdditionalQueriesDialogTest(unittest.TestCase):
     """The "Additional queries" dialog: only what the menu has not, and a tap sends one and closes it."""
 
