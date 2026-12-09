@@ -514,7 +514,7 @@ TEXTS = {
     'q_d': "Hỏi nó nghe trực tiếp những ai",
     'q_t': "Hỏi gói của tôi đến theo đường nào",
     'q_asked': "Đã hỏi {call}; câu trả lời đến Tin nhắn (vị trí lên bản đồ)",
-    'q_answered': "{call} đã hỏi {query} – đã trả lời",
+    'q_answered': "{call} đã hỏi {query} – đã trả lời", 'q_all': "Truy vấn bổ sung…", 'q_all_title': "Hỏi {call}", 'q_all_hint': "Chạm để gửi truy vấn một lần, không có số tin nhắn; câu trả lời đến mục Tin nhắn. Trạm không có gì để báo, hoặc không biết truy vấn, sẽ không trả lời.", 'q_o': "Gửi lại các đối tượng của nó", 'q_m': "Tin nhắn đang chờ tôi ở đó", 'q_hc': "Nó có nghe hô hiệu này không?", 'q_send': "Gửi", 'q_asked_code': "Đã hỏi {call} {query}; câu trả lời đến mục Tin nhắn", 'q_wx': "Các trạm thời tiết quanh đây: báo cáo (?WX?)",
     'answer_queries': "Trả lời truy vấn APRS (?APRS?, ?APRSP …); qua vô tuyến chỉ khi đang bật phát",
     'watch_title': "Cảnh báo về các hô hiệu được đánh dấu",
     'watch_on_air': "Khi một đài lên sóng (sau một giờ im lặng)",

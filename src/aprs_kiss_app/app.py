@@ -39,7 +39,7 @@ from .phone_gps import PhoneGps
 from .tracker_ui import PositionButton
 from .symbols import symbol_info
 from . import legend
-from .views.base import View, adapt, bearing, clock, distance_km, distance_short, distance_text
+from .views.base import View, adapt, bearing, clock, distance_km, distance_short, distance_text, wrapped_menu
 from .views.bbs import BbsView
 from .views.tak import TakView
 from . import shared
@@ -2495,10 +2495,13 @@ class App:
                 if await self.guard(self.engine.send_aprs_message(call, query)):
                     self.toast(self.t("q_asked", call=call), seconds=6)
 
+            from .query_ui import MENU, open_queries  # noqa: PLC0415
             more.append(ft.PopupMenuItem())  # a divider
             more += [ft.PopupMenuItem(self.t(key), icon=icon, on_click=lambda _e, q=q: self.page.run_task(ask, q))
-                     for key, icon, q in (("q_p", ft.Icons.MY_LOCATION, "?APRSP"), ("q_s", ft.Icons.INFO_OUTLINE, "?APRSS"),
-                                          ("q_d", ft.Icons.CELL_TOWER, "?APRSD"), ("q_t", ft.Icons.MULTIPLE_STOP, "?APRST"))]
+                     for key, icon, q in MENU]
+            # the rest of the spec's directed queries (route, objects, messages waiting, heard?) in a dialog
+            more.append(ft.PopupMenuItem(self.t("q_all"), icon=ft.Icons.QUESTION_ANSWER_OUTLINED,
+                                         on_click=lambda _e: open_queries(self, call)))
         books = callbook_links(call)
         if books:  # the operator in the public callbooks (without its SSID or /P), the station on aprs.fi
             more.append(ft.PopupMenuItem())  # a divider
@@ -2515,7 +2518,7 @@ class App:
                     # centred in the phone's full-width column; on a computer as wide as its text
                     alignment=ft.Alignment.CENTER if self.compact else None,
                     border=ft.Border.all(1, ft.Colors.OUTLINE)),
-                tooltip=self.t("more"), items=more))
+                tooltip=self.t("more"), items=wrapped_menu(more)))
         rows.append(ft.Container(self.button_block(buttons), padding=ft.Padding.only(top=6)))
 
         # ─── the finer points, behind ⓘ ───

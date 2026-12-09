@@ -1,4 +1,5 @@
 import asyncio
+import importlib.util
 import pathlib
 import tempfile
 import unittest
@@ -27,6 +28,19 @@ class QueryTextTest(unittest.TestCase):
         self.assertEqual(queries.directed("?PING?"), "trace")
         self.assertIsNone(queries.directed("is ?APRSP a thing"))
         self.assertIsNone(queries.directed("hello"))
+
+    def test_standard(self):
+        # exactly the directed queries of APRS 1.2 ch. 15 (?APRSH takes a callsign: a row of its own)
+        self.assertEqual([q for q, _key in queries.STANDARD], ["?APRSP", "?APRSS", "?APRSD", "?APRST", "?APRSO", "?APRSM"])
+        self.assertEqual(queries.heard_call(" n0call-9 "), "?APRSH N0CALL-9")
+        self.assertEqual(queries.padded("?APRSH N0QBF"), "?APRSH N0QBF    ")  # padded to nine characters
+        self.assertEqual(queries.padded("?APRSH N0CALL-15"), "?APRSH N0CALL-15")
+        self.assertEqual(queries.padded("hello N0QBF"), "hello N0QBF")
+        from aprs_kiss_app.i18n import TEXTS  # every language has a line for every query
+        keys = [key for _q, key in queries.STANDARD] + ["q_all", "q_all_title", "q_all_hint", "q_hc", "q_send",
+                                                         "q_asked_code", "q_wx"]
+        for lang, texts in TEXTS.items():
+            self.assertEqual([k for k in keys if not texts.get(k)], [], lang)
 
     def test_footprint(self):
         self.assertTrue(queries.inside(None, None))
@@ -198,17 +212,19 @@ class EngineQueryTest(unittest.IsolatedAsyncioTestCase):
             self.engine._on_packet({"from": "N0CALL", "format": "unknown", "text": "?APRS?", "raw": "N0CALL>APRS:?APRS?"})
             await self.settle()
             self.assertEqual(self.positions, [(True, False)])
+            self.assertEqual(self.infos, [(">hi", True, False)])  # position and status (APRS 1.2 ch. 15)
             self.engine._on_packet({"from": "N0CALL", "format": "unknown", "text": "?APRS? 50.1,14.4,5",
                                     "raw": "x"})  # another footprint, and too soon anyway
             await self.settle()
             self.assertEqual(len(self.positions), 1)
             self.engine._on_packet({"from": "N0CALL", "format": "unknown", "text": "?IGATE?", "raw": "y"})
             await self.settle()
-            self.assertEqual(self.infos, [])  # no iGate here
+            self.assertEqual(len(self.infos), 1)  # no iGate here: ?IGATE? not answered
 
     async def test_send_query(self):
+        await self.engine.send_query("?WX?")  # weather stations around
         await self.engine.send_query("?APRS?")
-        self.assertEqual(self.infos, [("?APRS?", True, False)])
+        self.assertEqual(self.infos, [("?WX?", True, False), ("?APRS?", True, False)])
         with self.assertRaises(ValueError):
             await self.engine.send_query("?APRS?")  # once in five minutes
         with self.assertRaises(ValueError):
@@ -269,3 +285,115 @@ class PacketRouteTest(unittest.TestCase):
         self.assertFalse(pktroute.is_call("WIDE2-1"))
         self.assertFalse(pktroute.is_call("qAR"))
         self.assertTrue(pktroute.is_call("OK0DIG-1*"))
+
+
+class QueryOnceTest(unittest.IsolatedAsyncioTestCase):
+    """A query of ours goes once, without a message number; an ordinary message keeps its number and retries."""
+
+    async def test_query_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = Engine(Config(callsign="OK1SIM-7").validate(), pathlib.Path(tmp))
+            infos = []
+
+            async def send_info(info, rf=True, to_is=True, dest=None, path=None):
+                infos.append(info)
+
+            engine.station.send_info = send_info
+            for text in ("?APRSP", "?aprso", "?APRSH N0QBF", "?APRS?"):
+                await engine.send_aprs_message("N1CALL-9", text)
+            self.assertEqual(len(infos), 4)
+            self.assertEqual(infos[1], ":N1CALL-9 :?APRSO")  # the query type in capitals
+            self.assertFalse(any("{" in i for i in infos), infos)
+            self.assertEqual(infos[2], ":N1CALL-9 :?APRSH N0QBF    ")  # the callsign padded to nine characters
+            self.assertEqual(engine.station.outgoing, {})  # nothing waits for an ack, nothing is repeated
+            await engine.send_aprs_message("N1CALL-9", "hello")
+            self.assertIn("{", infos[-1])
+            self.assertEqual(len(engine.station.outgoing), 1)
+            for t in ("?APRSP", "?apRSh W1AW", "?PING?", "?APRSM", "?WX?"):
+                self.assertTrue(queries.is_query(t), t)
+            for t in ("hello", "?", "what?APRSP", "?APRSPX", "?VER", "?CPU", "?DX", ""):
+                self.assertFalse(queries.is_query(t), t)
+
+
+@unittest.skipIf(importlib.util.find_spec("flet") is None, "flet is not installed")
+class AdditionalQueriesDialogTest(unittest.TestCase):
+    """The "Additional queries" dialog: only what the menu has not, and a tap sends one and closes it."""
+
+    def test_dialog(self):
+        import flet as ft
+        from aprs_kiss_app import query_ui
+        from aprs_kiss_app.i18n import TEXTS
+        from aprs_kiss_app.views.base import wrapped_menu
+
+        self.assertEqual([q for q, _key in queries.EXTRA], ["?APRST", "?APRSO", "?APRSM"])
+        self.assertEqual([q for _key, _icon, q in query_ui.MENU], ["?APRSP", "?APRSS", "?APRSD"])
+        sent, shown, popped = [], [], []
+
+        class Engine:
+            me, config = "N0CALL-7", mock.Mock(configured=True)
+
+            async def send_aprs_message(self, to, text, via="both", path=None):
+                sent.append((to, text, via, path))
+
+        class App:
+            compact, engine = False, Engine()
+            page = mock.Mock(run_task=lambda fn, *a: asyncio.run(fn(*a)))
+
+            def t(self, key, **kw):
+                return TEXTS["en"][key].format(**kw)
+
+            async def guard(self, coro):
+                await coro
+                return True
+
+            def toast(self, *_a, **_k):
+                pass
+
+            def show_dialog(self, d):
+                shown.append(d)
+
+            def pop_dialog(self):
+                popped.append(True)
+
+        query_ui.open_queries(App(), "N1CALL-9", via="radio", path=["DIGI1"])
+        controls = shown[0].content.controls
+        tiles = [c for c in controls if isinstance(c, ft.ListTile)]
+        self.assertEqual([t.subtitle.value for t in tiles], ["?APRST", "?APRSO", "?APRSM", "?APRSH CALLSIGN"])
+        tiles[2].on_click(None)
+        self.assertEqual(sent, [("N1CALL-9", "?APRSM", "radio", ["DIGI1"])])
+        self.assertEqual(popped, [True])  # closed, as the menu closes
+        heard = tiles[-1]  # a tile as the others: the callsign field its title, the same arrow at its end
+        self.assertEqual(heard.trailing.icon, tiles[0].trailing.icon)
+        heard.title.content.value = "w1aw"
+        heard.on_click(None)
+        self.assertEqual(sent[-1][1], "?APRSH W1AW")
+        self.assertEqual(len(popped), 2)
+
+        items = wrapped_menu([ft.PopupMenuItem(), ft.PopupMenuItem("A long line that Flet would cut off", icon=ft.Icons.ROUTE),
+                              ft.PopupMenuItem(), ft.PopupMenuItem("QRZ.com", icon=ft.Icons.PERSON_SEARCH),
+                              ft.PopupMenuItem()])
+        self.assertEqual(len(items), 3)  # no divider first or last; the one between stays
+        self.assertIsInstance(items[0].content, ft.Row)
+        self.assertIsNone(items[0].icon)
+        self.assertIsNone(items[1].content)
+
+
+class QueryNotAckedTest(unittest.IsolatedAsyncioTestCase):
+    """A query that came with a message number is not acknowledged (APRS 1.2 ch. 15); a message is."""
+
+    async def test_no_ack(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = Engine(Config(callsign="OK1SIM-7", answer_queries=False).validate(), pathlib.Path(tmp))
+            infos = []
+
+            async def send_info(info, rf=True, to_is=True, dest=None, path=None):
+                infos.append(info)
+
+            engine.station.send_info = send_info
+            for text, no in (("?APRSP", "12"), ("hello", "13")):
+                packet = parse(f"N0CALL-5>APRS,TCPIP*::OK1SIM-7 :{text}{{{no}")
+                self.assertEqual(packet.get("msgNo"), no)
+                engine.station.handle_is_packet(packet)
+            for _ in range(5):
+                await asyncio.sleep(0)
+            self.assertEqual([i for i in infos if ":ack" in i], [":N0CALL-5 :ack13"])

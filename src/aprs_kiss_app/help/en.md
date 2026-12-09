@@ -210,10 +210,15 @@ they survive a restart.
 
 **The packet's way on the map** (a station's details, under *More*): how its last packet came – the station, the digipeaters that repeated it, the iGate and you – as a line through those whose position is known, and the whole way in words at the bottom of the map (unknown ones in brackets) with its length. The cross hides it.
 
-**APRS queries**: in a station's details under *More* ask it for its position (?APRSP), its status (?APRSS), whom it
-hears directly (?APRSD) or by which route your packet reaches it (?APRST); the answer comes to Messages, a position
-to the map. The megaphone button above the list asks everyone around by radio: *Stations around* (?APRS? – they
-send their positions) and *iGates around* (?IGATE?) – at most once in 5 minutes. The app answers others' queries
+**APRS queries**: in a station's details under *More* ask it for its position (?APRSP), its status (?APRSS) or whom it
+hears directly (?APRSD); the answer comes to Messages, a position to the map. *Additional queries…* there (and in the *Network analysis*, by radio over the way back)
+has the rest of the directed queries of the APRS specification (APRS 1.2, chapter 15): by which route your packet reaches it (?APRST), its objects (?APRSO), messages
+it has waiting for you (?APRSM) and whether it heard a station – yours, or one you type (?APRSH CALL); a tap sends
+one and closes it. A query goes out once, without a message number (nobody acknowledges it: the answer is the
+reply); a station with nothing to report, or that does not know the query, does not answer.
+The megaphone button above the list asks everyone around
+by radio: *Stations around* (?APRS? – they send their positions), *iGates around* (?IGATE?) and *Weather stations
+around* (?WX?) – each at most once in 5 minutes. The app answers others' queries
 itself (can be switched off in *Settings › Station*), after a random wait and only so often, so it never floods the
 channel.
 

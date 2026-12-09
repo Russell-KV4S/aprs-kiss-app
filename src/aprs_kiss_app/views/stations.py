@@ -99,7 +99,9 @@ class StationsView(View):
             ft.PopupMenuItem(content=menu_line(ft.Icons.RADAR, self.t("q_aprs")),
                              on_click=lambda _e: self._ask("?APRS?")),
             ft.PopupMenuItem(content=menu_line(ft.Icons.CELL_TOWER, self.t("q_igate")),
-                             on_click=lambda _e: self._ask("?IGATE?"))])  # long lines wrap inside the menu
+                             on_click=lambda _e: self._ask("?IGATE?")),
+            ft.PopupMenuItem(content=menu_line(ft.Icons.THERMOSTAT, self.t("q_wx")),
+                             on_click=lambda _e: self._ask("?WX?"))])  # long lines wrap inside the menu
         # all heard stations forgotten at once (a new place, a test): asked first
         forget = ft.IconButton(ft.Icons.DELETE_SWEEP_OUTLINED, tooltip=self.t("forget_heard"),
                                on_click=self._forget)

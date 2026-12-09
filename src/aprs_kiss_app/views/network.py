@@ -12,12 +12,12 @@ import flet as ft
 
 from aprs_kiss_core import netanalysis, units
 
+from .base import wrapped_menu
+
 COLORS = {"direct": ft.Colors.GREEN, "digi": ft.Colors.TEAL, "rf_igate": ft.Colors.AMBER,
           "gated": ft.Colors.BLUE, "internet": ft.Colors.BLUE_GREY}
 ICONS = {"direct": ft.Icons.SETTINGS_INPUT_ANTENNA, "digi": ft.Icons.REPEAT, "rf_igate": ft.Icons.CELL_TOWER,
          "gated": ft.Icons.PUBLIC, "internet": ft.Icons.CLOUD_OUTLINED}
-QUERIES = (("q_p", ft.Icons.MY_LOCATION, "?APRSP"), ("q_s", ft.Icons.INFO_OUTLINE, "?APRSS"),
-           ("q_d", ft.Icons.CELL_TOWER, "?APRSD"), ("q_t", ft.Icons.MULTIPLE_STOP, "?APRST"))
 MAX_ROWS = 150  # stations listed in one group
 
 
@@ -45,8 +45,11 @@ def open_network(app, seconds: int = netanalysis.PERIODS[0]) -> None:
         async def go(query: str) -> None:
             if await app.guard(engine.send_aprs_message(row["call"], query, via="radio", path=path)):
                 app.toast(t("q_asked", call=row["call"]), seconds=6)
-        return [ft.PopupMenuItem(t(key), icon=icon, on_click=lambda _e, q=q: app.page.run_task(go, q))
-                for key, icon, q in QUERIES]
+        from ..query_ui import MENU, open_queries  # noqa: PLC0415
+        return wrapped_menu([*[ft.PopupMenuItem(t(key), icon=icon, on_click=lambda _e, q=q: app.page.run_task(go, q))
+                               for key, icon, q in MENU],
+                ft.PopupMenuItem(t("q_all"), icon=ft.Icons.QUESTION_ANSWER_OUTLINED,
+                                 on_click=lambda _e: open_queries(app, row["call"], via="radio", path=path))])
 
     def row_tile(row: dict) -> ft.Control:
         cat = row["category"]

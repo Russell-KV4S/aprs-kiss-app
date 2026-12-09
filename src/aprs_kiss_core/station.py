@@ -17,7 +17,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import aprs, deviceid, history, multiline
+from . import aprs, deviceid, history, multiline, queries
 from .ax25 import Address, Frame
 
 _LOGGER = logging.getLogger(__name__)
@@ -350,8 +350,9 @@ class Station:
             # an ack/rej whose message number is broken (non-ASCII, too long): not a message to show
             _LOGGER.debug("Malformed %s from %s: %r", text[:3], sender, text)
             return
-        if msg_no:
-            # Acknowledge every copy, also repeated ones: the sender did not hear our ack.
+        if msg_no and not queries.is_query(text):
+            # Acknowledge every copy, also repeated ones: the sender did not hear our ack. A query is never
+            # acknowledged, even one that came with a message number (APRS 1.2 ch. 15).
             self._spawn(self._send_ack(sender, str(msg_no), via_is))
             dkey = (sender.upper(), str(msg_no))
             if dkey in self._recent_msgs:

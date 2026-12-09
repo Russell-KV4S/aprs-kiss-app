@@ -1386,8 +1386,8 @@ class Engine:
     # ─── queries (APRS 1.01 ch. 15) and alerts about chosen stations ─────────
 
     async def _answer_general(self, asker: str, query: str, footprint) -> None:
-        """?APRS? (our position) or ?IGATE? (when we are an iGate), heard by radio: answered by radio only, after
-        a random wait (all the stations around answer the same query), and not too often."""
+        """?APRS? (our position and status) or ?IGATE? (when we are an iGate), heard by radio: answered by radio
+        only, after a random wait (all the stations around answer the same query), and not too often."""
         if (query == "?WX?" or not self.station.tx_enabled or self.exclusive_mode
                 or not queries.inside(footprint, self.my_position())):
             return
@@ -1406,6 +1406,8 @@ class Engine:
                 if not position:
                     return
                 await self._send_own_position(*position, to_is=False)
+                await self.station.send_info(aprs_build.status(self.config.comment or f"aprs-kiss {VERSION}"),
+                                             to_is=False)  # "station's position and status" (APRS 1.2 ch. 15)
         except (TransmitRefused, ConnectionError) as err:
             _LOGGER.debug("Query %s not answered: %s", query, err)
             return
@@ -2123,9 +2125,11 @@ class Engine:
 
     async def send_aprs_message(self, to: str, text: str, via: str = "both", path: list[str] | None = None,
                                 want_ack: bool = True) -> dict[str, Any]:
-        """A message (repeated until acknowledged, unless want_ack is False); `path`: by radio over these
-        digipeaters instead of the configured path."""
+        """A message (repeated until acknowledged, unless want_ack is False; a query always goes once, without a
+        message number); `path`: by radio over these digipeaters instead of the configured path."""
         self._not_in_bbs_mode()
+        if queries.is_query(text):  # a query goes once, without a message number, in capitals (APRS 1.2 ch. 15)
+            want_ack, text = False, text.strip().upper()
         msg = await self.station.send_message(to, text, want_ack=want_ack, via=via, path=path)
         item = {"direction": "out", "from": str(self.me), "to": msg.to, "text": msg.text, "time": msg.created,
                 "msg_no": msg.msg_id, "via": via}

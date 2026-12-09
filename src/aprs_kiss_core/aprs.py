@@ -10,6 +10,8 @@ import math
 import re
 import unicodedata
 
+from .queries import padded
+
 # APRS messages: at most 67 characters of text; no | ~ { in the text.
 MAX_MESSAGE_TEXT = 67
 MAX_STATUS_TEXT = 62
@@ -49,7 +51,8 @@ def addressee(call: str) -> str:
 
 def message(to: str, text: str, msg_id: str | None) -> str:
     """':ADDRESSEE:text{id'."""
-    body = f":{addressee(to)}:{clean_text(text, MAX_MESSAGE_TEXT)}"
+    # "?APRSH CALL": the callsign padded to nine characters (APRS 1.01 ch. 15)
+    body = f":{addressee(to)}:{padded(clean_text(text, MAX_MESSAGE_TEXT))}"
     return body + (f"{{{msg_id}" if msg_id else "")
 
 
