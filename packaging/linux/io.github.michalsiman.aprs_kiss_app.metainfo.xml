@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.7.0" date="2026-12-09" type="stable">
+      <description>
+        <p>Web addresses without https:// are links; the welcome assistant fits a phone's screen; the REST API tells the station's counters and whether the TNC and APRS-IS are connected; the Raspberry Pi installer's summary is printed again.</p>
+      </description>
+    </release>
     <release version="2.6.2" date="2026-12-09" type="development">
       <description>
         <p>The REST API tells the station's counters and whether the TNC and APRS-IS are connected.</p>

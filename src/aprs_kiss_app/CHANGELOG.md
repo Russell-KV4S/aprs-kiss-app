@@ -4,6 +4,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.7.0 – 2026-12-09
+
+Stable version with the betas 2.6.1–2.6.2 below, and:
+
+- **Raspberry Pi installer**: its closing summary (the web address, how to change the password) is printed again;
+  run without a terminal (over SSH with a command), it says how to set the web password later instead of an
+  error.
+
 ## 2.6.2 – 2026-12-09 (beta)
 
 - **The REST API tells the station's counters**: `GET /api/v1/status` now also says whether the TNC and APRS-IS
