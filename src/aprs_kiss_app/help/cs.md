@@ -17,7 +17,7 @@ a bez známé polohy se otevře nad zemí, kterou má nastavené zařízení.
 2. **Spojení s rádiem.** V *Nastavení › Připojení k TNC* vyber, jak je TNC nebo rádio připojené: síť (KISS přes TCP),
    USB / sériový port, Bluetooth, Bluetooth LE, zvukový modem Direwolf (na počítači) nebo Data2G. Kontrolka **TNC**
    v horní liště zezelená, jakmile je spojení navázané.
-3. **Poloha.** Zadej ji v *Nastavení › Stanice* (stupně, např. 49.7458 a 13.3772), tlačítkem *Vybrat na mapě*
+3. **Poloha.** Zadej ji v *Nastavení › Moje poloha* (stupně, např. 49.7458 a 13.3772), tlačítkem *Vybrat na mapě*
    (přibliž, klepni na místo, OK), vezmi ji z GPS (telefon, USB GPS), nebo podrž prst (pravé tlačítko myši) na mapě › *Nastavit jako moji polohu*.
 4. **Vysílání.** Je ve výchozím stavu **vypnuté** – aplikace jen poslouchá. Tlačítko **TX** v horní liště ho zapne;
    vysílat smí jen držitel radioamatérského oprávnění.
@@ -127,9 +127,9 @@ samostatně, ne jako tvoje stanice.
 - **Nová zpráva**: kulaté **+**. Zpráva se opakuje, dokud ji druhá strana nepotvrdí; u zprávy je vidět stav doručení:
   🕓 čeká, ✓ odesláno, 📡 **zopakoval digipeater** (aplikace slyšela svou zprávu zpátky – je na cestě; najetím ukáže
   který a kolik bylo pokusů), ✓✓ doručeno, ⛔ odmítnuto, ⚠ nedoručeno. Rozestupy opakování (výchozí 30, 60, 120,
-  240 s) jdou změnit v *Nastavení › Stanice › Opakování zpráv*.
+  240 s) jdou změnit v *Nastavení › Zprávy › Opakování zpráv*.
   Delší text odejde jako více zpráv (1/2, 2/2…). Když protistanice zprávu potvrdí, ozve se krátké „ding-ding“
-  (*Nastavení › Zvuky*).
+  (*Nastavení › Upozornění*).
 - **Zrušit čekající**: dokud se zprávy stanici ještě opakují, *Zrušit čekající (n)* nad konverzací je všechny zastaví;
   ukážou se jako zrušené (potvrzení, které ještě přijde, označí zprávu jako doručenou).
 - **Nepotvrzeno**: tvoje zpráva, na kterou po všech opakováních nepřišlo potvrzení, má červený rámeček, nápis
@@ -142,7 +142,7 @@ samostatně, ne jako tvoje stanice.
   znaky a „}“ (`{0A}`); když protistanice formát zná také, nese každá tvoje zpráva i číslo její poslední zprávy
   (`{0B}3F`) – potvrzení zdarma. Její potvrzení zdarma potvrzují tvoje zprávy a její zprávy se potvrzují přesně tak,
   jak přišly (`ack3F}0A`). Stanic, které formát neznají, se to nijak nedotkne.
-- **Bez diakritiky**: rádia jako mnohé Kenwoody a Yaesu háčky a čárky zkomolí. *Nastavení › Stanice › Posílat zprávy
+- **Bez diakritiky**: rádia jako mnohé Kenwoody a Yaesu háčky a čárky zkomolí. *Nastavení › Zprávy › Posílat zprávy
   bez diakritiky* pošle „Děkuji“ jako „Dekuji“ (i nástěnku, APRS Thursday a OTA).
 - **Skupiny zpráv**: čtou se i zprávy pro ALL, QST a CQ (a další skupiny nastavené v *Nastavení › Zprávy*), každá
   skupina ve vlastní konverzaci pod svým jménem, označená ikonou skupiny; nad každou zprávou stojí její odesílatel –
@@ -158,7 +158,7 @@ samostatně, ne jako tvoje stanice.
   další. *Přihlásit se* připraví zprávu netu do konverzace (místo „tvého města“ doplní lokátor), stačí ji odeslat.
 - **Služby**: FIND, REPEAT (nejbližší převaděče), WXNOW (počasí), UTC, přelety satelitů, MAILMY – klepnutím se příkaz
   vloží do zprávy.
-- **Winlink přes APRS (WLNK-1)**: přihlášení jedním tlačítkem (heslo v *Nastavení › Stanice*; do éteru jdou jen tři
+- **Winlink přes APRS (WLNK-1)**: přihlášení jedním tlačítkem (heslo v *Nastavení › Zprávy*; do éteru jdou jen tři
   jeho znaky), seznam, čtení, odpověď a psaní e-mailů.
 - **Notifikace**: na Androidu i na pozadí, na počítači když okno není vepředu.
 
@@ -228,7 +228,7 @@ dotazy…* tamtéž (a v *Analýze sítě*, rádiem po cestě zpět) nabídnou z
 tebe, nebo napsanou (?APRSH ZNAČKA); klepnutí jeden pošle a zavře je. Dotaz odejde jednou, bez čísla zprávy
 (nikdo ho nepotvrzuje: odpovědí je odpověď sama); stanice, která nemá co hlásit nebo dotaz nezná, neodpoví.
 Tlačítko s megafonem nad seznamem se zeptá všech kolem rádiem: *Stanice kolem* (?APRS? – pošlou polohu),
-*iGaty kolem* (?IGATE?) a *Meteostanice kolem* (?WX?) – každý nejvýš jednou za 5 minut. Na dotazy jiných aplikace sama odpovídá (lze vypnout v *Nastavení › Stanice*),
+*iGaty kolem* (?IGATE?) a *Meteostanice kolem* (?WX?) – každý nejvýš jednou za 5 minut. Na dotazy jiných aplikace sama odpovídá (lze vypnout v *Nastavení › Zprávy*),
 s náhodným zpožděním a omezeně, aby nezahltila kanál.
 
 ## Kdo mě slyší
@@ -251,7 +251,7 @@ stanice. Vlastní skripty dostanou totéž přes API (*Nastavení › API pro ji
 
 Packetové spojení (AX.25) s BBS nebo nodem, i přes digipeatery. **Uložené BBS** k výběru, *Nová stanice…*,
 průběh pokusů o připojení a *Zastavit připojování*. *Připojení: VARA* vede spojení přes VARA FM nebo Data2G
-(*Nastavení › VARA · Data2G*). Příchozí spojení povolíš v *Nastavení › Stanice*. Když protistanice pošle na samostatném řádku *:BELL* (nebo
+(*Nastavení › VARA · Data2G*). Příchozí spojení povolíš v *Nastavení › Zprávy*. Když protistanice pošle na samostatném řádku *:BELL* (nebo
 *:RING*), aplikace zazvoní a upozorní tě.
 
 - **Slyšeno na packetu** (ikona stožáru): uzly, BBS a spojení slyšené na packetu (ne APRS), s cestou, počtem rámců a
@@ -351,8 +351,9 @@ pásmech se nešifruje). Na telefonu vede z GeoChatu zpět na mapu šipka nahoř
 ## Tracker a upozornění
 
 Tracker (▶ v tlačítku polohy) posílá polohu z GPS sám: v pevném intervalu, nebo **chytře** (SmartBeaconing – když
-stojíš zřídka, čím rychleji jedeš tím častěji, hned v zatáčce). V *Nastavení › Tracker* jde zapnout **upozornění
-na výstrahy** a **jiné jedoucí stanice** před tebou (bublina a zvuk) a nabídka trackeru, když to vypadá, že jedeš.
+stojíš zřídka, čím rychleji jedeš tím častěji, hned v zatáčce). V *Nastavení › Upozornění* jde zapnout **upozornění
+na výstrahy** a **jiné jedoucí stanice** před tebou (bublina a zvuk); *Nastavení › Tracker* nabídne tracker, když to
+vypadá, že jedeš.
 Naopak když tracker běží a ty **hodinu a půl** stojíš na jednom místě (zhruba do 150 m), aplikace nabídne jeho
 vypnutí – jednou za zastávku; na telefonu na pozadí jako upozornění.
 
@@ -371,35 +372,42 @@ vypnutí – jednou za zastávku; na telefonu na pozadí jako upozornění.
   spustí. *Log Direwolfu* ukáže jeho výstup.
 - **Starší TNC** (sériový port): TNC od MFJ, AEA nebo Kantronics, které se zapne v příkazovém režimu, aplikace při každém připojení přepne do KISS – vyber ho, nebo napiš jeho příkazy; *Při odpojení ukončit režim KISS* ho vrátí do příkazového režimu.
 - **TX delay** pro TNC; **Po každém startu zapnout vysílání** (digipeater nebo iGate bez obsluhy).
+- **Cesta přes digipeatery**, se kterou pakety odcházejí (např. WIDE1-1,WIDE2-1): vyber obvyklou ze seznamu v poli,
+  nebo napiš vlastní.
 - **Frekvence rádia**: rádia VR-N76, UV-PRO, GA-5WB se naladí z aplikace (*Naladit*, *Původní*). Jiná rádia (Kenwood TH-D74/D75, Yaesu…) příkaz v režimu KISS ignorují, i když aplikace hlásí, že ho odeslala.
 
 ## Nastavení › Stanice
 
-Značka, **profily** (až tři SSID, každé s ikonou, komentářem a způsobem posílání polohy), **cesta přes
-digipeatery** (např. WIDE1-1,WIDE2-1), poloha ve stupních, **maják** (každých N minut, nejméně 10), posílat i přes
-internet, **Mic-E** (kratší paket se stavem), značky zvýrazněné na mapě, příchozí packet
-spojení, heslo Winlink pro WLNK-1.
+Značka a **profily** (až tři SSID, každé s ikonou, komentářem a způsobem posílání polohy).
 
-**Upozornění na zvýrazněné značky**: když se některá ozve po hodině ticha, když bude blíž než zvolená vzdálenost, nebo
-když ji slyšíš napřímo bez digipeateru – bublina se zvukem, a když aplikace není vepředu, systémové oznámení. Značka
-bez SSID platí pro všechna její SSID. **Odpovídat na dotazy APRS** (?APRS?, ?APRSP …): zapnuto; rádiem jen se
-zapnutým vysíláním.
-
-## Nastavení › Soukromí polohy
-
-Jak přesně posílat polohu: přesně, nebo asi 200 m, 2 km, 20 km, 110 km (ostatní uvidí jen čtverec). Zda posílat
-rychlost a směr a nadmořskou výšku. NOUZE jde vždy přesně.
-
-## Nastavení › GPS
+## Nastavení › Moje poloha
 
 Odkud je tvoje poloha: zadaná ručně, **GPS telefonu**, nebo **USB GPS modul** (NMEA, rychlost se zjistí sama).
-S fixem používá mapa i maják polohu z GPS.
+S fixem používá mapa i maják polohu z GPS. Bez GPS poloha ve stupních (např. 49.7458 a 13.3772), nebo *Vybrat na mapě*.
+
+**Maják** (každých N minut, nejméně 10) a **Mic-E** (kratší paket se stavem).
+
+**Soukromí polohy**: jak přesně posílat polohu: přesně, nebo asi 200 m, 2 km, 20 km, 110 km (ostatní uvidí jen
+čtverec). Zda posílat rychlost a směr a nadmořskou výšku. NOUZE jde vždy přesně.
+
+## Nastavení › Zprávy
+
+**Příchozí packet spojení** povolit, nebo ne. **Odpovídat na dotazy APRS** (?APRS?, ?APRSP …): zapnuto; rádiem jen se
+zapnutým vysíláním. **Posílat zprávy bez diakritiky** (pro rádia, která ji zkomolí), **opakování zpráv** (rozestupy
+pokusů), heslo Winlink pro WLNK-1.
+
+**Skupiny zpráv** (APRS 1.2, kapitola 14): adresáti, jejichž zprávy se čtou vedle zpráv pro tvou značku, oddělené
+čárkami – *ALL, QST, CQ*, pokud je nezměníš. Každá skupina má ve Zprávách vlastní konverzaci, nad každou zprávou její
+odesílatel. Zpráva pro skupinu se nikdy nepotvrzuje – potvrzuje se jen zpráva pro tvou vlastní značku – a zpráva, kterou
+skupině pošleš, jde jednou, bez čísla zprávy. Rádiem přicházejí z toho, co tvé rádio slyší; přes internet odkudkoli,
+protože si o ně řekne filtr APRS-IS (přidají se i k filtru, který sis napsal sám). Bulletiny (BLN…) a výstrahy počasí
+(NWS…) mají vlastní nástěnku a skupinami tu nejsou. **Šablony zpráv**: vlastní připravené texty pro každé pole zprávy,
+*Spravovat šablony…*.
 
 ## Nastavení › Tracker
 
-Pevný interval nebo chytře (SmartBeaconing), jak často když stojíš, upozornění na výstrahy a jedoucí stanice před
-tebou (jak daleko dopředu), nabídnout tracker, když to vypadá, že jedeš, a nabídnout jeho vypnutí po hodině
-a půl stání.
+Pevný interval nebo chytře (SmartBeaconing), jak často když stojíš, nabídnout tracker, když to vypadá, že jedeš,
+a nabídnout jeho vypnutí po hodině a půl stání.
 
 ## Nastavení › Digipeater
 
@@ -407,6 +415,9 @@ Vypnutý, **fill-in** (WIDE1-1 – správná volba pro domácí stanici) nebo **
 jen po dohodě s místní sítí). Aliasy (např. RELAY). Přeposílá jen při zapnutém vysílání; stejný paket nejvýš jednou
 za 30 s. **Zdržení (viscous)** u fill-in (výchozí): digipeater počká 5 s, a když mezitím paket zopakuje velký
 digipeater, sám už ho nevysílá – síť je klidnější.
+
+**Telemetrie stanice**: pro digipeater nebo iGate: každých 10–60 minut pět čísel (přijato rádiem, přeposláno, na internet, do rádia,
+nejvzdálenější stanice) jako APRS telemetrie; aprs.fi z nich kreslí grafy (*Grafy na aprs.fi*).
 
 ## Nastavení › APRS-IS
 
@@ -429,19 +440,14 @@ zprávy v ní). Stažené zprávy jsou označené *aprs.fi*; nic se nepotvrzuje 
 se dostalo na internet; jeden dotaz vrací posledních 10 zpráv, takže po dlouhé nepřítomnosti nemusí být doplněno vše;
 zprávy napsané na jiném zařízení se najdou jen u stanic, se kterými sis v poslední době psal; nemají stav doručení.
 
-## Nastavení › Telemetrie stanice
+## Nastavení › TAK
 
-Pro digipeater nebo iGate: každých 10–60 minut pět čísel (přijato rádiem, přeposláno, na internet, do rádia,
-nejvzdálenější stanice) jako APRS telemetrie; aprs.fi z nich kreslí grafy (*Grafy na aprs.fi*).
+Značka v TAK (prázdné = tvoje), tým (barva), role a jak často posílat polohu.
 
 ## Nastavení › VARA · Data2G
 
 Adresa a port modemu VARA FM nebo Data2G pro spojení v Terminálu (prázdná adresa = vypnuto). *Vyplnit pro Data2G*
 nastaví 127.0.0.1:8300. Podrobně v návodu DATA2G.md.
-
-## Nastavení › TAK
-
-Značka v TAK (prázdné = tvoje), tým (barva), role a jak často posílat polohu.
 
 ## Nastavení › BBS SERVER
 
@@ -453,25 +459,16 @@ Import vlastních map pro provoz bez internetu: rastrové **MBTiles, PMTiles, SQ
 z/x/y nebo ZIP/7z s takovými soubory, a mapy **APRSdos** (*.MAP) – i se vzhledem APRSdos (černé pozadí). Vybírají se
 tlačítkem zdroje mapy.
 
-## Nastavení › Pozadí a obrazovka
+## Nastavení › Upozornění
 
-**Běžet na pozadí** (Android): příjem, majáky a zprávy běží i se zamčeným telefonem (s notifikací; víc vybíjí
-baterii). **Nezhasínat obrazovku**: nikdy, když běží TAK, nebo vždy.
+**Značky zvýrazněné na mapě** a **upozornění na ně**: když se některá ozve po hodině ticha, když bude blíž než zvolená
+vzdálenost, nebo když ji slyšíš napřímo bez digipeateru – bublina se zvukem, a když aplikace není vepředu, systémové
+oznámení. Značka bez SSID platí pro všechna její SSID.
 
-## Nastavení › Zprávy
+**Upozornění na výstrahy a jedoucí stanice před tebou** (jak daleko dopředu), když běží tracker.
 
-**Skupiny zpráv** (APRS 1.2, kapitola 14): adresáti, jejichž zprávy se čtou vedle zpráv pro tvou značku, oddělené
-čárkami – *ALL, QST, CQ*, pokud je nezměníš. Každá skupina má ve Zprávách vlastní konverzaci, nad každou zprávou její
-odesílatel. Zpráva pro skupinu se nikdy nepotvrzuje – potvrzuje se jen zpráva pro tvou vlastní značku – a zpráva, kterou
-skupině pošleš, jde jednou, bez čísla zprávy. Rádiem přicházejí z toho, co tvé rádio slyší; přes internet odkudkoli,
-protože si o ně řekne filtr APRS-IS (přidají se i k filtru, který sis napsal sám). Bulletiny (BLN…) a výstrahy počasí
-(NWS…) mají vlastní nástěnku a skupinami tu nejsou. **Šablony zpráv**: vlastní připravené texty pro každé pole zprávy,
-*Spravovat šablony…*.
-
-## Nastavení › Zvuky
-
-Pípnutí při vysílání, nová zpráva, chat, TAK GeoChat, výstraha a jedoucí stanice před tebou – každý zvlášť, s
-tlačítkem *Přehrát*.
+**Zvuky**: pípnutí při vysílání, nová zpráva, chat, TAK GeoChat, výstraha a jedoucí stanice před tebou – každý
+zvlášť, s tlačítkem *Přehrát*.
 
 ## Nastavení › Záloha a obnova
 
@@ -499,6 +496,9 @@ z internetu do rádia. iGate potřebuje jednou potvrzenou větu o licenci a BBS 
 Pro jedno spuštění (zástupce na ploše, automatický start, systemd) jde režim zadat i v příkazové řádce:
 `aprs-kiss --start tracker` (nebo `digi`, `igate`, `digigate`, `bbs`, `last`), totéž pro `aprs-kiss-server`, případně
 proměnnou prostředí `APRS_KISS_START`. Takové spuštění uložené nastavení nezmění.
+
+**Pozadí a obrazovka**: **Běžet na pozadí** (Android): příjem, majáky a zprávy běží i se zamčeným telefonem
+(s notifikací; víc vybíjí baterii). **Nezhasínat obrazovku**: nikdy, když běží TAK, nebo vždy.
 
 ## Nastavení › API pro jiné programy
 

@@ -136,7 +136,7 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
   s vypnutým vysíláním jde vše jen přes internet.
 - **Mic-E**: poloha kratší ve vysílání, se stavem – i **NOUZE (EMERGENCY)** (s potvrzením, červené SOS v horní
   liště, dokud ji neukončíte); stanice v nouzi jsou na mapě červeně.
-- **Soukromí polohy** (Nastavení › Soukromí polohy): poloha méně přesně – asi 200 m, 2 km, 20 km nebo 110 km
+- **Soukromí polohy** (Nastavení › Moje poloha): poloha méně přesně – asi 200 m, 2 km, 20 km nebo 110 km
   (APRS position ambiguity: poslední číslice se vynechají, mapy ostatních ukážou jen čtverec, ve kterém jste),
   pro maják, tracker i Mic-E; a zda posílat rychlost a směr a nadmořskou výšku. NOUZE jde vždy přesně.
 - **Tracker**: tlačítko polohy v horní liště pošle polohu jednou, nebo spustí tracker (▶) – poloha z GPS
@@ -197,7 +197,7 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
 - **APRS-IS** (internet) s volitelným **iGate** pro příjem i vysílání; zprávy, které vám iGate pošle
   rádiem, se přijmou a potvrdí. Místo okruhu kolem vás jde zadat **celý filtr APRS-IS** (např.
   `m/100 p/OK t/n -p/CW`), každý server si pamatuje svůj.
-- **Telemetrie stanice** pro digipeater nebo iGate (Nastavení › Telemetrie stanice): každých 10–60 minut
+- **Telemetrie stanice** pro digipeater nebo iGate (Nastavení › Digipeater): každých 10–60 minut
   počet paketů přijatých rádiem, přeposlaných digipeaterem, poslaných z rádia na internet a z internetu do
   rádia a nejvzdálenější stanice slyšená přímo (km), jako APRS telemetrie internetem, rádiem nebo obojím –
   aprs.fi z nich kreslí grafy.
@@ -310,7 +310,7 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
   Mobilinkd TNC4, PicoAPRS … a nově – hledáme testery – Radtel RT-950 Pro s firmwarem
   [Ferrite](https://ferritefw.dev); najde je hledání v Nastavení); nebo po síti.
 - **GPS telefonu** jako vaše poloha.
-- **Běh na pozadí** (Nastavení › Pozadí a obrazovka): příjem, majáky, zprávy i TAK běží dál, i když
+- **Běh na pozadí** (Nastavení › Aplikace): příjem, majáky, zprávy i TAK běží dál, i když
   aplikace není na obrazovce nebo je telefon zamčený; ukazuje to notifikace.
 
 > **Vysílání je ve výchozím stavu vypnuté.** *Vysílání* v horní liště zapněte jen tehdy, když máte
@@ -442,7 +442,7 @@ redukci; Quansheng s KISS firmwarem F4HWN a další CDC-ACM TNC, kabely CP210x a
 zeptá, jestli to aplikaci povolí) nebo **po síti (KISS přes TCP)**: Direwolf na počítači, rádio sdílené
 přes [`kiss_tcp_bridge.py`](https://github.com/michalsiman/aprs-kiss-ha/tree/main/bridge) nebo Wi-Fi TNC.
 Obrazovky jsou upravené pro telefon a přepínají se v nabídce, která se vysune ze strany (☰). Polohu může aplikace
-brát z **GPS telefonu** (Nastavení › GPS). BBS SERVER a USB GPS moduly jsou jen pro počítače.
+brát z **GPS telefonu** (Nastavení › Moje poloha). BBS SERVER a USB GPS moduly jsou jen pro počítače.
 Soubor .apk je podepsaný vlastním klíčem projektu, takže nová verze se nainstaluje přes předchozí (od 0.1.30;
 starší je potřeba jednou odinstalovat); aplikace dá vědět, když nová verze vyjde, a stáhne ji.
 Připravuje se vydání v Google Play.
