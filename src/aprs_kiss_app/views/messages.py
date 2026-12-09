@@ -169,7 +169,7 @@ class MessagesView(View):
     # ─── data ─────────────────────────────────────────────────────────────
 
     def _party(self, m: dict) -> str:
-        return (m["from"] if m["direction"] == "in" else m["to"]).upper()
+        return self.engine.party(m)  # the other station, or the message group (CQ, QST…)
 
     def _grouped(self) -> dict[str, list[dict]]:
         groups: dict[str, list[dict]] = {}
@@ -271,7 +271,7 @@ class MessagesView(View):
                     if m["direction"] == "in" and not self._reading(m["from"].upper()):
                         self._set_unread(m["from"].upper(), True)
         elif kind == "message":
-            sender = data["from"].upper()
+            sender = (data.get("group") or data["from"]).upper()  # a group message counts in the group's conversation
             if not self._reading(sender):
                 self._set_unread(sender, True)
 
@@ -516,7 +516,10 @@ class MessagesView(View):
         if mentioned:
             meta.append(mentioned)
         bubble = ft.Container(
-            ft.Column([message_text(self.app, m["text"]),
+            ft.Column([*([ft.Text(m["from"], size=12, weight=ft.FontWeight.BOLD, color=ft.Colors.PRIMARY,
+                                  tooltip=self.t("msg_group_from", group=m["group"]))]
+                         if m.get("group") and not out else []),  # a group: who wrote it
+                       message_text(self.app, m["text"]),
                        ft.Row(meta, spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)],
                       spacing=2, tight=True),
             padding=ft.Padding.symmetric(horizontal=12, vertical=8),

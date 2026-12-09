@@ -9,6 +9,7 @@ import json
 import logging
 import math
 import os
+import re
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Any
@@ -204,6 +205,8 @@ class Config:
     sound_acked: bool = True  # … when our message is acknowledged
     msg_retries: str = "30, 60, 120, 240"  # seconds between a message's tries until it is acknowledged
     message_ascii: bool = False  # send messages without accents (radios that show only ASCII)
+    # Message Groups (APRS 1.2 ch. 14): addressees read besides our own callsign; never acknowledged
+    message_groups: str = "ALL, QST, CQ"
     backup_auto: bool = False  # a computer: a backup of all the app's data once a day, into backup_folder
     backup_folder: str = ""  # empty: aprs-kiss-backups in the home folder
     backup_keep: int = 14  # the newest N daily backups stay (0 = all of them)
@@ -257,6 +260,7 @@ class Config:
         if not 1 <= int(self.api_port or 0) <= 65535:
             self.api_port = 8765
         self.backup_keep = max(0, int(self.backup_keep or 0))
+        self.message_groups = ", ".join(self.groups())
         if self.mic_e_status == "emergency" and is_placeholder_call(self.callsign):
             self.mic_e_status = "en_route"  # an EMERGENCY needs a real callsign: help must know who calls
         self.aprsis_filter = " ".join(str(self.aprsis_filter or "").split())[:512]  # one line, single spaces
@@ -335,6 +339,18 @@ class Config:
     @property
     def map_paths(self) -> list[str]:
         return [line for line in self.map_files.splitlines() if line.strip()]
+
+    def groups(self) -> list[str]:
+        """The message groups read (APRS 1.2 ch. 14, Message Groups): names of up to 9 letters, digits or "-",
+        in capitals, each once. Bulletins (BLN…) and weather alerts (NWS…) have their own board, and our own
+        callsign is ours anyway: left out."""
+        out: list[str] = []
+        for word in str(self.message_groups or "").replace(";", ",").replace(",", " ").split():
+            word = word.strip().upper()
+            if (re.fullmatch(r"[A-Z0-9-]{1,9}", word) and not word.startswith(("BLN", "NWS"))
+                    and word != str(self.callsign or "").strip().upper() and word not in out):
+                out.append(word)
+        return out
 
     def retry_delays(self) -> tuple[int, ...]:
         """The message retry schedule: 1–10 waits of 10 s to 1 h (anything else falls back to the default)."""

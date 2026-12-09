@@ -113,6 +113,8 @@ class Station:
         self.on_acked: Callable[[OutgoingMessage], None] | None = None  # our message acknowledged
         self.ascii_messages = False  # messages (":…" packets) sent without accents
         self.retry_delays: tuple[int, ...] = ()  # seconds between a message's tries (empty: RETRY_DELAYS)
+        # Message Groups (APRS 1.2 ch. 14): messages to these addressees are read too, never acknowledged
+        self.groups: frozenset[str] = frozenset()
         self.on_heard: Callable[[dict[str, Any], str, float | None], None] | None = None
         self.heard: OrderedDict[str, dict[str, Any]] = OrderedDict()
         self.outgoing: OrderedDict[str, OutgoingMessage] = OrderedDict()
@@ -165,6 +167,8 @@ class Station:
         self._on_packet(packet)
         if packet.get("format") == "message" and self._for_me(packet.get("addresse")):
             self._handle_message(packet, now, via_is=False)
+        elif packet.get("format") == "message" and (group := self._group_of(packet.get("addresse"))):
+            self._handle_group_message(packet, group, now, via_is=False)
         inner = packet.get("thirdparty")
         if isinstance(inner, dict) and inner.get("from") and inner["from"].strip().upper() != str(self.me):
             # An iGate (or a gateway) relayed this station to our radio. Its position goes on the
@@ -173,6 +177,8 @@ class Station:
             self._remember_station(inner, now)
             if inner.get("format") == "message" and self._for_me(inner.get("addresse")):
                 self._handle_message(inner, now, via_is=False)
+            elif inner.get("format") == "message" and (group := self._group_of(inner.get("addresse"))):
+                self._handle_group_message(inner, group, now, via_is=False)
         self._on_update()
 
     def handle_is_packet(self, packet: dict[str, Any]) -> bool:
@@ -183,6 +189,10 @@ class Station:
         if packet.get("from") and packet.get("format") != "message":
             self._remember_station(packet, now, via="is")
             self._on_update()
+        if packet.get("format") == "message" and (group := self._group_of(packet.get("addresse"))):
+            self._handle_group_message(packet, group, now, via_is=True)
+            self._on_update()
+            return False  # read, and otherwise a message like any other (an iGate still judges it)
         if packet.get("format") != "message" or not self._for_me(packet.get("addresse")):
             return False
         self._handle_message(packet, now, via_is=True)
@@ -196,6 +206,11 @@ class Station:
 
     def _for_me(self, addressee: str | None) -> bool:
         return bool(addressee) and addressee.strip().upper() == str(self.me)
+
+    def _group_of(self, addressee: str | None) -> str:
+        """The message group this addressee is (ALL, QST, CQ…), or ""."""
+        name = (addressee or "").strip().upper()
+        return name if name in self.groups else ""
 
     def _remember_station(self, packet: dict[str, Any], now: float, via: str = "rf") -> None:
         """Note a station; `via` is "rf" (heard by the radio) or "is" (seen on APRS-IS).
@@ -359,6 +374,23 @@ class Station:
             self._recent_msgs[dkey] = now
         self.stats["messages_received"] += 1
         self.last_message = {"from": sender, "text": text, "msg_no": msg_no, "received_at": now,
+                             "path": packet["path"], "raw": packet.get("raw", ""), "via": "internet" if via_is else "radio"}
+        self._on_message(self.last_message)
+
+    def _handle_group_message(self, packet: dict[str, Any], group: str, now: float, via_is: bool = False) -> None:
+        """A message to one of our message groups (APRS 1.2 ch. 14): read, never acknowledged – only a message
+        to our own callsign is. Each one once: a numbered one by its number, the rest by their text."""
+        sender = packet["from"]
+        if packet.get("response") in ("ack", "rej") or sender.strip().upper() == str(self.me):
+            return  # acks go between two stations; our own group message coming back
+        text = aprs.fix_mojibake(packet.get("message_text", ""))
+        msg_no = packet.get("msgNo")
+        dkey = (sender.upper(), group, str(msg_no) if msg_no else text.strip())
+        if dkey in self._recent_msgs:
+            return
+        self._recent_msgs[dkey] = now
+        self.stats["messages_received"] += 1
+        self.last_message = {"from": sender, "text": text, "msg_no": msg_no, "received_at": now, "group": group,
                              "path": packet["path"], "raw": packet.get("raw", ""), "via": "internet" if via_is else "radio"}
         self._on_message(self.last_message)
 
