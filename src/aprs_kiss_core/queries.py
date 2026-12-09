@@ -27,7 +27,7 @@ from typing import Any
 GENERAL = ("?APRS?", "?IGATE?", "?WX?")
 DIRECTED = {"?APRSP": "position", "?APRSS": "status", "?APRSD": "direct", "?APRST": "trace", "?PING?": "trace"}
 # what the app can ask one station, in the order of its menu
-ASK = ("?APRSP", "?APRSS", "?APRSD", "?APRST")
+ASK = ("?APRSP", "?APRSS", "?APRSD")
 # the directed queries of APRS 1.2 ch. 15, as (query, text key), in the order of the "All queries" dialog;
 # "?APRSH <call>" (did it hear that station?) takes a callsign: heard_call(). ?PING? is the same as ?APRST.
 STANDARD = (

@@ -14,6 +14,8 @@ ICONS = {
     "?APRST": ft.Icons.MULTIPLE_STOP, "?APRSO": ft.Icons.PLACE_OUTLINED, "?APRSM": ft.Icons.MARK_EMAIL_UNREAD_OUTLINED,
     "?APRSH": ft.Icons.HEARING,
 }
+# the station's More menu and the network analysis menu: (text key, icon, query) of queries.ASK
+MENU = tuple((key, ICONS[q], q) for q, key in queries.STANDARD if q in queries.ASK)
 
 
 def open_queries(app, call: str, via: str = "both", path: list[str] | None = None) -> None:
@@ -32,22 +34,26 @@ def open_queries(app, call: str, via: str = "both", path: list[str] | None = Non
             trailing=ft.Icon(ft.Icons.SEND, size=18, color=ft.Colors.ON_SURFACE_VARIANT),
             dense=True, on_click=lambda _e, q=query: app.page.run_task(send, q))
 
-    # ?APRSH <call>: did it hear this callsign (ours, unless another is typed)?
-    other = ft.TextField(label=t("callsign"), value=str(engine.me) if engine.config.configured else "", width=180,
-                         dense=True, capitalization=ft.TextCapitalization.CHARACTERS)
+    # ?APRSH <call>: did it hear this callsign (ours, unless another is typed)? A tile as the others: the callsign
+    # field its title, the query below, the same arrow at the end (a tap beside the field, or Enter, sends it)
+    other = ft.TextField(label=t("q_hc"), value=str(engine.me) if engine.config.configured else "", dense=True,
+                         capitalization=ft.TextCapitalization.CHARACTERS)
 
-    def heard(_e) -> None:
+    def heard(_e=None) -> None:
         if (other.value or "").strip():
             app.page.run_task(send, queries.heard_call(other.value or ""))
 
-    heard_row = ft.Row([ft.Icon(ICONS["?APRSH"], color=ft.Colors.PRIMARY, size=20),
-                        ft.Text(t("q_hc"), expand=True), other,
-                        ft.IconButton(ft.Icons.SEND, tooltip=t("q_send"), on_click=heard)],
-                       spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER, wrap=app.compact)
+    other.on_submit = heard
+    heard_tile = ft.ListTile(
+        leading=ft.Icon(ICONS[queries.HEARD_CALL], color=ft.Colors.PRIMARY, size=20),
+        title=ft.Container(other, padding=ft.Padding.only(top=6, bottom=2)),
+        subtitle=ft.Text(f"{queries.HEARD_CALL} {t('callsign').upper()}", font_family="monospace", size=12),
+        trailing=ft.Icon(ft.Icons.SEND, size=18, color=ft.Colors.ON_SURFACE_VARIANT, tooltip=t("q_send")),
+        dense=True, on_click=heard)
     content = ft.Column([
         ft.Text(t("q_all_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
         *[tile(q, key) for q, key in queries.EXTRA],
-        ft.Container(heard_row, padding=ft.Padding.symmetric(horizontal=16)),
+        heard_tile,
     ], tight=True, spacing=0, width=520)
     app.show_dialog(ft.AlertDialog(
         title=ft.Row([ft.Icon(ft.Icons.QUESTION_ANSWER_OUTLINED), ft.Text(t("q_all_title", call=call))], spacing=10),

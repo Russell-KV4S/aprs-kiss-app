@@ -323,7 +323,8 @@ class AdditionalQueriesDialogTest(unittest.TestCase):
         from aprs_kiss_app.i18n import TEXTS
         from aprs_kiss_app.views.base import wrapped_menu
 
-        self.assertEqual([q for q, _key in queries.EXTRA], ["?APRSO", "?APRSM"])
+        self.assertEqual([q for q, _key in queries.EXTRA], ["?APRST", "?APRSO", "?APRSM"])
+        self.assertEqual([q for _key, _icon, q in query_ui.MENU], ["?APRSP", "?APRSS", "?APRSD"])
         sent, shown, popped = [], [], []
 
         class Engine:
@@ -355,13 +356,14 @@ class AdditionalQueriesDialogTest(unittest.TestCase):
         query_ui.open_queries(App(), "N1CALL-9", via="radio", path=["DIGI1"])
         controls = shown[0].content.controls
         tiles = [c for c in controls if isinstance(c, ft.ListTile)]
-        self.assertEqual([t.subtitle.value for t in tiles], ["?APRSO", "?APRSM"])
-        tiles[1].on_click(None)
+        self.assertEqual([t.subtitle.value for t in tiles], ["?APRST", "?APRSO", "?APRSM", "?APRSH CALLSIGN"])
+        tiles[2].on_click(None)
         self.assertEqual(sent, [("N1CALL-9", "?APRSM", "radio", ["DIGI1"])])
         self.assertEqual(popped, [True])  # closed, as the menu closes
-        row = controls[-1].content
-        row.controls[2].value = "w1aw"
-        row.controls[3].on_click(None)
+        heard = tiles[-1]  # a tile as the others: the callsign field its title, the same arrow at its end
+        self.assertEqual(heard.trailing.icon, tiles[0].trailing.icon)
+        heard.title.content.value = "w1aw"
+        heard.on_click(None)
         self.assertEqual(sent[-1][1], "?APRSH W1AW")
         self.assertEqual(len(popped), 2)
 
