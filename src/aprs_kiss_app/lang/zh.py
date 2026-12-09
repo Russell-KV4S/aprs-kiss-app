@@ -514,7 +514,7 @@ TEXTS = {
     'q_d': "询问它直接收到谁",
     'q_t': "询问我的数据包经过哪条路线",
     'q_asked': "已询问 {call}；答复会出现在消息中（位置会显示在地图上）",
-    'q_answered': "{call} 询问了 {query}——已答复",
+    'q_answered': "{call} 询问了 {query}——已答复", 'msg_cancel_pending': "取消待发（{n}）", 'msg_cancel_pending_tip': "停止重发我发给该电台但尚未被确认的消息", 'msg_cancelled_n': "已取消发给 {call} 的 {n} 条待发消息", 'msg_cancelled_one': "已取消发给 {call} 的消息", 'state_cancelled': "已取消——不再重发", 'msg_actions': "消息操作", 'msg_resend': "重新发送", 'msg_resent': "已重新发送给 {call}", 'msg_edit': "编辑", 'msg_cancel_one': "取消发送", 'msg_not_acked': "未确认",
     'answer_queries': "答复 APRS 查询（?APRS?、?APRSP …）；通过无线电仅在发射开启时",
     'watch_title': "高亮呼号的提醒",
     'watch_on_air': "当其开始播出时（沉默一小时后）",

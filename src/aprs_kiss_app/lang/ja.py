@@ -514,7 +514,7 @@ TEXTS = {
     'q_d': "直接受信している局を問い合わせ",
     'q_t': "自分のパケットの経路を問い合わせ",
     'q_asked': "{call} に問い合わせました。応答はメッセージに届きます（位置は地図に）",
-    'q_answered': "{call} が {query} を問い合わせ – 応答しました",
+    'q_answered': "{call} が {query} を問い合わせ – 応答しました", 'msg_cancel_pending': "保留中を取り消す（{n}）", 'msg_cancel_pending_tip': "この局宛てでまだ確認応答のない私のメッセージの再送をやめる", 'msg_cancelled_n': "{call} 宛ての保留中メッセージ {n} 件を取り消しました", 'msg_cancelled_one': "{call} 宛てのメッセージを取り消しました", 'state_cancelled': "取り消し – 再送しません", 'msg_actions': "メッセージの操作", 'msg_resend': "再送信", 'msg_resent': "{call} に再送信しました", 'msg_edit': "編集", 'msg_cancel_one': "送信を取り消す", 'msg_not_acked': "確認応答なし",
     'answer_queries': "APRS の問い合わせに応答する（?APRS?、?APRSP …）。無線では送信中のみ",
     'watch_title': "強調表示したコールサインの通知",
     'watch_on_air': "オンエアしたとき（1 時間の沈黙の後）",

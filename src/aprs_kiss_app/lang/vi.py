@@ -514,7 +514,7 @@ TEXTS = {
     'q_d': "Hỏi nó nghe trực tiếp những ai",
     'q_t': "Hỏi gói của tôi đến theo đường nào",
     'q_asked': "Đã hỏi {call}; câu trả lời đến Tin nhắn (vị trí lên bản đồ)",
-    'q_answered': "{call} đã hỏi {query} – đã trả lời",
+    'q_answered': "{call} đã hỏi {query} – đã trả lời", 'msg_cancel_pending': "Hủy tin đang chờ ({n})", 'msg_cancel_pending_tip': "Ngừng lặp lại các tin nhắn của tôi gửi trạm này chưa được xác nhận", 'msg_cancelled_n': "Đã hủy {n} tin đang chờ gửi {call}", 'msg_cancelled_one': "Đã hủy tin nhắn gửi {call}", 'state_cancelled': "Đã hủy – không lặp lại nữa", 'msg_actions': "Thao tác với tin nhắn", 'msg_resend': "Phát lại", 'msg_resent': "Đã gửi lại cho {call}", 'msg_edit': "Sửa", 'msg_cancel_one': "Hủy gửi", 'msg_not_acked': "Chưa được xác nhận",
     'answer_queries': "Trả lời truy vấn APRS (?APRS?, ?APRSP …); qua vô tuyến chỉ khi đang bật phát",
     'watch_title': "Cảnh báo về các hô hiệu được đánh dấu",
     'watch_on_air': "Khi một đài lên sóng (sau một giờ im lặng)",

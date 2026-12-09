@@ -313,7 +313,8 @@ class Engine:
         self.station.on_heard = self._station_heard
         self.station.ascii_messages = conf.message_ascii
         self.station.retry_delays = conf.retry_delays()
-        self.station.on_acked = lambda m: self._emit("acked", {"to": m.to, "msg_id": m.msg_id})
+        self.station.on_acked = self._message_acked
+        self.station.on_failed = self._message_failed
         self._build_bbs()
         self._build_gps()
         self.takgate: takgate.TakGateway | None = None
@@ -2153,6 +2154,62 @@ class Engine:
     def message_state(self, msg_no: str | None) -> str | None:
         msg = self.station.outgoing.get(str(msg_no)) if msg_no else None
         return msg.shown_state if msg else None
+
+    def pending_count(self, call: str) -> int:
+        """How many of our messages to this station are still repeated, waiting for an ack."""
+        return len(self.station.pending(call))
+
+    def cancel_pending(self, call: str) -> int:
+        """Stop repeating all our messages to this station (Messages › Cancel pending); how many."""
+        return self.station.cancel_pending(call)
+
+    def cancel_message(self, msg_no: str | None) -> bool:
+        """Stop repeating one of our messages; True when it was still pending."""
+        return bool(msg_no) and self.station.cancel(str(msg_no))
+
+    async def resend_message(self, item: dict[str, Any]) -> dict[str, Any]:
+        """Re-TX one of our messages: with its own message number, the same way it went, repeated until
+        acknowledged. A station that got it before (only its ack was lost) sees a duplicate and acknowledges it
+        again. A message sent without a number (a query) simply goes once more."""
+        if item.get("direction") != "out":
+            raise ValueError("Only our own messages are sent again")
+        self._not_in_bbs_mode()
+        via = item.get("via") if item.get("via") in STATION_VIA else "both"
+        msg_no = str(item.get("msg_no") or "")
+        if not msg_no or msg_no.startswith("noack"):
+            return await self.send_aprs_message(item["to"], item["text"], via=via)
+        msg = await self.station.resend(msg_no, item["to"], item["text"], via=via)
+        if item.pop("failed", None):
+            self._schedule_save()
+        self._emit("update", {})
+        return msg.as_dict()
+
+    def _sent_item(self, msg_id: str, to: str) -> dict[str, Any] | None:
+        """Our saved message (in self.messages) with this number to this station, the latest one."""
+        return next((m for m in reversed(self.messages) if m["direction"] == "out" and str(m.get("msg_no")) == msg_id
+                     and m["to"].upper() == to.upper()), None)
+
+    def _message_acked(self, msg) -> None:
+        item = self._sent_item(msg.msg_id, msg.to)
+        if item is not None and item.pop("failed", None):  # it got there after all
+            self._schedule_save()
+        self._emit("acked", {"to": msg.to, "msg_id": msg.msg_id})
+
+    def _message_failed(self, msg) -> None:
+        """Never acknowledged, the retries used up: marked on the saved message, so it stays highlighted (with
+        Re-TX at hand) after a restart too."""
+        item = self._sent_item(msg.msg_id, msg.to)
+        if item is not None:
+            item["failed"] = True
+            self._schedule_save()
+        self._emit("update", {})
+
+    def message_failed(self, item: dict[str, Any]) -> bool:
+        """Our message never acknowledged: failed now, or saved as failed before a restart."""
+        if item.get("direction") != "out":
+            return False
+        state = self.message_state(item.get("msg_no"))
+        return state == "failed" or (state is None and bool(item.get("failed")))
 
     def message_info(self, msg_no: str | None) -> dict[str, Any] | None:
         """Our message's delivery: its state, tries and the digipeater that repeated it."""

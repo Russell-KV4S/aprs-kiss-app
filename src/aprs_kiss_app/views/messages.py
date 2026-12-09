@@ -31,6 +31,7 @@ STATE_ICONS = {
     "acked": (ft.Icons.DONE_ALL, ft.Colors.GREEN),
     "rejected": (ft.Icons.BLOCK, ft.Colors.RED),
     "failed": (ft.Icons.ERROR_OUTLINE, ft.Colors.RED),
+    "cancelled": (ft.Icons.CANCEL_SCHEDULE_SEND, ft.Colors.ON_SURFACE_VARIANT),  # its retries stopped by the user
 }
 # the colour of a conversation's circle, chosen by its letter (white letter on each)
 AVATAR_COLORS = (ft.Colors.RED_700, ft.Colors.INDIGO_500, ft.Colors.GREEN_700, ft.Colors.PURPLE_600,
@@ -83,6 +84,10 @@ class MessagesView(View):
                              overflow=ft.TextOverflow.ELLIPSIS)
         self.on_map = ft.IconButton(ft.Icons.MAP_OUTLINED, tooltip=self.t("show_on_map"), on_click=self._show_on_map,
                                     visible=False)
+        # our messages to this station still repeated, waiting for an ack: stop them all at once
+        self.cancel_pending = ft.OutlinedButton(icon=ft.Icons.CANCEL_SCHEDULE_SEND, visible=False,
+                                                tooltip=self.t("msg_cancel_pending_tip"),
+                                                on_click=lambda _e: self._cancel_pending())
         # Winlink (WLNK-1): log in, then the commands as buttons; L, /EX, P and ? go at once, the others are put
         # into the text for the number or address
         self.wl_state = ft.Text(size=12, color=ft.Colors.ON_SURFACE_VARIANT)
@@ -127,7 +132,7 @@ class MessagesView(View):
         self.right = right = ft.Column(
             [
                 ft.Row([self.back, ft.Column([self.title, self.where], spacing=0, tight=True, expand=True),
-                        self.on_map], spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                        self.cancel_pending, self.on_map], spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 self.wl_bar,
                 ft.Container(ft.SelectionArea(self.thread), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
@@ -297,8 +302,8 @@ class MessagesView(View):
         if getattr(self.engine, "_loaded", False) and self.unread.keys() - groups.keys():  # conversations gone
             self.unread = {c: n for c, n in self.unread.items() if c in groups}
             self._save_unread()
-        states = tuple(self.engine.message_state(m.get("msg_no")) for m in self.engine.messages
-                       if m["direction"] == "out")
+        states = tuple((self.engine.message_state(m.get("msg_no")), bool(m.get("failed")))
+                       for m in self.engine.messages if m["direction"] == "out")
         signature = (len(self.engine.messages), self.selected, states, tuple(sorted(self.unread.items())), self.only_unread, self._needle(),
                      self.engine.aprsis is not None, self.engine.config.beacon_is)
         if signature == self._signature:
@@ -325,6 +330,9 @@ class MessagesView(View):
             self.conversations.controls = [ft.Text(self.t("no_messages"), color=ft.Colors.ON_SURFACE_VARIANT)]
         self._where()
         self._wl_show()
+        waiting = self.engine.pending_count(self.selected) if self.selected else 0
+        self.cancel_pending.visible = waiting > 0
+        self.cancel_pending.content = self.t("msg_cancel_pending", n=waiting)
         if self.selected:
             self.title.value = self.selected
             self.thread.controls = with_days(self.t, groups.get(self.selected, []), self._bubble)
@@ -433,6 +441,8 @@ class MessagesView(View):
                              weight=ft.FontWeight.W_600 if unread else None,
                              color=None if unread else ft.Colors.ON_SURFACE_VARIANT),
             trailing=ft.Row([
+                *([ft.Icon(ft.Icons.ERROR_OUTLINE, size=16, color=ft.Colors.ERROR, tooltip=self.t("msg_not_acked"))]
+                  if any(self.engine.message_failed(m) for m in msgs) else []),
                 ft.Text(clock(last["time"]), size=11, color=ft.Colors.ON_SURFACE_VARIANT),
                 ft.PopupMenuButton(icon=ft.Icons.MORE_VERT, tooltip=self.t("more"), items=[
                     ft.PopupMenuItem(self.t("conv_delete"), icon=ft.Icons.DELETE_OUTLINE,
@@ -496,9 +506,12 @@ class MessagesView(View):
         if m.get("via"):
             meta.append(ft.Text(self.t(f"via_{m['via']}") if m["via"] in ("radio", "internet", "both") else m["via"],
                                 size=11, color=ft.Colors.ON_SURFACE_VARIANT))
+        failed = self.engine.message_failed(m)
         if out:
             info = self.engine.message_info(m.get("msg_no"))
             state = info["shown"] if info else self.engine.message_state(m.get("msg_no"))
+            if state is None and failed:  # saved as failed before a restart
+                state = "failed"
             if state in STATE_ICONS:
                 icon, color = STATE_ICONS[state]
                 tip = self.t(f"state_{state}")
@@ -515,12 +528,22 @@ class MessagesView(View):
         mentioned = self._mentioned(m)
         if mentioned:
             meta.append(mentioned)
+        meta.append(self._message_menu(m, out))
+        lines: list[ft.Control] = [message_text(self.app, m["text"]),
+                                   ft.Row(meta, spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)]
+        if failed:  # never acknowledged: said in red, Re-TX right there (the same message number again)
+            lines.append(ft.Row([
+                ft.Icon(ft.Icons.ERROR_OUTLINE, size=14, color=ft.Colors.ERROR),
+                ft.Text(self.t("msg_not_acked"), size=12, color=ft.Colors.ERROR, expand=True),
+                ft.TextButton(self.t("msg_resend"), icon=ft.Icons.REPLAY,
+                              style=ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=8)),
+                              on_click=lambda _e: self.app.page.run_task(self._resend, m))],
+                spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER))
         bubble = ft.Container(
-            ft.Column([message_text(self.app, m["text"]),
-                       ft.Row(meta, spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)],
-                      spacing=2, tight=True),
+            ft.Column(lines, spacing=2, tight=True),
             padding=ft.Padding.symmetric(horizontal=12, vertical=8),
             border_radius=12,
+            border=ft.Border.all(2, ft.Colors.ERROR) if failed else None,
             bgcolor=ft.Colors.PRIMARY_CONTAINER if out else ft.Colors.SURFACE_CONTAINER_HIGH,
             # as wide as the text, at most the row: a long message wraps instead of running off the screen
             expand=True, expand_loose=True,
@@ -556,6 +579,54 @@ class MessagesView(View):
         return ft.PopupMenuButton(
             content=ft.Icon(ft.Icons.PERSON_PIN_CIRCLE_OUTLINED, size=16, color=ft.Colors.PRIMARY),
             tooltip=self.t("msg_mentioned"), items=items, padding=0, width=24, height=24)
+
+    def _message_menu(self, m: dict, out: bool) -> ft.Control:
+        """A message's own actions: re-TX (ours), edit (its text into the message being written), cancel sending
+        (ours, while it is still repeated)."""
+        items = []
+        if out:
+            items.append(ft.PopupMenuItem(self.t("msg_resend"), icon=ft.Icons.REPLAY,
+                                          on_click=lambda _e: self.app.page.run_task(self._resend, m)))
+        items.append(ft.PopupMenuItem(self.t("msg_edit"), icon=ft.Icons.EDIT_NOTE, on_click=lambda _e: self._edit(m)))
+        info = self.engine.message_info(m.get("msg_no")) if out else None
+        if info and info["state"] == "pending":
+            items.append(ft.PopupMenuItem(self.t("msg_cancel_one"), icon=ft.Icons.CANCEL_SCHEDULE_SEND,
+                                          on_click=lambda _e: self._cancel_one(m)))
+        return ft.PopupMenuButton(
+            content=ft.Icon(ft.Icons.MORE_HORIZ, size=16, color=ft.Colors.ON_SURFACE_VARIANT),
+            tooltip=self.t("msg_actions"), items=items, padding=0, width=24, height=24)
+
+    async def _resend(self, m: dict) -> None:
+        """Re-TX: the same text again, as a new message (the old one stops repeating)."""
+        if await self.app.guard(self.engine.resend_message(m)):
+            self.app.toast(self.t("msg_resent", call=m["to"]))
+        self._signature = None
+        self.refresh()
+        self.app.update_shown()
+
+    def _edit(self, m: dict) -> None:
+        """A new message with this one's text, to change and send (to the conversation open)."""
+        self.text.value = m["text"]
+        self._count()
+        self.app.update_shown()
+        self.app.page.run_task(self.text.focus)
+
+    def _cancel_one(self, m: dict) -> None:
+        if self.engine.cancel_message(m.get("msg_no")):
+            self.app.toast(self.t("msg_cancelled_one", call=m["to"]))
+        self._signature = None
+        self.refresh()
+        self.app.update_shown()
+
+    def _cancel_pending(self) -> None:
+        """Cancel pending: all our messages to this station stop repeating."""
+        if not self.selected:
+            return
+        n = self.engine.cancel_pending(self.selected)
+        self.app.toast(self.t("msg_cancelled_n", n=n, call=self.selected))
+        self._signature = None
+        self.refresh()
+        self.app.update_shown()
 
     # ─── actions ──────────────────────────────────────────────────────────
 
