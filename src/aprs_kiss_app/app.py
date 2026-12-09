@@ -2483,6 +2483,10 @@ class App:
             more += [ft.PopupMenuItem(self.t(key), icon=icon, on_click=lambda _e, q=q: self.page.run_task(ask, q))
                      for key, icon, q in (("q_p", ft.Icons.MY_LOCATION, "?APRSP"), ("q_s", ft.Icons.INFO_OUTLINE, "?APRSS"),
                                           ("q_d", ft.Icons.CELL_TOWER, "?APRSD"), ("q_t", ft.Icons.MULTIPLE_STOP, "?APRST"))]
+            # the rest of the standard queries (heard stations, objects, messages waiting, version…) in a dialog
+            from .query_ui import open_queries  # noqa: PLC0415
+            more.append(ft.PopupMenuItem(self.t("q_all"), icon=ft.Icons.QUESTION_ANSWER_OUTLINED,
+                                         on_click=lambda _e: open_queries(self, call)))
         books = callbook_links(call)
         if books:  # the operator in the public callbooks (without its SSID or /P), the station on aprs.fi
             more.append(ft.PopupMenuItem())  # a divider

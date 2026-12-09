@@ -45,8 +45,11 @@ def open_network(app, seconds: int = netanalysis.PERIODS[0]) -> None:
         async def go(query: str) -> None:
             if await app.guard(engine.send_aprs_message(row["call"], query, via="radio", path=path)):
                 app.toast(t("q_asked", call=row["call"]), seconds=6)
-        return [ft.PopupMenuItem(t(key), icon=icon, on_click=lambda _e, q=q: app.page.run_task(go, q))
-                for key, icon, q in QUERIES]
+        from ..query_ui import open_queries  # noqa: PLC0415
+        return [*[ft.PopupMenuItem(t(key), icon=icon, on_click=lambda _e, q=q: app.page.run_task(go, q))
+                  for key, icon, q in QUERIES],
+                ft.PopupMenuItem(t("q_all"), icon=ft.Icons.QUESTION_ANSWER_OUTLINED,
+                                 on_click=lambda _e: open_queries(app, row["call"], via="radio", path=path))]
 
     def row_tile(row: dict) -> ft.Control:
         cat = row["category"]

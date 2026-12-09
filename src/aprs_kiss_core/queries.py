@@ -25,6 +25,22 @@ GENERAL = ("?APRS?", "?IGATE?", "?WX?")
 DIRECTED = {"?APRSP": "position", "?APRSS": "status", "?APRSD": "direct", "?APRST": "trace", "?PING?": "trace"}
 # what the app can ask one station, in the order of its menu
 ASK = ("?APRSP", "?APRSS", "?APRSD", "?APRST")
+# all the standard directed queries (SA7SKY's "APRS Queries" list, its Standard part), as (query, text key), in
+# the order of the "All queries" dialog. Not every station answers every one: APRSIS32 most, UI-View and radios
+# fewer. ?APRSV and ?ABOUT are the same as ?VER, ?PING? the same as ?APRST. "?APRSH <call>" (did it hear that
+# callsign?) takes a callsign: HEARD_CALL. ?WX? goes to everybody around (GENERAL), !PROGRAM.EXE (UI-View's
+# remote start of a program) is a command, not a query: neither is here.
+STANDARD = (
+    ("?APRS?", "q_all_list"), ("?APRSP", "q_p"), ("?APRSS", "q_s"), ("?APRSD", "q_d"), ("?APRSL", "q_l"),
+    ("?APRSH", "q_h"), ("?APRST", "q_t"), ("?APRSO", "q_o"), ("?APRSM", "q_m"), ("?DX", "q_dx"),
+    ("?IGATE", "q_ig"), ("?VER", "q_ver"), ("?CPU", "q_cpu"),
+)
+HEARD_CALL = "?APRSH"
+
+
+def heard_call(call: str) -> str:
+    """The query "did it hear this callsign?": "?APRSH N0CALL-9" (the callsign as typed, in capitals)."""
+    return f"{HEARD_CALL} {call.strip().upper()}"
 
 PER_ASKER_SECONDS = 300  # the same question from the same station: answered once in this time
 MAX_ANSWERS = 6  # answers in ten minutes, altogether

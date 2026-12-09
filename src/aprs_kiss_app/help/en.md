@@ -212,8 +212,14 @@ they survive a restart.
 
 **APRS queries**: in a station's details under *More* ask it for its position (?APRSP), its status (?APRSS), whom it
 hears directly (?APRSD) or by which route your packet reaches it (?APRST); the answer comes to Messages, a position
-to the map. The megaphone button above the list asks everyone around by radio: *Stations around* (?APRS? – they
-send their positions) and *iGates around* (?IGATE?) – at most once in 5 minutes. The app answers others' queries
+to the map. *All queries…* there (and in the *Network analysis*, by radio over the way back) has the rest of the standard
+ones, each with what it asks: which queries it answers (?APRS?), stations it heard nearby (?APRSL) or with packet
+counts (?APRSH), whether it heard a callsign – yours, or one you type (?APRSH CALL), its objects sent again (?APRSO),
+messages waiting there for you (?APRSM), its farthest station in the last hour (?DX), its iGate activity (?IGATE),
+its software and version (?VER, also known as ?APRSV and ?ABOUT) and its CPU load (?CPU). Not every station answers
+every query: APRSIS32 answers most, UI-View and radios fewer. The megaphone button above the list asks everyone around
+by radio: *Stations around* (?APRS? – they send their positions), *iGates around* (?IGATE?) and *Weather stations
+around* (?WX?) – each at most once in 5 minutes. The app answers others' queries
 itself (can be switched off in *Settings › Station*), after a random wait and only so often, so it never floods the
 channel.
 

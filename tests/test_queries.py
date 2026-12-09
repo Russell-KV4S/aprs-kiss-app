@@ -28,6 +28,19 @@ class QueryTextTest(unittest.TestCase):
         self.assertIsNone(queries.directed("is ?APRSP a thing"))
         self.assertIsNone(queries.directed("hello"))
 
+    def test_standard(self):
+        codes = [q for q, _key in queries.STANDARD]
+        self.assertEqual(len(codes), len(set(codes)))
+        for q in ("?APRS?", "?APRSP", "?APRSS", "?APRSD", "?APRSL", "?APRSH", "?APRST", "?APRSO", "?APRSM",
+                  "?DX", "?IGATE", "?VER", "?CPU"):
+            self.assertIn(q, codes)
+        self.assertEqual(queries.heard_call(" n0call-9 "), "?APRSH N0CALL-9")
+        from aprs_kiss_app.i18n import TEXTS  # every language has a line for every query
+        keys = [key for _q, key in queries.STANDARD] + ["q_all", "q_all_title", "q_all_hint", "q_hc", "q_send",
+                                                         "q_asked_code", "q_wx"]
+        for lang, texts in TEXTS.items():
+            self.assertEqual([k for k in keys if not texts.get(k)], [], lang)
+
     def test_footprint(self):
         self.assertTrue(queries.inside(None, None))
         self.assertTrue(queries.inside((49.7, 13.1, 10.0), (49.72, 13.12)))
@@ -207,8 +220,9 @@ class EngineQueryTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(self.infos, [])  # no iGate here
 
     async def test_send_query(self):
+        await self.engine.send_query("?WX?")  # weather stations around
         await self.engine.send_query("?APRS?")
-        self.assertEqual(self.infos, [("?APRS?", True, False)])
+        self.assertEqual(self.infos, [("?WX?", True, False), ("?APRS?", True, False)])
         with self.assertRaises(ValueError):
             await self.engine.send_query("?APRS?")  # once in five minutes
         with self.assertRaises(ValueError):
