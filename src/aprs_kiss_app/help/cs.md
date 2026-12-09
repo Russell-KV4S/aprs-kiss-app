@@ -133,8 +133,10 @@ samostatně, ne jako tvoje stanice.
 - **Bez diakritiky**: rádia jako mnohé Kenwoody a Yaesu háčky a čárky zkomolí. *Nastavení › Stanice › Posílat zprávy
   bez diakritiky* pošle „Děkuji“ jako „Dekuji“ (i nástěnku, APRS Thursday a OTA).
 - **Skupiny zpráv**: čtou se i zprávy pro ALL, QST a CQ (a další skupiny nastavené v *Nastavení › Zprávy*), každá
-  skupina ve vlastní konverzaci, nad každou zprávou její odesílatel. Nikdy se nepotvrzují; zpráva, kterou skupině
-  pošleš, jde jednou, bez čísla zprávy.
+  skupina ve vlastní konverzaci pod svým jménem, označená ikonou skupiny; nad každou zprávou stojí její odesílatel –
+  klepnutím se otevře panel jeho stanice. Co napíšeš v konverzaci skupiny, jde celé skupině. Začít novou: **+** a
+  skupina pod *Nebo skupině*. Zprávy skupinám se nikdy nepotvrzují; zpráva, kterou skupině pošleš, jde jednou, bez
+  čísla zprávy.
 - **Rádiem / internetem**: dvě ikony u pole zprávy (ručka a zeměkoule), jedna nebo obě; volba se pamatuje.
 - **Poloha ve zprávě**: vlastní poloha nebo místo vybrané na mapě, jako souřadnice nebo lokátor. Poloha napsaná ve
   zprávě se otevře na mapě. Stanice zmíněné v textu nabídne malé tlačítko u zprávy.

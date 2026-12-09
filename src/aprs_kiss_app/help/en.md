@@ -137,8 +137,10 @@ aprs.fi show it on its own, not as your station.
 - **Without accents**: radios like many Kenwoods and Yaesus garble accented letters. *Settings › Station › Send
   messages without accents* sends "Děkuji" as "Dekuji" (bulletins, APRS Thursday and OTA too).
 - **Message groups**: messages to ALL, QST and CQ (and other groups set in *Settings › Messaging*) are read too, each
-  group in its own conversation, with the sender over every message. They are never acknowledged; a message you send to
-  a group goes once, without a message number.
+  group in its own conversation under the group's name, marked with a group icon; the sender stands over every
+  message – a tap on it opens its station panel. Whatever you write in a group's conversation goes to the group. To
+  start one: **+** and a group under *Or to a group*. Group messages are never acknowledged; one you send to a group
+  goes once, without a message number.
 - **By radio / over the internet**: two icons by the message field (a handheld and a globe), one or both; remembered.
 - **A position in a message**: yours or a place picked on the map, as coordinates or a locator. A position written in
   a message opens on the map. Stations mentioned in the text are offered by a small button by the message.
