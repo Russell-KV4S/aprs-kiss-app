@@ -890,6 +890,9 @@ class App:
                                          tooltip=self.t("profile_pick"))
         self.tnc_dot = ft.Icon(ft.Icons.CIRCLE, size=12)
         self.tnc_text = ft.Text(size=13)
+        # a computer and the Raspberry Pi's web: the time (hours:minutes) before the lamps; a phone shows its own
+        self.clock = ft.Text(units.current.time_text(), size=18, weight=ft.FontWeight.BOLD,
+                             visible=not self.compact)
         self.is_dot = ft.Icon(ft.Icons.CIRCLE, size=12)
         self.is_box = ft.Row([self.is_dot, ft.Text("APRS-IS", size=13)], spacing=4, tight=True)
         self.gps_dot = ft.Icon(ft.Icons.CIRCLE, size=12)
@@ -948,6 +951,7 @@ class App:
                     self.menu_btn,
                     self.callsign_btn,
                     ft.Container(expand=True),  # all the lamps on the right
+                    self.clock,
                     self.lamps["tnc"], self.lamps["is"], self.lamps["gps"],
                     self.sos_chip,
                     self.update_btn,
@@ -1269,6 +1273,17 @@ class App:
         except RuntimeError:  # not on the page (yet): the whole page then
             self.page.update()
 
+    def _tick_clock(self) -> None:
+        """The top bar's clock: redrawn only when the minute has changed."""
+        clock = getattr(self, "clock", None)
+        if clock is None or not clock.visible or self.screen_hidden():
+            return
+        now = units.current.time_text()
+        if clock.value != now:
+            clock.value = now
+            with contextlib.suppress(RuntimeError):  # not on the page (yet)
+                clock.update()
+
     async def _tick(self) -> None:
         """Ages, map markers skipped by the rate limit and the like; on "auto", a changed desktop theme."""
         n = 0
@@ -1280,6 +1295,7 @@ class App:
                         and not getattr(self, "_preview", None)):
                     await self.apply_theme()
                 self.refresh_now()
+                self._tick_clock()
                 if _DISK_LOW and _DISK_LOW[-1] > self._disk_told:  # the disk is nearly full: said once an hour
                     self._disk_told = _DISK_LOW[-1]
                     self.toast(self.t("disk_low", mb=diskguard.MIN_FREE_MB), error=True, seconds=15)
