@@ -25,7 +25,7 @@ The address is `http://<computer>:8765/api/v1`.
 
 | Call | What it does |
 |---|---|
-| `GET /status` | the app's version, the callsign, whether transmitting is on, how many objects |
+| `GET /status` | the app's version, the callsign, whether transmitting is on, how many objects, the TNC and APRS-IS, the counters |
 | `GET /objects` | all our objects |
 | `GET /objects/{name}` | one object |
 | `PUT /objects/{name}` | make it, or replace everything it says (`lat` and `lon` needed) |
@@ -90,6 +90,21 @@ nothing changed.
 
 Instead of plug-ins inside the app, a script of your own – in any language, on the same computer or a Raspberry Pi
 – reads what the app knows. It cannot crash the app, and reading never transmits.
+
+### The station's counters
+
+`GET /status` also says whether the TNC and APRS-IS are connected, how long the app has run (`uptime`, seconds)
+and what it has counted since it started – for a small display next to the radio, for example:
+
+```json
+"counters": {"heard": 412, "decoded": 301, "duplicates": 96, "decode_errors": 3, "own_repeated": 12,
+             "digipeated": 57, "sent": 40, "rf_to_is": 250, "is_to_rf": 2, "stations": 64}
+```
+
+`heard` is every frame from the radio: `decoded` (new), `duplicates` (heard again through another digipeater),
+`decode_errors` (unreadable) and `own_repeated` (our own frames repeated by a digipeater). `digipeated` is what
+our digipeater repeated, `sent` what we sent ourselves, `rf_to_is` and `is_to_rf` the iGate, `stations` the
+stations heard.
 
 ### How the stations reach us
 

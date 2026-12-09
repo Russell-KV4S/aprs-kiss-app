@@ -58,6 +58,21 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         status, spec = await self.call("GET", "/openapi.json", key=None)  # the description is open
         self.assertEqual((status, spec["openapi"]), (200, "3.1.0"))
 
+    async def test_status_counters(self):
+        stats = self.engine.station.stats
+        stats.update(received=7, duplicates=3, decode_errors=1, digipeated_own=2, sent=4)
+        self.engine.digipeated = 5
+        self.engine.igate_stats["rf_to_is"] = 6
+        status, body = await self.call("GET", "/status")
+        self.assertEqual(status, 200)
+        self.assertFalse(body["tnc_connected"])
+        self.assertFalse(body["aprsis_connected"])
+        self.assertGreaterEqual(body["uptime"], 0)
+        c = body["counters"]
+        self.assertEqual((c["heard"], c["decoded"], c["duplicates"], c["decode_errors"], c["own_repeated"]),
+                         (13, 7, 3, 1, 2))
+        self.assertEqual((c["digipeated"], c["sent"], c["rf_to_is"], c["is_to_rf"], c["stations"]), (5, 4, 6, 0, 0))
+
     async def test_life_of_an_object(self):
         status, body = await self.call("PUT", "/objects/OK0XYZ", {
             "lat": 49.75, "lon": 13.37, "comment": "Plzen", "frequency_mhz": 145.6, "tone_hz": 88.5,

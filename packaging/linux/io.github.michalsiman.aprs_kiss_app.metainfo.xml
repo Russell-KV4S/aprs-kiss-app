@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.6.2" date="2026-12-09" type="development">
+      <description>
+        <p>The REST API tells the station's counters and whether the TNC and APRS-IS are connected.</p>
+      </description>
+    </release>
     <release version="2.6.1" date="2026-12-09" type="development">
       <description>
         <p>Web addresses without https:// are links in messages; the welcome assistant fits a phone's screen in every step.</p>

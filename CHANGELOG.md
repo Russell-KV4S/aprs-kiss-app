@@ -4,6 +4,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.6.2 – 2026-12-09 (beta)
+
+- **The REST API tells the station's counters**: `GET /api/v1/status` now also says whether the TNC and APRS-IS
+  are connected, how long the app has run, and what it has counted since: frames heard, decoded, duplicates,
+  unreadable, digipeated, sent, the iGate's traffic and the stations heard. A script of your own can show them,
+  for example on a small e-paper display on the Raspberry Pi. See [the API guide](docs/API.md).
+
 ## 2.6.1 – 2026-12-09 (beta)
 
 - **Web addresses without https:// are links** (#70): an address with a known ending, such as `aprsota.org/…` from

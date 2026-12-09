@@ -25,7 +25,7 @@ Adresa je `http://<počítač>:8765/api/v1`.
 
 | Volání | Co dělá |
 |---|---|
-| `GET /status` | verze aplikace, značka, jestli je zapnuté vysílání, kolik je objektů |
+| `GET /status` | verze aplikace, značka, jestli je zapnuté vysílání, kolik je objektů, TNC a APRS-IS, počítadla |
 | `GET /objects` | všechny naše objekty |
 | `GET /objects/{jméno}` | jeden objekt |
 | `PUT /objects/{jméno}` | založí ho, nebo nahradí všechno, co říká (`lat` a `lon` jsou povinné) |
@@ -70,6 +70,21 @@ nezměnilo.
 
 Místo zásuvných modulů uvnitř aplikace si vlastní skript – v jakémkoli jazyce, na stejném počítači nebo na
 Raspberry Pi – přečte, co aplikace ví. Aplikaci nemůže shodit a čtení nikdy nic nevysílá.
+
+### Počítadla stanice
+
+`GET /status` řekne také, jestli je připojené TNC a APRS-IS, jak dlouho aplikace běží (`uptime`, v sekundách)
+a co od spuštění napočítala – třeba pro malý displej vedle rádia:
+
+```json
+"counters": {"heard": 412, "decoded": 301, "duplicates": 96, "decode_errors": 3, "own_repeated": 12,
+             "digipeated": 57, "sent": 40, "rf_to_is": 250, "is_to_rf": 2, "stations": 64}
+```
+
+`heard` jsou všechny rámce z rádia: `decoded` (nové), `duplicates` (znovu přes jiný digipeater),
+`decode_errors` (nečitelné) a `own_repeated` (naše vlastní, zopakované digipeaterem). `digipeated` je, co
+zopakoval náš digipeater, `sent` co jsme sami odeslali, `rf_to_is` a `is_to_rf` iGate, `stations` slyšené
+stanice.
 
 ### Kudy k nám stanice docházejí
 
