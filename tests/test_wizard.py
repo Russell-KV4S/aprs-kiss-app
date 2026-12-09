@@ -38,8 +38,25 @@ class HelpersTest(unittest.TestCase):
 
 def fake_app(mobile=False):
     t = i18n.Translator("en") if hasattr(i18n, "Translator") else None
-    return types.SimpleNamespace(t=t or (lambda key, **kw: key), mobile=mobile,
+    return types.SimpleNamespace(t=t or (lambda key, **kw: key), mobile=mobile, compact=mobile, dialog_fit_width=290.0,
                                  engine=types.SimpleNamespace(config=Config().validate()))
+
+
+class PhoneFitTest(unittest.TestCase):
+    """On a phone every step fits the screen, not only the first one that is shown when the dialog opens:
+    step 3's checkbox texts ran off the right edge."""
+
+    def test_later_steps_fit(self):
+        w = wizard.Wizard(fake_app(mobile=True))
+        for step in (1, 2, 3, 2, 3):  # back and forth: a step fitted once keeps its wrapped labels
+            w.step = step
+            w._render()
+        page = w.body.controls[0]
+        rows = [c for c in page.controls if isinstance(c, wizard.ft.Row)
+                and any(x is w.use_is or x is w.use_tnc for x in c.controls)]
+        self.assertEqual(len(rows), 2)  # both boxes now sit in a row with a text that wraps
+        self.assertIsNone(w.use_is.label)
+        self.assertLessEqual(w.licence.width, 290.0)
 
 
 class ConfigTest(unittest.TestCase):
