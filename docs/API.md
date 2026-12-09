@@ -93,8 +93,9 @@ Instead of plug-ins inside the app, a script of your own – in any language, on
 
 ### The station's counters
 
-`GET /status` also says whether the TNC and APRS-IS are connected, how long the app has run (`uptime`, seconds)
-and what it has counted since it started – for a small display next to the radio, for example:
+`GET /status` also says whether the TNC and APRS-IS are connected, how long the app has run (`uptime`, seconds),
+how long ago the TNC sent its last frame (`tnc_last_frame`, seconds, `null` never: a port that opens but stays
+silent is not the TNC) and for how long it has been connected (`tnc_connected_for`), and what it has counted since it started – for a small display next to the radio, for example:
 
 ```json
 "counters": {"heard": 412, "decoded": 301, "duplicates": 96, "decode_errors": 3, "own_repeated": 12,

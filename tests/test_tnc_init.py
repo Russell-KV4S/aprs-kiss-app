@@ -66,3 +66,29 @@ class TncInitTest(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FindSerialTest(unittest.TestCase):
+    def setUp(self):
+        from aprs_kiss_core import connection
+        self.c = connection
+        p = mock.patch.object(connection.sys, "platform", "linux")
+        p.start(); self.addCleanup(p.stop)
+
+    def test_kept_when_there_or_not_usb(self):
+        with mock.patch.object(self.c.os.path, "exists", return_value=True):
+            self.assertEqual(self.c.find_serial("/dev/ttyACM0"), "/dev/ttyACM0")
+        with mock.patch.object(self.c.os.path, "exists", return_value=False), \
+                mock.patch.object(self.c.glob, "glob", return_value=["/dev/serial/by-id/usb-X-if00"]):
+            self.assertEqual(self.c.find_serial("/dev/ttyAMA0"), "/dev/ttyAMA0")  # not a USB port: no guessing
+
+    def test_the_only_usb_port_when_gone(self):
+        with mock.patch.object(self.c.os.path, "exists", return_value=False), \
+                mock.patch.object(self.c.glob, "glob", return_value=["/dev/serial/by-id/usb-X-if00"]):
+            self.assertEqual(self.c.find_serial("/dev/ttyACM0"), "/dev/serial/by-id/usb-X-if00")
+            self.assertEqual(self.c.find_serial("/dev/serial/by-id/usb-Y-if00"), "/dev/serial/by-id/usb-X-if00")
+
+    def test_no_guess_with_two(self):
+        with mock.patch.object(self.c.os.path, "exists", return_value=False), \
+                mock.patch.object(self.c.glob, "glob", return_value=["/dev/serial/by-id/a", "/dev/serial/by-id/b"]):
+            self.assertEqual(self.c.find_serial("/dev/ttyUSB0"), "/dev/ttyUSB0")

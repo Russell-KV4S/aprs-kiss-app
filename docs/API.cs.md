@@ -73,8 +73,9 @@ Raspberry Pi – přečte, co aplikace ví. Aplikaci nemůže shodit a čtení n
 
 ### Počítadla stanice
 
-`GET /status` řekne také, jestli je připojené TNC a APRS-IS, jak dlouho aplikace běží (`uptime`, v sekundách)
-a co od spuštění napočítala – třeba pro malý displej vedle rádia:
+`GET /status` řekne také, jestli je připojené TNC a APRS-IS, jak dlouho aplikace běží (`uptime`, v sekundách),
+před kolika sekundami poslalo TNC poslední rámec (`tnc_last_frame`, `null` = nikdy: port, který se otevře, ale
+mlčí, TNC není) a jak dlouho je připojené (`tnc_connected_for`), a co od spuštění napočítala – třeba pro malý displej vedle rádia:
 
 ```json
 "counters": {"heard": 412, "decoded": 301, "duplicates": 96, "decode_errors": 3, "own_repeated": 12,

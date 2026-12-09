@@ -67,6 +67,12 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(status, 200)
         self.assertFalse(body["tnc_connected"])
         self.assertFalse(body["aprsis_connected"])
+        self.assertIsNone(body["tnc_connected_for"])
+        self.assertIsNone(body["tnc_last_frame"])
+        import time
+        self.engine.connection.last_frame_at = time.time() - 30
+        _, body2 = await self.call("GET", "/status")
+        self.assertAlmostEqual(body2["tnc_last_frame"], 30, delta=2)
         self.assertGreaterEqual(body["uptime"], 0)
         c = body["counters"]
         self.assertEqual((c["heard"], c["decoded"], c["duplicates"], c["decode_errors"], c["own_repeated"]),

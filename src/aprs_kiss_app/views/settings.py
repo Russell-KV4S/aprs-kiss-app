@@ -62,6 +62,8 @@ def serial_ports() -> list[tuple[str, str]]:
         for p in list_ports.comports():
             if sys.platform.startswith("linux") and p.device.startswith("/dev/ttyS") and p.hwid in ("n/a", "", None):
                 continue  # ttyS0…ttyS31: names the kernel keeps, with no port behind (the radio is ttyUSB/ttyACM)
+            if p.device == "/dev/ttyAMA10":
+                continue  # the Raspberry Pi 5's debug connector (between the HDMI sockets), never a TNC
             if not any(_same_port(d, p.device) for d, _ in ports):
                 # Windows repeats the port in the description: "USB-SERIAL CH340 (COM5)"
                 desc = (p.description or "").replace(f"({p.device})", "").strip()

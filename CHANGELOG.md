@@ -4,6 +4,19 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.8.0 – 2026-12-09
+
+Stable version:
+
+- **A USB TNC is found again in another socket** (Linux, Raspberry Pi): when the saved USB serial port is gone and
+  exactly one USB serial port is there, the app opens that one. With two or more (a GPS, a radio's CAT port) it
+  does not guess and says the saved one is missing.
+- **Raspberry Pi 5: its debug connector is no longer offered as a TNC port** (`/dev/ttyAMA10`). With the TNC
+  unplugged it was the only port in the list; chosen, it opened without error and the TNC looked connected
+  while nothing came in.
+- **REST API**: `GET /api/v1/status` also says how long ago the TNC sent its last frame (`tnc_last_frame`) and
+  how long it has been connected (`tnc_connected_for`), so a display can tell a silent port from a working TNC.
+
 ## 2.7.0 – 2026-12-09
 
 Stable version with the betas 2.6.1–2.6.2 below, and:
