@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.9.0" date="2026-12-09" type="stable">
+      <description>
+        <p>Raspberry Pi: a USB TNC that drops off after transmitting comes back by itself (USB reset, then a restart); restart the Pi from the web; the time in the top bar.</p>
+      </description>
+    </release>
     <release version="2.8.0" date="2026-12-09" type="stable">
       <description>
         <p>A USB TNC is found again in another socket; the Raspberry Pi 5's debug connector is no longer offered as a TNC port; the REST API tells when the TNC sent its last frame.</p>

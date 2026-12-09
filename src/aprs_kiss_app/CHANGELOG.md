@@ -4,6 +4,20 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.9.0 – 2026-12-09
+
+Stable version:
+
+- **Raspberry Pi: a USB TNC that drops off after transmitting comes back by itself** (Settings › TNC, a serial or
+  USB TNC on a Pi: *Recover the TNC after a USB dropout*). RF in the USB cable can knock the TNC off USB until
+  the Pi restarts. 30 s after it is gone the Pi's USB controllers are reset; if it is still gone a minute later,
+  the Pi restarts – at most once in 30 minutes, and only after the TNC has worked since the app started.
+  See [the Raspberry Pi guide](docs/RASPBERRY.md).
+- **Restart the Raspberry Pi now** (same place): from anywhere over the web, asked first.
+- **The time in the top bar** (hours:minutes) before the TNC lamp, on a computer and the Raspberry Pi's web.
+- The Raspberry Pi installer lets the app's user run exactly the USB reset and `systemctl reboot` as root
+  (`/etc/sudoers.d/aprs-kiss`); run it again on an existing install.
+
 ## 2.8.0 – 2026-12-09
 
 Stable version:

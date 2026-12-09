@@ -99,6 +99,19 @@ a `sudo systemctl restart aprs-kiss`. Režim zadaný takhle uložené nastavení
 
 Spusť znovu instalační příkaz z kroku 4. Nastavení, zprávy i heslo zůstanou.
 
+## USB TNC, které po vysílání odpadne
+
+Vf z antény se může dostat do USB kabelu a shodit TNC z USB; to pak zůstane pryč, dokud se Pi nerestartuje.
+Nejvíc pomůže kratší kabel, ferity na obou koncích a anténa dál. Kromě toho má Nastavení › TNC (sériové nebo USB
+TNC, jen na Pi) volbu **Obnovit TNC po výpadku USB**: 30 s poté, co TNC zmizí, se resetují USB řadiče Pi; když
+ani o minutu později není zpět, Pi se restartuje – nejvýš jednou za 30 minut a jen když TNC od spuštění aplikace
+už fungovalo (prostě odpojené TNC Pi pořád dokola nerestartuje). **Restartovat Raspberry Pi teď** na stejném
+místě ho restartuje odkudkoli, přes web.
+
+Obojí potřebuje práva roota: instalátor dovolí uživateli aplikace spustit přesně `/opt/aprs-kiss/usb-reset` a
+`systemctl reboot` (`/etc/sudoers.d/aprs-kiss`). Instalace starší než 2.9 je dostane novým spuštěním
+instalátoru.
+
 ## Když něco nejde
 
 - **V prohlížeči „Internal Server Error“** (instalace před 1.11.1, 32bitový Raspberry Pi OS): piwheels dodal
@@ -126,7 +139,7 @@ Spusť znovu instalační příkaz z kroku 4. Nastavení, zprávy i heslo zůsta
 
 ```bash
 sudo systemctl disable --now aprs-kiss
-sudo rm -rf /opt/aprs-kiss /etc/systemd/system/aprs-kiss.service
+sudo rm -rf /opt/aprs-kiss /etc/systemd/system/aprs-kiss.service /etc/sudoers.d/aprs-kiss
 rm -f ~/.config/autostart/aprs-kiss-display.desktop
 sed -i '/aprs-kiss/d' ~/.config/labwc/autostart
 ```

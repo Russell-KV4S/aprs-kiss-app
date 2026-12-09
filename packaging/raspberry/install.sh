@@ -126,6 +126,31 @@ Environment=APRS_KISS_WEB_URL=http://$(hostname).local:$PORT
 [Install]
 WantedBy=multi-user.target
 UNIT
+# Settings › TNC on a Pi: a USB TNC lost (often after transmitting) gets the USB controllers reset, then the Pi
+# restarted; and "Restart the Raspberry Pi now". The app's user may run exactly these two as root, nothing else.
+say "Restart and USB reset allowed for the app"
+sudo tee "$PREFIX/usb-reset" >/dev/null <<'RESET'
+#!/bin/sh
+# APRS & Packet: unbind and bind the Raspberry Pi's USB controllers (Pi 5: xhci-hcd, Pi 4: xhci_hcd on PCI)
+for drv in /sys/bus/platform/drivers/xhci-hcd /sys/bus/pci/drivers/xhci_hcd; do
+  [ -d "$drv" ] || continue
+  names=$(for d in "$drv"/*; do [ -L "$d" ] && [ -e "$d/driver" -o -d "$d" ] && basename "$d"; done)
+  for n in $names; do
+    case "$n" in bind|unbind|module|new_id|remove_id|uevent) continue ;; esac
+    echo "$n" > "$drv/unbind" 2>/dev/null || continue
+    sleep 1
+    echo "$n" > "$drv/bind"
+  done
+done
+RESET
+sudo chown root:root "$PREFIX/usb-reset"
+sudo chmod 755 "$PREFIX/usb-reset"
+SUDOERS=$(mktemp)
+printf '%s ALL=(root) NOPASSWD: %s, /usr/bin/systemctl reboot\n' "$USER_NAME" "$PREFIX/usb-reset" > "$SUDOERS"
+if sudo visudo -cf "$SUDOERS" >/dev/null; then
+  sudo install -m 440 -o root -g root "$SUDOERS" /etc/sudoers.d/aprs-kiss
+fi
+rm -f "$SUDOERS"
 sudo systemctl daemon-reload
 sudo systemctl enable aprs-kiss.service >/dev/null
 sudo systemctl restart aprs-kiss.service

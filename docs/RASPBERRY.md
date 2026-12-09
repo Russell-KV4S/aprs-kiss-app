@@ -100,6 +100,19 @@ and `sudo systemctl restart aprs-kiss`. A mode given this way leaves the saved s
 
 Run the install command from step 4 again. Settings, messages and the password stay.
 
+## A USB TNC that drops off after transmitting
+
+RF from the antenna can get into the USB cable and knock the TNC off USB; it then stays gone until the Pi
+restarts. A shorter cable, ferrites on both ends and the antenna further away help most. Besides that, Settings ›
+TNC (a serial or USB TNC, on a Pi only) has **Recover the TNC after a USB dropout**: 30 s after the TNC is gone
+the Pi's USB controllers are reset; if it is still gone a minute later, the Pi restarts – at most once in 30
+minutes, and only after the TNC has worked since the app started (a TNC simply unplugged does not restart the Pi
+again and again). **Restart the Raspberry Pi now** in the same place restarts it from anywhere, over the web.
+
+Both need root: the installer lets the app's user run exactly `/opt/aprs-kiss/usb-reset` and
+`systemctl reboot` (`/etc/sudoers.d/aprs-kiss`). An install from before 2.9 gets them by running the installer
+again.
+
 ## When something does not work
 
 - **"Internal Server Error" in the browser** (an install before 1.11.1, 32-bit Raspberry Pi OS): piwheels gave
@@ -127,7 +140,7 @@ Run the install command from step 4 again. Settings, messages and the password s
 
 ```bash
 sudo systemctl disable --now aprs-kiss
-sudo rm -rf /opt/aprs-kiss /etc/systemd/system/aprs-kiss.service
+sudo rm -rf /opt/aprs-kiss /etc/systemd/system/aprs-kiss.service /etc/sudoers.d/aprs-kiss
 rm -f ~/.config/autostart/aprs-kiss-display.desktop
 sed -i '/aprs-kiss/d' ~/.config/labwc/autostart
 ```

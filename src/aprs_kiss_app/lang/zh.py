@@ -2,6 +2,7 @@ NAME = '中文（简体）'
 
 TEXTS = {
     "tnc_init": "进入 KISS 的命令（每行一条）", "tnc_init_preset": "旧型 TNC", "tnc_init_none": "无（始终处于 KISS）", "tnc_exit_kiss": "断开时退出 KISS 模式", "tnc_init_hint": "适用于以命令模式启动的硬件 TNC（MFJ、AEA、Kantronics）：每次连接时，在 KISS 之前以文本发送这些命令。已处于 KISS 的 TNC 会忽略它们。对于始终处于 KISS 的 TNC 和电台请留空。",
+    "tnc_usb_recover": "USB 掉线后恢复 TNC", "tnc_usb_recover_hint": "Raspberry Pi：当 TNC 从 USB 上消失（常在发射之后，电缆中有射频），30 秒后重置 USB 控制器；如果一分钟后仍未恢复，Pi 将重启——每 30 分钟最多一次，且仅在应用启动后 TNC 曾正常工作时。", "pi_reboot": "立即重启 Raspberry Pi", "pi_reboot_text": "Raspberry Pi 正在重启：电台、网页和显示屏大约一分钟后恢复。", "pi_reboot_yes": "重启", "pi_rebooting": "正在重启 Raspberry Pi…", "pi_reboot_failed": "无法重启：{err}。请重新运行 Raspberry Pi 安装程序（它允许重启）。",
     "about_mesnet": "MesNet 协议规范（IA5KRO）",
     "mesnet": "MesNet",
     "mn_disclaimer": "根据 MesNet 技术手册编写的独立实现：并非由 IA5KRO 开发或认可。与 HAM Radio Control 的兼容性按原样提供，不作任何保证。MesNet 和 HAM Radio Control 由 IA5KRO Alessandro 创作。", "mn_hf_tip": "短波上：启用自适应速度时，HAM Radio Control 以 62 Bd 发送 CQ 和群组消息，并对一小时未听到的电台从 62 Bd 开始 – TNC 都收不到。其用户应将速度固定为 300 Bd（用于与你的聊天以及 CQ 和群组）。FM 不受影响。",

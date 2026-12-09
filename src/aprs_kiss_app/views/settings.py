@@ -14,7 +14,7 @@ from pathlib import Path
 import flet as ft
 
 from aprs_kiss_core import aprsfi, objects_api
-from aprs_kiss_core import android_bt, android_usb, ble, direwolf, profiles, roadalert, telemetry, tilemaps, tracker, units, watch
+from aprs_kiss_core import android_bt, android_usb, ble, direwolf, pirecover, profiles, roadalert, telemetry, tilemaps, tracker, units, watch
 from aprs_kiss_core.aprs import AMBIGUITY_KM, MIC_E_STATUS
 from aprs_kiss_core.aprsis import licence_confirmed
 from aprs_kiss_core.config import Config, is_placeholder_call
@@ -277,6 +277,13 @@ class SettingsView(View):
             ft.Row([self.tnc_init_preset, self.tnc_init], wrap=True, vertical_alignment=ft.CrossAxisAlignment.START),
             self.tnc_exit_kiss,
             ft.Text(t("tnc_init_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+        ], spacing=8, visible=False)
+        # Raspberry Pi: a USB TNC lost after transmitting (RF into the cable) – get it back by itself; a restart
+        self.tnc_usb_recover = ft.Checkbox(label=t("tnc_usb_recover"), value=c.tnc_usb_recover)
+        self.pi_box = ft.Column([
+            self.tnc_usb_recover,
+            ft.Text(t("tnc_usb_recover_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+            ft.OutlinedButton(t("pi_reboot"), icon=ft.Icons.RESTART_ALT, on_click=self._pi_reboot_ask),
         ], spacing=8, visible=False)
         self.tx_on_start = ft.Checkbox(label=t("tx_on_start"), value=c.tx_on_start)
         # A radio with a built-in KISS TNC over Bluetooth (VR-N76, UV-PRO, GA-5WB): its frequency from here.
@@ -629,7 +636,7 @@ class SettingsView(View):
         form = ft.Column(
             [
                 self.intro,
-                tnc := _section(t("tnc_section"), ft.Icons.CABLE, self.tnc_enabled, self.tnc_box, self.connection, self.tcp_row, self.serial_row, self.baud_note, self.init_box, self.dw_box, self.txdelay, self.tx_on_start, self.radio_freq_row, expanded=first),
+                tnc := _section(t("tnc_section"), ft.Icons.CABLE, self.tnc_enabled, self.tnc_box, self.connection, self.tcp_row, self.serial_row, self.baud_note, self.init_box, self.pi_box, self.dw_box, self.txdelay, self.tx_on_start, self.radio_freq_row, expanded=first),
                 station := _section(t("station"), ft.Icons.PERSON_PIN_CIRCLE, ft.Row([self.call]), self.profile_rows,
                          ft.Row([self.comment]), self.path,
                          ft.Row([self.lat, self.lon, self.pick_btn], wrap=True,
@@ -963,6 +970,7 @@ class SettingsView(View):
         self.baudrate.visible = kind not in ("bt", "ble")  # a Bluetooth link has no line speed
         self.baud_note.visible = kind == "serial" and bool(suggested_baud(self.device.value or ""))
         self.init_box.visible = kind in ("serial", "usb")  # older hardware TNCs hang on a cable
+        self.pi_box.visible = kind == "serial" and pirecover.is_raspberry()
         self.radio_freq_row.visible = kind in ("bt", "ble")  # the radios with a KISS TNC talk Bluetooth
         self.device.label = {"bt": self.t("bt_device"), "ble": self.t("ble_device")}.get(kind, self.t("device"))
         if update:
@@ -1388,6 +1396,7 @@ class SettingsView(View):
             "direwolf_adevice": (self.dw_card.value or "").strip(), "direwolf_ptt": self.dw_ptt.value or "",
             "txdelay_ms": self.txdelay.value, "tx_on_start": bool(self.tx_on_start.value),
             "tnc_init": (self.tnc_init.value or "").strip(), "tnc_exit_kiss": bool(self.tnc_exit_kiss.value),
+            "tnc_usb_recover": bool(self.tnc_usb_recover.value),
             "callsign": profiles.full_call(call, items[active]["ssid"]),
             "symbol": items[active]["symbol"], "profiles": "" if one else profiles.dump(items),
             "profile": 0 if one else active, "comment": items[active]["comment"], "path": self.path.value, "own_paths": self._own_paths(),
@@ -1465,6 +1474,20 @@ class SettingsView(View):
             actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: answer(False)),
                      ft.FilledButton(self.t("mice_sos_yes"), on_click=lambda _e: answer(True),
                                      style=ft.ButtonStyle(bgcolor=ft.Colors.ERROR, color=ft.Colors.ON_ERROR))]))
+
+    def _pi_reboot_ask(self, _e=None) -> None:
+        """Restart the Raspberry Pi now (from anywhere, over the web): asked first."""
+        async def yes(_e) -> None:
+            self.app.pop_dialog()
+            ok, err = await pirecover.reboot()
+            self.app.toast(self.t("pi_rebooting") if ok else self.t("pi_reboot_failed", err=err or "sudo"),
+                           error=not ok, seconds=10)
+
+        self.app.show_dialog(ft.AlertDialog(
+            icon=ft.Icon(ft.Icons.RESTART_ALT),
+            title=ft.Text(self.t("pi_reboot")), content=ft.Text(self.t("pi_reboot_text")),
+            actions=[ft.TextButton(self.t("cancel"), on_click=lambda _e: self.app.pop_dialog()),
+                     ft.FilledButton(self.t("pi_reboot_yes"), on_click=yes)]))
 
     def _radius_km(self) -> str:
         """The APRS-IS radius typed in km or miles, as whole km (as it is saved). Left as it was shown: the
