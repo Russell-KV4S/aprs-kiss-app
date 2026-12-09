@@ -313,6 +313,7 @@ class Engine:
         self.station.on_heard = self._station_heard
         self.station.ascii_messages = conf.message_ascii
         self.station.retry_delays = conf.retry_delays()
+        self.station.groups = frozenset(conf.groups())
         self.station.on_acked = self._message_acked
         self.station.on_failed = self._message_failed
         self._build_bbs()
@@ -349,13 +350,19 @@ class Engine:
         With the weather alerts on, the weather service's alert messages too (g/NWS*: addressed to NWS-WARN,
         NWS_WARN, …; t/n brings only the warnings drawn as areas, and an area filter none – they carry no
         position). Also added to a filter typed in, unless it asks for them already. Only while we are in or
-        near the US (nwsalert.near_us): elsewhere they would be thousands of alerts for places far away."""
+        near the US (nwsalert.near_us): elsewhere they would be thousands of alerts for places far away.
+
+        The message groups (Settings › Messaging: ALL, QST, CQ…) too, the same way: messages to them carry no
+        position either, so they come from anywhere."""
+        groups = self._group_filter()
         if self.config.aprsis_filter:  # typed in whole (Settings › APRS-IS): sent as it is, never moved
             self._is_center = None
             typed = self.config.aprsis_filter.strip()
             asked = any(t.upper().startswith("G/") and "NWS" in t.upper() for t in typed.split())
             if self._want_nws() and not asked:
                 typed = f"{typed} g/NWS*"
+            if groups and groups.upper() not in typed.upper():
+                typed = f"{typed} {groups}"
             return typed
         radius = int(self.config.aprsis_radius_km or 0)
         here = self.my_position()
@@ -365,7 +372,13 @@ class Engine:
         self._is_center = here
         # g/BLN*: the bulletins too (they carry no position, the area alone leaves them out); the board
         # shows only those from stations within its distance
-        return f"r/{here[0]:.3f}/{here[1]:.3f}/{radius} g/BLN*{'/NWS*' if self._want_nws(here) else ''}"
+        return (f"r/{here[0]:.3f}/{here[1]:.3f}/{radius} g/BLN*{'/NWS*' if self._want_nws(here) else ''}"
+                + groups[1:])  # one g/ term: g/BLN*/ALL/QST/CQ
+
+    def _group_filter(self) -> str:
+        """The APRS-IS filter term for the message groups: "g/ALL/QST/CQ", or "" with none."""
+        groups = self.config.groups()
+        return "g/" + "/".join(groups) if groups else ""
 
     def _want_nws(self, here: tuple[float, float] | None = None) -> bool:
         """Ask APRS-IS for the weather service's alerts: on, and we are in or near the US."""
@@ -1473,6 +1486,16 @@ class Engine:
     # ─── APRS messages ────────────────────────────────────────────────────
 
     def _on_message(self, message: dict[str, Any]) -> None:
+        if message.get("group"):  # to a message group (CQ, QST…): read in the group's conversation, nothing more
+            item = {"direction": "in", "from": message["from"], "to": message["group"], "group": message["group"],
+                    "text": message["text"], "time": message["received_at"], "msg_no": message.get("msg_no"),
+                    "via": message.get("via")}
+            item.update(self._distance_to(message["from"]))
+            self.messages.append(item)
+            self._schedule_save()
+            self._emit("message", message)
+            self._emit("aprs_message", {"message": item})
+            return
         kind = queries.directed(message.get("text", ""))
         if kind and self.config.answer_queries:  # a question for the station, not for the operator
             self._spawn(self._answer_directed(message, kind))
@@ -2129,6 +2152,8 @@ class Engine:
         """A message (repeated until acknowledged, unless want_ack is False; a query always goes once, without a
         message number); `path`: by radio over these digipeaters instead of the configured path."""
         self._not_in_bbs_mode()
+        if self.is_group(to):  # a message group: nobody acknowledges it (APRS 1.2 ch. 14), so it goes once
+            want_ack = False
         if queries.is_query(text):  # a query goes once, without a message number, in capitals (APRS 1.2 ch. 15)
             want_ack, text = False, text.strip().upper()
         msg = await self.station.send_message(to, text, want_ack=want_ack, via=via, path=path)
@@ -2139,14 +2164,19 @@ class Engine:
         self._emit("aprs_message", {"message": item})
         return msg.as_dict()
 
+    def is_group(self, call: str) -> bool:
+        """One of our message groups (Settings › Messaging)."""
+        return str(call or "").strip().upper() in self.config.groups()
+
+    @staticmethod
+    def party(m: dict[str, Any]) -> str:
+        """Whose conversation a message is in: the other station's, or the message group's."""
+        return (m.get("group") or (m["from"] if m["direction"] == "in" else m["to"])).upper()
+
     def delete_conversation(self, call: str) -> int:
-        """Forget all messages with this station (in and out); how many went."""
+        """Forget all messages with this station or group (in and out); how many went."""
         call = call.upper()
-
-        def party(m: dict[str, Any]) -> str:
-            return (m["from"] if m["direction"] == "in" else m["to"]).upper()
-
-        keep = [m for m in self.messages if party(m) != call]
+        keep = [m for m in self.messages if self.party(m) != call]
         gone = len(self.messages) - len(keep)
         self.messages = deque(keep, maxlen=MESSAGE_HISTORY)
         if gone:

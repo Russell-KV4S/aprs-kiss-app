@@ -127,7 +127,7 @@ aprs.fi show it on its own, not as your station.
 - **Writing**: the field across the width, under it the via (radio / internet), the position and the **templates**
   buttons, the counter and *Send* – the same in every place a message is written (chat, terminal, APRS Thursday,
   APRS OTA, GeoChat). **Templates**: your own ready texts with {me}, {call}, {grid}, {dist}, {time}, {utc}, {date},
-  {greeting}; *Manage templates…* under the button or in Settings › Message templates. Days are marked in the list
+  {greeting}; *Manage templates…* under the button or in Settings › Messaging. Days are marked in the list
   (*Today*, *Yesterday*, the date).
 - **A new message**: the round **+**. A message is repeated until the other side acknowledges it; its delivery state
   shows by it: 🕓 waiting, ✓ sent, 📡 **repeated by a digipeater** (the app heard its message come back – it is on its
@@ -149,6 +149,11 @@ aprs.fi show it on its own, not as your station.
   affected.
 - **Without accents**: radios like many Kenwoods and Yaesus garble accented letters. *Settings › Station › Send
   messages without accents* sends "Děkuji" as "Dekuji" (bulletins, APRS Thursday and OTA too).
+- **Message groups**: messages to ALL, QST and CQ (and other groups set in *Settings › Messaging*) are read too, each
+  group in its own conversation under the group's name, marked with a group icon; the sender stands over every
+  message – a tap on it opens its station panel. Whatever you write in a group's conversation goes to the group. To
+  start one: **+** and a group under *Or to a group*. Group messages are never acknowledged; one you send to a group
+  goes once, without a message number.
 - **By radio / over the internet**: two icons by the message field (a handheld and a globe), one or both; remembered.
 - **A position in a message**: yours or a place picked on the map, as coordinates or a locator. A position written in
   a message opens on the map. Stations mentioned in the text are offered by a small button by the message.
@@ -467,6 +472,16 @@ They are chosen with the map button.
 
 **Run in the background** (Android): receiving, beacons and messages go on with the phone locked (with a
 notification; more battery). **Keep the screen on**: never, while TAK runs, or always.
+
+## Settings › Messaging
+
+**Message groups** (APRS 1.2, chapter 14): addressees read besides your own callsign, separated by commas – *ALL, QST,
+CQ* unless changed. Each group has its own conversation in Messages, with the sender over every message. A message to a
+group is never acknowledged – only one to your own callsign is – and one you send to a group goes once, without a
+message number. By radio they come from what your radio hears; over the internet from anywhere, because the APRS-IS
+filter asks for them (also added to a filter you typed yourself). Bulletins (BLN…) and weather alerts (NWS…) have
+their own board and are not groups here. **Message templates**: your own ready texts for every message field,
+*Manage templates…*.
 
 ## Settings › Sounds
 

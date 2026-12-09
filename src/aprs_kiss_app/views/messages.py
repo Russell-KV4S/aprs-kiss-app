@@ -59,6 +59,7 @@ class MessagesView(View):
 
     def build(self) -> ft.Control:
         self.selected: str | None = None
+        self._group_names: set[str] = set()  # message groups with messages kept (CQ, QST…)
         self.unread: dict[str, int] = self._load_unread()  # callsign → how many messages unread
         self._signature = None
         self.conversations = ft.ListView(expand=True, spacing=2)
@@ -69,6 +70,9 @@ class MessagesView(View):
         # each on its own line, wide enough to read on a phone.
         self.to = ft.TextField(label=self.t("to"), dense=True, visible=False,
                                capitalization=ft.TextCapitalization.CHARACTERS)
+        # …or to one of the message groups monitored (Settings › Messaging): a tap opens its conversation
+        self.group_row = ft.Row(wrap=True, spacing=6, run_spacing=6, visible=False,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER)
         self.text = ft.TextField(hint_text=self.t("text"), dense=True, on_submit=self._send,
                                  multiline=True, min_lines=1, max_lines=3, shift_enter=True,
                                  on_change=self._count)
@@ -137,6 +141,7 @@ class MessagesView(View):
                 ft.Container(ft.SelectionArea(self.thread), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
                 self.to,
+                self.group_row,
                 self.text,
                 ft.Row([self.via, position_menu(self.app, self._insert_position),
                         template_menu(self.app, self._insert_position,
@@ -174,7 +179,7 @@ class MessagesView(View):
     # ─── data ─────────────────────────────────────────────────────────────
 
     def _party(self, m: dict) -> str:
-        return (m["from"] if m["direction"] == "in" else m["to"]).upper()
+        return self.engine.party(m)  # the other station, or the message group (CQ, QST…)
 
     def _grouped(self) -> dict[str, list[dict]]:
         groups: dict[str, list[dict]] = {}
@@ -276,7 +281,7 @@ class MessagesView(View):
                     if m["direction"] == "in" and not self._reading(m["from"].upper()):
                         self._set_unread(m["from"].upper(), True)
         elif kind == "message":
-            sender = data["from"].upper()
+            sender = (data.get("group") or data["from"]).upper()  # a group message counts in the group's conversation
             if not self._reading(sender):
                 self._set_unread(sender, True)
 
@@ -299,6 +304,13 @@ class MessagesView(View):
             self._set_unread(self.selected, False)
             self.app.message_read(self.selected)
         groups = self._grouped()
+        self._group_names = {m["group"].upper() for m in self.engine.messages if m.get("group")}
+        if self.to.visible:
+            self._group_choice()
+        else:
+            self.group_row.visible = False
+        self.text.hint_text = (self.t("msg_to_group_hint", group=self.selected) if self._is_group(self.selected)
+                               else self.t("text"))
         if getattr(self.engine, "_loaded", False) and self.unread.keys() - groups.keys():  # conversations gone
             self.unread = {c: n for c, n in self.unread.items() if c in groups}
             self._save_unread()
@@ -428,16 +440,19 @@ class MessagesView(View):
         last = hit or msgs[-1]  # when searching: the message with the text found
         unread = self.unread.get(call, 0)
         letter = avatar_letter(call)
+        group = self._is_group(call)
+        said = f"{last['from']}: {last['text']}" if group and last["direction"] == "in" else last["text"]
         return ft.ListTile(
-            # a coloured circle with the letter; unread: a red count on it, the callsign and the text in bold
+            # a coloured circle with the letter (a group: the group icon); unread: a red count on it, bold text
             leading=ft.CircleAvatar(
-                content=ft.Text(letter, size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
-                bgcolor=avatar_color(letter), radius=20,
+                content=(ft.Icon(ft.Icons.GROUPS, color=ft.Colors.WHITE, size=22) if group else
+                         ft.Text(letter, size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE)),
+                bgcolor=ft.Colors.TEAL_700 if group else avatar_color(letter), radius=20,
                 badge=ft.Badge(label=str(unread) if unread < 100 else "99+", bgcolor=ft.Colors.RED,
                                text_color=ft.Colors.WHITE) if unread else None),
             title=ft.Text(call, weight=ft.FontWeight.BOLD if unread else None, no_wrap=True,
                           overflow=ft.TextOverflow.ELLIPSIS),
-            subtitle=ft.Text(last["text"], max_lines=1, overflow=ft.TextOverflow.ELLIPSIS,
+            subtitle=ft.Text(said, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS,
                              weight=ft.FontWeight.W_600 if unread else None,
                              color=None if unread else ft.Colors.ON_SURFACE_VARIANT),
             trailing=ft.Row([
@@ -477,7 +492,13 @@ class MessagesView(View):
         return entry if entry and entry.get("latitude") is not None else None
 
     def _where(self) -> None:
-        """The station's distance and direction from us now, and how old its position is."""
+        """The station's distance and direction from us now, and how old its position is; for a message group,
+        that it is one and a reply goes to the whole group."""
+        if self._is_group(self.selected):
+            self.on_map.visible = False
+            self.where.visible = True
+            self.where.value = self.t("msg_group_where", group=self.selected)
+            return
         entry = self._station()
         here = self.engine.my_position()
         self.on_map.visible = entry is not None
@@ -540,7 +561,8 @@ class MessagesView(View):
                               on_click=lambda _e: self.app.page.run_task(self._resend, m))],
                 spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER))
         bubble = ft.Container(
-            ft.Column(lines, spacing=2, tight=True),
+            ft.Column([*([self._sender(m)] if m.get("group") and not out else []), *lines],  # a group: who wrote it
+                      spacing=2, tight=True),
             padding=ft.Padding.symmetric(horizontal=12, vertical=8),
             border_radius=12,
             border=ft.Border.all(2, ft.Colors.ERROR) if failed else None,
@@ -551,6 +573,20 @@ class MessagesView(View):
         gap = ft.Container(width=40)  # the other side stays a little free, like in any messenger
         return ft.Row([gap, bubble] if out else [bubble, gap],
                       alignment=ft.MainAxisAlignment.END if out else ft.MainAxisAlignment.START)
+
+    def _sender(self, m: dict) -> ft.Control:
+        """Who wrote a group message: a tap opens its station panel (as from the list of stations)."""
+        return ft.TextButton(
+            m["from"], icon=ft.Icons.PERSON_PIN_CIRCLE_OUTLINED, tooltip=self.t("msg_group_from", group=m["group"]),
+            style=ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=4), visual_density=ft.VisualDensity.COMPACT,
+                                 text_style=ft.TextStyle(size=12, weight=ft.FontWeight.BOLD)),
+            on_click=lambda _e, c=m["from"]: self._open_station(c))
+
+    def _open_station(self, call: str) -> None:
+        if self.engine.station.heard.get(call):
+            self.app.show_station(call)
+        else:  # only its message came (over the internet, say): nothing to show yet
+            self.app.toast(self.t("msg_station_unknown", call=call))
 
     def _mentioned(self, m: dict) -> ft.Control | None:
         """Stations the text speaks about (OK2DE-6 in a WXNOW answer, "say hi to OK1ABC"), those heard with a
@@ -658,9 +694,24 @@ class MessagesView(View):
         self.title.value = self.t("new_message")
         self.thread.controls = []
         self.where.visible = self.on_map.visible = False
+        self._group_choice()
+        self.text.hint_text = self.t("text")
         self._sides()
         self.app.update_shown()
         await self.to.focus()
+
+    def _group_choice(self) -> None:
+        """Under "to" of a new message: the message groups monitored, one tap each."""
+        groups = self.engine.config.groups()
+        self.group_row.controls = [
+            ft.Text(self.t("msg_to_group"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+            *[ft.OutlinedButton(g, icon=ft.Icons.GROUPS_OUTLINED, tooltip=self.t("msg_group_title", group=g),
+                                on_click=lambda _e, g=g: self.open_conversation(g)) for g in groups]]
+        self.group_row.visible = self.to.visible and bool(groups)
+
+    def _is_group(self, call: str | None) -> bool:
+        """A message group's conversation (one monitored now, or one with group messages kept)."""
+        return bool(call) and (call in self._group_names or self.engine.is_group(call))
 
     # ─── self-spotting an activation (SOTA, POTA, WWFF, SIOTA) ─────────────
 
@@ -911,7 +962,8 @@ class MessagesView(View):
         try:
             # one, or several numbered "1/3", "2/3", "3/3"; to Winlink each line a message, not numbered (e-mail lines)
             for part in (winlink.body_lines(text) if winlink.is_gateway(to) else message_parts(text)):
-                if not await self.app.guard(self.engine.send_aprs_message(to, part, via)):
+                if not await self.app.guard(self.engine.send_aprs_message(to, part, via,
+                                                                          want_ack=not self._is_group(to))):
                     sent = False
                     break
         finally:

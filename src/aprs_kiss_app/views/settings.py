@@ -608,6 +608,8 @@ class SettingsView(View):
         self.message_ascii = ft.Checkbox(label=t("message_ascii"), value=c.message_ascii)
         self.msg_retries = ft.TextField(label=t("msg_retries"), value=c.msg_retries, width=320,
                                         helper=t("msg_retries_hint"))
+        self.msg_groups = ft.TextField(label=t("msg_groups"), value=c.message_groups, width=320,
+                                       helper=t("msg_groups_helper"))
         self.backup = BackupSection(self.app, c)
         self.mic_e = ft.Checkbox(label=t("mice_on"), value=c.mic_e)
         self.mic_e_status = ft.Dropdown(label=t("mice_status"), value=c.mic_e_status, width=300,
@@ -697,7 +699,12 @@ class SettingsView(View):
                          *([self.run_bg, ft.Text(t("bg_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)]
                            if self.app.mobile else []),
                          self.keep_screen),
-                _section(t("tpl_title"), ft.Icons.TEXT_SNIPPET_OUTLINED,
+                # Messaging: the message groups read (APRS 1.2 ch. 14) and the message templates
+                _section(t("messaging_section"), ft.Icons.FORUM_OUTLINED,
+                         self.msg_groups,
+                         ft.Text(t("msg_groups_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                         ft.Divider(height=8),
+                         ft.Text(t("tpl_title"), weight=ft.FontWeight.BOLD),
                          ft.Text(t("tpl_settings_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          ft.Row([ft.OutlinedButton(t("tpl_manage"), icon=ft.Icons.EDIT_OUTLINED,
                                                    on_click=lambda _e: edit_templates(self.app))])),
@@ -1432,7 +1439,7 @@ class SettingsView(View):
             "aprsfi_key": (self.aprsfi_key.value or "").strip(), "aprsfi_calls": self.aprsfi_calls.value or "",
             "position_ambiguity": int(self.ambiguity.value or 0), "send_motion": bool(self.send_motion.value),
             "send_altitude": bool(self.send_altitude.value),
-            "mic_e": bool(self.mic_e.value), "message_ascii": bool(self.message_ascii.value), "msg_retries": self.msg_retries.value or "", "mic_e_status": self.mic_e_status.value or "en_route",
+            "mic_e": bool(self.mic_e.value), "message_ascii": bool(self.message_ascii.value), "msg_retries": self.msg_retries.value or "", "message_groups": self.msg_groups.value or "", "mic_e_status": self.mic_e_status.value or "en_route",
             "check_updates": self.check_updates.value, "update_beta": bool(self.update_beta.value),
             **{key: box.value for key, box in self.sound_boxes.items()},
             "tracker_mode": items[active]["tracker_mode"], "tracker_minutes": items[active]["tracker_minutes"],
@@ -1570,6 +1577,7 @@ class SettingsView(View):
         await self.app.apply_config(conf)
         self.app.restore_look()  # the appearance and colours tried in the form are now the saved ones
         self._wl_password_synced = conf.winlink_password
+        self.msg_groups.value = conf.message_groups  # as kept: capitals, each once, bulletins and junk left out
         self._mark_call()
         self._aprsis_changed()  # the licence sentence, once typed, goes away
         self._api_changed(update=False)  # running now (or why not)

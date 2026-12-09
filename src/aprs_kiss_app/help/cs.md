@@ -123,7 +123,7 @@ samostatně, ne jako tvoje stanice.
 - **Psaní**: pole přes celou šířku, pod ním volba cesty (rádio / internet), poloha a **šablony**, počítadlo a
   *Odeslat* – stejně všude, kde se píše zpráva (chat, terminál, APRS Thursday, APRS OTA, GeoChat). **Šablony**: vlastní
   připravené texty s {me}, {call}, {grid}, {dist}, {time}, {utc}, {date}, {greeting}; *Spravovat šablony…* pod
-  tlačítkem nebo v Nastavení › Šablony zpráv. Ve výpisu jsou oddělené dny (*Dnes*, *Včera*, datum).
+  tlačítkem nebo v Nastavení › Zprávy. Ve výpisu jsou oddělené dny (*Dnes*, *Včera*, datum).
 - **Nová zpráva**: kulaté **+**. Zpráva se opakuje, dokud ji druhá strana nepotvrdí; u zprávy je vidět stav doručení:
   🕓 čeká, ✓ odesláno, 📡 **zopakoval digipeater** (aplikace slyšela svou zprávu zpátky – je na cestě; najetím ukáže
   který a kolik bylo pokusů), ✓✓ doručeno, ⛔ odmítnuto, ⚠ nedoručeno. Rozestupy opakování (výchozí 30, 60, 120,
@@ -144,6 +144,11 @@ samostatně, ne jako tvoje stanice.
   jak přišly (`ack3F}0A`). Stanic, které formát neznají, se to nijak nedotkne.
 - **Bez diakritiky**: rádia jako mnohé Kenwoody a Yaesu háčky a čárky zkomolí. *Nastavení › Stanice › Posílat zprávy
   bez diakritiky* pošle „Děkuji“ jako „Dekuji“ (i nástěnku, APRS Thursday a OTA).
+- **Skupiny zpráv**: čtou se i zprávy pro ALL, QST a CQ (a další skupiny nastavené v *Nastavení › Zprávy*), každá
+  skupina ve vlastní konverzaci pod svým jménem, označená ikonou skupiny; nad každou zprávou stojí její odesílatel –
+  klepnutím se otevře panel jeho stanice. Co napíšeš v konverzaci skupiny, jde celé skupině. Začít novou: **+** a
+  skupina pod *Nebo skupině*. Zprávy skupinám se nikdy nepotvrzují; zpráva, kterou skupině pošleš, jde jednou, bez
+  čísla zprávy.
 - **Rádiem / internetem**: dvě ikony u pole zprávy (ručka a zeměkoule), jedna nebo obě; volba se pamatuje.
 - **Poloha ve zprávě**: vlastní poloha nebo místo vybrané na mapě, jako souřadnice nebo lokátor. Poloha napsaná ve
   zprávě se otevře na mapě. Stanice zmíněné v textu nabídne malé tlačítko u zprávy.
@@ -452,6 +457,16 @@ tlačítkem zdroje mapy.
 
 **Běžet na pozadí** (Android): příjem, majáky a zprávy běží i se zamčeným telefonem (s notifikací; víc vybíjí
 baterii). **Nezhasínat obrazovku**: nikdy, když běží TAK, nebo vždy.
+
+## Nastavení › Zprávy
+
+**Skupiny zpráv** (APRS 1.2, kapitola 14): adresáti, jejichž zprávy se čtou vedle zpráv pro tvou značku, oddělené
+čárkami – *ALL, QST, CQ*, pokud je nezměníš. Každá skupina má ve Zprávách vlastní konverzaci, nad každou zprávou její
+odesílatel. Zpráva pro skupinu se nikdy nepotvrzuje – potvrzuje se jen zpráva pro tvou vlastní značku – a zpráva, kterou
+skupině pošleš, jde jednou, bez čísla zprávy. Rádiem přicházejí z toho, co tvé rádio slyší; přes internet odkudkoli,
+protože si o ně řekne filtr APRS-IS (přidají se i k filtru, který sis napsal sám). Bulletiny (BLN…) a výstrahy počasí
+(NWS…) mají vlastní nástěnku a skupinami tu nejsou. **Šablony zpráv**: vlastní připravené texty pro každé pole zprávy,
+*Spravovat šablony…*.
 
 ## Nastavení › Zvuky
 
