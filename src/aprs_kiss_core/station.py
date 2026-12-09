@@ -17,7 +17,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import aprs, deviceid, history, multiline, queries
+from . import aprs, deadreckon, deviceid, history, multiline, queries
 from .ax25 import Address, Frame
 
 _LOGGER = logging.getLogger(__name__)
@@ -273,6 +273,12 @@ class Station:
                 entry.pop("shape", None)
         if packet.get("latitude") is not None and packet.get("longitude") is not None:
             _track(entry, now, packet["latitude"], packet["longitude"])
+            # where it would be now (the map's dead reckoning): only from a position that says it moves
+            dr = deadreckon.fix(packet, now)
+            if dr:
+                entry["dr"] = dr
+            else:
+                entry.pop("dr", None)
             # a Mic-E position says a status ("000" = EMERGENCY); another kind of position ends it
             if packet.get("format") == "mic-e" and packet.get("mbits"):
                 entry["mic_e"] = packet["mbits"]

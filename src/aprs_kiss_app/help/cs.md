@@ -83,6 +83,11 @@ vysouvá tlačítkem ☰; na počítači je to pruh vlevo (v *Nastavení › Apl
   rádiem, se zapnutým TX) a *Naladit 145,825 MHz* (rádia s KISS příkazem pro kmitočet). Dráha z CelesTrak, jednou denně.
 - **Trasa do souboru**: v kartě stanice *Další › Uložit trasu jako GPX / KML*; vlastní trasu z GPS v okně *Kdo mě
   slyší › Moje trasa (GPX)*.
+- **Kde by pohybující se stanice teď byla** (odhad podle kurzu a rychlosti, jak ho kreslí Xastir): z poslední polohy
+  stanice, která udala kurz a rychlost, vede **tečkovaná čára** k **vybledlému symbolu** tam, kde by teď měla být, a
+  **čárkovaný oblouk** přes ten symbol, kolem poslední polohy, ukazuje, jak nejistý odhad je – s časem se rozšiřuje
+  (čtvrtkruh každých 5 minut, půlka na každou stranu od kurzu). Najetí na vybledlý symbol (na telefonu podržení prstu) řekne, čí je a jak starý. Ukazuje se
+  10 minut po poslední poloze; stanice stojící, bez kurzu nebo s nepřesnou (zastřenou) polohou žádný odhad nemá.
 - **Stanice blízko u sebe**: při přiblížení (měřítko 500 m a méně) se ikony, které by se překrývaly, rozestaví kolem
   skutečného místa a šedá čára s tečkou ukazuje, kde stanice doopravdy je. V nabídce mapy (mráček) › *Rozestavit
   překrývající se stanice* jde vypnout: každá ikona je pak přesně na své poloze, i přes sebe. Klepnutí na ikony ležící
