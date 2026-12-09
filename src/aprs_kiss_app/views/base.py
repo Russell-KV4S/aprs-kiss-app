@@ -416,6 +416,19 @@ def menu_line(icon, text: str, color=None) -> ft.Control:
                   spacing=12, tight=True)
 
 
+def wrapped_menu(items: list[ft.PopupMenuItem]) -> list[ft.PopupMenuItem]:
+    """A menu's items with their texts wrapping (menu_line): Flet draws an icon and a text in a fixed width and
+    cuts a long text off ("Ask by which route my packet co"). No divider first or last (an empty line)."""
+    while items and items[0].content is None:
+        items = items[1:]
+    while items and items[-1].content is None:
+        items = items[:-1]
+    for item in items:
+        if isinstance(item.content, str) and item.icon is not None:
+            item.content, item.icon = menu_line(item.icon, item.content), None
+    return items
+
+
 def message_text(app, text: str, **kwargs) -> ft.Text:
     """A received or sent text; web links in it underlined and clickable, opening after a warning (anybody can
     send anything: the page may be harmful). Without links the text stays selectable."""

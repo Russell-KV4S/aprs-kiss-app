@@ -1,5 +1,6 @@
-"""All the standard APRS queries to one station, in a dialog: what each asks, the query itself, a tap sends it
-(aprs_kiss_core.queries.STANDARD). From a station's details (More › All queries…) and the network analysis
+"""The directed queries of APRS 1.2 ch. 15 that the menu has not (aprs_kiss_core.queries.EXTRA, and ?APRSH CALL),
+to one station, in a dialog: what each asks, the query itself; a tap sends it, once and without a message number,
+and closes the dialog (as the menu closes). From a station's details (More › All queries…) and the network analysis
 (by radio, over the path back)."""
 
 from __future__ import annotations
@@ -9,19 +10,18 @@ import flet as ft
 from aprs_kiss_core import queries
 
 ICONS = {
-    "?APRS?": ft.Icons.LIST_ALT, "?APRSP": ft.Icons.MY_LOCATION, "?APRSS": ft.Icons.INFO_OUTLINE,
-    "?APRSD": ft.Icons.CELL_TOWER, "?APRSL": ft.Icons.SETTINGS_INPUT_ANTENNA, "?APRSH": ft.Icons.HEARING,
+    "?APRSP": ft.Icons.MY_LOCATION, "?APRSS": ft.Icons.INFO_OUTLINE, "?APRSD": ft.Icons.CELL_TOWER,
     "?APRST": ft.Icons.MULTIPLE_STOP, "?APRSO": ft.Icons.PLACE_OUTLINED, "?APRSM": ft.Icons.MARK_EMAIL_UNREAD_OUTLINED,
-    "?DX": ft.Icons.SOCIAL_DISTANCE, "?IGATE": ft.Icons.ROUTER_OUTLINED, "?VER": ft.Icons.APPS,
-    "?CPU": ft.Icons.MEMORY,
+    "?APRSH": ft.Icons.HEARING,
 }
 
 
 def open_queries(app, call: str, via: str = "both", path: list[str] | None = None) -> None:
-    """The dialog for `call`; stays open, so several can be asked one after another."""
+    """The dialog for `call`."""
     t, engine = app.t, app.engine
 
     async def send(query: str) -> None:
+        app.pop_dialog()
         if await app.guard(engine.send_aprs_message(call, query, via=via, path=path)):
             app.toast(t("q_asked_code", call=call, query=query), seconds=6)
 
@@ -46,9 +46,9 @@ def open_queries(app, call: str, via: str = "both", path: list[str] | None = Non
                        spacing=12, vertical_alignment=ft.CrossAxisAlignment.CENTER, wrap=app.compact)
     content = ft.Column([
         ft.Text(t("q_all_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-        *[tile(q, key) for q, key in queries.STANDARD],
+        *[tile(q, key) for q, key in queries.EXTRA],
         ft.Container(heard_row, padding=ft.Padding.symmetric(horizontal=16)),
-    ], tight=True, spacing=0, width=520, scroll=ft.ScrollMode.AUTO)
+    ], tight=True, spacing=0, width=520)
     app.show_dialog(ft.AlertDialog(
         title=ft.Row([ft.Icon(ft.Icons.QUESTION_ANSWER_OUTLINED), ft.Text(t("q_all_title", call=call))], spacing=10),
         content=content,

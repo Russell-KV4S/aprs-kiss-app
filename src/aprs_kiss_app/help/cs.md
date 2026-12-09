@@ -205,13 +205,12 @@ posílá). Kreslí se z toho, co aplikace za den slyšela; uloží se se stanice
 **Cesta paketu na mapě** (v detailu stanice pod *Další*): kudy přišel její poslední paket – stanice, digipeatery, které ho opakovaly, iGate a ty – jako čára přes ty, jejichž polohu známe, a celá cesta slovy dole na mapě (neznámé v závorce) i s délkou. Křížek ji skryje.
 
 **Dotazy APRS**: v detailu stanice pod *Další* se jí můžeš zeptat na polohu (?APRSP), stav (?APRSS), koho slyší
-napřímo (?APRSD) nebo kudy k ní jde tvůj paket (?APRST); odpověď přijde do Zpráv, poloha na mapu. *Všechny
-dotazy…* tamtéž (a v *Analýze sítě*, rádiem po cestě zpět) nabídnou zbytek standardních, každý s tím, na co se ptá:
-na které dotazy odpovídá (?APRS?), stanice slyšené v okolí (?APRSL) nebo s počty paketů (?APRSH), zda slyšela značku –
-tvou, nebo napsanou (?APRSH ZNAČKA), znovu poslat své objekty (?APRSO), zprávy, které tam na tebe čekají (?APRSM),
-nejvzdálenější stanici za poslední hodinu (?DX), činnost iGatu (?IGATE), software a verzi (?VER, také ?APRSV
-a ?ABOUT) a zatížení CPU (?CPU). Ne každá stanice odpoví na každý dotaz: APRSIS32 na většinu, UI-View a rádia na
-méně. Tlačítko s megafonem nad seznamem se zeptá všech kolem rádiem: *Stanice kolem* (?APRS? – pošlou polohu),
+napřímo (?APRSD) nebo kudy k ní jde tvůj paket (?APRST); odpověď přijde do Zpráv, poloha na mapu. *Další
+dotazy…* tamtéž (a v *Analýze sítě*, rádiem po cestě zpět) nabídnou zbytek cílených dotazů specifikace APRS
+(APRS 1.2, kapitola 15): její objekty (?APRSO), zprávy, které tam na tebe čekají (?APRSM), a zda slyšela stanici –
+tebe, nebo napsanou (?APRSH ZNAČKA); klepnutí jeden pošle a zavře je. Dotaz odejde jednou, bez čísla zprávy
+(nikdo ho nepotvrzuje: odpovědí je odpověď sama); stanice, která nemá co hlásit nebo dotaz nezná, neodpoví.
+Tlačítko s megafonem nad seznamem se zeptá všech kolem rádiem: *Stanice kolem* (?APRS? – pošlou polohu),
 *iGaty kolem* (?IGATE?) a *Meteostanice kolem* (?WX?) – každý nejvýš jednou za 5 minut. Na dotazy jiných aplikace sama odpovídá (lze vypnout v *Nastavení › Stanice*),
 s náhodným zpožděním a omezeně, aby nezahltila kanál.
 

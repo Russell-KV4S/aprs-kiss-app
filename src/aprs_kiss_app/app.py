@@ -39,7 +39,7 @@ from .phone_gps import PhoneGps
 from .tracker_ui import PositionButton
 from .symbols import symbol_info
 from . import legend
-from .views.base import View, adapt, bearing, clock, distance_km, distance_short, distance_text
+from .views.base import View, adapt, bearing, clock, distance_km, distance_short, distance_text, wrapped_menu
 from .views.bbs import BbsView
 from .views.tak import TakView
 from . import shared
@@ -2503,7 +2503,7 @@ class App:
                     # centred in the phone's full-width column; on a computer as wide as its text
                     alignment=ft.Alignment.CENTER if self.compact else None,
                     border=ft.Border.all(1, ft.Colors.OUTLINE)),
-                tooltip=self.t("more"), items=more))
+                tooltip=self.t("more"), items=wrapped_menu(more)))
         rows.append(ft.Container(self.button_block(buttons), padding=ft.Padding.only(top=6)))
 
         # ─── the finer points, behind ⓘ ───

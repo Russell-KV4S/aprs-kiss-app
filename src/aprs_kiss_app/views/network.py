@@ -12,6 +12,8 @@ import flet as ft
 
 from aprs_kiss_core import netanalysis, units
 
+from .base import wrapped_menu
+
 COLORS = {"direct": ft.Colors.GREEN, "digi": ft.Colors.TEAL, "rf_igate": ft.Colors.AMBER,
           "gated": ft.Colors.BLUE, "internet": ft.Colors.BLUE_GREY}
 ICONS = {"direct": ft.Icons.SETTINGS_INPUT_ANTENNA, "digi": ft.Icons.REPEAT, "rf_igate": ft.Icons.CELL_TOWER,
@@ -46,10 +48,10 @@ def open_network(app, seconds: int = netanalysis.PERIODS[0]) -> None:
             if await app.guard(engine.send_aprs_message(row["call"], query, via="radio", path=path)):
                 app.toast(t("q_asked", call=row["call"]), seconds=6)
         from ..query_ui import open_queries  # noqa: PLC0415
-        return [*[ft.PopupMenuItem(t(key), icon=icon, on_click=lambda _e, q=q: app.page.run_task(go, q))
+        return wrapped_menu([*[ft.PopupMenuItem(t(key), icon=icon, on_click=lambda _e, q=q: app.page.run_task(go, q))
                   for key, icon, q in QUERIES],
                 ft.PopupMenuItem(t("q_all"), icon=ft.Icons.QUESTION_ANSWER_OUTLINED,
-                                 on_click=lambda _e: open_queries(app, row["call"], via="radio", path=path))]
+                                 on_click=lambda _e: open_queries(app, row["call"], via="radio", path=path))])
 
     def row_tile(row: dict) -> ft.Control:
         cat = row["category"]
