@@ -15,6 +15,9 @@ Ready for Google Play.
   Whoever has it switched on already is asked once after the update.
 - **The privacy policy** is linked in *About* and says in full what goes out and where.
 - The warning at the first start also asks for decent behaviour on the air.
+- **"You seem to be driving" no longer comes up at home**: a phone picked up, whose position jumps from a mast's to the
+  right one, or a single wrong speed is not a drive any more – it takes a minute of really moving. A question put off
+  while the app was in the background is dropped once the drive is over, not asked the next morning.
 - **Android: no microphone and no storage permission** – libraries had brought them in, the app never used them.
 
 ## 2.16.0 – 2026-12-26

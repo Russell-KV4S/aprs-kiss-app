@@ -1833,11 +1833,13 @@ class App:
             if getattr(self, "_drive_pending", False):  # the notification was tapped (or the app opened): ask now
                 self._drive_pending = False
                 android_notify.cancel()
-                self._offer_tracker()
+                if self._drive and self._drive.still_driving(time.time()):  # not in the morning about last night
+                    self._offer_tracker()
             if getattr(self, "_stand_pending", False):  # standing long with the tracker on: ask now
                 self._stand_pending = False
                 android_notify.cancel()
-                self._offer_tracker_off()
+                if self._stand and self._stand.asked:  # still the same stop, not driving on meanwhile
+                    self._offer_tracker_off()
         elif value in ("pause", "hide", "detach"):
             if self._foreground:
                 with contextlib.suppress(Exception):  # the OTA bot's unread answers: in the notifications too
@@ -2265,14 +2267,15 @@ class App:
             return
         if self._drive is None:
             self._drive = drivedetect.DriveDetector(self._drive_asked)
-        if not self._drive.update(time.time(), fix.latitude, fix.longitude, fix.speed_kmh):
+        if not self._drive.update(fix.time, fix.latitude, fix.longitude, fix.speed_kmh, fix.accuracy_m):
             return
         self._drive_asked = self._drive.asked_at
         if self._foreground:
             self._offer_tracker()
         else:  # in the background: a notification; a tap brings the app back and it asks
             self._drive_pending = True
-            android_notify.notify(self.t("drive_title"), self.t("drive_text"), self.t("drive_channel"))
+            android_notify.notify(self.t("drive_title"), self.t("drive_text"), self.t("drive_channel"),
+                                  timeout_ms=drivedetect.STILL_SECONDS * 1000)
 
     def _offer_tracker(self) -> None:
         if self.engine.config.tracker_on:
