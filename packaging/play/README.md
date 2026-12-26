@@ -12,4 +12,4 @@ answers, the closed test with 12 testers for 14 days) is in [README.cs.md](READM
   disclosure before Android's own question (`phone_gps.py`), the privacy policy in *About*.
 - Privacy policy: https://aprs.ok1sim.cz/privacy.html (`packaging/flatpak/site/privacy.html`).
 - Store listing: `listing-en.txt`, `listing-cs.txt`, `icon-512.png`, `feature-graphic-1024x500.png`, `screenshots/`.
-- Still needed before the first upload: a public contact e-mail in `CONTACT` (`distribution.py`).
+- The public contact e-mail is `CONTACT` in `distribution.py` and in the privacy policy; use the same in Play Console.

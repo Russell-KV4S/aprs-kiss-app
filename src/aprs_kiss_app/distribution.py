@@ -8,7 +8,7 @@ CHANNEL = "github"
 
 # The public contact e-mail (Google Play shows the same one): where "Report" in the ⋮ menus writes to. Empty: no
 # Report there – then the Google Play build must not go out (packaging/play/README.cs.md).
-CONTACT = ""
+CONTACT = "michal.siman@gmail.com"
 
 PRIVACY_URL = "https://aprs.ok1sim.cz/privacy.html"
 
