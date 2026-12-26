@@ -20,7 +20,7 @@ from aprs_kiss_core import services as services_mod
 from aprs_kiss_core.services import Command, Service
 from aprs_kiss_core.spotting import CAMILLA, GATEWAY_NAMES, MODES, PROGRAMS, Spot, SpotError, build as build_spot, default_gateway, gateways_for
 
-from .. import theme
+from .. import block_ui, theme
 from .base import (View, ViaPicker, bearing, clock, stamp, with_days, distance_km, distance_short, insert_text, message_text,
                    position_menu, template_menu)
 
@@ -460,7 +460,8 @@ class MessagesView(View):
                 bgcolor=ft.Colors.TEAL_700 if group else avatar_color(letter), radius=20,
                 badge=ft.Badge(label=str(unread) if unread < 100 else "99+", bgcolor=ft.Colors.RED,
                                text_color=ft.Colors.WHITE) if unread else None),
-            title=ft.Text(tactical.both(call, tacs), weight=ft.FontWeight.BOLD if unread else None, no_wrap=True,
+            title=ft.Text(tactical.both(call, tacs) + (" 🚫" if not group and self.engine.config.is_blocked(call) else ""),
+                          weight=ft.FontWeight.BOLD if unread else None, no_wrap=True,
                           overflow=ft.TextOverflow.ELLIPSIS),
             subtitle=ft.Text(said, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS,
                              weight=ft.FontWeight.W_600 if unread else None,
@@ -471,12 +472,24 @@ class MessagesView(View):
                 ft.Text(clock(last["time"]), size=11, color=ft.Colors.ON_SURFACE_VARIANT),
                 ft.PopupMenuButton(icon=ft.Icons.MORE_VERT, tooltip=self.t("more"), items=[
                     ft.PopupMenuItem(self.t("conv_delete"), icon=ft.Icons.DELETE_OUTLINE,
-                                     on_click=lambda _e, c=call: self._ask_delete(c))]),
+                                     on_click=lambda _e, c=call: self._ask_delete(c)),
+                    *([] if group else block_ui.menu_items(self.app, call, *self._last_from(msgs), self._redraw))]),
             ], tight=True, spacing=0, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             selected=call == self.selected,
             content_padding=ft.Padding.only(left=12, right=0),  # the ⋮ at the right end of the line
             on_click=lambda _e, c=call: self.open_conversation(c),
         )
+
+    @staticmethod
+    def _last_from(msgs: list[dict]) -> tuple[str, float | None]:
+        """The newest message they wrote (text, time), for a report."""
+        m = next((m for m in reversed(msgs) if m["direction"] == "in"), None)
+        return (m["text"], m["time"]) if m else ("", None)
+
+    def _redraw(self) -> None:
+        self._signature = None
+        self.refresh()
+        self.app.update_shown()
 
     def _ask_delete(self, call: str) -> None:
         def yes(_e) -> None:
@@ -638,6 +651,8 @@ class MessagesView(View):
         if info and info["state"] == "pending":
             items.append(ft.PopupMenuItem(self.t("msg_cancel_one"), icon=ft.Icons.CANCEL_SCHEDULE_SEND,
                                           on_click=lambda _e: self._cancel_one(m)))
+        if not out:
+            items += block_ui.menu_items(self.app, m["from"], m["text"], m["time"], self._redraw)
         return ft.PopupMenuButton(
             content=ft.Icon(ft.Icons.MORE_HORIZ, size=16, color=ft.Colors.ON_SURFACE_VARIANT),
             tooltip=self.t("msg_actions"), items=items, padding=0, width=24, height=24)

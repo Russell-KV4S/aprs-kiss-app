@@ -29,67 +29,135 @@
 <main>
 
   <h1>APRS &amp; Packet – privacy policy</h1>
-  <p class="muted">Applies to the APRS &amp; Packet app on Android, iOS, Linux, Windows and macOS. Last change: 23 November 2026.</p>
+  <p class="muted">Applies to the APRS &amp; Packet app by Michal Šiman (OK1SIM) on Android, iOS, Linux, Windows and
+  macOS. Last change: 27 December 2026. <a href="#cs">Česky níže</a>.</p>
 
   <h2>In short</h2>
-  <p>The author collects nothing. The app has no account, no analytics, no advertising and no tracking, and it sends
-  nothing to the author. What you set up stays on your device.</p>
+  <p>The author collects nothing. The app has no account with us, no analytics, no advertising and no tracking, and it
+  sends nothing to the author. It is a radio app, though: what you choose to transmit or to send to APRS-IS is
+  public.</p>
 
   <h2>What the app keeps on your device</h2>
   <ul>
-    <li>Your settings (callsign, position typed in, TNC connection, APRS-IS passcode, choices on the screens).</li>
-    <li>Messages, heard stations and the BBS / TAK data, so they are there after a restart.</li>
+    <li>Your settings: callsign, positions typed in, connections, the APRS-IS passcode, keys and passwords of services
+    you set up yourself (aprs.fi, QRZ, eQSL, aircraft data).</li>
+    <li>Messages, chats, stations heard with their tracks, your own track, logs, files received, and a technical log
+    for troubleshooting (sent nowhere; you can copy it from <em>About</em>).</li>
   </ul>
-  <p>They are stored only in the app's own folder on your device and are removed when you uninstall the app.</p>
+  <p>They stay in the app's own folder and are removed when you uninstall the app. A backup file is made only when you
+  ask for it, and saved where you choose. Android may include the app's data in the backup of your Google account if
+  you have that switched on in the phone.</p>
 
   <h2>Location</h2>
-  <p>When you choose <em>Settings › GPS › The phone's GPS</em>, the app reads the phone's location while it is
-  running (never in the background). It uses it for the map and – only if you turn transmitting or APRS-IS on –
-  in your position report (beacon).</p>
+  <p>When you choose the phone's GPS as your position, the app reads the phone's precise location to show you on the
+  map, to navigate, to say how far other stations are and – only if you switch on transmitting or APRS-IS – to send
+  your position reports (beacons, the tracker, TAK).</p>
+  <p><b>In the background:</b> only when you switch on <em>Settings › App › Keep running in the background</em>. The app
+  then goes on reading the location while it is not on the screen or the phone is locked, so that the tracker, beacons,
+  TAK and navigation keep working; the app tells you so first, and Android shows a notification the whole time (iOS its
+  location indicator). Without that switch the location is read only while the app is on the screen. You can make the
+  position you send less exact in <em>Settings › My location</em>.</p>
 
   <h2>What goes out, and where</h2>
+  <p>Always from your device straight to these places, never through the author:</p>
   <ul>
-    <li><b>By radio:</b> what you transmit (your callsign, position, messages, packet traffic) is sent on air and
-    can be received by anyone. Transmitting is off until you switch it on and needs an amateur radio licence.</li>
-    <li><b>APRS-IS</b> (only when you enable it in Settings): your callsign, position reports and messages go to the
-    APRS-IS server you choose; APRS-IS is a public network and its data is shown on public sites such as aprs.fi.</li>
-    <li><b>Map tiles</b> come from OpenStreetMap (tile.openstreetmap.org); like any web request it sees your IP address
-    and which map area is loaded. The offline map needs no internet.</li>
-    <li><b>New-version check</b> (builds from GitHub; it can be switched off in Settings): once a day the app asks
-    api.github.com for the latest release; GitHub sees your IP address. The Google Play build has no such check.</li>
-    <li><b>Links</b> you tap (aprs.to, GitHub, the author's site) open in your browser.</li>
+    <li><b>By radio:</b> what you transmit (callsign, position, messages, packet traffic, files and photos you send) is
+    heard by anyone and, as amateur radio rules require, is not encrypted. Transmitting is off until you switch it
+    on.</li>
+    <li><b>APRS-IS</b> (only when you switch it on): your callsign, position reports and messages go to the server you
+    choose, unencrypted. APRS-IS is a public network; sites such as aprs.fi show and archive its data, and neither you
+    nor the author can delete it there.</li>
+    <li><b>Maps and weather radar:</b> map tiles from OpenStreetMap or OpenTopoMap, radar from the Iowa Environmental
+    Mesonet or LibreWXR. They see your IP address and the area of the map being loaded. The offline map needs no
+    internet.</li>
+    <li><b>Aircraft (ADS-B)</b> – only when you switch it on with your own key: the point around which aircraft are
+    wanted (usually your position) goes to airplanes.live or ADS-B Exchange.</li>
+    <li><b>Message history from aprs.fi, uploads to QRZ and eQSL</b> – only with your own login there and only what you
+    ask for: your callsign and the contacts you upload.</li>
+    <li><b>TAK on the network</b> – only when you switch it on: positions and chat go to the devices you set in your own
+    network.</li>
+    <li><b>Public lists</b> the app downloads: radio nets (aprsnets.com), the ISS orbit (celestrak.org), radio models
+    (aprsfoundation.org), weather alert areas (GitHub). Nothing about you is sent except the IP address any web request
+    shows.</li>
+    <li><b>New-version check</b> (it can be switched off): once a day at api.github.com. The Google Play build has no
+    such check.</li>
+    <li><b>Links</b> you tap open in your browser. <b>Report a station</b> opens an e-mail in your own mail app; nothing
+    is sent until you send it.</li>
   </ul>
-  <p>Those services have their own privacy policies; the app shares nothing with them beyond what is described here.</p>
+  <p>Those services have their own privacy policies. Nothing is sold, and nothing is used for advertising.</p>
 
   <h2>Permissions (Android)</h2>
   <ul>
-    <li><b>Internet</b> – APRS-IS, map tiles, a TNC on the network.</li>
-    <li><b>Location</b> – only for “The phone's GPS”, asked for when you choose it.</li>
+    <li><b>Location</b> – your position, as above; on Android 11 and older also to find Bluetooth LE devices.</li>
+    <li><b>Nearby devices (Bluetooth)</b> – a TNC or radio over Bluetooth.</li>
+    <li><b>Camera</b> – a photo to send over packet radio, taken when you tap it. No sound is recorded.</li>
+    <li><b>Notifications</b> – new messages and running in the background.</li>
+    <li><b>Internet and network</b> – everything in the list above, a TNC in your network.</li>
     <li><b>USB</b> – a TNC on the phone's USB port; Android asks before the app may use the device.</li>
   </ul>
+
+  <h2>Deleting your data</h2>
+  <p>Uninstall the app, or delete its data in the phone's settings; the author holds none of it. For data already
+  published through APRS-IS turn to the site that shows it.</p>
 
   <h2>Children</h2>
   <p>The app is meant for licensed radio amateurs, not for children.</p>
 
   <h2>Contact</h2>
   <p>Michal Šiman, OK1SIM – <a href="https://github.com/michalsiman/aprs-kiss-app/issues">GitHub issues</a>,
-  <a href="https://ok1sim.cz/">ok1sim.cz</a>.</p>
+  <a href="https://ok1sim.cz/">ok1sim.cz</a>.<!-- contact e-mail --></p>
 
   <hr>
-  <h1 lang="cs">Zásady ochrany osobních údajů (česky)</h1>
-  <div lang="cs">
-  <p><b>Stručně:</b> autor nic nesbírá. Aplikace nemá účet, analytiku, reklamy ani sledování a autorovi nic neposílá.
-  Nastavení, zprávy a slyšené stanice zůstávají jen v zařízení a s odinstalací zmizí.</p>
-  <p><b>Poloha:</b> při volbě <em>Nastavení › GPS › GPS telefonu</em> čte aplikace polohu telefonu, jen když běží
-  (nikdy na pozadí), pro mapu a – jen když zapneš vysílání nebo APRS-IS – pro hlášení polohy (maják).</p>
-  <p><b>Co odchází ven:</b> rádiem to, co vysíláš (značka, poloha, zprávy, packet) – přijmout to může kdokoli;
-  do APRS-IS (jen když ho zapneš) značka, poloha a zprávy – APRS-IS je veřejná síť zobrazovaná např. na aprs.fi;
-  dlaždice mapy z OpenStreetMap (vidí IP adresu a oblast mapy); kontrola nové verze na api.github.com jednou denně
-  (lze vypnout, verze z Google Play ji nemá).</p>
-  <p><b>Oprávnění:</b> internet (APRS-IS, mapa, TNC v síti), poloha (jen pro GPS telefonu), USB (TNC na USB, Android
-  se zeptá). Aplikace je určena radioamatérům s licencí, ne dětem.</p>
-  <p><b>Kontakt:</b> Michal Šiman, OK1SIM – <a href="https://github.com/michalsiman/aprs-kiss-app/issues">GitHub</a>,
-  <a href="https://ok1sim.cz/">ok1sim.cz</a>.</p>
+  <div lang="cs" id="cs">
+  <h1>APRS &amp; Packet – zásady ochrany soukromí</h1>
+  <p class="muted">Platí pro aplikaci APRS &amp; Packet, autor Michal Šiman (OK1SIM). Poslední změna: 27. prosince 2026.</p>
+
+  <h2>Stručně</h2>
+  <p>Autor nic nesbírá. Aplikace nemá účet, analytiku, reklamy ani sledování a autorovi nic neposílá. Je to ale
+  rádiová aplikace: co se rozhodneš vysílat nebo poslat do APRS-IS, je veřejné.</p>
+
+  <h2>Co zůstává v zařízení</h2>
+  <p>Nastavení (značka, zadané polohy, připojení, passcode, klíče a hesla ke službám, které si nastavíš), zprávy,
+  chaty, slyšené stanice a jejich trasy, tvoje trasa, deníky, přijaté soubory a technický log. S odinstalací zmizí.
+  Záloha vznikne, jen když o ni požádáš, a uloží se, kam řekneš. Android může data aplikace zahrnout do zálohy tvého
+  účtu Google, pokud ji máš v telefonu zapnutou.</p>
+
+  <h2>Poloha</h2>
+  <p>Když si jako polohu zvolíš GPS telefonu, aplikace čte přesnou polohu telefonu, aby tě ukázala na mapě, navigovala,
+  spočítala vzdálenost stanic a – jen když zapneš vysílání nebo APRS-IS – posílala tvoje hlášení polohy (majáky,
+  tracker, TAK).</p>
+  <p><b>Na pozadí:</b> jen když zapneš <em>Nastavení › Aplikace › Běžet na pozadí</em>. Aplikace pak čte polohu, i když
+  není na obrazovce nebo je telefon zamčený, aby dál fungoval tracker, majáky, TAK a navigace; předem ti to řekne
+  a Android po celou dobu ukazuje notifikaci. Bez toho se poloha čte jen s aplikací na obrazovce. Posílanou polohu jde
+  v nastavení znepřesnit.</p>
+
+  <h2>Co odchází ven a kam</h2>
+  <p>Vždy přímo ze zařízení, nikdy přes autora:</p>
+  <ul>
+    <li><b>Rádiem</b> to, co vysíláš (značka, poloha, zprávy, packet, soubory a fotky). Slyšet to může kdokoli a podle
+    pravidel radioamatérského provozu to není šifrované.</li>
+    <li><b>APRS-IS</b> (jen když ho zapneš): značka, poloha a zprávy, nešifrovaně. Je to veřejná síť; weby jako aprs.fi
+    data zobrazují a archivují a smazat je tam nemůžeš ty ani autor.</li>
+    <li><b>Mapy a meteoradar</b>: OpenStreetMap, OpenTopoMap, Iowa Environmental Mesonet, LibreWXR – vidí IP adresu
+    a načítanou oblast mapy.</li>
+    <li><b>Letadla (ADS-B)</b>, jen s tvým vlastním klíčem: bod, kolem kterého letadla hledáš (obvykle tvoje poloha),
+    dostane airplanes.live nebo ADS-B Exchange.</li>
+    <li><b>aprs.fi, QRZ, eQSL</b>, jen s tvým přihlášením: značka a spojení, která nahraješ.</li>
+    <li><b>TAK v síti</b>, jen když ho zapneš: polohy a chat zařízením ve tvé síti.</li>
+    <li><b>Veřejné seznamy</b> (aprsnets.com, celestrak.org, aprsfoundation.org, GitHub) a <b>kontrola nové verze</b>
+    (verze z Google Play ji nemá): vidí jen IP adresu.</li>
+    <li><b>Nahlášení stanice</b> otevře e-mail ve tvé poštovní aplikaci; odešleš ho ty.</li>
+  </ul>
+  <p>Nic se neprodává ani nepoužívá k reklamě.</p>
+
+  <h2>Oprávnění (Android)</h2>
+  <p>Poloha (viz výše; na Androidu 11 a starším i pro hledání Bluetooth LE), zařízení v okolí (TNC přes Bluetooth),
+  fotoaparát (fotka k odeslání, bez zvuku), oznámení, internet a USB (TNC na USB, Android se zeptá).</p>
+
+  <h2>Smazání dat, děti, kontakt</h2>
+  <p>Data smažeš odinstalací aplikace; autor žádná nemá. Aplikace je pro radioamatéry s licencí, ne pro děti. Kontakt:
+  Michal Šiman, OK1SIM – <a href="https://github.com/michalsiman/aprs-kiss-app/issues">GitHub</a>,
+  <a href="https://ok1sim.cz/">ok1sim.cz</a>.<!-- contact e-mail --></p>
   </div>
 
 </main>

@@ -18,7 +18,7 @@ from .views.base import walkie_talkie
 if TYPE_CHECKING:
     from .app import App
 
-POINTS = ("disc_licence", "disc_harm", "disc_rx", "disc_resp")
+POINTS = ("disc_licence", "disc_harm", "disc_rx", "disc_conduct", "disc_resp")
 
 
 # how long a closing dialog takes to fade away (Flutter's dialog transition: 150 ms, plus the trip to the screen)

@@ -2,27 +2,34 @@ Název (max 30):
 APRS & Packet
 
 Krátký popis (max 80):
-APRS mapa, zprávy a packetový terminál pro KISS TNC. Pro radioamatéry.
+APRS mapa, zprávy, tracker a packet radio pro radioamatéry.
 
 Úplný popis (max 4000):
-APRS & Packet udělá z telefonu a rádia s KISS TNC kompletní APRS stanici a packetový terminál.
+APRS & Packet udělá z telefonu a rádia s KISS TNC kompletní APRS stanici a packetový terminál. Bez rádia funguje přes internet (APRS-IS).
 
 Pro radioamatéry s licencí. Vysílat smí jen držitel platného radioamatérského oprávnění; bez něj aplikaci používej jen pro příjem.
 
 CO UMÍ
-• Mapa stanic slyšených rádiem a volitelně z APRS-IS – OpenStreetMap nebo vestavěná offline mapa (hranice a města, bez internetu)
-• Poloha z GPS telefonu nebo zadaná ručně, maják
-• APRS zprávy s potvrzením, konverzace, APRS Thursday (HOTG)
-• Packetový terminál pro BBS a nody (AX.25 se spojením), packet chat
-• Monitor rámců, seznam stanic se vzdáleností a směrem
-• APRS-IS s volitelnou iGate (potřebuje passcode)
-• Režim TAK: polohy a GeoChat kompatibilní s ATAK přes rádio (TAK Protocol v1)
+• Mapa stanic slyšených rádiem i přes internet: OpenStreetMap, OpenTopoMap nebo offline mapy (základní je vestavěná, vlastní jde nahrát)
+• Tracker: poloha odchází za jízdy i chůze v pevných intervalech nebo se SmartBeaconingem, i se zamčeným telefonem
+• Navigace ke stanici, na místo nebo po trase
+• APRS zprávy s potvrzením doručení, skupiny, bulletiny, APRS Thursday
+• Spoty SOTA, POTA a WWFF, APRS On The Air
+• Packetový terminál pro BBS a nody (AX.25 se spojením), packet chat, soubory přes YAPP, MesNet
+• Meteoradar, meteostanice a letadla (ADS-B, s vlastním přijímačem nebo klíčem) na mapě
+• Monitor všech rámců, stanice se vzdáleností a směrem, kdo mě slyší
+• TAK: polohy a chat kompatibilní s ATAK přes rádio
+• 20 jazyků, světlý i tmavý vzhled
 
 PŘIPOJENÍ RÁDIA
-• TNC na USB portu telefonu (OTG kabel): Quansheng UV-K1/UV-K5 V3 s firmwarem F4HWN a jeho KISS TNC aplikací, další CDC-ACM TNC, kabely CP210x a FTDI
-• KISS přes TCP: Direwolf na počítači, Wi-Fi TNC, rádio sdílené po síti
+• USB (OTG kabel): Quansheng UV-K1 a UV-K5 V3 s firmwarem F4HWN a jeho KISS TNC aplikací, další USB TNC, kabely CP210x a FTDI
+• Bluetooth a Bluetooth LE: rádia a TNC s KISS, například VGC VR-N76, BTECH UV-PRO, AnyTone, LoRa APRS trackery
+• Síť: Direwolf, Wi-Fi TNC, rádio sdílené z jiného počítače
 
-BEZPEČNOST
-Vysílání je vypnuté, dokud ho nezapneš. APRS-IS vyžaduje potvrzení, že máš licenci. Autor nic nesbírá: žádný účet, analytika ani reklamy.
+TVOJE POLOHA
+Aplikace používá polohu, aby tě ukázala na mapě, posílala tvoje hlášení polohy a navigovala. Když zapneš „Běžet na pozadí“, dělá to i na pozadí, když se aplikace nepoužívá, aby dál běžel tracker, majáky a TAK; Android po tu dobu ukazuje notifikaci. Poloha odchází, jen když máš zapnuté vysílání nebo APRS-IS. Co jde do éteru nebo do APRS-IS, je veřejné. Polohu jde znepřesnit.
+
+BEZPEČNOST A SOUKROMÍ
+Vysílání je vypnuté, dokud ho nezapneš, a posílání přes internet vyžaduje potvrzení, že máš licenci. Stanice, které obtěžují, jde zablokovat a nahlásit. Žádný účet, reklamy ani analytika: autor nic nesbírá.
 
 Otevřený zdrojový kód (MIT): https://github.com/michalsiman/aprs-kiss-app

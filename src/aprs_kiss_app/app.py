@@ -32,7 +32,7 @@ from . import tactical_ui, theme, titlebar, window_place
 from aprs_kiss_core.engine import Engine, TransmitRefused
 
 from .about import show_about
-from . import about, backup_ui, disclaimer, distribution, drawer, i18n, keep_screen, language, manual, offline_map, updates, whatsnew, wizard
+from . import about, backup_ui, block_ui, disclaimer, distribution, drawer, i18n, keep_screen, language, manual, offline_map, updates, whatsnew, wizard
 from .sounds import Sounds
 from .i18n import Translator
 from .phone_gps import PhoneGps
@@ -2919,6 +2919,10 @@ class App:
             # the rest of the spec's directed queries (route, objects, messages waiting, heard?) in a dialog
             more.append(ft.PopupMenuItem(self.t("q_all"), icon=ft.Icons.QUESTION_ANSWER_OUTLINED,
                                          on_click=lambda _e: open_queries(self, call)))
+            blocking = block_ui.menu_items(self, call, text)
+            for item in blocking:  # the station's window closes: its menu would still offer what was done
+                item.on_click = (lambda _e, do=item.on_click: (self.pop_dialog(), do(_e)))
+            more += [ft.PopupMenuItem(), *blocking]
         books = callbook_links(call)
         if books:  # the operator in the public callbooks (without its SSID or /P), the station on aprs.fi
             more.append(ft.PopupMenuItem())  # a divider

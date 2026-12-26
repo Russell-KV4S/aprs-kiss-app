@@ -106,6 +106,10 @@ dependencies = ["flet-ble-kiss", "flet-camera==1.1.2"]  # the camera: a photo to
 # the position); older Android versions scan with BLUETOOTH_ADMIN and the location permission (asked for then)
 "android.permission.BLUETOOTH_SCAN" = { usesPermissionFlags = "neverForLocation" }
 "android.permission.BLUETOOTH_ADMIN" = { maxSdkVersion = "30" }
+# Brought in by libraries and not used here (photos are taken without sound, files are picked with Android's own
+# picker): false takes them out of the app. Google Play shows and questions every permission there is
+"android.permission.RECORD_AUDIO" = false
+"android.permission.READ_EXTERNAL_STORAGE" = false
 
 # A radio plugged into the phone: Android offers to open APRS & Packet for it ("always" = it opens by
 # itself, with USB access). The list of devices: src/android_res/xml/device_filter.xml; its <meta-data>
@@ -140,3 +144,7 @@ target_sdk_version = 36
 "android.hardware.location.gps" = false  # the phone GPS is optional too
 "android.hardware.bluetooth" = false  # and Bluetooth
 "android.hardware.camera" = false  # and the camera
+# … without these Google Play would hide the app from devices that lack them
+"android.hardware.camera.any" = false
+"android.hardware.location" = false
+"android.hardware.wifi" = false

@@ -11,6 +11,7 @@ import flet as ft
 from aprs_kiss_core import bulletins as bln
 from aprs_kiss_core import units
 
+from .. import block_ui
 from .base import View, ViaPicker, insert_text, message_text, template_menu
 
 KIND_COLORS = {"bulletin": ft.Colors.PRIMARY, "group": ft.Colors.TEAL, "announcement": ft.Colors.DEEP_PURPLE,
@@ -158,6 +159,8 @@ class BulletinsView(View):
         menu.append(ft.PopupMenuItem(content=ft.Text(self.t("bbs_delete")), icon=ft.Icons.DELETE_OUTLINE,
                                      on_click=lambda _e, s=e["from"], a=e["addressee"], k=e.get("key"):
                                      self._delete(s, a, k)))
+        if not self.nws:
+            menu += block_ui.menu_items(self.app, e["from"], e["text"], e.get("time"))
         head.append(ft.PopupMenuButton(icon=ft.Icons.MORE_VERT, icon_size=18, items=menu))
         return ft.Container(
             ft.Column([ft.Row(head, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),

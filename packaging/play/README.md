@@ -1,16 +1,15 @@
 # Google Play – what is ready and what is left
 
-The app is **not** on Google Play yet. Everything needed to publish it later is here; the step-by-step
-checklist (Play Console forms, the closed test with 12 testers for 14 days, Data safety answers) is in
-[README.cs.md](README.cs.md).
+The app is **not** on Google Play yet. The step-by-step guide (the account, the signing key, every form with its
+answers, the closed test with 12 testers for 14 days) is in [README.cs.md](README.cs.md), in Czech.
 
-Ready in the project:
-
-- `aprs-kiss-X.Y.Z-google-play.aab` attached to each GitHub release once the signing secrets
-  `ANDROID_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASSWORD` are set (the upload key must be the same every time).
-- The Google Play build has no new-version check and no .apk download (Google Play policy);
-  `src/aprs_kiss_app/distribution.py` is switched to `play` by the release workflow for that build.
-- versionCode grows with the version (0.1.28 → 1028); `target_sdk_version = 36`.
-- A first-start warning that has to be accepted (licence, interference, responsibility).
-- Privacy policy: https://michalsiman.github.io/aprs-kiss-app/privacy.html (`packaging/flatpak/site/privacy.html`).
+- `aprs-kiss-X.Y.Z-google-play.aab` is attached to each GitHub release. That build does not update itself
+  (`src/aprs_kiss_app/distribution.py`), does not ask to install packages and is not an Android TV app.
+- `check_aab.py` reads the finished bundle: the exact list of permissions, target SDK, 16 KB pages, signature. A bundle
+  that fails is left out of the release. A new permission has to be added there, to the privacy policy and to the Data
+  safety answers.
+- In the app: terms accepted at the first start, blocking and reporting a station (`block_ui.py`), the location
+  disclosure before Android's own question (`phone_gps.py`), the privacy policy in *About*.
+- Privacy policy: https://aprs.ok1sim.cz/privacy.html (`packaging/flatpak/site/privacy.html`).
 - Store listing: `listing-en.txt`, `listing-cs.txt`, `icon-512.png`, `feature-graphic-1024x500.png`, `screenshots/`.
+- Still needed before the first upload: a public contact e-mail in `CONTACT` (`distribution.py`).

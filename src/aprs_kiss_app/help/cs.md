@@ -185,6 +185,10 @@ samostatně, ne jako tvoje stanice.
   nepřijde potvrzení – stanice, která ji už má (ztratilo se jen potvrzení), ji jen potvrdí znovu a nezobrazí dvakrát;
   *Upravit* vloží její text do pole zprávy k úpravě a odeslání; *Zrušit odesílání* zastaví opakování té, která ještě
   čeká.
+- **Zablokovat stanici** (⋮ u konverzace, ⋯ u zprávy, řádku packet chatu nebo bulletinu, nebo detail stanice ›
+  *Více*): její zprávy, packet chat, bulletiny, zprávy MesNet a nabízené soubory se už nezobrazují ani neohlašují,
+  s jakýmkoli SSID. Na mapě zůstává a NOUZE se ohlásí vždy. *Odblokovat* je ve stejných nabídkách, celý seznam
+  v *Nastavení › Zprávy › Zablokované značky*. *Nahlásit*, kde se nabízí, otevře e-mail autorovi.
 - **Čísla zpráv** jsou v novém formátu specifikace APRS (APRS 1.2, kapitola 14, „New Message Number Format“): dva
   znaky a „}“ (`{0A}`); když protistanice formát zná také, nese každá tvoje zpráva i číslo její poslední zprávy
   (`{0B}3F`) – potvrzení zdarma. Její potvrzení zdarma potvrzují tvoje zprávy a její zprávy se potvrzují přesně tak,
