@@ -139,7 +139,7 @@ TEXTS = {
     "map_src_hidden": "Mapa importado (todos ocultos)",
     "map_src_manage": "Gerenciar mapas…",
     "maps_section": "Mapas offline",
-    "maps_hint": "Importe um mapa melhor para usar sem internet, por exemplo topográfico, de onde quiser. Mapas de blocos raster: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), um ZIP de blocos z/x/y ou um ZIP/7z com esses arquivos (7z no computador com 7-Zip). Mapas vetoriais (Mapsforge, MBTiles vetoriais) não são suportados. Escolha o mapa com o botão de mapa; onde o mapa importado não tem blocos aparece o básico.",
+    "maps_hint": "Importe um mapa melhor para usar sem internet, por exemplo topográfico, de onde quiser. Mapas de blocos raster: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), um ZIP de blocos z/x/y ou um ZIP/7z com esses arquivos (7z no computador com 7-Zip). Mapas vetoriais (Mapsforge, MBTiles vetoriais) não são suportados. A exceção são os mapas de ruas do Navit (.bin): o próprio aplicativo os desenha. Escolha o mapa com o botão de mapa; onde o mapa importado não tem blocos aparece o básico.",
     "maps_import": "Importar mapa…",
     "maps_importing": "Importando…",
     "maps_none": "Nenhum mapa importado.",

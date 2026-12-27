@@ -237,7 +237,9 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
 - **Vlastní offline mapa** (Nastavení › Offline mapy): nahrajte si lepší mapu, třeba turistickou,
   odkudkoli – rastrové dlaždicové mapy **MBTiles, PMTiles, SQLiteDB** (OsmAnd, Locus), **ZIP** s dlaždicemi
   z/x/y nebo ZIP/7z, ve kterém jsou takové soubory (7z na počítači se 7-Zipem). I víc map naráz; tlačítkem
-  mapy se volí *online*, *stažená* a *základní offline*. Vektorové mapy (Mapsforge, vektorové MBTiles) nejdou.
+  mapy se volí *online*, *stažená* a *základní offline*. Vektorové mapy (Mapsforge, vektorové MBTiles) nejdou,
+  s jednou výjimkou: **mapy ulic z Navitu** (*.bin, data OpenStreetMap; jeden soubor na kraj nebo zemi) kreslí aplikace
+  sama, i s názvy ulic.
   **Mapy z APRSdos** (soubory *.MAP z APRS pro DOS z 90. let nebo ZIP s nimi) se kreslí jako čáry a popisky
   v barvách APRSdos, když chcete, i ve *vzhledu APRSdos* na černém pozadí. Každou importovanou mapu jde skrýt a zase
   zobrazit, pojmenovat po svém a přetáhnout na jiné místo v seznamu.
@@ -760,6 +762,9 @@ Linux, Windows a Android se používají každý den; macOS, iPhone a iPad také
   přes flet-map, mapová data © přispěvatelé OpenStreetMap.
 - Offline mapa z [Natural Earth](https://www.naturalearthdata.com/) (volné dílo) a
   [GeoNames](https://www.geonames.org/) (CC BY 4.0).
+- Názvy na mapách ulic kreslených ze souborů [Navitu](https://www.navit-project.org/) písmem
+  [DejaVu Sans](https://dejavu-fonts.github.io/) ([jeho licence](src/aprs_kiss_core/fonts/DejaVu-LICENSE.txt)). Soubory
+  se čtou podle zveřejněného popisu formátu; žádný kód Navitu v aplikaci není.
 - Zpracování APRS [aprslib](https://github.com/rossengeorgiev/aprs-python).
 - Rozpoznání zařízení stanic z [APRS device identification database](https://github.com/aprsorg/aprs-deviceid)
   (OH7LZB a dobrovolníci, CC BY-SA 2.0).

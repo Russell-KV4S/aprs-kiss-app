@@ -832,7 +832,7 @@ TEXTS = {
     'map_src_hidden': "导入的地图（全部已隐藏）",
     'map_src_manage': "管理地图…",
     'maps_section': "离线地图",
-    'maps_hint': "导入更好的地图以便离线使用，例如地形图，来源不限。栅格瓦片地图：MBTiles、PMTiles、SQLiteDB（OsmAnd、Locus）、z/x/y 瓦片的 ZIP，或包含此类文件的 ZIP/7z（7z 需在装有 7-Zip 的电脑上）。不支持矢量地图（Mapsforge、矢量 MBTiles）。用地图按钮选择地图；导入的地图没有瓦片的地方会显示基本地图。",
+    'maps_hint': "导入更好的地图以便离线使用，例如地形图，来源不限。栅格瓦片地图：MBTiles、PMTiles、SQLiteDB（OsmAnd、Locus）、z/x/y 瓦片的 ZIP，或包含此类文件的 ZIP/7z（7z 需在装有 7-Zip 的电脑上）。不支持矢量地图（Mapsforge、矢量 MBTiles）。Navit 的街道地图（.bin）例外：由应用自行绘制。用地图按钮选择地图；导入的地图没有瓦片的地方会显示基本地图。",
     'maps_import': "导入地图…",
     'maps_importing': "正在导入…",
     'maps_none': "没有导入的地图。",

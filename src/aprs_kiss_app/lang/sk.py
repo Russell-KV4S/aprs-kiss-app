@@ -139,7 +139,7 @@ TEXTS = {
     "map_src_hidden": "Stiahnutá mapa (všetky skryté)",
     "map_src_manage": "Spravovať mapy…",
     "maps_section": "Offline mapy",
-    "maps_hint": "Nahrajte si lepšiu mapu na prevádzku bez internetu, napríklad turistickú, odkiaľkoľvek. Rastrové dlaždicové mapy: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), ZIP s dlaždicami z/x/y alebo ZIP/7z s takými súbormi (7z na počítači so 7-Zipom). Vektorové mapy (Mapsforge, vektorové MBTiles) nejdú. Mapu vyberiete tlačidlom mapy; kde stiahnutá mapa nemá dlaždice, ukáže sa základná.",
+    "maps_hint": "Nahrajte si lepšiu mapu na prevádzku bez internetu, napríklad turistickú, odkiaľkoľvek. Rastrové dlaždicové mapy: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), ZIP s dlaždicami z/x/y alebo ZIP/7z s takými súbormi (7z na počítači so 7-Zipom). Vektorové mapy (Mapsforge, vektorové MBTiles) nejdú. Výnimkou sú mapy z Navitu (.bin): tie aplikácia kreslí sama. Mapu vyberiete tlačidlom mapy; kde stiahnutá mapa nemá dlaždice, ukáže sa základná.",
     "maps_import": "Importovať mapu…",
     "maps_importing": "Importujem…",
     "maps_none": "Žiadna stiahnutá mapa.",

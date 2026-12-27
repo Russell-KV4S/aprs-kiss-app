@@ -140,7 +140,7 @@ TEXTS = {
     "map_src_hidden": "Mappa importata (tutte nascoste)",
     "map_src_manage": "Gestisci mappe…",
     "maps_section": "Mappe offline",
-    "maps_hint": "Importa una mappa migliore da usare senza internet, ad esempio topografica, da dove vuoi. Mappe a tasselli raster: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), uno ZIP di tasselli z/x/y o uno ZIP/7z che contiene tali file (7z su un computer con 7-Zip). Le mappe vettoriali (Mapsforge, MBTiles vettoriali) non sono supportate. Scegli la mappa con il pulsante mappa; dove la mappa importata non ha tasselli appare quella di base.",
+    "maps_hint": "Importa una mappa migliore da usare senza internet, ad esempio topografica, da dove vuoi. Mappe a tasselli raster: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), uno ZIP di tasselli z/x/y o uno ZIP/7z che contiene tali file (7z su un computer con 7-Zip). Le mappe vettoriali (Mapsforge, MBTiles vettoriali) non sono supportate. Fanno eccezione le mappe stradali di Navit (.bin): le disegna l'app stessa. Scegli la mappa con il pulsante mappa; dove la mappa importata non ha tasselli appare quella di base.",
     "maps_import": "Importa mappa…",
     "maps_importing": "Importazione…",
     "maps_none": "Nessuna mappa importata.",

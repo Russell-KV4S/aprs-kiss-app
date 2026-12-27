@@ -140,7 +140,7 @@ TEXTS = {
     "map_src_hidden": "Zaimportowana mapa (wszystkie ukryte)",
     "map_src_manage": "Zarządzaj mapami…",
     "maps_section": "Mapy offline",
-    "maps_hint": "Zaimportuj lepszą mapę do pracy bez internetu, np. topograficzną, skądkolwiek. Rastrowe mapy kafelkowe: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), ZIP z kafelkami z/x/y lub ZIP/7z z takimi plikami (7z na komputerze z 7-Zip). Mapy wektorowe (Mapsforge, wektorowe MBTiles) nie są obsługiwane. Mapę wybierasz przyciskiem mapy; tam, gdzie zaimportowana mapa nie ma kafelków, widać podstawową.",
+    "maps_hint": "Zaimportuj lepszą mapę do pracy bez internetu, np. topograficzną, skądkolwiek. Rastrowe mapy kafelkowe: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), ZIP z kafelkami z/x/y lub ZIP/7z z takimi plikami (7z na komputerze z 7-Zip). Mapy wektorowe (Mapsforge, wektorowe MBTiles) nie są obsługiwane. Wyjątkiem są mapy z Navita (.bin): aplikacja rysuje je sama. Mapę wybierasz przyciskiem mapy; tam, gdzie zaimportowana mapa nie ma kafelków, widać podstawową.",
     "maps_import": "Importuj mapę…",
     "maps_importing": "Importowanie…",
     "maps_none": "Brak zaimportowanej mapy.",

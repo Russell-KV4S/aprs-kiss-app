@@ -140,7 +140,7 @@ TEXTS = {
     "map_src_hidden": "Carte importée (toutes masquées)",
     "map_src_manage": "Gérer les cartes…",
     "maps_section": "Cartes hors ligne",
-    "maps_hint": "Importez une meilleure carte pour l'usage sans internet, topographique par exemple, d'où vous voulez. Cartes en tuiles raster : MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), un ZIP de tuiles z/x/y, ou un ZIP/7z contenant de tels fichiers (7z sur un ordinateur avec 7-Zip). Les cartes vectorielles (Mapsforge, MBTiles vectoriels) ne sont pas prises en charge. Choisissez la carte avec le bouton de carte ; là où la carte importée n'a pas de tuiles, la carte de base s'affiche.",
+    "maps_hint": "Importez une meilleure carte pour l'usage sans internet, topographique par exemple, d'où vous voulez. Cartes en tuiles raster : MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), un ZIP de tuiles z/x/y, ou un ZIP/7z contenant de tels fichiers (7z sur un ordinateur avec 7-Zip). Les cartes vectorielles (Mapsforge, MBTiles vectoriels) ne sont pas prises en charge. Les cartes routières de Navit (.bin) font exception : l'application les dessine elle-même. Choisissez la carte avec le bouton de carte ; là où la carte importée n'a pas de tuiles, la carte de base s'affiche.",
     "maps_import": "Importer une carte…",
     "maps_importing": "Importation…",
     "maps_none": "Aucune carte importée.",

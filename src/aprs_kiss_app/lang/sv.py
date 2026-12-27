@@ -139,7 +139,7 @@ TEXTS = {
     "map_src_hidden": "Importerad karta (alla dolda)",
     "map_src_manage": "Hantera kartor…",
     "maps_section": "Offlinekartor",
-    "maps_hint": "Importera en bättre karta för användning utan internet, t.ex. en topografisk, varifrån du vill. Rasterkartor med plattor: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), en ZIP med z/x/y-plattor eller en ZIP/7z med sådana filer (7z på en dator med 7-Zip). Vektorkartor (Mapsforge, vektor-MBTiles) stöds inte. Välj karta med kartknappen; där den importerade kartan saknar plattor visas den enkla.",
+    "maps_hint": "Importera en bättre karta för användning utan internet, t.ex. en topografisk, varifrån du vill. Rasterkartor med plattor: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), en ZIP med z/x/y-plattor eller en ZIP/7z med sådana filer (7z på en dator med 7-Zip). Vektorkartor (Mapsforge, vektor-MBTiles) stöds inte. Undantaget är Navits vägkartor (.bin): dem ritar appen själv. Välj karta med kartknappen; där den importerade kartan saknar plattor visas den enkla.",
     "maps_import": "Importera karta…",
     "maps_importing": "Importerar…",
     "maps_none": "Ingen importerad karta.",

@@ -139,7 +139,7 @@ TEXTS = {
     "map_src_hidden": "Importeret kort (alle skjult)",
     "map_src_manage": "Administrer kort…",
     "maps_section": "Offlinekort",
-    "maps_hint": "Importér et bedre kort til brug uden internet, f.eks. et topografisk, hvorfra du vil. Raster-flisekort: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), en ZIP med z/x/y-fliser eller en ZIP/7z med sådanne filer (7z på en computer med 7-Zip). Vektorkort (Mapsforge, vektor-MBTiles) understøttes ikke. Vælg kortet med kortknappen; hvor det importerede kort ikke har fliser, vises det simple.",
+    "maps_hint": "Importér et bedre kort til brug uden internet, f.eks. et topografisk, hvorfra du vil. Raster-flisekort: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), en ZIP med z/x/y-fliser eller en ZIP/7z med sådanne filer (7z på en computer med 7-Zip). Vektorkort (Mapsforge, vektor-MBTiles) understøttes ikke. Undtagelsen er vejkortene fra Navit (.bin): dem tegner appen selv. Vælg kortet med kortknappen; hvor det importerede kort ikke har fliser, vises det simple.",
     "maps_import": "Importér kort…",
     "maps_importing": "Importerer…",
     "maps_none": "Intet importeret kort.",

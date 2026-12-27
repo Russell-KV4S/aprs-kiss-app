@@ -832,7 +832,7 @@ TEXTS = {
     'map_src_hidden': "Bản đồ đã nhập (đều đang ẩn)",
     'map_src_manage': "Quản lý bản đồ…",
     'maps_section': "Bản đồ ngoại tuyến",
-    'maps_hint': "Nhập bản đồ tốt hơn để dùng không cần internet, vd. bản đồ địa hình, từ bất cứ nguồn nào. Bản đồ ô raster: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), ZIP chứa ô z/x/y, hoặc ZIP/7z chứa các tệp đó (7z trên máy có 7-Zip). Bản đồ vector (Mapsforge, MBTiles vector) không được hỗ trợ. Chọn bản đồ bằng nút bản đồ; nơi bản đồ đã nhập không có ô sẽ hiện bản đồ cơ bản.",
+    'maps_hint': "Nhập bản đồ tốt hơn để dùng không cần internet, vd. bản đồ địa hình, từ bất cứ nguồn nào. Bản đồ ô raster: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), ZIP chứa ô z/x/y, hoặc ZIP/7z chứa các tệp đó (7z trên máy có 7-Zip). Bản đồ vector (Mapsforge, MBTiles vector) không được hỗ trợ. Ngoại lệ là bản đồ đường phố của Navit (.bin): ứng dụng tự vẽ chúng. Chọn bản đồ bằng nút bản đồ; nơi bản đồ đã nhập không có ô sẽ hiện bản đồ cơ bản.",
     'maps_import': "Nhập bản đồ…",
     'maps_importing': "Đang nhập…",
     'maps_none': "Chưa có bản đồ đã nhập.",

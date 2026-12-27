@@ -10,7 +10,8 @@ MapTiler, bought, …):
   and the same as a folder (what a 7z of tiles becomes once unpacked).
 
 The pictures can be PNG, JPEG or WebP. Vector tiles (vector MBTiles/PMTiles, Mapsforge .map) are not
-supported: they need a renderer the app does not have.
+supported: they need a renderer the app does not have. One kind of vector map it draws itself: Navit's map
+files (.bin, OpenStreetMap data; navitdraw).
 
 The map library loads tiles from an address, so a small web server on 127.0.0.1 hands them out; it
 only reads from the files and is reachable from this device only.
@@ -36,7 +37,7 @@ from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import aprsdos
+from . import aprsdos, navitmap
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -74,6 +75,7 @@ class TileSource:
     bounds: tuple[float, float, float, float] | None = None  # west, south, east, north
     attribution: str = ""
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+    drawn = False  # a street map the app draws itself: in the automatic order under the picture maps
 
     def tile(self, z: int, x: int, y: int) -> bytes | None:
         raise NotImplementedError
@@ -414,6 +416,9 @@ def open_source(path: str | Path) -> TileSource:
                 return SQLiteDB(path)
             raise MapError("unknown", "SQLite without tiles")
         if head.startswith(b"PK"):
+            if navitmap.is_navit(path):
+                from .navitdraw import NavitTiles  # noqa: PLC0415 - it needs this module
+                return NavitTiles(path)
             return ZipTiles(path)
     except MapError:
         raise
@@ -598,11 +603,13 @@ def draw_order(sources: list[TileSource], auto: bool = True) -> list[int]:
     """In which order the maps are drawn, bottom first (the last one on top). The list's order is the user's:
     the first map is the most wanted, drawn on top. auto: the most detailed map on top instead – the one with
     the deepest zoom, then the smaller area – so where a detailed map has tiles it shows, and around it or
-    zoomed out (each map is drawn only inside its bounds and from its least zoom) the broader one (issue #1)."""
+    zoomed out (each map is drawn only inside its bounds and from its least zoom) the broader one (issue #1).
+    A street map drawn by the app comes under them all: it reaches the deepest zoom everywhere and would hide a
+    topographic map chosen for a place."""
     by_user = list(range(len(sources)))[::-1]
     if not auto:
         return by_user
-    return sorted(by_user, key=lambda i: (sources[i].max_zoom, -_area(sources[i]), -i))
+    return sorted(by_user, key=lambda i: (not sources[i].drawn, sources[i].max_zoom, -_area(sources[i]), -i))
 
 
 OPEN_FILES = 4096
