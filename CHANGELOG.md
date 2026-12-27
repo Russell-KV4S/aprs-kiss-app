@@ -34,6 +34,10 @@ Ready for Google Play.
   it ticked, so switching works as before. Changing how the active profile sends no longer starts or stops the tracker:
   the position button does.
 - With one profile and a regular beacon, Settings showed *Only when I send it* and the next Save switched the beacon off.
+- **iPhone, iPad: the tracker goes on while the phone lies still.** iOS may then send no position for hours, also with
+  the GPS asked for; after 10 minutes the tracker waited for one and the standing position did not go out. The last
+  position is now used until the phone moves – not after one taken while moving, nor after iOS had suspended the app.
+- The log says once that the tracker waits for the GPS, not every 2 seconds.
 
 ## 2.16.0 – 2026-12-26
 
