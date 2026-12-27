@@ -82,6 +82,7 @@ class PhoneGps:
         self._task: asyncio.Task | None = None
         self._mode_on: tuple[bool, ...] | None = None  # the mode the stream's settings were made for
         self._moving_until = 0.0  # smart beaconing: we seem to be moving until then (GPS-class fixes)
+        self._telling = None  # the dialog about the location in the background is open
         self._anchor: tuple[float, float, float] | None = None  # saving's first fix: lat, lon, error (m)
         self._pushed_at = 0.0  # when the last fix went to the engine
         self._leaving = False  # iOS: the app is leaving the screen (inactive): settings for off screen now
@@ -91,7 +92,44 @@ class PhoneGps:
     def background(self) -> bool:
         """Keep running when the app is not on screen: Android with a foreground service and its notification,
         iOS by following the location in the background (the blue indicator)."""
-        return (self.app.android or self.app.ios) and self.app.engine.config.run_background
+        return (self.app.android or self.app.ios) and self.app.engine.config.run_background and not self.untold
+
+    @property
+    def untold(self) -> bool:
+        """Android, running in the background just chosen: what the location is used for has to be said first
+        (Google Play: on the screen, in so many words, before Android's own question)."""
+        conf = self.app.engine.config
+        return bool(self.app.android and conf.run_background and not conf.location_told)
+
+    async def _tell(self) -> None:
+        import flet as ft  # noqa: PLC0415
+
+        while self.app.covered or not self.app.engine.config.disclaimer_accepted:
+            await asyncio.sleep(1)  # the first start's own dialogs first
+        t = self.app.t
+
+        async def answer(agreed: bool) -> None:
+            self.app.close_dialog(dialog)
+            conf = self.app.engine.config
+            conf.location_told, conf.run_background = agreed, agreed
+            self.app.save_config_soon()
+            if self.app.has_view("settings"):  # its box says the same
+                box = getattr(self.app.view("settings"), "run_bg", None)
+                if box is not None:
+                    box.value = agreed
+            self.app.page.update()
+            self._telling = None
+            self.sync()
+
+        dialog = ft.AlertDialog(
+            modal=True,
+            icon=ft.Icon(ft.Icons.LOCATION_ON_OUTLINED, size=36, color=ft.Colors.PRIMARY),
+            title=ft.Text(t("bgloc_title"), text_align=ft.TextAlign.CENTER),
+            content=ft.Text(t("bgloc_text")),
+            actions=[ft.TextButton(t("bgloc_no"), on_click=lambda _e: self.app.page.run_task(answer, False)),
+                     ft.FilledButton(t("bgloc_yes"), on_click=lambda _e: self.app.page.run_task(answer, True))],
+        )
+        self.app.show_dialog(dialog)
 
     @property
     def following(self) -> bool:
@@ -171,6 +209,11 @@ class PhoneGps:
         """After the start and after the settings change: start or stop following the location."""
         if not self.following:
             self.last = None  # another position source: an old phone fix must not come back later
+        if self.untold and not self.app._closing and not self.app.engine.bbs_mode:
+            if not self._telling:
+                self._telling = self.app.page.run_task(self._tell)
+            if not self.running:
+                return  # Android asks for the permission only after it was said; the answer comes back here
         if self.wanted:
             self._apply_mode()
             target = self._target()

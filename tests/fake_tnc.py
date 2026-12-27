@@ -36,16 +36,16 @@ yapp = _load("yapp")
 A = ax25.Address.parse
 
 SAMPLES = [
-    ("OK1ABC-9", "APRS", ["OK0DIG*", "WIDE2-1"], "=4945.12N/01322.50E>Mobile on the D5 motorway"),
+    ("OK1ABC-9", "APRS", ["OK0ABC*", "WIDE2-1"], "=4945.12N/01322.50E>Mobile on the D5 motorway"),
     ("OK1XYZ", "APRS", ["WIDE1-1"], "!4935.00N/01245.00E-QTH Stod area"),
-    ("OK2DEF-7", "APRS", ["OK0DIG*"], ">Listening on 144.800"),
+    ("OK2DEF-7", "APRS", ["OK0ABC*"], ">Listening on 144.800"),
     ("OK1WX", "APRS", [], "@161200z4936.50N/01310.00E_090/005g010t050r000p000P000h80b10150Weather"),
     ("OK1XYZ", "CQ", [], "Good evening, anyone on packet tonight?"),
-    ("OK1KPL-10", "APRS", ["WIDE2-1"], "!4944.80NI01323.40E&iGate Plzen 144.800"),
-    ("OK0DIG", "APRS", [], "!4951.20N/01306.00E#Digipeater Krasov"),
-    ("OK1JKL-9", "APRS", ["OK0DIG*"], "=4939.60N/01328.90E>On the way to Klatovy"),
+    ("OK1XYZ-10", "APRS", ["WIDE2-1"], "!4944.80NI01323.40E&iGate Plzen 144.800"),
+    ("OK0ABC", "APRS", [], "!4951.20N/01306.00E#Digipeater Krasov"),
+    ("OK1JKL-9", "APRS", ["OK0ABC*"], "=4939.60N/01328.90E>On the way to Klatovy"),
     ("OK1MNO-7", "APRS", ["WIDE1-1"], "=4948.30N/01317.20E[Hiking, 2 m handheld"),
-    ("OK2PQR-5", "APRS", ["OK0DIG*", "WIDE2-1"], "=4933.10N/01309.80Eb Cycling around Prestice"),
+    ("OK2PQR-5", "APRS", ["OK0ABC*", "WIDE2-1"], "=4933.10N/01309.80Eb Cycling around Prestice"),
 ]
 
 
@@ -60,17 +60,17 @@ def _obj(name: str, lat: float, lon: float, table: str, code: str, comment: str)
 # --scene: a busy afternoon around Plzeň for the screenshots (repeaters with their frequency, road
 # incidents, weather, a car with a trail), sent at once when the app connects
 SCENE = [
-    ("OK1KPL-10", "APRS", [], _obj("439.350MO", 49.7712, 13.4630, "/", "r", "439.350MHz T088 -760 OK0DEF Rokycany, FM + DMR CC1")),
-    ("OK1KPL-10", "APRS", [], _obj("145.775PL", 49.6930, 13.2950, "/", "r", "145.775MHz T088 -600 OK0GH Plzen")),
-    ("OK1KPL-10", "APRS", [], _obj("ER-OK0EB", 49.8400, 13.5600, "E", "0", "438.725MHz T077 R18k SvxLink, EchoLink")),
-    ("OK1KPL-10", "APRS", [], _obj("OK0DSK B", 49.6600, 13.5300, "D", "a", "RNG0001 70cm Voice (D-Star) 438.600MHz -7.6000MHz")),
-    ("OK1RST-1", "APRS", [], _obj("D5 km 107", 49.7280, 13.2150, "\\", "'", "Nehoda, uzavren levy pruh / crash, left lane closed")),
-    ("OK1RST-1", "APRS", [], _obj("I26 prace", 49.7900, 13.4000, "\\", "j", "Prace na silnici, kyvadlovy provoz / road works")),
+    ("OK1XYZ-10", "APRS", [], _obj("439.350MO", 49.7712, 13.4630, "/", "r", "439.350MHz T088 -760 OK0DEF Rokycany, FM + DMR CC1")),
+    ("OK1XYZ-10", "APRS", [], _obj("145.775PL", 49.6930, 13.2950, "/", "r", "145.775MHz T088 -600 OK0GHI Plzen")),
+    ("OK1XYZ-10", "APRS", [], _obj("ER-OK0XYZ", 49.8400, 13.5600, "E", "0", "438.725MHz T077 R18k SvxLink, EchoLink")),
+    ("OK1XYZ-10", "APRS", [], _obj("OK0ABC B", 49.6600, 13.5300, "D", "a", "RNG0001 70cm Voice (D-Star) 438.600MHz -7.6000MHz")),
+    ("OK1STU-1", "APRS", [], _obj("D5 km 107", 49.7280, 13.2150, "\\", "'", "Nehoda, uzavren levy pruh / crash, left lane closed")),
+    ("OK1STU-1", "APRS", [], _obj("I26 prace", 49.7900, 13.4000, "\\", "j", "Prace na silnici, kyvadlovy provoz / road works")),
     ("OK1WX-13", "APRS", [], "@111111z" + _pos(49.7020, 13.4410, "/", "_") + "270/004g009t041r000p000P000h85b10142Rokycany WX"),
-    ("OK1LOR-7", "APRS", ["WIDE1-1"], "=" + _pos(49.7600, 13.3100, "/", "[") + "Walking the dog"),
-    ("OK1TRK-14", "APRS", ["OK0DIG*", "WIDE2-1"], "=" + _pos(49.6800, 13.4600, "/", "u") + "180/052Truck to Nepomuk"),
+    ("OK1DEF-7", "APRS", ["WIDE1-1"], "=" + _pos(49.7600, 13.3100, "/", "[") + "Walking the dog"),
+    ("OK1GHI-14", "APRS", ["OK0ABC*", "WIDE2-1"], "=" + _pos(49.6800, 13.4600, "/", "u") + "180/052Truck to Nepomuk"),
 ]
-CAR_TRAIL = [(49.7440 + 0.0006 * k, 13.3950 + 0.0055 * k) for k in range(8)]  # OK1CAR-9 east of Plzeň
+CAR_TRAIL = [(49.7440 + 0.0006 * k, 13.3950 + 0.0055 * k) for k in range(8)]  # OK1PQR-9 east of Plzeň
 
 
 TAK_TEAM = [  # (uid, callsign, lat, lon, team, role)
@@ -110,7 +110,7 @@ class FakeTnc:
                 step = (i // 3) % 40
                 lat, lon = 49.745 + 0.0012 * step - 0.00002 * step * step, 13.40 + 0.012 * step
                 pos = f"={int(lat):02d}{(lat % 1) * 60:05.2f}N/{int(lon):03d}{(lon % 1) * 60:05.2f}E>"
-                await self.send_to_client(ax25.Frame(A("APRS"), A("OK1CAR-9"), [A("WIDE1-1")],
+                await self.send_to_client(ax25.Frame(A("APRS"), A("OK1PQR-9"), [A("WIDE1-1")],
                                                      (pos + "On the road to Rokycany").encode()))
             if self.args.message_every and i % self.args.message_every == 0:
                 self.msg_no += 1
@@ -174,7 +174,7 @@ class FakeTnc:
             return
         if frame.is_ui and frame.info[:1] in (b"=", b"!", b"@", b";", b"`", b"'", b">"):
             # our position or object, repeated by the digipeaters around (who hears us)
-            dig, br = ax25.Address("OK0DIG", 0, True), ax25.Address("OK0XY", 1, True)
+            dig, br = ax25.Address("OK0ABC", 0, True), ax25.Address("OK0XY", 1, True)
             for delay, path in ((1.0, [dig, A("WIDE2-1")]), (2.0, [dig, br])):
                 await asyncio.sleep(delay)
                 await self.send_to_client(ax25.Frame(frame.destination, frame.source, path, frame.info))
@@ -226,7 +226,7 @@ class FakeTnc:
             await asyncio.sleep(0.05)
         for lat, lon in CAR_TRAIL:
             info = "=" + _pos(lat, lon) + "075/048On the road to Rokycany"
-            await self.send_to_client(ax25.Frame(A("APRS"), A("OK1CAR-9"), [A("WIDE1-1")], info.encode()))
+            await self.send_to_client(ax25.Frame(A("APRS"), A("OK1PQR-9"), [A("WIDE1-1")], info.encode()))
             await asyncio.sleep(0.6)
 
     async def client(self, reader, writer):

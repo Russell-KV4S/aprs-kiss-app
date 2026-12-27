@@ -739,6 +739,8 @@ class SettingsView(View):
                                         helper=t("msg_retries_hint"))
         self.msg_groups = ft.TextField(label=t("msg_groups"), value=c.message_groups, width=320,
                                        helper=t("msg_groups_helper"))
+        self.blocked_calls = ft.TextField(label=t("blk_list"), value=c.blocked_calls, width=320, hint_text="N0CALL, N1CALL",
+                                          capitalization=ft.TextCapitalization.CHARACTERS)
         # the same switch as in the list of tactical callsigns (tactical_ui): kept in step (refresh)
         self.tactical_receive = ft.Checkbox(label=t("tactical_receive"), value=c.tactical_receive)
         self._tactical_synced = c.tactical_receive
@@ -826,6 +828,8 @@ class SettingsView(View):
                          ft.Divider(height=8),
                          self.msg_groups,
                          ft.Text(t("msg_groups_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                         self.blocked_calls,
+                         ft.Text(t("blk_list_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          self.tactical_receive,
                          ft.Divider(height=8),
                          ft.Text(t("tpl_title"), weight=ft.FontWeight.BOLD),
@@ -2210,7 +2214,7 @@ class SettingsView(View):
             "aprsfi_key": (self.aprsfi_key.value or "").strip(), "aprsfi_calls": self.aprsfi_calls.value or "",
             "position_ambiguity": int(self.ambiguity.value or 0), "send_motion": bool(self.send_motion.value),
             "send_altitude": bool(self.send_altitude.value),
-            "message_ids": bool(self.message_ids.value), "message_ascii": bool(self.message_ascii.value), "msg_retries": self.msg_retries.value or "", "message_groups": self.msg_groups.value or "",
+            "message_ids": bool(self.message_ids.value), "message_ascii": bool(self.message_ascii.value), "msg_retries": self.msg_retries.value or "", "message_groups": self.msg_groups.value or "", "blocked_calls": self.blocked_calls.value or "",
             "check_updates": self.check_updates.value, "update_beta": bool(self.update_beta.value),
             **{key: box.value for key, box in self.sound_boxes.items()},
             "tracker_mode": item["tracker_mode"], "tracker_minutes": item["tracker_minutes"],
@@ -2379,6 +2383,7 @@ class SettingsView(View):
         self._wl_password_synced = conf.winlink_password
         self._tactical_synced = conf.tactical_receive
         self.msg_groups.value = conf.message_groups  # as kept: capitals, each once, bulletins and junk left out
+        self.blocked_calls.value = conf.blocked_calls  # … without SSIDs, never our own
         self._mark_call()
         self._aprsis_changed()  # the licence sentence, once typed, goes away
         self._api_changed(update=False)  # running now (or why not)

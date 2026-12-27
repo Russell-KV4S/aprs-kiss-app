@@ -32,12 +32,18 @@ class FakeApp:
         self.engine = types.SimpleNamespace(
             bbs_mode=False,
             gps=self.gps,
-            config=Config(gps_source=gps_source, run_background=False),
+            config=Config(gps_source=gps_source, run_background=False, location_told=True),
             tracker=Tracker(),
             gps_fix=lambda: self.gps.fix if self.gps.fix.usable() else None,
             can_send_position=lambda: self.can_send,
         )
         self.can_send = True
+        self.covered = False
+        self.dialogs = []
+        self.show_dialog = self.dialogs.append
+        self.close_dialog = lambda dialog: self.dialogs.remove(dialog)
+        self.save_config_soon = lambda: None
+        self.has_view = lambda _key: False
 
     def screen_hidden(self):
         return self.hidden
@@ -153,6 +159,67 @@ class PhoneGpsTest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(pg.running)
         self.assertIsNone(pg.geo.on_position_change)
         self.assertIsNone(pg.geo.on_error)
+
+    async def told(self, agree: bool):
+        """Running in the background chosen on Android: said first, then Android's own question."""
+        asked = []
+
+        class FakeGeolocator:
+            def __init__(self, configuration=None):
+                self.configuration, self.on_position_change, self.on_error = configuration, None, None
+
+            async def request_permission(self):
+                asked.append(True)
+                return "granted"
+
+            async def is_location_service_enabled(self):
+                return True
+
+            def update(self):
+                pass
+
+            async def get_last_known_position(self):
+                return None
+
+            async def get_current_position(self, _cfg):
+                return None
+
+        def control(*args, **kw):
+            return types.SimpleNamespace(args=args, **kw)
+
+        app = FakeApp()
+        conf = app.engine.config
+        app.android, conf.run_background, conf.disclaimer_accepted, conf.location_told = True, True, True, False
+        app.page.update = lambda: None
+        pg = phone_gps.PhoneGps(app)
+        modules = _fake_flet_modules(FakeGeolocator)
+        for name in ("AlertDialog", "Icon", "Text", "TextButton", "FilledButton"):
+            setattr(modules["flet"], name, control)
+        modules["flet"].Icons = modules["flet"].Colors = mock.MagicMock()
+        modules["flet"].TextAlign = types.SimpleNamespace(CENTER="center")
+        with mock.patch.dict(sys.modules, modules), \
+                mock.patch.object(phone_gps, "background_settings", lambda _ft, _fg: control), \
+                mock.patch.object(pg, "_restyle_soon", lambda: None):
+            pg.sync()
+            pg.sync()  # once more meanwhile: still one dialog
+            await asyncio.sleep(0.01)
+            self.assertEqual((len(app.dialogs), asked, pg.background), (1, [], False))
+            app.dialogs[0].actions[1 if agree else 0].on_click(None)
+            for _ in range(50):
+                await asyncio.sleep(0.01)
+                if pg.running:
+                    break
+            self.assertEqual((app.dialogs, asked), ([], [True]))
+            pg.stop()
+        return app, pg
+
+    async def test_background_location_said_first_and_agreed(self):
+        app, pg = await self.told(True)
+        self.assertTrue(app.engine.config.location_told and pg.background)
+
+    async def test_background_location_said_first_and_refused(self):
+        app, pg = await self.told(False)
+        self.assertFalse(app.engine.config.run_background or pg.background)
 
     async def test_background_service_without_phone_gps_is_passive(self):
         """Another position source: the stream only holds the service - passive, rare, its fixes unused."""

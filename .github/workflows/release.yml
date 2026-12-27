@@ -196,9 +196,16 @@ jobs:
             # … and without the permission to install packages (the app's own update): Google Play refuses it
             sed -i '/^"android.permission.REQUEST_INSTALL_PACKAGES"/d' pyproject.toml
             if grep -q 'REQUEST_INSTALL_PACKAGES' pyproject.toml; then echo "::error::still asks to install packages"; exit 1; fi
+            # … and not as an Android TV app (packaging/android/patch_template.py)
+            python packaging/android/patch_template.py "$RUNNER_TEMP/tpl/build" --play
+            if grep -q '^CONTACT = ""$' src/aprs_kiss_app/distribution.py; then
+              echo "::warning::No contact e-mail in distribution.py: do not send this .aab to Google Play"
+            fi
             build aab
             ls -la build/aab
             cp "$(ls build/aab/*.aab | head -1)" "dist/aprs-kiss-$V-google-play.aab"
+            # Not what Google Play may get: the .aab is left out, the rest of the release goes on
+            python packaging/play/check_aab.py "dist/aprs-kiss-$V-google-play.aab" || rm "dist/aprs-kiss-$V-google-play.aab"
             git checkout src/aprs_kiss_app/distribution.py pyproject.toml
           fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

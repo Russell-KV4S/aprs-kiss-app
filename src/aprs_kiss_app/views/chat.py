@@ -11,6 +11,7 @@ import flet as ft
 from aprs_kiss_core.engine import CHAT_MAX_BYTES, chat_parts
 from aprs_kiss_core.geotext import find_positions
 
+from .. import block_ui
 from .base import View, composer, send_button, capped_append, day_divider, day_of, message_text, stamp, position_menu, template_menu
 
 LIMIT = 500
@@ -56,6 +57,10 @@ class ChatView(View):
                 *[ft.IconButton(ft.Icons.MAP_OUTLINED, icon_size=18, tooltip=self.t("pos_on_map"),
                                 on_click=lambda _e, p=p, who=e["from"]: self.app.page.run_task(self.app.show_point, *p, who))
                   for p in find_positions(e["text"])[:1]],
+                *([] if e.get("out") else [ft.PopupMenuButton(
+                    content=ft.Icon(ft.Icons.MORE_HORIZ, size=16, color=ft.Colors.ON_SURFACE_VARIANT),
+                    tooltip=self.t("more"), padding=0, width=24, height=24,
+                    items=block_ui.menu_items(self.app, e["from"], e["text"], e["time"]))]),
             ],
             vertical_alignment=ft.CrossAxisAlignment.START,
         )

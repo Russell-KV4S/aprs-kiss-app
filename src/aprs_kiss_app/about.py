@@ -20,6 +20,7 @@ LINKS = [
     # (text key, icon, url)
     ("about_source", ft.Icons.CODE, REPO),
     ("about_issues", ft.Icons.BUG_REPORT_OUTLINED, f"{REPO}/issues"),
+    ("about_privacy", ft.Icons.PRIVACY_TIP_OUTLINED, distribution.PRIVACY_URL),
     ("about_releases", ft.Icons.NEW_RELEASES_OUTLINED, f"{REPO}/releases"),
     ("about_firmware", ft.Icons.MEMORY, "https://github.com/armel/uv-k1-k5v3-firmware-custom"),
     ("about_kiss_app", "walkie",

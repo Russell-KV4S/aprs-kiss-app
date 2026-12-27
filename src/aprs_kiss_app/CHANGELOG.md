@@ -4,6 +4,22 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+Ready for Google Play.
+
+- **Block a station**: ⋮ at a conversation, at a message, a packet chat line or a bulletin, or a station's details › *More*.
+  Its messages, packet chat, bulletins, MesNet messages and offered files are no longer shown or announced, with any
+  SSID; its position stays on the map and an EMERGENCY is always announced. The list is in *Settings › Messaging*.
+- **Running in the background on Android**: the app first says what it uses the location for, then Android asks.
+  Whoever has it switched on already is asked once after the update.
+- **The privacy policy** is linked in *About* and says in full what goes out and where.
+- The warning at the first start also asks for decent behaviour on the air.
+- **"You seem to be driving" no longer comes up at home**: a phone picked up, whose position jumps from a mast's to the
+  right one, or a single wrong speed is not a drive any more – it takes a minute of really moving. A question put off
+  while the app was in the background is dropped once the drive is over, not asked the next morning.
+- **Android: no microphone and no storage permission** – libraries had brought them in, the app never used them.
+
 ## 2.16.0 – 2026-12-26
 
 Mostly from William McKeehan: ADS-B aircraft, tactical callsigns, travel types of your own for SmartBeaconing,

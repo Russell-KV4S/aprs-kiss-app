@@ -10,8 +10,12 @@ builds the Android app from it:  python3 packaging/android/patch_template.py <te
 One activity, one task: Flet's template has launchMode="singleTop" with an empty taskAffinity, so "Open" after an
 update (or a launch from another app) started a second copy of the app next to the old one. singleTask with the
 package's own affinity brings the running one to the front instead.
+
+--play: the build for Google Play is not offered as an Android TV app (Flet's template says it is one, and Google
+Play then wants a TV banner and a screen worked with a remote control).
 """
 
+import re
 import sys
 from pathlib import Path
 
@@ -32,5 +36,17 @@ if 'android:launchMode="singleTask"' not in text:
         sys.exit(f"The template changed: no '{SINGLE_TOP}' in {manifest}")
     text = text.replace(SINGLE_TOP, 'android:launchMode="singleTask"', 1)
     text = text.replace('\n            android:taskAffinity=""', "", 1)  # the package's own affinity: one task
+    manifest.write_text(text, encoding="utf-8")
+# A library's "needs a camera" wins over our "false" unless ours says it replaces it
+FEATURE = 'android:required="{% if v == True %}true{% else %}false{% endif %}" />'
+if 'tools:replace="android:required"' not in text:
+    if FEATURE not in text:
+        sys.exit(f"The template changed: no uses-feature line in {manifest}")
+    text = text.replace(FEATURE, FEATURE.replace(" />", ' tools:replace="android:required" />'), 1)
+    manifest.write_text(text, encoding="utf-8")
+if "--play" in sys.argv[2:]:
+    text, found = re.subn(r'\n *<category android:name="android.intent.category.LEANBACK_LAUNCHER" />[^\n]*', "", text)
+    if not found and "LEANBACK_LAUNCHER" in text:
+        sys.exit(f"The template changed: LEANBACK_LAUNCHER not removed from {manifest}")
     manifest.write_text(text, encoding="utf-8")
 print("USB device filter added, the main activity single (singleTask), in", manifest)

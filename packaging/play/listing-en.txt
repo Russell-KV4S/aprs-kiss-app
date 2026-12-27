@@ -2,27 +2,34 @@ Title (max 30):
 APRS & Packet
 
 Short description (max 80):
-APRS map, messages and packet radio terminal for a KISS TNC. For radio amateurs.
+APRS map, messages, tracker and packet radio for amateur radio operators.
 
 Full description (max 4000):
-APRS & Packet turns your phone and a radio with a KISS TNC into a complete APRS station and packet radio terminal.
+APRS & Packet turns your phone and a radio with a KISS TNC into a complete APRS station and packet radio terminal. Without a radio it works over the internet (APRS-IS).
 
 For licensed radio amateurs. Transmitting needs a valid amateur radio licence; without one, use the app for receiving only.
 
 WHAT IT DOES
-• Map of the stations heard by radio and, optionally, from APRS-IS – OpenStreetMap or a built-in offline map (borders and cities, no internet needed)
-• Your position from the phone's GPS or typed in, and a beacon
-• APRS messages with acknowledgement, conversations, APRS Thursday (HOTG)
-• Packet terminal for BBSes and nodes (AX.25 connected mode), packet chat
-• Frame monitor, station list with distance and direction
-• APRS-IS with an optional iGate (needs your passcode)
-• TAK mode: ATAK-compatible positions and GeoChat over the radio (TAK Protocol v1)
+• Map of the stations heard by radio and over the internet: OpenStreetMap, OpenTopoMap or offline maps (a basic one is built in, your own can be imported)
+• Tracker: your position goes out while you drive or walk, at fixed intervals or with SmartBeaconing, also with the phone locked
+• Navigation to a station, a place or along a route
+• APRS messages with delivery confirmation, message groups, bulletins, APRS Thursday
+• SOTA, POTA and WWFF spots, APRS On The Air
+• Packet terminal for BBSes and nodes (AX.25 connected mode), packet chat, files over YAPP, MesNet
+• Weather radar, weather stations and aircraft (ADS-B, with your own receiver or key) on the map
+• Monitor of all frames, stations with distance and direction, who hears you
+• TAK: positions and chat compatible with ATAK over the radio
+• 20 languages, light and dark look
 
 CONNECTING THE RADIO
-• TNC on the phone's USB port (OTG cable): Quansheng UV-K1/UV-K5 V3 with the F4HWN firmware and its KISS TNC app, other CDC-ACM TNCs, CP210x and FTDI cables
-• KISS over TCP: Direwolf on a computer, a Wi-Fi TNC, a radio shared over the network
+• USB (OTG cable): Quansheng UV-K1 and UV-K5 V3 with the F4HWN firmware and its KISS TNC app, other USB TNCs, CP210x and FTDI cables
+• Bluetooth and Bluetooth LE: radios and TNCs with KISS, for example VGC VR-N76, BTECH UV-PRO, AnyTone, LoRa APRS trackers
+• Network: Direwolf, a Wi-Fi TNC, a radio shared from another computer
 
-SAFETY
-Transmitting is off until you switch it on. APRS-IS needs a confirmation that you hold a licence. Nothing is collected by the author: no account, no analytics, no ads.
+YOUR LOCATION
+The app uses your location to show you on the map, to send your position reports and to navigate. When you switch on "Keep running in the background", it does so also while the app is in the background or not in use, so that the tracker, beacons and TAK go on; Android shows a notification meanwhile. Your position goes out only when you have switched on transmitting or APRS-IS. What goes on the air or to APRS-IS is public. It can be made less exact.
+
+SAFETY AND PRIVACY
+Transmitting is off until you switch it on, and sending over the internet needs a confirmation that you hold a licence. Stations that bother you can be blocked and reported. No account, no ads, no analytics: the author collects nothing.
 
 Open source (MIT): https://github.com/michalsiman/aprs-kiss-app

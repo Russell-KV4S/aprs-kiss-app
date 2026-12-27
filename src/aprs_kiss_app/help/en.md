@@ -191,6 +191,10 @@ aprs.fi show it on its own, not as your station.
   until acknowledged – a station that has it already (only its ack got lost) just acknowledges it again, it does not
   show it twice; *Edit* puts its text into the message field to change and send; *Cancel sending* stops repeating one
   that is still waiting.
+- **Block a station** (⋮ at its conversation, ⋯ by its message, a packet chat line or a bulletin, or its details ›
+  *More*): its messages, packet chat, bulletins, MesNet messages and offered files are no longer shown or announced,
+  with any SSID. It stays on the map, and an EMERGENCY is always announced. *Unblock* is in the same menus; the whole
+  list in *Settings › Messaging › Blocked callsigns*. *Report*, where it is offered, opens an e-mail to the author.
 - **Message numbers** follow the new format of the APRS specification (APRS 1.2, chapter 14, "New Message Number
   Format"): two characters and a "}" (`{0A}`); when the other station uses the format too, each of your messages
   also carries the number of its latest message (`{0B}3F`) – a free ack. Its free acks acknowledge your messages, and

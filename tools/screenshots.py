@@ -51,7 +51,7 @@ def config(lang: str, theme: str, **extra) -> dict:
         "symbol": "/-", "comment": "APRS & Packet", "latitude": 49.7475, "longitude": 13.3776,
         "language": lang, "language_asked": True, "disclaimer_accepted": True, "theme": theme,
         "gps_source": "manual", "map_trails": True, "map_tools_hidden": False, "check_updates": False,
-        "aprsis_radius_km": 50, "tracked_callsigns": "OK1CAR-9", "bbs_sentence_ok": True, "tak_sentence_ok": True,
+        "aprsis_radius_km": 50, "tracked_callsigns": "OK1PQR-9", "bbs_sentence_ok": True, "tak_sentence_ok": True,
         "position_ambiguity": 2, "telemetry_via": "internet",  # Settings › Position privacy shows it in use
         "seen_version": "9.9.9",  # no "what is new" after an update over the screens
         "winlink_telnet": True, "date_format": "mdy" if lang == "en" else "", "tak_callsign": "OK1SIM", "tak_team": "Cyan", "vara_host": "", "beacon_minutes": 30,
@@ -65,11 +65,11 @@ def state(lang: str) -> dict:
     msgs = [
         ("in", "DL1ABC-9", "OK1SIM-7", "Gruss aus Bayern, bin morgen in Plzen" if cs else "Greetings from Bavaria, in Plzen tomorrow", 9000),
         ("out", "OK1SIM-7", "DL1ABC-9", "Super, ozvi se na 145.500" if cs else "Great, call me on 145.500", 8800),
-        ("in", "REPEAT", "OK1SIM-7", "OK0BP 145.6625 -0.6 88.5 Plzen 12km", 7200),
+        ("in", "REPEAT", "OK1SIM-7", "OK0XYZ 145.6625 -0.6 88.5 Plzen 12km", 7200),
         ("in", "OK2XYZ-7", "OK1SIM-7", "Díky za spojení, 73!" if cs else "Thanks for the QSO, 73!", 5400),
         ("in", "OK1ABC-9", "OK1SIM-7", "Ahoj, jsem na D5 u Rokycan, slyšíš mě?" if cs else "Hi, I am on the D5 near Rokycany, copy?", 1500),
         ("out", "OK1SIM-7", "OK1ABC-9", "Slyším 5/9, šťastnou cestu!" if cs else "Copy 5/9, safe trip!", 1380),
-        ("in", "OK1MNO-7", "OK1SIM-7", "Jsem na Krkavci s OK1LOR-7, výhled je super" if cs else "On top of Krkavec with OK1LOR-7, great view", 600),
+        ("in", "OK1MNO-7", "OK1SIM-7", "Jsem na Krkavci s OK1DEF-7, výhled je super" if cs else "On top of Krkavec with OK1DEF-7, great view", 600),
         ("out", "OK1SIM-7", "OK1MNO-7", "Pošli fotku :-)" if cs else "Send a photo :-)", 540),
         ("in", "OK1MNO-7", "OK1SIM-7", "Za chvíli, ještě vybaluju anténu" if cs else "In a moment, unpacking the antenna", 420),
         ("in", "OK1ABC-9", "OK1SIM-7", ("Stojím tady: " if cs else "Parked here: ") + "QTH 49.69500, 13.42000", 240),
@@ -80,17 +80,17 @@ def state(lang: str) -> dict:
         ("DL1ABC-9", "Happy Thursday from Munich, mobile with FTM-400", "in", 2700),
         ("OK1SIM-7", "Zdravím z Plzně, Quansheng + APRS & Packet" if cs else "Greetings from Plzen, Quansheng + APRS & Packet", "out", 2400),
         ("G4XYZ", "Good evening from Kent, IC-705 portable", "in", 2000),
-        ("W1AW-10", "73 from Newington, CT – www.arrl.org", "in", 1500),
+        ("N1CALL-10", "73 from Newington, CT – www.arrl.org", "in", 1500),
     ]
     bulletins = [
-        ("OK1KPL-10", "BLN1", "bulletin", "Klubový kroužek dnes ve 20:00 na OK0DEF 439.350 MHz" if cs
+        ("OK1XYZ-10", "BLN1", "bulletin", "Klubový kroužek dnes ve 20:00 na OK0DEF 439.350 MHz" if cs
          else "Club net tonight at 20:00 on OK0DEF 439.350 MHz", 1500, 4),
         ("OK1WX-13", "BLN2WX", "group", "Výstraha: silný vítr až 70 km/h, dnes 14–22 h" if cs
          else "Alert: strong wind up to 70 km/h, today 14–22 h", 1800, 3),
-        ("OK1KPL-10", "BLNA", "announcement", "Setkání radioamatérů Rokycany, sobota 9:00, sokolovna" if cs
+        ("OK1XYZ-10", "BLNA", "announcement", "Setkání radioamatérů Rokycany, sobota 9:00, sokolovna" if cs
          else "Hamfest in Rokycany, Saturday 9:00, Sokol hall", 7600, 6),
-        ("OK1RST-1", "BLN3", "bulletin", "Převáděč OK0GH mimo provoz kvůli údržbě do neděle" if cs
-         else "Repeater OK0GH off the air for maintenance until Sunday", 10800, 9),
+        ("OK1STU-1", "BLN3", "bulletin", "Převáděč OK0GHI mimo provoz kvůli údržbě do neděle" if cs
+         else "Repeater OK0GHI off the air for maintenance until Sunday", 10800, 9),
     ]
     return {
         "msg_counter": 12,
@@ -682,7 +682,7 @@ def serve_aircraft() -> tuple[subprocess.Popen, str]:
     return server, str(folder)
 
 
-TACTICAL = {"OK1LOR-7": {"tac": "MEDIC1"}, "OK1CAR-9": {"tac": "Aid 3"}, "OK1TRK-14": {"tac": "Net Control"},
+TACTICAL = {"OK1DEF-7": {"tac": "MEDIC1"}, "OK1PQR-9": {"tac": "Aid 3"}, "OK1GHI-14": {"tac": "Net Control"},
             "OK1WX-13": {"tac": "WX Base"}}
 
 
