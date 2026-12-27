@@ -164,6 +164,19 @@ class ReadTest(NavitCase):
                 self.assertLessEqual(file._cached, 30_000)
                 self.assertEqual(file._cached, sum(size for _items, size in file._cache.values()))
 
+    def test_a_few_items_of_large_entries_count_with_all_of_their_entry(self):
+        # an item keeps its whole entry's data alive: one street in 200 kB of other things
+        other = item(LAKE, [(1, 1), (2, 2), (3, 1)], attr(A_LABEL, bytes(200_000)))
+        entries = [item(STREET, [(n, n), (n + 1, n + 1)]) + other for n in range(20)]
+        make_navit(self.path, [*entries, b"".join(submap(n, HERE) for n in range(20))])
+        with contextlib.closing(NavitFile(self.path, cache_bytes=1_000_000)) as file:
+            tracemalloc.start()
+            try:
+                self.assertEqual(len(file.items(HERE, 5, frozenset([STREET]))), 20)
+                self.assertLess(tracemalloc.get_traced_memory()[0], 1_300_000)
+            finally:
+                tracemalloc.stop()
+
 
 class PlaceTest(NavitCase):
     def test_there_and_back(self):
