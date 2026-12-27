@@ -19,6 +19,8 @@ Ready for Google Play.
   right one, or a single wrong speed is not a drive any more – it takes a minute of really moving. A question put off
   while the app was in the background is dropped once the drive is over, not asked the next morning.
 - **Android: no microphone and no storage permission** – libraries had brought them in, the app never used them.
+- **Weather alerts: a tap shows the alert on the map** – all its counties and zones in view, with a thicker outline and
+  a box saying what it is and until when; also from the alert's ⋮ menu. Alerts with no known area cannot be tapped.
 
 ## 2.16.0 – 2026-12-26
 
