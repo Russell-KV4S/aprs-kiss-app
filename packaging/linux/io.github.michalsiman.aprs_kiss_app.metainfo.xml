@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.16.1" date="2026-12-27" type="development">
+      <description>
+        <p>Stations can be blocked; the question about driving no longer comes up at home; a weather alert opens on the map; a station profile sets its position with the tracker off and on apart; on iPhone and iPad a notification when the tracker has stopped, and imported maps come back after a pause.</p>
+      </description>
+    </release>
     <release version="2.16.0" date="2026-12-26" type="stable">
       <description>
         <p>ADS-B aircraft on the map, in a list and in the Monitor (shown only, off by default); tactical callsigns for an event, shared the way Xastir does; SmartBeaconing travel types of your own; offline maps shown, hidden, renamed and arranged, with no missing tiles; TNC, APRS-IS and GPS switched from the top bar; the same distances for bulletins and weather alerts as for the map filter.</p>
