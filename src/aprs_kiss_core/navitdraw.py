@@ -10,7 +10,9 @@ import collections
 import functools
 import io
 import math
+import sys
 import threading
+import time
 import unicodedata
 from pathlib import Path
 
@@ -237,14 +239,47 @@ def _outline(q: tuple[int, ...], box: tuple[float, float, float, float], near: f
     return q if len(q) < 2 * LONG else spared(q, 4, False)
 
 
-def _joined(lines: list, west: float, north: float, k: float) -> list[tuple]:
+class Manners:
+    """Called between two steps of a drawing: steps aside while the rest of the app is busy. Python runs one thread
+    at a time, and a thread at work gets every other turn: what the event loop has to do would take twice as long
+    beside a drawing. Whoever has to wait for a turn after a moment's sleep is not alone; the drawing then rests, a
+    few times at most, so that it gets done under a steady load too."""
+
+    WORK = .004  # s between two looks
+    NAP = .0005  # the look
+    ALONE = .002  # back from it within this time: nobody else is at work
+    REST = .015
+    RESTS = 12  # in a row
+    # there the shortest sleep takes as long as a rest
+    OFF = sys.platform == "win32" and sys.version_info < (3, 11)
+
+    def __init__(self) -> None:
+        self.next = 0.0
+
+    def __call__(self) -> None:
+        now = time.perf_counter()
+        if now < self.next or self.OFF:
+            return
+        for _ in range(self.RESTS):
+            time.sleep(self.NAP)
+            back = time.perf_counter()
+            if back - now < self.NAP + self.ALONE:
+                break
+            time.sleep(self.REST)
+            now = time.perf_counter()
+        self.next = time.perf_counter() + self.WORK
+
+
+def _joined(lines: list, west: float, north: float, k: float, between=lambda: None) -> list[tuple]:
     """(row, [x, y, x, y …] in the picture, its pieces) for lines sorted by row. Navit cuts roads into short pieces,
     mostly one after the other in the file: put together again, which is a third of the lines to draw. Zoomed out most
     pieces are smaller than a pixel: points that close to the one before are left out."""
     out: list[tuple] = []
     last_row, end, p, pieces, near = None, None, [], [], 1 / k
     x = y = 0  # the last point kept, as in the file
-    for row, item in lines:
+    for n, (row, item) in enumerate(lines):
+        if not n % 64:
+            between()
         count = item[nm.NCOORDS]
         if count < 4:
             continue
@@ -280,7 +315,8 @@ def draw(file: nm.NavitFile, zoom: int, x: int, y: int, n: int = 1):
     west, north = -WORLD + x * side, WORLD - y * side
     size, k = PX * n, PX / side
     box = west, north - n * side, west + n * side, north
-    items = file.items(box, 18 if zoom >= 14 else DETAIL.get(zoom, max(1, zoom - 3)), _SHOWN[zoom])
+    between = Manners()
+    items = file.items(box, 18 if zoom >= 14 else DETAIL.get(zoom, max(1, zoom - 3)), _SHOWN[zoom], between)
     if not items:
         return None, []
     image = Image.new("L", (size, size), _GROUND)
@@ -306,15 +342,18 @@ def draw(file: nm.NavitFile, zoom: int, x: int, y: int, n: int = 1):
     # the large ones first, so a pond in a wood shows; buildings over everything
     areas.sort(key=lambda a: (a[0][0] == _BUILDING, (a[1][1] - a[1][3]) * (a[1][4] - a[1][2])))
     for row, item in areas:
+        between()
         if (item[3] - item[1]) * k > 1 and item[nm.NCOORDS] > 4:
             pen.polygon(place(_outline(nm.points(item), box, .5 / k)), fill=_AREA0 + row[0])
     lines.sort(key=lambda a: a[0][0])
-    roads = _joined(lines, west, north, k)
+    roads = _joined(lines, west, north, k, between)
     if zoom >= EDGES:
         for row, p, _pieces in roads:
+            between()
             if row[4]:
                 pen.line(p, fill=_EDGE, width=max(1, round((row[2] + 1.2) * scale)))
     for row, p, _pieces in roads:
+        between()
         width = max(1, round(row[2] * scale))
         pen.line(p, fill=_LINE0 + row[0], width=width, joint="curve" if width > 6 and len(p) > 4 else None)
     names = _put_names(image, _town_names(towns, place) + _street_names(roads, place, zoom, k), size)

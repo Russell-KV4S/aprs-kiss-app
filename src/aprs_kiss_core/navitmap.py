@@ -23,7 +23,7 @@ import math
 import struct
 import threading
 import zlib
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from pathlib import Path
 
 EARTH_RADIUS = 6371000.0
@@ -257,9 +257,10 @@ class NavitFile:
             raise NavitError("damaged submap")
         return (*struct.unpack_from("<i", number), *struct.unpack_from("<HH", order))
 
-    def items(self, box: tuple[float, float, float, float], order: int, types: Collection[int]) -> list[Item]:
+    def items(self, box: tuple[float, float, float, float], order: int, types: Collection[int],
+              between: Callable[[], None] = lambda: None) -> list[Item]:
         """The items of these types touching the box (west, south, east, north in metres), at a level of detail
-        (0 the world … 18 everything)."""
+        (0 the world … 18 everything). between is called after every entry read."""
         x0, y0, x1, y1 = box
         types = frozenset(types)
         out, todo, seen = [], [self.root], {self.root}
@@ -273,6 +274,7 @@ class NavitFile:
                         seen.add(number)
                         todo.append(number)
             out += [i for i in here if i[0] != SUBMAP]
+            between()
         return out
 
     def _bounds(self, small: float = 120_000.0) -> tuple[float, float, float, float]:

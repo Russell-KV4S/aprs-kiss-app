@@ -157,6 +157,16 @@ class DrawTest(MapTest):
         short = tuple(ring[:200])
         self.assertIs(navitdraw._outline(short, (x0, y0, x1, y1), 1e9), short)
 
+    def test_it_looks_out_for_the_others_all_along(self):
+        streets = [line(STREET, (10, 2 * n), (400, 2 * n)) for n in range(1, 201)]
+        with mock.patch.object(navitdraw, "Manners") as manners:
+            self.picture(*streets)
+            few = manners.return_value.call_count
+            self.picture(*streets, *[item(LAKE, [at(0, 0), at(99, 0), at(99, 99), at(0, 0)])] * 50)
+        # the file's two entries, every 64th street while they are joined, each street's edge and the street
+        self.assertEqual(few, 2 + 4 + 200 + 200)
+        self.assertEqual(manners.return_value.call_count - few, few + 50)  # and each area
+
     def test_names(self):
         image, names = self.picture(town(CITY, 256, 100, "Příbram"),
                                     line(STREET, (50, 300), (450, 300), street="Žižkova"))
@@ -204,6 +214,34 @@ class DrawTest(MapTest):
         file = NavitFile(self.map(item(LAKE, square(100, 100, 200, 200))))
         self.addCleanup(file.close)
         self.assertEqual(draw(file, Z, TX + 50, TY), (None, []))
+
+
+class MannersTest(unittest.TestCase):
+    """The clock and the sleep are made up: a nap takes as long as the others need to give the turn back."""
+
+    def run_beside(self, waits: list[float], calls: int = 1, work: float = 0.0) -> list[float]:
+        now, slept, waits = [100.0], [], iter(waits)
+
+        def sleep(seconds):
+            slept.append(seconds)
+            now[0] += seconds + (next(waits, 0.0) if seconds == navitdraw.Manners.NAP else 0.0)
+        clock = mock.Mock(perf_counter=lambda: now[0], sleep=sleep)
+        with mock.patch.object(navitdraw, "time", clock), mock.patch.object(navitdraw.Manners, "OFF", False):
+            between = navitdraw.Manners()
+            for _ in range(calls):
+                between()
+                now[0] += work
+        return slept
+
+    def test_alone_it_only_looks(self):
+        nap, rest = navitdraw.Manners.NAP, navitdraw.Manners.REST
+        self.assertEqual(self.run_beside([]), [nap])
+        self.assertEqual(self.run_beside([], calls=50, work=.0001), [nap, nap])  # not at every step
+        self.assertEqual(self.run_beside([.005, .005]), [nap, rest, nap, rest, nap])  # until the others are done
+
+    def test_it_goes_on_under_a_steady_load(self):
+        slept = self.run_beside([.005] * 1000)
+        self.assertEqual(slept.count(navitdraw.Manners.REST), navitdraw.Manners.RESTS)
 
 
 class TilesTest(MapTest):

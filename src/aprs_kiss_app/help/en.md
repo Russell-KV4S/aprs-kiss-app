@@ -869,7 +869,8 @@ no tiles the basic map shows.
 **Street maps from Navit** (*.bin, OpenStreetMap data): one file covers a state or a whole country with its streets,
 their names, water and woods, and the app draws the tiles itself, from zoom 6. Navit's documentation says
 [how to make one](https://navit.readthedocs.io/en/trunk/user/configuration/maps/osm.html) from OpenStreetMap data. On a
-slow device a new part of the map takes a second or two to appear, dense coasts longer; the radio goes on meanwhile.
+slow device a new part of the map takes a second or two to appear, on a Raspberry Pi 4 up to four, dense coasts
+longer; the radio goes on meanwhile.
 A map of one state or a small country is quicker than one of half a continent. Names that need other letters than
 Latin, Greek or Cyrillic ones may be left out. With *The most detailed map on top* such a map lies under
 your picture maps, so a topographic map of a place still shows there.

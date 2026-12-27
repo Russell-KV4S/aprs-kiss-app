@@ -851,7 +851,7 @@ nemá, ukáže se základní mapa.
 **Mapy ulic z Navitu** (*.bin, data OpenStreetMap): jeden soubor pokryje kraj nebo celou zemi s ulicemi, jejich názvy,
 vodou a lesy a dlaždice kreslí aplikace sama, od zoomu 6. Jak takovou mapu z dat OpenStreetMap vyrobit, říká
 [dokumentace Navitu](https://navit.readthedocs.io/en/trunk/user/configuration/maps/osm.html). Na pomalém zařízení se
-nová část mapy objeví za sekundu nebo dvě, členité pobřeží později; rádio mezitím běží dál. Mapa jednoho kraje nebo
+nová část mapy objeví za sekundu nebo dvě, na Raspberry Pi 4 až za čtyři, členité pobřeží později; rádio mezitím běží dál. Mapa jednoho kraje nebo
 malé země je rychlejší než mapa půlky kontinentu. Názvy v jiném písmu než latince, řečtině nebo
 cyrilici se mohou vynechat. S volbou *Nejpodrobnější mapa nahoře* leží taková mapa pod obrázkovými mapami, takže
 turistická mapa nějakého místa je tam pořád vidět.
