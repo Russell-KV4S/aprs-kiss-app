@@ -850,6 +850,7 @@ TEXTS = {
     'map_err_empty': "không có ô nào trong đó",
     'map_err_no7z': "7z cần 7-Zip trên máy tính này (hoặc giải nén trước)",
     'map_err_read': "không đọc được tệp",
+    'map_err_missing': "không tìm thấy tệp",
     'bt_device': "Thiết bị Bluetooth",
     'digi': "Digipeater",
     'digi_mode': "Digipeater APRS",

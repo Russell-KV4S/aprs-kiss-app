@@ -157,6 +157,7 @@ TEXTS = {
     "map_err_empty": "nie sú v ňom žiadne dlaždice",
     "map_err_no7z": "7z potrebuje na počítači 7-Zip (alebo ho najprv rozbaľte)",
     "map_err_read": "súbor sa nedá prečítať",
+    "map_err_missing": "súbor sa nenašiel",
     "bt_device": "Bluetooth zariadenie",
     "digi": "Digipeater", "digi_mode": "APRS digipeater", "digi_off": "Vypnutý", "digi_fillin": "Fill-in (WIDE1-1) – domáca stanica", "digi_wide": "Plný (WIDEn-N) – digipeater na kóte", "digi_hops": "Najviac hopov (WIDEn-N)", "digi_aliases": "Preposielať aj pre (aliasy, napr. RELAY)", "digi_hint": "Preposiela APRS pakety staníc okolo vás, len keď je zapnuté Vysielanie. Fill-in pomáha ručkám a autám dosiahnuť na najbližší veľký digipeater a je to správna voľba pre domácu stanicu. Plný digipeater len po dohode s miestnou APRS sieťou. Preposielajú sa aj rámce adresované vašej značke; rovnaký paket len raz za 30 sekúnd.",
     "conn_bt": "TNC cez Bluetooth (spárované)", "bt_none": "Žiadne spárované Bluetooth zariadenie: spáruj TNC v nastaveniach Bluetooth v Androide a potom ťukni na obnoviť.",

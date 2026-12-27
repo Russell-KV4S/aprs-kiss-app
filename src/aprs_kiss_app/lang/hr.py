@@ -157,6 +157,7 @@ TEXTS = {
     "map_err_empty": "u njoj nema pločica",
     "map_err_no7z": "7z treba 7-Zip na ovom računalu (ili ga prvo raspakirajte)",
     "map_err_read": "datoteka se ne može pročitati",
+    "map_err_missing": "datoteka nije pronađena",
     "bt_device": "Bluetooth uređaj",
     "digi": "Digipeater", "digi_mode": "APRS digipeater", "digi_off": "Isključen", "digi_fillin": "Fill-in (WIDE1-1) – kućna stanica", "digi_wide": "Puni (WIDEn-N) – digipeater na koti", "digi_hops": "Najviše skokova (WIDEn-N)", "digi_aliases": "Prosljeđuj i za (aliasi, npr. RELAY)", "digi_hint": "Prosljeđuje APRS pakete stanica oko vas, samo kad je Odašiljanje uključeno. Fill-in pomaže ručnim stanicama i automobilima doći do najbližeg velikog digipeatera i pravi je izbor za kućnu stanicu. Puni digipeater samo u dogovoru s lokalnom APRS mrežom. Prosljeđuju se i okviri adresirani vašem znaku; isti paket samo jednom u 30 sekundi.",
     "conn_bt": "TNC preko Bluetootha (uparen)", "bt_none": "Nema uparenog Bluetooth uređaja: upari TNC u Bluetooth postavkama Androida, zatim dodirni osvježi.",

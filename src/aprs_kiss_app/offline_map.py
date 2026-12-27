@@ -249,6 +249,8 @@ _custom: list[tuple[str, tilemaps.TileSource]] = []
 _dos: list[aprsdos.DosMap] = []  # APRSdos vector maps (*.MAP): drawn as lines and labels, not served as tiles
 
 
+_failed: dict[str, tilemaps.MapError] = {}  # the imported maps that could not be opened, by path
+
 _hidden: set[str] = set()  # imported maps switched off in Settings › Offline maps: open, but not drawn
 
 _auto_order = [True]  # the most detailed imported map on top (Settings › Offline maps), else the list's order
@@ -261,24 +263,36 @@ def set_custom_maps(paths: list[str], auto_order: bool = True, hidden: Iterable[
     global _server
     _auto_order[0] = auto_order
     set_hidden(hidden)
-    failed: list[tuple[str, tilemaps.MapError]] = []
-    dos = []
-    for path in [p for p in paths if aprsdos.is_dos_map(p)]:
-        try:
-            dos.append(aprsdos.load(path))
-        except aprsdos.DosMapError as err:
-            failed.append((path, tilemaps.MapError("read", str(err))))
-    _dos[:] = dos
     tiles = [p for p in paths if not aprsdos.is_dos_map(p)]
-    if _server is None:
-        if not tiles:
-            _custom[:] = []
-            return failed
-        _server = tilemaps.TileServer()
+    dos_paths = [p for p in paths if aprsdos.is_dos_map(p)]
     with _serving:
-        opened, tile_failed = _server.set_maps(tiles)
+        dos = tilemaps.open_all(dos_paths, _load_dos)
+        failed = [(p, r) for p, r in zip(dos_paths, dos, strict=True) if isinstance(r, tilemaps.MapError)]
+        _dos[:] = [m for m in dos if not isinstance(m, tilemaps.MapError)]
+        if _server is None and tiles:
+            _server = tilemaps.TileServer()
+        opened, tile_failed = _server.set_maps(tiles) if _server else ([], [])
         _custom[:] = opened
-    return failed + tile_failed
+        failed += tile_failed
+        _failed.clear()
+        _failed.update({str(Path(p)): err for p, err in failed})
+    for path, err in failed:
+        _LOGGER.warning("Offline map %s cannot be used: %s", path, err)
+    return failed
+
+
+def _load_dos(path: str) -> aprsdos.DosMap:
+    try:
+        return aprsdos.load(path)
+    except aprsdos.DosMapError as err:
+        cause = err.__cause__
+        raise (tilemaps.read_error(cause) if isinstance(cause, OSError)
+               else tilemaps.MapError("read", str(err))) from err
+
+
+def failed_maps() -> dict[str, tilemaps.MapError]:
+    """The imported maps that could not be opened and why, by path."""
+    return dict(_failed)
 
 
 def revive_custom_maps() -> bool:

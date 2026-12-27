@@ -190,6 +190,24 @@ class ListTest(Case):
         await self.view._maps_auto_changed(types.SimpleNamespace(control=types.SimpleNamespace(value=True)))
         self.assertEqual([t[0] for t in self.texts()], ["Tie 2", "Wide", "Tie 1"])
 
+    async def test_removing_a_missing_map_leaves_the_others_alone(self):
+        gone = str(self.maps / "gone.mbtiles")
+        bad = self.maps / "bad.mbtiles"
+        bad.write_bytes(b"nothing of the kind")
+        self.paths += [gone, str(bad)]
+        with self.assertLogs("aprs_kiss_app.offline_map", "WARNING") as log:
+            await self.start()
+        self.assertEqual(len(log.output), 2)
+        self.assertEqual(self.texts()[3:], [("gone.mbtiles", "the file was not found"),
+                                            ("bad.mbtiles", "not a supported map file")])
+        before = list(offline_map._custom)
+        self.rows()[3][-1].items[1].on_click(None)
+        with self.assertLogs("aprs_kiss_app.offline_map", "WARNING") as log:  # said in the log from here too
+            await self.tasks()
+        self.assertIn("bad.mbtiles", log.output[0])
+        self.assertEqual([t[0] for t in self.texts()], ["Wide", "Tie 1", "Tie 2", "bad.mbtiles"])
+        self.assertEqual(offline_map._custom, before)  # still open, at the same addresses
+
     async def test_rename_and_back(self):
         await self.start()
         for typed, expected in (("Hiking", ("Hiking", "zoom 4–8 · Wide")), ("", ("Wide", "zoom 4–8")),
@@ -220,8 +238,8 @@ class ListTest(Case):
         pathlib.Path(self.tie1).unlink()
         pathlib.Path(self.tie2).write_bytes(b"not a map")
         await self.start(map_list=json.dumps({"names": {self.tie1: "Gone"}, "hidden": [self.tie2, "/nowhere"]}))
-        self.assertEqual(self.texts()[1:], [("Gone", "cannot be opened · tie1.mbtiles"),
-                                            ("tie2.mbtiles", "cannot be opened")])
+        self.assertEqual(self.texts()[1:], [("Gone", "the file was not found · tie1.mbtiles"),
+                                            ("tie2.mbtiles", "not a supported map file")])
         self.assertEqual(self.drawn(), ["Wide"])
         self.eye(1)
         self.eye(2)
