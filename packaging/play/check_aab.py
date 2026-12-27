@@ -38,8 +38,8 @@ def aapt2() -> str:
     return str(max(found, key=lambda p: [int(n) for n in re.findall(r"\d+", p.parent.name)]))
 
 
-def badging(aab: zipfile.ZipFile) -> str:
-    """aapt2 reads an .apk, so the bundle's base module is put together as one."""
+def manifest(aab: zipfile.ZipFile) -> tuple[str, str]:
+    """What aapt2 says about the app, and its manifest as it is. aapt2 reads an .apk, so the bundle's base module is put together as one."""
     with tempfile.TemporaryDirectory() as tmp:
         proto, binary = Path(tmp, "proto.apk"), Path(tmp, "binary.apk")
         with zipfile.ZipFile(proto, "w") as out:
@@ -50,7 +50,14 @@ def badging(aab: zipfile.ZipFile) -> str:
                     out.writestr(name.removeprefix("base/"), aab.read(name))
         tool = aapt2()
         subprocess.run([tool, "convert", "--output-format", "binary", "-o", binary, proto], check=True)
-        return subprocess.run([tool, "dump", "badging", binary], check=True, capture_output=True, text=True).stdout
+        return tuple(subprocess.run([tool, "dump", *what, binary], check=True, capture_output=True, text=True).stdout
+                     for what in (["badging"], ["xmltree", "--file", "AndroidManifest.xml"]))
+
+
+def permissions(tree: str) -> set[str]:
+    """The permissions the manifest itself asks for: badging adds READ_EXTERNAL_STORAGE to every WRITE_EXTERNAL_STORAGE
+    by itself, also to one for old Androids only."""
+    return set(re.findall(r"E: uses-permission(?:-sdk-23)? [^\n]*\n\s*A: [^\n]*:name\([^\n]*?\)=\"([^\"]+)\"", tree))
 
 
 def alignment(data: bytes) -> int:
@@ -64,7 +71,7 @@ def alignment(data: bytes) -> int:
 def problems(path: str) -> list[str]:
     out = []
     with zipfile.ZipFile(path) as aab:
-        info = badging(aab)
+        info, tree = manifest(aab)
         for name in aab.namelist():
             if name.endswith(".so") and re.match(r"base/lib/(arm64-v8a|x86_64)/", name) and alignment(aab.read(name)) < PAGE:
                 out.append(f"not for 16 KB pages: {name}")
@@ -79,7 +86,9 @@ def problems(path: str) -> list[str]:
         out.append("a debug build")
     if "leanback-launchable-activity" in info:
         out.append("offered as an Android TV app")
-    asked = set(re.findall(r"uses-permission(?:-sdk-23)?: name='([^']+)'", info))
+    asked = permissions(tree)
+    if not asked:
+        out.append("no permissions found in the manifest: this check does not understand it")
     out += [f"asks for {p}" for p in sorted(asked - PERMISSIONS)]
     needed = re.findall(r"^\s*uses-feature: name='([^']+)'", info, re.M)
     out += [f"only for devices with {f}" for f in needed if f != "android.hardware.faketouch"]
@@ -90,5 +99,7 @@ if __name__ == "__main__":
     bad = problems(sys.argv[1])
     for line in bad:
         print(f"::error::{line}")
+    with zipfile.ZipFile(sys.argv[1]) as bundle:
+        print("Permissions:", ", ".join(sorted(permissions(manifest(bundle)[1]))))
     print("Not for Google Play" if bad else "Ready for Google Play")
     sys.exit(bool(bad))
