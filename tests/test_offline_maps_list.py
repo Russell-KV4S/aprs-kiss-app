@@ -7,6 +7,7 @@ import sys
 import tempfile
 import types
 import unittest
+import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
@@ -226,6 +227,31 @@ class ListTest(Case):
         self.eye(2)
         await self.drag(0, 2)
         self.assertEqual(self.drawn(), ["Wide"])
+
+    async def test_back_from_the_background_with_the_ports_closed(self):
+        # iOS closes the ports of an app it has put to sleep: the maps came back only with a restart of the app
+        await self.start(map_list=json.dumps({"hidden": [self.tie2]}))
+        self.app._revive_maps = types.MethodType(App._revive_maps, self.app)
+        self.drawn()
+        before = dict(self.base._custom)
+        await self.app._revive_maps()
+        self.assertEqual(self.app.redrawn, 0)  # the ports are fine: nothing drawn anew
+        server = offline_map._server
+        server._pause()
+        for one in server._servers:
+            one.socket.close()
+        await self.app._revive_maps()
+        self.assertEqual(self.app.redrawn, 1)
+        self.assertEqual(self.drawn(), ["Wide", "Tie 1"])  # as before, the hidden one still hidden
+        self.assertFalse(set(before) & set(self.base._custom))  # new layers: the tiles are asked for again
+        for url, layer in self.base._custom.items():
+            self.assertEqual(layer.subdomains, [str(port) for port in server.ports])
+            with urllib.request.urlopen(url.format(s=layer.subdomains[0], z=4, x=0, y=15), timeout=5) as answer:
+                self.assertEqual(answer.read(), PNG)
+
+    async def test_nothing_to_start_again_without_maps(self):
+        await self.start(map_files="")
+        self.assertFalse(offline_map.revive_custom_maps())
 
     async def test_no_maps(self):
         await self.start(map_files="")

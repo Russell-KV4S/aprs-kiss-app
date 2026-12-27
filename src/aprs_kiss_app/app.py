@@ -1833,6 +1833,8 @@ class App:
             with contextlib.suppress(Exception):  # a radio plugged in meanwhile: connect it now
                 self.engine.connection.retry_now()
             if was_bg:
+                with contextlib.suppress(Exception):
+                    self.page.run_task(self._revive_maps)
                 with contextlib.suppress(Exception):  # the power cable plugged in or out meanwhile
                     self.page.run_task(self._resume_screen)
             if getattr(self, "_open_pending", None):  # a message notification was tapped (or the app opened)
@@ -1904,6 +1906,12 @@ class App:
         self.base_maps_changed()
         self.save_config_soon()
         return failed
+
+    async def _revive_maps(self) -> None:
+        """Back on screen: iOS may have closed the imported maps' tile server while the app slept."""
+        if await asyncio.to_thread(offline_map.revive_custom_maps):
+            self.base_maps_changed()
+            self.update_shown()
 
     def set_map_list(self, kept: maplist.MapList) -> None:
         """An imported map shown, hidden, renamed or moved in the list (settings): saved, and drawn at once when

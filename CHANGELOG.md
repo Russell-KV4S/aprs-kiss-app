@@ -38,6 +38,9 @@ Ready for Google Play.
   the GPS asked for; after 10 minutes the tracker waited for one and the standing position did not go out. The last
   position is now used until the phone moves – not after one taken while moving, nor after iOS had suspended the app.
 - The log says once that the tracker waits for the GPS, not every 2 seconds.
+- **Imported offline maps after a while in the background on an iPhone or iPad**: iOS closes the connections of an app
+  it puts to sleep, the one the app gives its own map with too, and the imported maps stayed empty until the app was
+  started again. The app now notices when it comes back on screen and draws them again.
 
 ## 2.16.0 – 2026-12-26
 
