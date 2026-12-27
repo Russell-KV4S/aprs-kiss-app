@@ -4,9 +4,10 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
-## Unreleased
+## 2.16.1 beta – 2026-12-27
 
-Ready for Google Play.
+Ready for Google Play, and from William McKeehan fixes for iPhone and iPad, weather alerts on the map and a clearer
+position in station profiles.
 
 - **Block a station**: ⋮ at a conversation, at a message, a packet chat line or a bulletin, or a station's details › *More*.
   Its messages, packet chat, bulletins, MesNet messages and offered files are no longer shown or announced, with any
@@ -19,14 +20,14 @@ Ready for Google Play.
   right one, or a single wrong speed is not a drive any more – it takes a minute of really moving. A question put off
   while the app was in the background is dropped once the drive is over, not asked the next morning.
 - **Android: no microphone and no storage permission** – libraries had brought them in, the app never used them.
-- **Weather alerts: a tap shows the alert on the map** – all its counties and zones in view, with a thicker outline and
+- **Weather alerts: a tap shows the alert on the map** (#127, William McKeehan) – all its counties and zones in view, with a thicker outline and
   a box saying what it is and until when; also from the alert's ⋮ menu. Alerts with no known area cannot be tapped.
-- **iPhone, iPad: a notification when the tracker has stopped.** With Location Services switched off iOS pauses the app
+- **iPhone, iPad: a notification when the tracker has stopped** (#129, William McKeehan). With Location Services switched off iOS pauses the app
   when it is off screen, and the tracker stays stopped until the app is opened, also when the location is on again. Now
   *Tracker stopped* shows about 5 minutes after the app was last running (allow notifications when it asks); a tap
   opens the app and the tracker goes on. The same when iOS pauses the app for another reason.
 - **iPhone, iPad**: after a location error off screen the app starts the location again as soon as it is opened.
-- **Station profiles: the position with the tracker off and on, set apart** (*Settings › Station*): *My position from*
+- **Station profiles: the position with the tracker off and on, set apart** (#130, William McKeehan; *Settings › Station*): *My position from*
   comes first and holds for both; *Stationary (tracker off)* is *Only when I send it* or a beacon at a fixed interval;
   *Moving (tracker on)* is a fixed interval or SmartBeaconing. A profile can now have both, so when the tracker is
   switched off its beacon goes on.
@@ -34,13 +35,14 @@ Ready for Google Play.
   it ticked, so switching works as before. Changing how the active profile sends no longer starts or stops the tracker:
   the position button does.
 - With one profile and a regular beacon, Settings showed *Only when I send it* and the next Save switched the beacon off.
-- **iPhone, iPad: the tracker goes on while the phone lies still.** iOS may then send no position for hours, also with
+- **iPhone, iPad: the tracker goes on while the phone lies still** (#131, William McKeehan). iOS may then send no position for hours, also with
   the GPS asked for; after 10 minutes the tracker waited for one and the standing position did not go out. The last
   position is now used until the phone moves – not after one taken while moving, nor after iOS had suspended the app.
 - The log says once that the tracker waits for the GPS, not every 2 seconds.
-- **Imported offline maps after a while in the background on an iPhone or iPad**: iOS closes the connections of an app
+- **Imported offline maps after a while in the background on an iPhone or iPad** (#132, William McKeehan): iOS closes the connections of an app
   it puts to sleep, the one the app gives its own map with too, and the imported maps stayed empty until the app was
   started again. The app now notices when it comes back on screen and draws them again.
+- README, help, TAK guide and website: caught up with 2.16.0 (#128, William McKeehan).
 
 ## 2.16.0 – 2026-12-26
 
