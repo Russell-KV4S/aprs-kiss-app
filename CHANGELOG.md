@@ -6,10 +6,11 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 
 ## Unreleased
 
-- **iPhone, iPad: location switched off and on again while the app is off screen.** The app ended its location stream
-  at the error, and iOS lets it start a new one only on screen, so the tracker stood still until the app was opened. It
-  now keeps the stream, and the tracker can go on when iOS sends positions again. If iOS sends none, opening the app
-  starts the location again, at once.
+- **iPhone, iPad: a notification when the tracker has stopped.** With Location Services switched off iOS pauses the app
+  when it is off screen, and the tracker stays stopped until the app is opened, also when the location is on again. Now
+  *Tracker stopped* shows about 5 minutes after the app was last running (allow notifications when it asks); a tap
+  opens the app and the tracker goes on. The same when iOS pauses the app for another reason.
+- **iPhone, iPad**: after a location error off screen the app starts the location again as soon as it is opened.
 
 ## 2.16.0 – 2026-12-26
 

@@ -730,6 +730,8 @@ TEXTS = {
     'offer_never': "不再询问",
     'offer_never_done': "不会再询问。设置 › 追踪器 可恢复。",
     'offer_tracker_off': "当我静止 1.5 小时后建议关闭追踪器",
+    'tracker_stopped_title': "追踪器已停止",
+    'tracker_stopped_text': "你的位置不再发送。点按打开 APRS & Packet。",
     'stand_title': "你已静止一段时间",
     'stand_text': "关闭追踪器？点按打开 APRS & Packet。",
     'stand_ask': "你已 {t} 未移动，追踪器仍在发送你的位置。要关闭吗？",

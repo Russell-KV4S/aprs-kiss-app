@@ -87,6 +87,7 @@ class PhoneGps:
         self._leaving = False  # iOS: the app is leaving the screen (inactive): settings for off screen now
         self._waits: tuple[bool, ...] | None = None  # iOS off screen: the settings that wait for the screen
         self._lost: str | None = None  # iOS off screen: the error of the stream left running, until its next fix
+        self.fix_at = 0.0  # when the stream last brought a fix
 
     @property
     def background(self) -> bool:
@@ -133,6 +134,11 @@ class PhoneGps:
     def wanted(self) -> bool:
         return (not self.app._closing and self.app.mobile and not self.app.engine.bbs_mode
                 and (self.following or self.background))
+
+    @property
+    def healthy(self) -> bool:
+        """The stream runs and has had no error since its last fix."""
+        return self.running and self._lost is None
 
     def _mode(self) -> tuple[bool, ...]:
         """What the stream's settings depend on."""
@@ -376,6 +382,7 @@ class PhoneGps:
                 self.geo.update()  # no handlers: the phone stops sending
 
     def _position(self, e) -> None:
+        self.fix_at = time.time()
         if self._lost is not None:
             self._lost = None
             _LOGGER.info("Phone location: fixes again after the error")

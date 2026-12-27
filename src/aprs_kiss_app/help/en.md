@@ -506,8 +506,10 @@ tracker` (or `digi`, `igate`, `digigate`, `bbs`, `last`), the same for `aprs-kis
 with the phone locked (more battery). Android shows a notification meanwhile. iOS keeps an app running only while it
 follows the location, so the blue location indicator shows; to spare the battery the app asks iOS for a rough
 position (about 100 m from Wi-Fi and the mobile network, or about 3 km when the position comes from another GPS) and
-uses the GPS only while the tracker or navigation runs. On iOS the app shows no notifications of its own yet: new
-messages wait in the app. **Keep the screen on**: never, while TAK runs, while plugged in, or always. *While plugged
+uses the GPS only while the tracker or navigation runs. iOS may still pause the app, above all when Location Services
+is switched off, and the tracker then stops until you open the app, also when the location is on again. So when the
+tracker runs off screen and nothing was heard from it for about 5 minutes, iOS shows *Tracker stopped*; allow
+notifications when the app asks. It is the app's only notification on iOS yet: new messages wait in the app. **Keep the screen on**: never, while TAK runs, while plugged in, or always. *While plugged
 in* keeps the screen on only while external power is connected (charging, full or on the cable), handy in a car: plugging
 in or out switches it while the app runs (Android, iOS, macOS, Windows, Linux). A computer that cannot tell (one
 without a battery, the browser) counts as plugged in.
