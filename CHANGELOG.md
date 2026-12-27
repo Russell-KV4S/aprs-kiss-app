@@ -26,6 +26,14 @@ Ready for Google Play.
   *Tracker stopped* shows about 5 minutes after the app was last running (allow notifications when it asks); a tap
   opens the app and the tracker goes on. The same when iOS pauses the app for another reason.
 - **iPhone, iPad**: after a location error off screen the app starts the location again as soon as it is opened.
+- **Station profiles: the position with the tracker off and on, set apart** (*Settings › Station*): *My position from*
+  comes first and holds for both; *Stationary (tracker off)* is *Only when I send it* or a beacon at a fixed interval;
+  *Moving (tracker on)* is a fixed interval or SmartBeaconing. A profile can now have both, so when the tracker is
+  switched off its beacon goes on.
+- **Start the tracker when I switch to this profile** is a choice of its own; profiles that sent with the tracker have
+  it ticked, so switching works as before. Changing how the active profile sends no longer starts or stops the tracker:
+  the position button does.
+- With one profile and a regular beacon, Settings showed *Only when I send it* and the next Save switched the beacon off.
 
 ## 2.16.0 – 2026-12-26
 
