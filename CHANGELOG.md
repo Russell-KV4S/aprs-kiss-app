@@ -4,6 +4,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **iPhone, iPad: location switched off and on again while the app is off screen.** The app ended its location stream
+  at the error, and iOS lets it start a new one only on screen, so the tracker stood still until the app was opened. It
+  now keeps the stream, and the tracker can go on when iOS sends positions again. If iOS sends none, opening the app
+  starts the location again, at once.
+
 ## 2.16.0 – 2026-12-26
 
 Mostly from William McKeehan: ADS-B aircraft, tactical callsigns, travel types of your own for SmartBeaconing,

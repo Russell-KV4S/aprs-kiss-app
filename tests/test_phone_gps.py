@@ -649,5 +649,137 @@ class IosCalmKeepsTheFixTest(unittest.TestCase):
         self.assertEqual(self.pushed, [])
 
 
+class IosErrorOffScreenTest(unittest.IsolatedAsyncioTestCase):
+    """Location Services switched off and on again with the app off screen: iOS refuses to start the stream there,
+    so the one we have must not be ended."""
+
+    def setUp(self):
+        test = self
+        self.updates = []
+        self.first = None  # what the phone gives as its last known position
+        self.fail_first = False
+
+        class FakeGeolocator:
+            def __init__(self, configuration=None):
+                self.configuration, self.on_position_change, self.on_error = configuration, None, None
+
+            async def request_permission(self):
+                return "granted"
+
+            async def is_location_service_enabled(self):
+                return True
+
+            def update(self):
+                test.updates.append(self.on_position_change is not None)
+
+            async def get_last_known_position(self):
+                if test.fail_first:
+                    test.error()
+                return test.first
+
+            async def get_current_position(self, _cfg):
+                return None
+
+        patcher = mock.patch.dict(sys.modules, _fake_flet_modules(FakeGeolocator))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.app = FakeApp()
+        self.app.ios = True
+        conf = self.app.engine.config
+        conf.run_background, conf.tracker_on, conf.tracker_accurate = True, True, True
+        self.pg = phone_gps.PhoneGps(self.app)
+
+    @staticmethod
+    def fix(latitude):
+        return types.SimpleNamespace(latitude=latitude, longitude=14.0, altitude=None, speed=0.0, heading=0.0,
+                                     accuracy=10.0)
+
+    def error(self):
+        self.pg.geo.on_error(types.SimpleNamespace(data="location off"))
+
+    async def settle(self):
+        for _ in range(10):
+            await asyncio.sleep(0)
+
+    async def follow(self):
+        self.pg.sync()
+        await self.settle()
+        self.addCleanup(self.pg.stop)
+        self.assertEqual(self.updates, [True])
+        self.pg.geo.on_position_change(types.SimpleNamespace(position=self.fix(50.0)))
+
+    async def test_the_stream_is_kept_and_the_next_fix_ends_the_error(self):
+        await self.follow()
+        self.app.hidden = True
+        self.error()
+        self.error()
+        self.pg.check()
+        await self.settle()
+        self.assertEqual(self.updates, [True])  # neither ended nor started again
+        self.assertEqual((self.app.gps.connected, self.app.gps.last_error), (False, "location off"))
+        self.pg.geo.on_position_change(types.SimpleNamespace(position=self.fix(51.0)))
+        self.assertEqual((self.app.gps.connected, self.app.gps.last_error), (True, ""))
+        self.assertEqual(self.app.gps.fix.latitude, 51.0)
+        self.app.hidden = False
+        self.pg.screen_changed()
+        await self.settle()
+        self.assertEqual(self.updates, [True])  # it works: no new start
+
+    async def test_no_old_fix_while_the_location_is_off(self):
+        await self.follow()
+        self.app.hidden = True
+        self.error()
+        self.app.gps = self.app.engine.gps = PushedGps(lambda _f: None)  # the engine rebuilt meanwhile
+        self.pg._pushed_at = 0
+        self.pg.sync()
+        self.pg.check()
+        await self.settle()
+        self.assertIsNone(self.app.gps.fix.latitude)
+        self.assertEqual(self.app.gps.last_error, "location off")
+
+    async def test_back_on_screen_still_without_a_fix_starts_again_at_once(self):
+        await self.follow()
+        self.app.hidden = True
+        self.error()
+        self.app.hidden = False
+        self.first = self.fix(52.0)
+        self.pg.screen_changed()
+        await self.settle()
+        self.assertEqual(self.updates, [True, False, True])
+        self.assertTrue(self.app.gps.connected)
+        self.assertEqual(self.app.gps.fix.latitude, 52.0)
+
+    async def test_error_while_leaving_and_the_app_stays(self):
+        await self.follow()
+        self.pg.leaving()
+        self.error()
+        self.assertEqual(self.updates, [True])
+        self.pg.back_on_screen()
+        await self.settle()
+        self.assertEqual(self.updates, [True, False, True])
+
+    async def test_error_during_the_first_fix_off_screen(self):
+        self.app.hidden, self.fail_first, self.first = True, True, self.fix(50.0)
+        self.pg.sync()
+        await self.settle()
+        self.addCleanup(self.pg.stop)
+        self.assertIsNone(self.app.gps.fix.latitude)  # the last known position may be an old one
+        self.assertFalse(self.app.gps.connected)
+        self.assertEqual(self.updates, [True])
+
+    async def test_on_screen_and_on_android_as_before(self):
+        for ios, hidden in ((True, False), (False, True)):
+            self.updates.clear()
+            self.app.ios, self.app.android, self.app.hidden = ios, not ios, hidden
+            self.app.engine.config.run_background = ios
+            self.pg = phone_gps.PhoneGps(self.app)
+            await self.follow()
+            self.error()
+            self.assertEqual(self.updates, [True, False])  # ended, and tried again later
+            self.assertFalse(self.pg.running)
+            self.assertFalse(self.pg._task.done())
+            self.pg.stop()
+
+
 if __name__ == "__main__":
     unittest.main()
