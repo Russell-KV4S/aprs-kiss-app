@@ -87,6 +87,8 @@ class PhoneGps:
         self._pushed_at = 0.0  # when the last fix went to the engine
         self._leaving = False  # iOS: the app is leaving the screen (inactive): settings for off screen now
         self._waits: tuple[bool, ...] | None = None  # iOS off screen: the settings that wait for the screen
+        self._lost: str | None = None  # iOS off screen: the error of the stream left running, until its next fix
+        self.fix_at = 0.0  # when the stream last brought a fix
 
     @property
     def background(self) -> bool:
@@ -171,6 +173,11 @@ class PhoneGps:
         return (not self.app._closing and self.app.mobile and not self.app.engine.bbs_mode
                 and (self.following or self.background))
 
+    @property
+    def healthy(self) -> bool:
+        """The stream runs and has had no error since its last fix."""
+        return self.running and self._lost is None
+
     def _mode(self) -> tuple[bool, ...]:
         """What the stream's settings depend on."""
         background = bool(self.background)
@@ -219,6 +226,8 @@ class PhoneGps:
             target = self._target()
             if target and self.last and self.running:
                 target.push(**self.last)  # the engine was rebuilt: it gets the last fix at once
+            elif self._lost is not None:
+                self._state(False, self._lost)
             if not self._task or self._task.done():
                 self._task = self.app.page.run_task(self._start, delay)
         elif self.running or (self._task and not self._task.done()):
@@ -255,7 +264,10 @@ class PhoneGps:
         """Now and then: the tracker or navigation started or stopped meanwhile, a beacon is near or we have
         stopped (iOS, saving). On Android only while on screen: it may refuse to start the foreground
         service again from the background. On iOS off screen a change waits for the screen (_apply_mode)."""
-        if self.wanted and (self.app.ios or not self.app.screen_hidden()):
+        if self._lost is not None and self.wanted and not self.off_screen:
+            self.stop()  # on screen again and still no fix since the error: iOS lets the stream start now
+            self.sync()
+        elif self.wanted and (self.app.ios or not self.app.screen_hidden()):
             self._apply_mode()
 
     def _coarse(self) -> bool:
@@ -347,7 +359,7 @@ class PhoneGps:
                         # _error() fired while waiting for the first fix: stay in the retry loop
                         await asyncio.sleep(RETRY_SECONDS)
                         continue
-                    if first:
+                    if first and self._lost is None:  # after an error it may be an old one
                         self._push(first)
                     return
             except Exception as err:  # noqa: BLE001 - shown to the user, then tried again
@@ -366,7 +378,7 @@ class PhoneGps:
         import flet_geolocator as fg  # noqa: PLC0415
 
         first = await self._first_fix(ft, fg)
-        if first and self.running:
+        if first and self.running and self._lost is None:
             self._push(first)
 
     def _restyle_soon(self) -> None:
@@ -405,6 +417,7 @@ class PhoneGps:
 
     def _stop(self) -> None:
         self.running = False
+        self._lost = None
         if self.geo is not None:
             self.geo.on_position_change = None
             self.geo.on_error = None
@@ -412,6 +425,10 @@ class PhoneGps:
                 self.geo.update()  # no handlers: the phone stops sending
 
     def _position(self, e) -> None:
+        self.fix_at = time.time()
+        if self._lost is not None:
+            self._lost = None
+            _LOGGER.info("Phone location: fixes again after the error")
         self._push(e.position)
 
     def _push(self, p) -> None:
@@ -442,6 +459,12 @@ class PhoneGps:
     def _error(self, e) -> None:
         _LOGGER.info("Phone location error: %s", e.data)
         self._state(False, str(e.data or ""))
+        if self.running and self.off_screen:
+            # iOS would not let the stream start again before the app is opened, but the one it has goes on after
+            # an error unless we end it: left alone, it may deliver again (check() starts it again on screen)
+            self._lost = str(e.data or "")
+            self.last = None  # we may be elsewhere by then: not to be used again (_keep_fix, sync)
+            return
         # e.g. location switched off: wait for it to come back
         self.running = False
         self._stop()

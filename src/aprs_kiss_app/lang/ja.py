@@ -730,6 +730,8 @@ TEXTS = {
     'offer_never': "今後は尋ねない",
     'offer_never_done': "今後は尋ねません。設定 › トラッカー で元に戻せます。",
     'offer_tracker_off': "1.5 時間停止しているときにトラッカーをオフにするよう提案する",
+    'tracker_stopped_title': "トラッカーが停止しました",
+    'tracker_stopped_text': "位置は送信されていません。タップして APRS & Packet を開きます。",
     'stand_title': "しばらく止まっています",
     'stand_text': "トラッカーをオフにしますか？タップして APRS & Packet を開きます。",
     'stand_ask': "{t} 移動していませんが、トラッカーは位置を送信し続けています。オフにしますか？",

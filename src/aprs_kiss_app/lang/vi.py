@@ -730,6 +730,8 @@ TEXTS = {
     'offer_never': "Đừng hỏi lại",
     'offer_never_done': "Sẽ không hỏi lại. Cài đặt › Tracker bật lại được.",
     'offer_tracker_off': "Đề xuất tắt tracker khi tôi đứng yên 1,5 giờ",
+    'tracker_stopped_title': "Tracker đã dừng",
+    'tracker_stopped_text': "Vị trí của bạn không còn được gửi. Chạm để mở APRS & Packet.",
     'stand_title': "Bạn đã đứng yên một lúc",
     'stand_text': "Tắt tracker? Chạm để mở APRS & Packet.",
     'stand_ask': "Bạn chưa di chuyển trong {t} và tracker vẫn gửi vị trí của bạn. Tắt nó?",

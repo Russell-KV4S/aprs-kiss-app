@@ -24,7 +24,7 @@ import flet as ft
 
 from aprs_kiss_core import android_bt, backup, android_usb, ble, deviceid, drivedetect, history, monitorsearch, ota, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
-from . import android_notify, ble_flet, charts, desktop_notify, nav_ui
+from . import android_notify, ble_flet, charts, desktop_notify, ios_notify, nav_ui
 from aprs_kiss_core import connection, diskguard, maplist, startmode, tilemaps, trails
 from aprs_kiss_core.config import SESSION_ONLY, VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
 
@@ -99,6 +99,10 @@ def _phone_gps_screen(app) -> None:
             app.phone_gps.screen_changed()
         except Exception:  # noqa: BLE001
             _LOGGER.exception("Phone location")
+        try:
+            app.tracker_reminder.check()  # iOS may suspend the app soon: the reminder is set at once
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("Tracker reminder")
 
 
 EXIT_GRACE_SECONDS = 3  # the window closed: the process ends this much later (App.exit_soon)
@@ -224,6 +228,7 @@ class App:
             if (config.tx_on_start or start_tx) and config.configured and config.disclaimer_accepted:
                 self.engine.set_tx(True)  # Settings › TNC: after every start (a station nobody switches on)
         self.phone_gps = PhoneGps(self)
+        self.tracker_reminder = ios_notify.TrackerReminder(self)
         await language.detect(page)  # phones say their language only this way
         await self.apply_theme()
         if language.needed(self) and config.disclaimer_accepted:
@@ -427,6 +432,7 @@ class App:
         if getattr(self, "phone_gps", None):
             with contextlib.suppress(Exception):
                 self.phone_gps.stop()
+                self.tracker_reminder.clear()
         if self.__dict__.get("_multicast_on"):
             self._multicast_on = False
             with contextlib.suppress(Exception):
@@ -1569,6 +1575,7 @@ class App:
                         android_notify.multicast(want)
                 if getattr(self, "phone_gps", None):
                     self.phone_gps.check()  # the tracker or navigation switched: fixes closer or further apart
+                    self.tracker_reminder.check()
                 self._road_check()
                 self._drive_check()
                 self._stand_check()

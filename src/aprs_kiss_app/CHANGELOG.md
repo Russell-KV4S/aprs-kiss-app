@@ -21,6 +21,11 @@ Ready for Google Play.
 - **Android: no microphone and no storage permission** – libraries had brought them in, the app never used them.
 - **Weather alerts: a tap shows the alert on the map** – all its counties and zones in view, with a thicker outline and
   a box saying what it is and until when; also from the alert's ⋮ menu. Alerts with no known area cannot be tapped.
+- **iPhone, iPad: a notification when the tracker has stopped.** With Location Services switched off iOS pauses the app
+  when it is off screen, and the tracker stays stopped until the app is opened, also when the location is on again. Now
+  *Tracker stopped* shows about 5 minutes after the app was last running (allow notifications when it asks); a tap
+  opens the app and the tracker goes on. The same when iOS pauses the app for another reason.
+- **iPhone, iPad**: after a location error off screen the app starts the location again as soon as it is opened.
 
 ## 2.16.0 – 2026-12-26
 
