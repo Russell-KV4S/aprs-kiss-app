@@ -287,6 +287,33 @@ class ServerTest(unittest.TestCase):
                     client.close()
                 server.close()
 
+    def test_ports_closed_by_the_system_are_replaced(self):
+        # as iOS does to an app it has put to sleep
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("a", "b"):
+                make_mbtiles(Path(tmp) / f"{name}.mbtiles")
+            server = tilemaps.TileServer()
+            try:
+                before, _failed = server.set_maps([str(Path(tmp) / "a.mbtiles"), str(Path(tmp) / "b.mbtiles")])
+                self.assertIsNone(server.revive())  # all is well: nothing changes
+                ports = server.ports
+                server._pause()
+                for one in server._servers:
+                    one.socket.close()
+                with self.assertRaises(OSError):
+                    urllib.request.urlopen(before[0][0].format(s=ports[0], z=8, x=137, y=87), timeout=5)
+                after = server.revive()
+                self.assertEqual([src for _url, src in after], [src for _url, src in before])
+                self.assertFalse({url for url, _src in after} & {url for url, _src in before})
+                self.assertEqual(len(server.ports), tilemaps.PORTS)
+                for url, _src in after:
+                    for port in server.ports:
+                        with urllib.request.urlopen(url.format(s=port, z=8, x=137, y=87), timeout=5) as r:
+                            self.assertEqual(r.read(), PNG)
+                self.assertIsNone(server.revive())
+            finally:
+                server.close()
+
     @unittest.skipIf(importlib.util.find_spec("resource") is None, "no such limit on Windows")
     def test_starting_makes_room_for_a_screenful_of_connections(self):
         import resource

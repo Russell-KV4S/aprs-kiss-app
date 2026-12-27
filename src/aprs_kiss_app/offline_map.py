@@ -11,6 +11,7 @@ import json
 import logging
 import math
 import pathlib
+import threading
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -243,6 +244,7 @@ class OfflineLayers:
 # ─── maps the user imported (MBTiles, PMTiles, …), shown over the bundled map when offline ───
 
 _server: tilemaps.TileServer | None = None
+_serving = threading.Lock()  # the maps opened (settings) and the server started again, one at a time
 _custom: list[tuple[str, tilemaps.TileSource]] = []
 _dos: list[aprsdos.DosMap] = []  # APRSdos vector maps (*.MAP): drawn as lines and labels, not served as tiles
 
@@ -273,9 +275,22 @@ def set_custom_maps(paths: list[str], auto_order: bool = True, hidden: Iterable[
             _custom[:] = []
             return failed
         _server = tilemaps.TileServer()
-    opened, tile_failed = _server.set_maps(tiles)
-    _custom[:] = opened
+    with _serving:
+        opened, tile_failed = _server.set_maps(tiles)
+        _custom[:] = opened
     return failed + tile_failed
+
+
+def revive_custom_maps() -> bool:
+    """Back from the background: the tile server started again if the phone closed its ports meanwhile (waits for
+    connections: call from a thread). True: it was, and the maps have to be drawn anew."""
+    with _serving:
+        opened = _server.revive() if _server else None
+        if opened is None:
+            return False
+        _custom[:] = opened
+    _LOGGER.info("Offline maps: the tile server had stopped answering, started again")
+    return True
 
 
 def set_hidden(paths: Iterable[str]) -> None:

@@ -4,6 +4,12 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Imported offline maps after a while in the background on an iPhone or iPad**: iOS closes the connections of an app
+  it puts to sleep, the one the app gives its own map with too, and the imported maps stayed empty until the app was
+  started again. The app now notices when it comes back on screen and draws them again.
+
 ## 2.16.0 – 2026-12-26
 
 Mostly from William McKeehan: ADS-B aircraft, tactical callsigns, travel types of your own for SmartBeaconing,
