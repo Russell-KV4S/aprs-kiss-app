@@ -56,6 +56,7 @@ TEXTS = {
     "via_help": "Für Chat und MesNet. Leer lassen für direkten Chat und automatische MesNet-Routen.",
     "via_remove": "Vorlage entfernen",
     "via_required": "Zum Speichern einer Vorlage eine Route eingeben.",
+    "via_bad": "1 bis 8 Rufzeichen eingeben, durch Kommas getrennt, SSID von 0 bis 15.",
     "chat_hint": "Packet-Chat: Klartext an CQ, alle auf der Frequenz hören mit.", "chat_export": "Unterhaltung speichern (.txt)", "chat_clear": "Chat löschen…", "chat_clear_title": "Den ganzen Chat löschen?", "chat_clear_ask": "Alle {n} Zeilen des Packet-Chats werden endgültig gelöscht – das lässt sich nicht rückgängig machen. Vorher als .txt speichern, wenn du ihn behalten willst.", "chat_clear_go": "Endgültig löschen", "chat_cleared": "Der Chat ist gelöscht", "chat_empty": "Der Chat ist leer – nichts zu speichern", "chat_parts": "{chars} Zeichen · geht in {n} Rahmen", "chat_saved": "Unterhaltung gespeichert",
     "chat_rx_title": "Neue Nachrichten empfangen",
     "chat_rx_standard": "Standard",

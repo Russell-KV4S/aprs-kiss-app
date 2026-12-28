@@ -4,18 +4,27 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
-## Unreleased
+## 2.16.2 beta – 2026-12-28
 
-- **Imported offline maps: changing the list no longer touches the other maps.** Adding, removing or moving one closed
+Street maps without internet from one file, a notification for each message on phones, and digipeater paths and a
+choice of what to receive in the packet chat.
+
+- **Packet chat over digipeaters** (#138, Jacob McBlane): *VIA* above the chat takes a path of up to 8 digipeaters for a net beyond direct
+  range, with named presets. MesNet can go over the same path, confirmations too; without that it finds its way by
+  itself as before. APRS beacons keep their own path.
+- **Packet chat: choose what it shows** (#139, Jacob McBlane): *RX* – CQ, QST, ALL and you as before, all plain text, only what is sent to
+  you, or only the destinations you list, such as a net's name. A line not sent to CQ says where it went. With *All
+  Unproto*, nodes' beacons are shown without a sound or a notification.
+- **Imported offline maps: changing the list no longer touches the other maps** (#135, William McKeehan). Adding, removing or moving one closed
   and opened them all again; one that failed just then (too many open files while the map loads) said *cannot be opened*
   until the next change. Now the others stay open, and one that fails for a moment is tried again.
 - A map removed while its tiles were being read could close the app.
 - *Settings › Offline maps* says why a map cannot be used, such as *the file was not found*; the log says it too.
-- **Street maps without internet, from one file** (*Settings › Offline maps*): map files of
+- **Street maps without internet, from one file** (#133, #134, William McKeehan; *Settings › Offline maps*): map files of
   [Navit](https://www.navit-project.org/) (*.bin, OpenStreetMap data) can be imported like the other offline maps. One
   file covers a state or a country; the app draws it itself, with street names, from the whole state down to single
   streets. With *The most detailed map on top* your picture maps stay above it.
-- **iPhone, iPad: notifications**, the same as on Android: messages, chat lines, MesNet, APRS OTA, a station's
+- **iPhone, iPad: notifications** (#137, William McKeehan), the same as on Android: messages, chat lines, MesNet, APRS OTA, a station's
   EMERGENCY, highlighted callsigns, an offered file, *You seem to be driving* and *You have stood still*. They need
   *Settings › App › Keep running in the background*, and a yes when the app asks; while iOS has the app paused nothing
   can be announced. The sound is the system's, for the kinds with a sound in Settings.

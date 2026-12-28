@@ -321,6 +321,8 @@ Everything in the [CHANGELOG](CHANGELOG.md).
   VARA runs on its own (Windows, or Wine on Linux) with the radio on a sound card such as an AIOC cable;
   the app talks to it over its TCP interface (ports 8300/8301) and shows its progress, PTT and the
   transmit buffer.
+- **Packet chat**: plain text to everybody on the frequency, direct or over a chosen path of digipeaters with named
+  presets; what it shows is yours to choose: CQ and you, all plain text, or only a net's destinations.
 - **MesNet**: the chat mode of HAM Radio Control – private messages with delivery confirmation, groups and CQ,
   through the TNC at 1200 Bd FM or 300 Bd on HF. Follows the [MesNet protocol specification](https://github.com/ia5krohrc/mesnet-protocol)
   (version 1.0). An independent implementation, not developed or endorsed by the author of MesNet; compatibility

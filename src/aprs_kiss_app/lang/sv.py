@@ -56,6 +56,7 @@ TEXTS = {
     "via_help": "Gemensamt för Chat och MesNet. Tomt fält ger direkt Chat och automatiskt MesNet.",
     "via_remove": "Ta bort förval",
     "via_required": "Ange en väg för att spara ett förval.",
+    "via_bad": "Ange 1 till 8 anropssignaler åtskilda med kommatecken, SSID från 0 till 15.",
     "chat_hint": "Packet-chatt: vanlig text till CQ, hörs av alla på frekvensen.", "chat_export": "Spara samtalet (.txt)", "chat_clear": "Radera chatten…", "chat_clear_title": "Radera hela chatten?", "chat_clear_ask": "Alla {n} rader i packet-chatten raderas för gott – det går inte att ångra. Spara den som .txt först om du vill behålla den.", "chat_clear_go": "Radera för gott", "chat_cleared": "Chatten är raderad", "chat_empty": "Chatten är tom – inget att spara", "chat_parts": "{chars} tecken · skickas i {n} ramar", "chat_saved": "Samtalet sparat",
     "chat_rx_title": "Ta emot nya meddelanden",
     "chat_rx_standard": "Standard",

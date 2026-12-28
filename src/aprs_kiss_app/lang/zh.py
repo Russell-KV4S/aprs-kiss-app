@@ -164,6 +164,7 @@ TEXTS = {
     'via_help': "聊天与 MesNet 共用。留空则聊天直发，MesNet 自动选路。",
     'via_remove': "删除预设",
     'via_required': "请输入路径以保存预设。",
+    'via_bad': "请输入 1 到 8 个呼号,用逗号分隔,SSID 为 0 到 15。",
     'chat_hint': "分组聊天：发给 CQ 的纯文本，频率上的所有人都能收到。",
     "chat_rx_title": "接收新消息",
     "chat_rx_standard": "标准",

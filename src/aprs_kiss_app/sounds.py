@@ -74,7 +74,7 @@ class Sounds:
             self.play("message")
         elif kind == "acked":
             self.play("acked")
-        elif kind == "chat" and not data.get("entry", {}).get("out"):
+        elif kind == "chat" and not data.get("entry", {}).get("out") and not data.get("entry", {}).get("quiet"):
             self.play("chat")
         elif kind == "tak" and data.get("chat") and not data["chat"].get("out"):
             self.play("tak")

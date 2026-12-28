@@ -22,7 +22,7 @@ from .ax25 import Address
 _LOGGER = logging.getLogger(__name__)
 
 APP_NAME = "aprs-kiss"
-VERSION = "2.16.1"
+VERSION = "2.16.2"
 # A beta (a pre-release on GitHub, tag vX.Y.Z-beta): betas take the next patch numbers (1.0.1, 1.0.2 …),
 # the next stable release a higher minor one (1.1.0), so updating always goes up.
 BETA = False
@@ -244,6 +244,8 @@ class Config:
     # Message Groups (APRS 1.2 ch. 14): addressees read besides our own callsign; never acknowledged. None unless
     # chosen: over APRS-IS they come from the whole world
     message_groups: str = ""
+    # what the packet chat shows: "standard" (CQ, QST, ALL and us), "all" plain text, "direct" (us only) or
+    # "custom": what is sent to one of chat_rx_calls
     chat_rx: str = "standard"
     chat_rx_calls: str = ""
     # callsigns whose messages, packet chat, bulletins and offered files are not shown (every SSID of them)
@@ -263,9 +265,9 @@ class Config:
     api_lan: bool = False  # also from other computers in the network (else this computer only)
     api_port: int = 8765
     api_key: str = ""  # Authorization: Bearer <key>
-    chat_via: str = ""
-    via_presets: str = "{}"
-    mesnet_override: bool = False
+    chat_via: str = ""  # packet chat over these digipeaters ("N0CALL-1,N1CALL"); "": direct
+    via_presets: str = "{}"  # JSON: name -> such a path
+    mesnet_override: bool = False  # MesNet takes chat_via too, instead of the ways it has learnt
     mesnet_baud: int = 1200  # the TNC's speed for MesNet: 1200 (FM, VHF) or 300 (HF SSB); sets the retry times
     api_send: bool = False  # the API may also send messages and queries (POST /send), not only objects
     start_mode: str = "last"  # computers: what runs after the start (startmode.MODES); "last": as it was left
@@ -309,6 +311,7 @@ class Config:
 
     @staticmethod
     def via_path(value: str) -> list[Address]:
+        """The digipeaters of "N0CALL-1,N1CALL"; ValueError when it is not such a path."""
         hops = value.split(",") if value.strip() else []
         if len(hops) > 8:
             raise ValueError("Maximum 8 digipeaters")
@@ -450,6 +453,7 @@ class Config:
 
     @staticmethod
     def chat_destinations(value: str) -> str:
+        """The list of destinations put in order; ValueError when one is not a callsign (or is an APRS one)."""
         items = [s.strip() for s in value.split(",") if s.strip()]
         for item in items:
             if item.upper().startswith("AP") or not re.fullmatch(r"[A-Za-z0-9]{1,6}(?:-[0-9]{1,2})?", item):

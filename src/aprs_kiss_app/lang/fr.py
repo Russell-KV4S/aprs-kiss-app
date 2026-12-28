@@ -57,6 +57,7 @@ TEXTS = {
     "via_help": "Commun au Chat et à MesNet. Laisser vide pour le Chat direct et MesNet automatique.",
     "via_remove": "Supprimer le préréglage",
     "via_required": "Indiquez un trajet pour enregistrer le préréglage.",
+    "via_bad": "Indiquez 1 à 8 indicatifs séparés par des virgules, SSID de 0 à 15.",
     "chat_hint": "Chat packet : texte simple vers CQ, entendu par tous sur la fréquence.", "chat_export": "Enregistrer la conversation (.txt)", "chat_clear": "Effacer le chat…", "chat_clear_title": "Effacer tout le chat ?", "chat_clear_ask": "Les {n} lignes du chat packet seront effacées définitivement – impossible d'annuler. Enregistrez-le d'abord en .txt pour le garder.", "chat_clear_go": "Effacer définitivement", "chat_cleared": "Chat effacé", "chat_empty": "Le chat est vide – rien à enregistrer", "chat_parts": "{chars} caractères · part en {n} trames", "chat_saved": "Conversation enregistrée",
     "chat_rx_title": "Réception des nouveaux messages",
     "chat_rx_standard": "Standard",

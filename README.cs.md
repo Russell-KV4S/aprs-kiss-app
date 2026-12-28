@@ -318,6 +318,8 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
   VARA běží zvlášť (Windows, nebo Wine na Linuxu) s rádiem na zvukové kartě, např. kabelem AIOC;
   aplikace s ní mluví přes její TCP rozhraní (porty 8300/8301) a ukazuje průběh spojení, PTT
   a buffer pro vysílání.
+- **Packet chat**: prostý text pro všechny na kmitočtu, přímo nebo přes zvolenou cestu digipeaterů s pojmenovanými
+  předvolbami; co se ukazuje, si vyberete: CQ a vy, každý prostý text, nebo jen cíle některé sítě.
 - **MesNet**: chatovací druh provozu z HAM Radio Control – soukromé zprávy s potvrzením doručení, skupiny a CQ,
   přes TNC na 1200 Bd FM nebo 300 Bd na KV. Podle [specifikace protokolu MesNet](https://github.com/ia5krohrc/mesnet-protocol) (verze 1.0).
   Nezávislá implementace, autor MesNetu ji nevyvíjel ani neschválil; kompatibilita s HAM Radio Control bez záruky.

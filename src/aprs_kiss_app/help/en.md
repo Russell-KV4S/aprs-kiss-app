@@ -363,6 +363,15 @@ of its own, the app rings and tells you.
 Plain text to CQ, QST, ALL or your callsign – everybody on the frequency hears it. A place or a locator can be sent
 from the map's menu.
 
+- **RX** (top right) says what is shown of the new messages: *Standard* is CQ, QST, ALL and your callsign; *All Unproto*
+  every plain text, also nodes' beacons and identifications (those come without a sound or a notification); *To me*
+  only your exact callsign with its SSID; *Custom* only the destinations you list, such as a net's name. APRS packets
+  never show here. A line not sent to CQ says where it went (→).
+- **VIA** says which digipeaters your messages go over, in this order: up to 8 callsigns separated by commas, for a net
+  beyond your direct range. With a name the path is saved as a preset, and a tap on it fills it in again. *Clear* and
+  *Save*: direct, without digipeaters. APRS beacons keep their own path.
+- The same VIA path can serve **MesNet**: with *Override MesNet auto-routing* every MesNet frame goes over it, also the
+  confirmations; otherwise MesNet finds its way by itself.
 
 ## MesNet
 

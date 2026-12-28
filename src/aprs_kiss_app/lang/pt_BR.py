@@ -56,6 +56,7 @@ TEXTS = {
     "via_help": "Compartilhada entre Chat e MesNet. Em branco: Chat direto e MesNet automático.",
     "via_remove": "Remover perfil",
     "via_required": "Digite uma rota para salvar o perfil.",
+    "via_bad": "Digite de 1 a 8 indicativos separados por vírgulas, SSID de 0 a 15.",
     "chat_hint": "Chat packet: texto simples para CQ, ouvido por todos na frequência.", "chat_export": "Salvar a conversa (.txt)", "chat_clear": "Apagar o chat…", "chat_clear_title": "Apagar todo o chat?", "chat_clear_ask": "Todas as {n} linhas do chat packet serão apagadas para sempre – não dá para desfazer. Salve antes como .txt se quiser guardá-lo.", "chat_clear_go": "Apagar para sempre", "chat_cleared": "Chat apagado", "chat_empty": "O chat está vazio – nada para salvar", "chat_parts": "{chars} caracteres · vai em {n} quadros", "chat_saved": "Conversa salva",
     "chat_rx_title": "Receber novas mensagens",
     "chat_rx_standard": "Padrão",

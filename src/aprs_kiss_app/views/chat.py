@@ -77,7 +77,7 @@ class ChatView(View):
 
     def _filter(self, _e) -> None:
         cfg, t = self.engine.config, self.t
-        calls = ft.TextField(label=t("chat_rx_calls"), hint_text="NET, CLUB, W6ABC-1",
+        calls = ft.TextField(label=t("chat_rx_calls"), hint_text="NET, CLUB, N0CALL-1",
                              capitalization=ft.TextCapitalization.CHARACTERS, autocorrect=False,
                              value=cfg.chat_rx_calls)
         calls_box = ft.Column([calls], tight=True, visible=cfg.chat_rx == "custom")

@@ -56,6 +56,7 @@ TEXTS = {
     "via_help": "Zajedničko za Chat i MesNet. Prazno: direktni Chat i automatski MesNet.",
     "via_remove": "Ukloni profil",
     "via_required": "Unesite putanju za čuvanje profila.",
+    "via_bad": "Unesite 1 do 8 pozivnih znakova odvojenih zarezima, SSID od 0 do 15.",
     "chat_hint": "Packet ћаскање: обичан текст на CQ, чују га сви на фреквенцији.", "chat_export": "Сачувај разговор (.txt)", "chat_clear": "Обриши чет…", "chat_clear_title": "Обрисати цео чет?", "chat_clear_ask": "Свих {n} редова packet чета биће трајно обрисано – то се не може поништити. Ако желиш да га задржиш, прво га сачувај као .txt.", "chat_clear_go": "Трајно обриши", "chat_cleared": "Чет је обрисан", "chat_empty": "Чет је празан – нема шта да се сачува", "chat_parts": "{chars} знакова · иде у {n} оквира", "chat_saved": "Разговор сачуван",
     "chat_rx_title": "Пријем нових порука",
     "chat_rx_standard": "Стандардно",

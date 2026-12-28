@@ -3266,8 +3266,10 @@ class Engine:
         prefix = f"{frame.source}: "
         if text.upper().startswith(prefix.upper()):
             text = text[len(prefix):]
-        self._chat_add({"time": now, "from": str(frame.source), "to": str(frame.destination),
-                        "text": text, "out": False})
+        entry = {"time": now, "from": str(frame.source), "to": str(frame.destination), "text": text, "out": False}
+        if mode == "all" and frame.destination.call not in CHAT_DESTINATIONS and frame.destination != self.me:
+            entry["quiet"] = True  # a node's beacon and the like: shown, without a sound or a notification
+        self._chat_add(entry)
 
     # ─── MesNet ───────────────────────────────────────────────────────────
 
@@ -3304,6 +3306,8 @@ class Engine:
         return "\n".join(out) + ("\n" if out else "")
 
     async def send_chat(self, text: str) -> None:
+        """Packet chat: just the text in UI frames to CQ, over the chosen digipeaters (config.chat_via) or direct;
+        nothing of APRS."""
         self._not_in_bbs_mode()
         text = text.strip()
         if not text:

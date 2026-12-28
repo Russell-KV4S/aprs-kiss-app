@@ -2589,7 +2589,7 @@ class App:
 
     def _notify_chat(self, entry: dict[str, Any]) -> None:
         """A chat line while nobody looks: a notification (on screen the chat shows it)."""
-        if not self._away() or not self.has_view("chat"):
+        if entry.get("quiet") or not self._away() or not self.has_view("chat"):
             return
         self._system_notify(f"{self.t('chat')} · {entry['from']}", entry["text"], android_notify.CHAT_ID,
                             sound="chat", link="chat", key=str(time.time()))

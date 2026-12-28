@@ -164,6 +164,7 @@ TEXTS = {
     'via_help': "Dùng chung cho Chat và MesNet. Để trống để Chat gửi trực tiếp và MesNet tự chọn tuyến.",
     'via_remove': "Xóa cấu hình",
     'via_required': "Nhập tuyến để lưu cấu hình.",
+    'via_bad': "Nhập 1 đến 8 hô hiệu, cách nhau bằng dấu phẩy, SSID từ 0 đến 15.",
     'chat_hint': "Trò chuyện packet: văn bản thường gửi CQ, mọi người trên tần số đều nghe được.",
     "chat_rx_title": "Nhận tin nhắn mới",
     "chat_rx_standard": "Chuẩn",

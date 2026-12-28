@@ -1,3 +1,5 @@
+"""Which digipeaters the packet chat goes over (and MesNet, when asked to), with named presets."""
+
 import json
 
 import flet as ft
@@ -30,7 +32,7 @@ class Via:
             presets = {}
         presets = {k: v for k, v in presets.items() if isinstance(v, str)}
         path = ft.TextField(label=t("path"), value=cfg.chat_via, hint_text="KJOHN,KBANN,KBETH",
-                            capitalization=ft.TextCapitalization.CHARACTERS, autocorrect=False)
+                            capitalization=ft.TextCapitalization.CHARACTERS, autocorrect=False, error_max_lines=3)
         name = ft.TextField(label=t("via_name"), max_length=40)
         override = ft.Checkbox(label=t("via_override"), value=cfg.mesnet_override)
         rows = ft.Column(spacing=0)
@@ -64,13 +66,13 @@ class Via:
         def save(_e):
             try:
                 route = ",".join(map(str, cfg.via_path(path.value or "")))
-            except ValueError as exc:
-                path.error = str(exc)
+            except ValueError:
+                path.error = t("via_bad")
                 dialog.update()
                 return
             key = (name.value or "").strip()
             if (key or override.value) and not route:
-                path.error = t("via_required") if key else t("path")
+                path.error = t("via_required") if key else t("via_bad")
                 dialog.update()
                 return
             if key:

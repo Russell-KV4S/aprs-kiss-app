@@ -56,6 +56,7 @@ TEXTS = {
     "via_help": "Zajedničko za Chat i MesNet. Prazno: izravni Chat i automatski MesNet.",
     "via_remove": "Ukloni postavku",
     "via_required": "Unesite put za spremanje postavke.",
+    "via_bad": "Unesite 1 do 8 pozivnih oznaka odvojenih zarezima, SSID od 0 do 15.",
     "chat_hint": "Packet chat: običan tekst na CQ, čuju ga svi na frekvenciji.", "chat_export": "Spremi razgovor (.txt)", "chat_clear": "Obriši chat…", "chat_clear_title": "Obrisati cijeli chat?", "chat_clear_ask": "Svih {n} redaka packet chata trajno će se obrisati – to se ne može poništiti. Ako ga želiš zadržati, najprije ga spremi kao .txt.", "chat_clear_go": "Trajno obriši", "chat_cleared": "Chat je obrisan", "chat_empty": "Chat je prazan – nema što spremiti", "chat_parts": "{chars} znakova · ide u {n} okvira", "chat_saved": "Razgovor spremljen",
     "chat_rx_title": "Prijem novih poruka",
     "chat_rx_standard": "Zadano",

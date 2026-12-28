@@ -356,6 +356,15 @@ průběh pokusů o připojení a *Zastavit připojování*. *Připojení: VARA* 
 Prostý text na CQ, QST, ALL nebo na tvou značku – slyší ho všichni na kmitočtu. Poloha a lokátor jdou poslat
 z nabídky mapy.
 
+- **RX** (vpravo nahoře) říká, co se z nových zpráv ukazuje: *Výchozí* je CQ, QST, ALL a tvoje značka; *Vše Unproto*
+  každý prostý text, i majáky a identifikace nodů (ty chodí bez zvuku a bez upozornění); *Pro mě* jen přesně tvoje
+  značka i s SSID; *Vlastní* jen cíle, které vypíšeš, třeba název sítě. Pakety APRS se tu neukazují nikdy. U řádku,
+  který nešel na CQ, je napsáno kam (→).
+- **VIA** říká, přes které digipeatery jdou tvoje zprávy a v jakém pořadí: až 8 značek oddělených čárkami, pro síť mimo
+  přímý dosah. Když trasu pojmenuješ, uloží se jako předvolba a klepnutím se zase vyplní. *Vymazat* a *Uložit*: přímo,
+  bez digipeaterů. Majáky APRS mají dál svou vlastní cestu.
+- Stejnou trasu může používat i **MesNet**: s volbou *Přepsat automatickou trasu MesNet* přes ni jde každý rámec MesNet,
+  i potvrzení; jinak si MesNet hledá cestu sám.
 
 ## MesNet
 

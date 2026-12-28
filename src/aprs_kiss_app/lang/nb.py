@@ -56,6 +56,7 @@ TEXTS = {
     "via_help": "Felles for Chat og MesNet. Tomt felt gir direkte Chat og automatisk MesNet.",
     "via_remove": "Fjern forhåndsvalg",
     "via_required": "Angi en rute for å lagre et forhåndsvalg.",
+    "via_bad": "Angi 1 til 8 kallesignaler atskilt med komma, SSID fra 0 til 15.",
     "chat_hint": "Packet-chat: vanlig tekst til CQ, hørt av alle på frekvensen.", "chat_export": "Lagre samtalen (.txt)", "chat_clear": "Slett chatten…", "chat_clear_title": "Slette hele chatten?", "chat_clear_ask": "Alle {n} linjene i packet-chatten slettes for godt – det kan ikke angres. Lagre den som .txt først hvis du vil beholde den.", "chat_clear_go": "Slett for godt", "chat_cleared": "Chatten er slettet", "chat_empty": "Chatten er tom – ingenting å lagre", "chat_parts": "{chars} tegn · sendes i {n} rammer", "chat_saved": "Samtalen er lagret",
     "chat_rx_title": "Motta nye meldinger",
     "chat_rx_standard": "Standard",
