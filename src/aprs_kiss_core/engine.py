@@ -43,7 +43,7 @@ from . import objects as objects_mod
 from . import objects_api
 from .hearing import Hearing
 from .aprsis import AprsIsClient, gate_to_is, passcode, third_party
-from .ax25 import PF, U_DM, U_SABM, Address, Frame, frequency_command
+from .ax25 import PF, PID_NO_LAYER3, U_DM, U_SABM, Address, Frame, frequency_command
 from .bbs import BbsConfigError, BbsServer
 from . import digipeater, diskguard, netrom, packetlog, pirecover, tak, uvcore, yapp
 from .tracker import Tracker, course_speed, distance_m, load_types
@@ -3239,12 +3239,24 @@ class Engine:
         # Packet chat only: APRS packets never show up in the chat.
         if not frame.info or frame.source == self.me or self.is_aprs(frame):
             return
-        if frame.destination.call not in CHAT_DESTINATIONS and frame.destination != self.me:
+        mode = self.config.chat_rx
+        if mode == "direct":
+            if frame.destination != self.me:
+                return
+        elif mode == "custom":
+            if str(frame.destination) not in self.config.chat_rx_calls.split(","):
+                return
+        elif mode != "all" and frame.destination.call not in CHAT_DESTINATIONS and frame.destination != self.me:
+            return
+        if mode in ("all", "custom", "direct") and (
+            frame.pid != PID_NO_LAYER3 or any(b == 127 or (b < 32 and b not in (9, 10, 13)) for b in frame.info)
+            or not frame.info.strip()
+        ):
             return
         if self.config.is_blocked(str(frame.source)):
             return
         now = time.time()
-        key = f"{frame.source}|{frame.info!r}"
+        key = f"{frame.source}|{frame.destination}|{frame.info!r}"
         for k in [k for k, t in self._chat_recent.items() if now - t > CHAT_DUPLICATE_SECONDS]:
             del self._chat_recent[k]
         if key in self._chat_recent:

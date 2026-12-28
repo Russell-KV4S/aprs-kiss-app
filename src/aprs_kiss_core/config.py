@@ -244,6 +244,8 @@ class Config:
     # Message Groups (APRS 1.2 ch. 14): addressees read besides our own callsign; never acknowledged. None unless
     # chosen: over APRS-IS they come from the whole world
     message_groups: str = ""
+    chat_rx: str = "standard"
+    chat_rx_calls: str = ""
     # callsigns whose messages, packet chat, bulletins and offered files are not shown (every SSID of them)
     blocked_calls: str = ""
     groups_opt_in: bool = True  # saved from 2.10.1 on; missing = 2.10.0 saved its "ALL, QST, CQ" default (cleared)
@@ -446,6 +448,14 @@ class Config:
     def map_paths(self) -> list[str]:
         return [line for line in self.map_files.splitlines() if line.strip()]
 
+    @staticmethod
+    def chat_destinations(value: str) -> str:
+        items = [s.strip() for s in value.split(",") if s.strip()]
+        for item in items:
+            if item.upper().startswith("AP") or not re.fullmatch(r"[A-Za-z0-9]{1,6}(?:-[0-9]{1,2})?", item):
+                raise ValueError(item)
+        return ",".join(dict.fromkeys(str(Address.parse(s)) for s in items))
+
     def groups(self) -> list[str]:
         """The message groups read (APRS 1.2 ch. 14, Message Groups): names of up to 9 letters, digits or "-",
         in capitals, each once. Bulletins (BLN…) and weather alerts (NWS…) have their own board, and our own
@@ -567,6 +577,12 @@ class Config:
             # saved before the shared filter: "show only these kinds" becomes "hide the other types"
             out.hidden_types = mapfilter.join_types(mapfilter.from_kinds(mapfilter.parse(out.map_filters)))
         out.map_filters = ""
+        try:
+            out.chat_rx_calls = cls.chat_destinations(out.chat_rx_calls)
+        except ValueError:
+            out.chat_rx_calls = ""
+        if out.chat_rx not in ("standard", "all", "direct", "custom") or (out.chat_rx == "custom" and not out.chat_rx_calls):
+            out.chat_rx = "standard"
         if "trail_calls" not in data and out.trail_colors:
             # before the Track box a chosen colour also kept the station's trail on the map: tracked now
             out.trail_calls = ",".join(sorted(trails.parse_colors(out.trail_colors)))
