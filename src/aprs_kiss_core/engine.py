@@ -1440,7 +1440,8 @@ class Engine:
         if not self.aprsis or not self.aprsis.verified:
             return False
         line = f"{self.me}>{dest or aprs_build.TOCALL},TCPIP*:{info}"
-        sent = await self.aprsis.send(line)
+        # a position (plain, compressed or Mic-E): once more if the connection turns out to be dead
+        sent = await self.aprsis.send(line, again=info.startswith(("!", "=", "/", "@", "`", "'")))
         if sent:
             self._is_sent += 1
             self._monitor(f"[IS] {line}", outgoing=True)
