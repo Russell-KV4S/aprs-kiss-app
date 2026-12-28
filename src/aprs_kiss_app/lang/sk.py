@@ -55,7 +55,7 @@ TEXTS = {
     "chat_rx_all": "Všetko Unproto",
     "chat_rx_direct": "Pre mňa",
     "chat_rx_custom": "Vlastné",
-    "chat_rx_calls": "Ciele oddelené čiarkami",
+    "chat_rx_calls": "Iba tieto ciele (presné SSID)",
     "monitor_hint": "Každý prijatý a odoslaný rámec, ako na TNC.", "clear": "Vymazať",
     "pause": "Pozastaviť", "resume": "Pokračovať",
     "beacon_now": "Poslať polohu teraz", "beacon_tip": "Ťuknutie: poslať polohu teraz · podržanie (alebo pravé tlačidlo): tracker a ďalšie", "position_sent": "Poloha odoslaná",

@@ -163,7 +163,7 @@ TEXTS = {
     "chat_rx_all": "全 Unproto",
     "chat_rx_direct": "自局宛",
     "chat_rx_custom": "カスタム",
-    "chat_rx_calls": "宛先（カンマ区切り）",
+    "chat_rx_calls": "指定宛先のみ（SSID 完全一致）",
     'chat_export': "会話を保存（.txt）",
     'chat_clear': "チャットを削除…",
     'chat_clear_title': "チャット全体を削除しますか？",

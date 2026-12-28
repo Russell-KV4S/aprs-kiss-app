@@ -55,7 +55,7 @@ TEXTS = {
     "chat_rx_all": "Alle Unproto",
     "chat_rx_direct": "Til meg",
     "chat_rx_custom": "Egendefinert",
-    "chat_rx_calls": "Mål atskilt med komma",
+    "chat_rx_calls": "Bare disse målene (eksakt SSID)",
     "monitor_hint": "Hver mottatt og sendt ramme, som i en TNC.", "clear": "Tøm",
     "pause": "Pause", "resume": "Fortsett",
     "beacon_now": "Send posisjon nå", "beacon_tip": "Trykk: send posisjonen min nå · hold (eller høyreklikk): tracker og mer", "position_sent": "Posisjon sendt",

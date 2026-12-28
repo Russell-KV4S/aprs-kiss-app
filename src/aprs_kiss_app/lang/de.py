@@ -55,7 +55,7 @@ TEXTS = {
     "chat_rx_all": "Alle Unproto",
     "chat_rx_direct": "An mich",
     "chat_rx_custom": "Eigene",
-    "chat_rx_calls": "Ziele (durch Kommas getrennt)",
+    "chat_rx_calls": "Nur diese Ziele (exakte SSID)",
     "monitor_hint": "Jeder empfangene und gesendete Frame, wie bei einem TNC.", "clear": "Leeren",
     "pause": "Pause", "resume": "Weiter",
     "beacon_now": "Position jetzt senden", "beacon_tip": "Tippen: Position jetzt senden · halten (oder Rechtsklick): Tracker und mehr", "position_sent": "Position gesendet",

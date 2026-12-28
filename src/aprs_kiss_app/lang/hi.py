@@ -163,7 +163,7 @@ TEXTS = {
     "chat_rx_all": "सभी Unproto",
     "chat_rx_direct": "मेरे लिए",
     "chat_rx_custom": "कस्टम",
-    "chat_rx_calls": "गंतव्य (अल्पविराम से अलग करें)",
+    "chat_rx_calls": "केवल ये गंतव्य (सटीक SSID)",
     'chat_export': "बातचीत सहेजें (.txt)",
     'chat_clear': "चैट हटाएँ…",
     'chat_clear_title': "पूरी चैट हटाएँ?",

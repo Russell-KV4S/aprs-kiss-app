@@ -55,7 +55,7 @@ TEXTS = {
     "chat_rx_all": "Ves Unproto",
     "chat_rx_direct": "Zame",
     "chat_rx_custom": "Po meri",
-    "chat_rx_calls": "Cilji, ločeni z vejicami",
+    "chat_rx_calls": "Samo ti cilji (točen SSID)",
     "monitor_hint": "Vsak prejeti in poslani okvir, kot na TNC-ju.", "clear": "Počisti",
     "pause": "Premor", "resume": "Nadaljuj",
     "beacon_now": "Pošlji položaj zdaj", "beacon_tip": "Dotik: pošlji moj položaj zdaj · držanje (ali desni klik): sledilnik in več", "position_sent": "Položaj poslan",

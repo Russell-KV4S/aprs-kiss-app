@@ -163,7 +163,7 @@ TEXTS = {
     "chat_rx_all": "Tất cả Unproto",
     "chat_rx_direct": "Gửi tôi",
     "chat_rx_custom": "Tùy chỉnh",
-    "chat_rx_calls": "Đích cách nhau bằng dấu phẩy",
+    "chat_rx_calls": "Chỉ các đích này (khớp SSID)",
     'chat_export': "Lưu cuộc trò chuyện (.txt)",
     'chat_clear': "Xóa cuộc trò chuyện…",
     'chat_clear_title': "Xóa toàn bộ cuộc trò chuyện?",

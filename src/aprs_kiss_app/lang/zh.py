@@ -163,7 +163,7 @@ TEXTS = {
     "chat_rx_all": "全部 Unproto",
     "chat_rx_direct": "发给我",
     "chat_rx_custom": "自定义",
-    "chat_rx_calls": "目的地址（英文逗号分隔）",
+    "chat_rx_calls": "仅这些目的地址（SSID 精确匹配）",
     'chat_export': "保存会话（.txt）",
     'chat_clear': "删除聊天…",
     'chat_clear_title': "删除整个聊天？",

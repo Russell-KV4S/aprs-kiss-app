@@ -55,7 +55,7 @@ TEXTS = {
     "chat_rx_all": "Sav Unproto",
     "chat_rx_direct": "Za mene",
     "chat_rx_custom": "Prilagođeno",
-    "chat_rx_calls": "Odredišta odvojena zarezom",
+    "chat_rx_calls": "Samo ova odredišta (tačan SSID)",
     "monitor_hint": "Сваки примљени и послати оквир, као на TNC-у.", "clear": "Обриши",
     "pause": "Пауза", "resume": "Настави",
     "beacon_now": "Пошаљи позицију сада", "beacon_tip": "Додир: пошаљи мој положај сада · држање (или десни клик): тракер и још", "position_sent": "Позиција послата",

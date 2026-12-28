@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import asyncio
-import re
 import time
 from pathlib import Path
 
 import flet as ft
 
-from aprs_kiss_core.ax25 import Address
 from aprs_kiss_core.engine import CHAT_MAX_BYTES, chat_parts
 from aprs_kiss_core.geotext import find_positions
 
@@ -78,6 +76,7 @@ class ChatView(View):
                              value=cfg.chat_rx_calls, visible=cfg.chat_rx == "custom")
 
         def change(_e):
+            calls.error = None
             calls.visible = mode.value == "custom"
             dialog.update()
 
@@ -88,10 +87,10 @@ class ChatView(View):
         def save(_e):
             if mode.value == "custom":
                 try:
-                    items = [s.strip() for s in (calls.value or "").split(",")]
-                    if not all(re.fullmatch(r"[A-Za-z0-9]{1,6}(?:-[0-9]{1,2})?", s) for s in items):
+                    destinations = cfg.chat_destinations(calls.value or "")
+                    if not destinations:
                         raise ValueError
-                    cfg.chat_rx_calls = ",".join(dict.fromkeys(str(Address.parse(s)) for s in items))
+                    cfg.chat_rx_calls = destinations
                 except ValueError:
                     calls.error = t("invalid")
                     dialog.update()

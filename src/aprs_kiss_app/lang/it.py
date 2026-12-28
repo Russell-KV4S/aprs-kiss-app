@@ -56,7 +56,7 @@ TEXTS = {
     "chat_rx_all": "Tutto Unproto",
     "chat_rx_direct": "Per me",
     "chat_rx_custom": "A scelta",
-    "chat_rx_calls": "Destinazioni separate da virgole",
+    "chat_rx_calls": "Solo queste destinazioni (SSID esatto)",
     "monitor_hint": "Ogni frame ricevuto e inviato, come su un TNC.", "clear": "Pulisci",
     "pause": "Pausa", "resume": "Riprendi",
     "beacon_now": "Invia la posizione ora", "beacon_tip": "Tocco: invia ora la mia posizione · tieni premuto (o clic destro): tracker e altro", "position_sent": "Posizione inviata",
