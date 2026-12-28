@@ -244,6 +244,8 @@ class Config:
     # Message Groups (APRS 1.2 ch. 14): addressees read besides our own callsign; never acknowledged. None unless
     # chosen: over APRS-IS they come from the whole world
     message_groups: str = ""
+    chat_rx: str = "standard"
+    chat_rx_calls: str = ""
     # callsigns whose messages, packet chat, bulletins and offered files are not shown (every SSID of them)
     blocked_calls: str = ""
     groups_opt_in: bool = True  # saved from 2.10.1 on; missing = 2.10.0 saved its "ALL, QST, CQ" default (cleared)

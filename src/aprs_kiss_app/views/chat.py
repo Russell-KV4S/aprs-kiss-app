@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 from pathlib import Path
 
 import flet as ft
 
+from aprs_kiss_core.ax25 import Address
 from aprs_kiss_core.engine import CHAT_MAX_BYTES, chat_parts
 from aprs_kiss_core.geotext import find_positions
 
@@ -31,13 +33,14 @@ class ChatView(View):
         self.input = ft.TextField(hint_text=self.t("type_here"), expand=True, on_submit=self._send, dense=True,
                                   multiline=True, min_lines=2, max_lines=5, shift_enter=True, on_change=self._count)
         self.count = ft.Text(f"0/{CHAT_MAX_BYTES}", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        self.rx = ft.TextButton(self._rx_label(), on_click=self._filter)
         menu = ft.PopupMenuButton(icon=ft.Icons.MORE_VERT, tooltip=self.t("more"), items=[
             ft.PopupMenuItem(self.t("chat_export"), icon=ft.Icons.SAVE_ALT, on_click=self._export),
             ft.PopupMenuItem(self.t("chat_clear"), icon=ft.Icons.DELETE_FOREVER_OUTLINED, on_click=self._clear),
         ])
         return ft.Column(
             [
-                ft.Row([ft.Text(self.t("chat_hint"), color=ft.Colors.ON_SURFACE_VARIANT, expand=True), menu],
+                ft.Row([ft.Text(self.t("chat_hint"), color=ft.Colors.ON_SURFACE_VARIANT, expand=True), self.rx, menu],
                        vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 ft.Container(ft.SelectionArea(self.lines), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
@@ -51,7 +54,7 @@ class ChatView(View):
         return ft.Row(
             [
                 ft.Text(stamp(e["time"]), size=11, color=ft.Colors.ON_SURFACE_VARIANT, width=64),
-                ft.Text(e["from"], weight=ft.FontWeight.BOLD, width=96,
+                ft.Text(e["from"] + ("\n→ " + e["to"] if e.get("to") and e["to"] != "CQ" else ""), weight=ft.FontWeight.BOLD, width=96,
                         color=ft.Colors.ORANGE if e.get("out") else ft.Colors.PRIMARY),
                 message_text(self.app, e["text"], expand=True),
                 *[ft.IconButton(ft.Icons.MAP_OUTLINED, icon_size=18, tooltip=self.t("pos_on_map"),
@@ -64,6 +67,46 @@ class ChatView(View):
             ],
             vertical_alignment=ft.CrossAxisAlignment.START,
         )
+
+    def _rx_label(self) -> str:
+        return "RX: " + self.t("chat_rx_" + self.engine.config.chat_rx)
+
+    def _filter(self, _e) -> None:
+        cfg, t = self.engine.config, self.t
+        calls = ft.TextField(label=t("chat_rx_calls"), hint_text="NET, CLUB, W6ABC-1",
+                             capitalization=ft.TextCapitalization.CHARACTERS, autocorrect=False,
+                             value=cfg.chat_rx_calls, visible=cfg.chat_rx == "custom")
+
+        def change(_e):
+            calls.visible = mode.value == "custom"
+            dialog.update()
+
+        mode = ft.Dropdown(value=cfg.chat_rx, on_select=change, options=[
+            ft.dropdown.Option(key=k, text=t("chat_rx_" + k)) for k in ("standard", "all", "direct", "custom")
+        ])
+
+        def save(_e):
+            if mode.value == "custom":
+                try:
+                    items = [s.strip() for s in (calls.value or "").split(",")]
+                    if not all(re.fullmatch(r"[A-Za-z0-9]{1,6}(?:-[0-9]{1,2})?", s) for s in items):
+                        raise ValueError
+                    cfg.chat_rx_calls = ",".join(dict.fromkeys(str(Address.parse(s)) for s in items))
+                except ValueError:
+                    calls.error = t("invalid")
+                    dialog.update()
+                    return
+            cfg.chat_rx = mode.value
+            self.rx.content = self._rx_label()
+            self.app.save_config_soon()
+            self.app.pop_dialog()
+            self.rx.update()
+
+        dialog = ft.AlertDialog(title=ft.Text(t("chat_rx_title")), scrollable=True,
+                                content=ft.Column([mode, calls], tight=True, width=320),
+                                actions=[ft.TextButton(t("cancel"), on_click=lambda e: self.app.pop_dialog()),
+                                         ft.FilledButton(t("save"), on_click=save)])
+        self.app.show_dialog(dialog)
 
     def on_event(self, kind, data) -> None:
         if not self.built:
