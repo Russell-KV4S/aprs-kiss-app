@@ -24,7 +24,7 @@ import flet as ft
 
 from aprs_kiss_core import android_bt, backup, android_usb, ble, deviceid, drivedetect, history, monitorsearch, ota, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
-from . import android_notify, ble_flet, charts, desktop_notify, ios_notify, nav_ui
+from . import android_notify, ble_flet, charts, desktop_notify, ios_notify, nav_ui, phone_notify
 from aprs_kiss_core import connection, diskguard, maplist, startmode, tilemaps, trails
 from aprs_kiss_core.config import SESSION_ONLY, VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
 
@@ -255,6 +255,8 @@ class App:
             first_warning()
         whatsnew.check(self, first_start)  # after an update: what changed (a first start only remembers the version)
         self.phone_gps.sync()
+        if self.mobile:
+            self._listen_notices()
         await self.apply_screen()
         page.run_task(self._tick)
         page.run_task(self._check_updates_later)
@@ -1309,6 +1311,7 @@ class App:
         for i, holder in enumerate(self.holders):
             holder.visible = i == index or (self.views[i].keep_alive and holder.content is not None)
         self.views[index].shown()
+        self.notice_seen()
         self._update_status()
         self._update_back()
         self.page.update()
@@ -1361,9 +1364,9 @@ class App:
         text = self.t("term_bell", call=remote)
         self.sounds.play("message")
         if self._away():
-            if self.android:
-                android_notify.notify(text, self.t("terminal"), self.t("terminal"))
-            elif not self.mobile and not getattr(self.page, "web", False):
+            if self.mobile:
+                phone_notify.notify(text, self.t("terminal"), self.t("terminal"), sound=self.sounds.wanted("message"))
+            elif not getattr(self.page, "web", False):
                 desktop_notify.notify(text, self.t("terminal"), "message")
         self.toast(text)
 
@@ -1372,10 +1375,10 @@ class App:
         help) and the red bar over the screen until it is acknowledged."""
         text = self.t("sos_heard", call=data["call"])
         self.sounds.play("sos")
-        if self.android:
-            android_notify.notify(text, self.t("sos_title"), self.t("watch_title"),
-                                  channel=android_notify.WATCH_CHANNEL, nid=android_notify.WATCH_ID)
-        elif not self.mobile and not getattr(self.page, "web", False):
+        if self.mobile:
+            phone_notify.notify(text, self.t("sos_title"), self.t("watch_title"), channel=android_notify.WATCH_CHANNEL,
+                                nid=android_notify.WATCH_ID, sound=self.sounds.wanted("sos"))
+        elif not getattr(self.page, "web", False):
             desktop_notify.notify(text, self.t("sos_title"), "message")
         self._refresh_sos_bar()
 
@@ -1433,12 +1436,13 @@ class App:
         the system's notification while nobody looks."""
         call, kind = data["call"], data["kind"]
         text = self.t(f"alert_{kind}", call=call, d=distance_text(data.get("km") or 0), m=data.get("minutes") or 0)
-        self.sounds.play("meet")
+        self.sounds.play("meet", notified=self._away())
         if self._away():
-            if self.android:
-                android_notify.notify(text, self.t("watch_title"), self.t("watch_title"),
-                                      channel=android_notify.WATCH_CHANNEL, nid=android_notify.WATCH_ID)
-            elif not self.mobile and not getattr(self.page, "web", False):
+            if self.mobile:
+                phone_notify.notify(text, self.t("watch_title"), self.t("watch_title"),
+                                    channel=android_notify.WATCH_CHANNEL, nid=android_notify.WATCH_ID,
+                                    sound=self.sounds.wanted("meet"))
+            elif not getattr(self.page, "web", False):
                 desktop_notify.notify(text, self.t("watch_title"), "message")
         self.show_dialog(ft.SnackBar(
             ft.Text(text), behavior=ft.SnackBarBehavior.FLOATING, width=520, duration=10000, persist=False,
@@ -1457,8 +1461,9 @@ class App:
 
         self.sounds.play("message")
         if not self._foreground:
-            android_notify.notify(self.t("files_offer_title"), self.t("files_offer_text", call=remote,
-                                  name=offer["name"], size=size_text(offer["size"])), self.t("files"))
+            phone_notify.notify(self.t("files_offer_title"), self.t("files_offer_text", call=remote,
+                                name=offer["name"], size=size_text(offer["size"])), self.t("files"),
+                                sound=self.sounds.wanted("message"))
         elif self._window_away and not self.mobile:
             desktop_notify.notify(self.t("files_offer_title"), self.t("files_offer_text", call=remote,
                                   name=offer["name"], size=size_text(offer["size"])), "file")
@@ -1562,9 +1567,13 @@ class App:
             except Exception:  # noqa: BLE001
                 _LOGGER.exception("Tick")
             try:
-                if not self._notify_asked and self.android and self._foreground and self.engine.config.configured:
-                    self._notify_asked = True  # Android 13+: notifications (new messages) need a yes
-                    android_notify.ask_permission()
+                conf = self.engine.config
+                if (not self._notify_asked and self._foreground and conf.configured
+                        and (self.android or (self.ios and conf.run_background))):  # iOS: none without it
+                    self._notify_asked = True  # Android 13+, iOS: notifications (new messages) need a yes
+                    phone_notify.ask_permission()
+                if self.ios:
+                    ios_notify.expire()
                 if self.android:  # TAK users on the network: Android drops multicast without a lock
                     want = bool(self.engine.takgate and self.engine.config.tak_net_in)
                     if want != self.__dict__.get("_multicast_on", False):
@@ -1834,22 +1843,24 @@ class App:
                     self.page.run_task(self._revive_maps)
                 with contextlib.suppress(Exception):  # the power cable plugged in or out meanwhile
                     self.page.run_task(self._resume_screen)
-            if getattr(self, "_open_pending", None):  # a message notification was tapped (or the app opened)
+            if getattr(self, "_open_pending", ""):  # a notification was tapped
                 self._open_notified()
+            with contextlib.suppress(Exception):  # the chat was in front all along: its notification goes
+                self.notice_seen()
             if getattr(self, "_drive_pending", False):  # the notification was tapped (or the app opened): ask now
                 self._drive_pending = False
-                android_notify.cancel()
+                phone_notify.cancel()
                 if self._drive and self._drive.still_driving(time.time()):  # not in the morning about last night
                     self._offer_tracker()
             if getattr(self, "_stand_pending", False):  # standing long with the tracker on: ask now
                 self._stand_pending = False
-                android_notify.cancel()
+                phone_notify.cancel()
                 if self._stand and self._stand.asked:  # still the same stop, not driving on meanwhile
                     self._offer_tracker_off()
         elif value in ("pause", "hide", "detach"):
             if self._foreground:
                 with contextlib.suppress(Exception):  # the OTA bot's unread answers: in the notifications too
-                    if self.android and self.has_view("ota") and self.current_key != "ota":
+                    if self.mobile and self.has_view("ota") and self.current_key != "ota":
                         self._ota_notice()
                 with contextlib.suppress(Exception):  # unread messages left on screen: they stay in the notifications
                     self._unread_notice()
@@ -2273,8 +2284,8 @@ class App:
             self._drive = None
             return
         if self._foreground and conf.run_background and not self._notify_asked:
-            self._notify_asked = True  # Android 13+: notifications need a yes, asked while on screen
-            android_notify.ask_permission()
+            self._notify_asked = True  # Android 13+, iOS: notifications need a yes, asked while on screen
+            phone_notify.ask_permission()
         fix = engine.gps_fix()
         if not fix:
             return
@@ -2287,8 +2298,8 @@ class App:
             self._offer_tracker()
         else:  # in the background: a notification; a tap brings the app back and it asks
             self._drive_pending = True
-            android_notify.notify(self.t("drive_title"), self.t("drive_text"), self.t("drive_channel"),
-                                  timeout_ms=drivedetect.STILL_SECONDS * 1000)
+            phone_notify.notify(self.t("drive_title"), self.t("drive_text"), self.t("drive_channel"),
+                                timeout_ms=drivedetect.STILL_SECONDS * 1000)
 
     def _offer_tracker(self) -> None:
         if self.engine.config.tracker_on:
@@ -2340,13 +2351,13 @@ class App:
             self._stand = drivedetect.StandDetector()
         if not self._stand.update(time.time(), fix.latitude, fix.longitude):
             return
-        if self._foreground or not self.android:
+        if self._foreground or not self.mobile:
             if self._window_away and not self.mobile:  # a computer, the window behind others: the system says so too
                 desktop_notify.notify(self.t("stand_title"), self.t("stand_text"), "tracker")
             self._offer_tracker_off()
         else:  # in the background: a notification; a tap brings the app back and it asks
             self._stand_pending = True
-            android_notify.notify(self.t("stand_title"), self.t("stand_text"), self.t("drive_channel"))
+            phone_notify.notify(self.t("stand_title"), self.t("stand_text"), self.t("drive_channel"))
 
     def _offer_tracker_off(self) -> None:
         if not self.engine.config.tracker_on:
@@ -2446,7 +2457,8 @@ class App:
             self.toast(f"{self.t('not_sent')}: {err}", error=True)
         return False
 
-    _open_pending: tuple[str, str] | None = None  # a notification was posted: where a tap on it leads
+    _open_pending = ""  # a notification was tapped: where it leads, until the app is on screen
+    _noticed: dict[str, set] = {}  # conversation → its messages put in the notifications (set anew at the start)
 
     _window_away = False  # a computer: the window is not the active one (another app in front, minimized)
 
@@ -2517,25 +2529,30 @@ class App:
                 self.toast(f"{title}: {text}", seconds=8)
                 continue
             ms = max(60_000, int((end - now) * 1000))
-            if self.android:
-                android_notify.notify(title, text, "APRS OTA", channel=android_notify.OTA_CHANNEL, nid=nid,
-                                      timeout_ms=ms)
-            elif not self.mobile and not getattr(self.page, "web", False):
+            if self.mobile:
+                phone_notify.notify(title, text, "APRS OTA", channel=android_notify.OTA_CHANNEL, nid=nid,
+                                    timeout_ms=ms)
+            elif not getattr(self.page, "web", False):
                 desktop_notify.notify(title, text, f"ota-{key}", expire_ms=ms)
 
     def _ota_unnotify(self, nid: int) -> None:
-        if self.android:
-            android_notify.cancel(nid)
+        if self.mobile:
+            phone_notify.cancel(nid)
 
-    def _system_notify(self, title: str, text: str, nid: int, unread: int = 0) -> bool:
-        """The system's own notification (Android, Linux, Windows, macOS); False where there is none.
-        `unread`: all unread messages, said under the message (Android: in the notification's header)."""
+    def _system_notify(self, title: str, text: str, nid: int, unread: int = 0, sound: str = "message",
+                       quiet: bool = False, link: str = "", key: str = "") -> bool:
+        """The system's own notification (Android, iOS, Linux, Windows, macOS); False where there is none.
+        `unread`: how many are unread in all, said under the message (Android: in the notification's header).
+        `link`: what a tap opens on a phone ("messages/N0CALL"), `key`: which message of that conversation; each
+        has its own notification, and those of a conversation are a group.
+        iOS: with a sound when the app's `sound` is on; `quiet`: only a reminder of what was announced before."""
         sub = self.t("unread_total", n=unread) if unread > 1 else None
-        if self.android:
-            return android_notify.notify(title, text, self.t("messages"), channel=android_notify.MESSAGES_CHANNEL,
-                                         nid=nid, silent=True, sub=sub, number=unread)  # the app beeps itself
-        if self.mobile or getattr(self.page, "web", False):
-            return False  # iOS: no notifications of ours (yet), even running in the background; a browser: none
+        if self.mobile:
+            return phone_notify.notify(title, text, self.t("messages"), channel=android_notify.MESSAGES_CHANNEL,
+                                       nid=nid, silent=True, sub=sub, number=unread,  # Android: the app beeps itself
+                                       sound=self.sounds.wanted(sound), quiet=quiet, link=link, key=key)
+        if getattr(self.page, "web", False):
+            return False
         return desktop_notify.notify(title, f"{text}\n{sub}" if sub else text,
                                      {android_notify.CHAT_ID: "chat", android_notify.OTA_MSG_ID: "ota"}.get(nid, "message"))
 
@@ -2545,37 +2562,37 @@ class App:
         if not self.has_view("ota"):
             return
         if self._away():
-            self._ota_notice(entry.get("text", ""))
+            self._ota_notice(entry)
             return
         if self.current_key == "ota":
             return
         self.sounds.play("message")
         self.toast(f"APRS OTA: {entry.get('text', '')}", seconds=8)
 
-    def _ota_notice(self, text: str = "") -> None:
-        """The bot's unread answers in the notifications (Android: it stays until APRS OTA is opened)."""
+    def _ota_notice(self, entry: dict[str, Any] | None = None) -> None:
+        """The bot's unread answers in the notifications (a phone: it stays until APRS OTA is opened)."""
         unread = self.engine.ota_unread()
         if not unread:
-            if self.android:
-                android_notify.cancel(android_notify.OTA_MSG_ID)
+            if self.mobile:
+                phone_notify.cancel(android_notify.OTA_MSG_ID, "ota")
             return
-        if not text:
-            text = next((x.get("text", "") for x in reversed(self.engine.ota) if x.get("kind") == "in"), "")
-        if self._system_notify("APRS OTA", text, android_notify.OTA_MSG_ID, unread) and self.android:
-            self._open_pending = ("ota", "")
+        quiet = entry is None  # the app left with answers unread
+        if entry is None:
+            entry = next((x for x in reversed(self.engine.ota) if x.get("kind") == "in"), {})
+        self._system_notify("APRS OTA", entry.get("text", ""), android_notify.OTA_MSG_ID, 0 if self.mobile else unread,
+                            quiet=quiet, link="ota", key=str(entry.get("time", "")))
 
     def ota_read(self) -> None:
         """APRS OTA opened: its notification goes."""
-        if self.android:
-            android_notify.cancel(android_notify.OTA_MSG_ID)
+        if self.mobile:
+            phone_notify.cancel(android_notify.OTA_MSG_ID, "ota")
 
     def _notify_chat(self, entry: dict[str, Any]) -> None:
         """A chat line while nobody looks: a notification (on screen the chat shows it)."""
         if not self._away() or not self.has_view("chat"):
             return
-        if self._system_notify(f"{self.t('chat')} · {entry['from']}", entry["text"], android_notify.CHAT_ID) \
-                and self.android:
-            self._open_pending = ("chat", "")  # a tap on it brings the app back: to the chat
+        self._system_notify(f"{self.t('chat')} · {entry['from']}", entry["text"], android_notify.CHAT_ID,
+                            sound="chat", link="chat", key=str(time.time()))
 
     def _notify_mesnet(self, data: dict[str, Any]) -> None:
         """A MesNet message to us, or naming us (@CALL), or in a group we are in: a sound, a notice and – while
@@ -2591,54 +2608,94 @@ class App:
             return
         self.sounds.play("message")
         if self._away():
-            if self._system_notify(title, text, android_notify.CHAT_ID) and self.android:
-                self._open_pending = ("mesnet", chat)
+            self._system_notify(title, text, android_notify.CHAT_ID, link=f"mesnet/{chat.upper()}",
+                                key=str(time.time()))
         else:
             self.toast(f"{title}: {text}"[:120])
 
+    NOTICES = 10  # unread messages put in the notifications when the app is left; older ones wait in the app
+
+    def _message_notice_for(self, conversation: str, message: dict[str, Any], quiet: bool = False) -> bool:
+        """A phone: this message's own notification, among those of its conversation."""
+        sender = f"{message['from']} → {message['group']}" if message.get("group") else message["from"]
+        key = str(message.get("time", ""))
+        shown = self._system_notify(self.t("message_from", call=sender), message["text"], android_notify.MESSAGE_ID,
+                                    quiet=quiet, link=f"messages/{conversation}", key=key)
+        if shown:
+            self._noticed.setdefault(conversation, set()).add(key)
+        return shown
+
+    def _newest_notice(self, conversation: str, quiet: bool = False) -> bool:
+        newest = next((m for m in reversed(self.engine.messages)
+                       if m["direction"] == "in" and self.engine.party(m) == conversation), None)
+        return bool(newest) and self._message_notice_for(conversation, newest, quiet)
+
     def _unread_notice(self) -> None:
-        """Android: unread messages as a quiet notification that stays until they are read (the red count on ☰
-        alone was easy to miss); gone when nothing is unread."""
-        if not self.android or not self.has_view("messages"):
+        """A phone: unread messages not announced yet, as quiet notifications that stay until read (the red count
+        on ☰ alone was easy to miss)."""
+        if not self.mobile or not self.has_view("messages"):
             return
-        total = self.view("messages").unread_total
-        if not total:
-            android_notify.cancel(android_notify.MESSAGE_ID)
-            return
-        sender, text, conversation = getattr(self, "_last_unread", ("", "", ""))
-        if not sender:
-            unread = self.view("messages").unread
-            sender = conversation = next(iter(unread), "") if unread else ""
-            text = ""
-        title = self.t("message_from", call=sender) if sender else self.t("unread_total", n=total)
-        if self._system_notify(title, text or self.t("unread_total", n=total), android_notify.MESSAGE_ID, total):
-            self._open_pending = ("messages", conversation) if conversation else None
+        left, unread = dict(self.view("messages").unread), []
+        for m in reversed(self.engine.messages):
+            conversation = self.engine.party(m)
+            if m["direction"] == "in" and left.get(conversation, 0) > 0:
+                left[conversation] -= 1
+                unread.append((conversation, m))
+        for conversation, m in reversed(unread[:self.NOTICES]):  # the newest last: it is on top
+            if str(m.get("time", "")) not in self._noticed.get(conversation, ()):
+                self._message_notice_for(conversation, m, quiet=True)
 
     def unread_changed(self) -> None:
-        """Messages read (or some new): the notification follows – gone once nothing is unread."""
-        if self.android and self.has_view("messages") and not self.view("messages").unread_total:
-            android_notify.cancel(android_notify.MESSAGE_ID)
-            self._last_unread = ("", "", "")
+        """Messages read (or some new): a conversation's notifications go once it is read."""
+        if not self.mobile or not self.has_view("messages"):
+            return
+        for conversation in self._noticed.keys() - self.view("messages").unread.keys():
+            phone_notify.cancel(android_notify.MESSAGE_ID, f"messages/{conversation}")
+            del self._noticed[conversation]
+
+    def notice_seen(self) -> None:
+        """The packet chat or a MesNet chat is on screen: its notifications go."""
+        if not self.mobile or self._away():
+            return
+        if self.current_key == "chat":
+            phone_notify.cancel(android_notify.CHAT_ID, "chat")
+        elif self.current_key == "mesnet":
+            phone_notify.cancel(android_notify.CHAT_ID, f"mesnet/{self.view('mesnet').panel.chat}")
+
+    def _listen_notices(self) -> None:
+        """A phone: hear which notification was tapped (Android: also the one that started the app)."""
+        self._noticed = {c: set() for c in self.view("messages").unread} if self.has_view("messages") else {}
+        if self.ios:
+            ios_notify.on_tap(self._ios_tapped)
+        elif self.android:  # Android hands the notification's link over as the page's route
+            self.page.on_route_change = lambda e: self._notice_tapped(android_notify.tapped(e.route))
+            self._notice_tapped(android_notify.tapped(self.page.route))
+
+    def _ios_tapped(self, link: str) -> None:
+        """Called by iOS, on its own thread."""
+        async def tapped() -> None:
+            self._notice_tapped(link)
+        self.page.run_task(tapped)
+
+    def _notice_tapped(self, link: str) -> None:
+        """"messages/N0CALL", "mesnet/CQ", "chat", "ota": opened now, or once the app is on screen."""
+        if link:
+            self._open_pending = link
+            if self._foreground:
+                self._open_notified()
 
     def _open_notified(self) -> None:
-        """Back on screen after a message or chat notification: that conversation, the notification gone."""
-        pending, self._open_pending = self._open_pending, None
-        if not pending:
+        """The tapped notification's conversation; the others stay as they are."""
+        link, self._open_pending = self._open_pending, ""
+        key, _, chat = link.partition("/")
+        if not key or not self.has_view(key):
             return
-        android_notify.cancel(android_notify.MESSAGE_ID)
-        android_notify.cancel(android_notify.CHAT_ID)
-        android_notify.cancel(android_notify.OTA_MSG_ID)
-        key, call = pending
-        if key == "mesnet":
-            if self.has_view("mesnet"):
-                self.select("mesnet")
-                self.view("mesnet").open_chat(call)
-            return
-        if not self.has_view(key):
-            return
+        _LOGGER.info("Notification tapped: %s", key)
         if key == "messages":
-            self.view("messages").open_conversation(call)
+            self.view("messages").open_conversation(chat)
         self.select(key)
+        if key == "mesnet":
+            self.view("mesnet").open_chat(chat)
 
     def _end_emergency(self, _e=None) -> None:
         """EMERGENCY is on: a tap on the red chip ends it (the status goes back to En route)."""
@@ -2717,14 +2774,16 @@ class App:
         conversation = (group or message["from"]).upper()
         sender = f"{message['from']} → {group}" if group else message["from"]
         if self._away():  # the system's notification; on a phone a tap on it opens the conversation
-            if self._system_notify(self.t("message_from", call=sender), message["text"],
-                                   android_notify.MESSAGE_ID, self.view("messages").unread_total) and self.android:
-                self._open_pending = ("messages", conversation)
-                return  # a computer: the bar below waits in the window too
+            if self.mobile:
+                if self._newest_notice(conversation):
+                    return  # a computer: the bar below waits in the window too
+            else:
+                self._system_notify(self.t("message_from", call=sender), message["text"],
+                                    android_notify.MESSAGE_ID, self.view("messages").unread_total)
         if self.current_key == "messages" and self.view("messages").selected == conversation:
             return
-        self._last_unread = (sender, message.get("text", ""), conversation)
-        self._unread_notice()  # on a phone also in the notifications, where it stays until read
+        if self.android:  # also in the notifications, where it stays until read (iOS: only once the app is left)
+            self._newest_notice(conversation, quiet=True)
 
         def open_it(_e) -> None:
             self.pop_dialog()

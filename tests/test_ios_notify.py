@@ -16,8 +16,7 @@ class TrackerReminderTest(unittest.TestCase):
     def setUp(self):
         self.now, self.hidden = 1000.0, False
         self.calls = []
-        for name, call in (("ask_permission", lambda: self.calls.append("ask")),
-                           ("cancel", lambda: self.calls.append("cancel")),
+        for name, call in (("cancel", lambda: self.calls.append("cancel")),
                            ("remind_in", lambda s, title, text: self.calls.append((s, title, text)) or True)):
             patcher = mock.patch.object(ios_notify, name, call)
             patcher.start()
@@ -46,9 +45,9 @@ class TrackerReminderTest(unittest.TestCase):
         self.calls.clear()
         self.reminder.check()
 
-    def test_on_screen_asks_once_and_drops_one_from_the_last_run(self):
+    def test_on_screen_drops_one_from_the_last_run(self):
         self.run_for(20)
-        self.assertEqual(self.calls, ["cancel", "ask"])
+        self.assertEqual(self.calls, ["cancel"])
 
     def test_set_at_once_off_screen_and_put_off_while_running(self):
         self.off_screen()
@@ -101,6 +100,107 @@ class TrackerReminderTest(unittest.TestCase):
     def test_texts_fit_a_notification(self):
         for code, texts in TEXTS.items():
             self.assertLess(len(texts["tracker_stopped_title"]), 40, code)
+
+
+class FakeObjC:
+    """Notes what would be said to iOS."""
+
+    def __init__(self, new_ios=True):
+        self.said, self.new_ios = {}, new_ios
+        self.lib = mock.MagicMock()
+
+    def cls(self, name):
+        return name
+
+    def text(self, text):
+        return text
+
+    def knows(self, _target, _selector):
+        return self.new_ios
+
+    def send(self, _target, selector, *args):
+        self.said[selector] = [value for _kind, value in args]
+        return selector
+
+    def string(self, text):
+        return text
+
+
+class NotifyTest(unittest.TestCase):
+    def setUp(self):
+        self.objc, self.now = FakeObjC(), 1000.0
+        for patcher in (mock.patch.object(ios_notify, "_with_center", lambda act: act(self.objc, "center") or True),
+                        mock.patch.object(ios_notify.time, "time", lambda: self.now),
+                        mock.patch.dict(ios_notify._ends, clear=True)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def request(self):
+        return self.objc.said["requestWithIdentifier:content:trigger:"]
+
+    def test_a_message(self):
+        self.assertTrue(ios_notify.notify("N0CALL", "Hello", 4250, sub="3 unread"))
+        said = self.objc.said
+        self.assertEqual([said[f"set{x}:"] for x in ("Title", "Body", "Subtitle")], [["N0CALL"], ["Hello"], ["3 unread"]])
+        self.assertIn("setSound:", said)
+        self.assertEqual((self.request()[0], self.request()[2]), ("aprs_kiss_4250", None))  # at once
+        self.assertNotIn("setInterruptionLevel:", said)
+
+    def test_without_a_sound_and_quiet(self):
+        ios_notify.notify("a", "b", 1, sound=False)
+        self.assertNotIn("setSound:", self.objc.said)
+        ios_notify.notify("a", "b", 1, quiet=True)
+        self.assertNotIn("setSound:", self.objc.said)
+        self.assertEqual(self.objc.said["setInterruptionLevel:"], [0])
+        self.objc = FakeObjC(new_ios=False)
+        self.assertTrue(ios_notify.notify("a", "b", 1, quiet=True))
+        self.assertNotIn("setInterruptionLevel:", self.objc.said)
+
+    def test_the_reminder_keeps_its_own_place(self):
+        self.assertTrue(ios_notify.remind_in(300, "a", "b"))
+        self.assertEqual(self.request()[0], ios_notify.IDENTIFIER)
+        self.assertEqual(self.objc.said["triggerWithTimeInterval:repeats:"], [300.0, False])
+        ios_notify.cancel()
+        self.assertEqual(self.objc.said["arrayWithObject:"], [ios_notify.IDENTIFIER])
+        ios_notify.cancel(7)
+        self.assertEqual(self.objc.said["arrayWithObject:"], ["aprs_kiss_7"])
+
+    def test_a_link_makes_it_another_one(self):
+        ios_notify.notify("a", "b", 4250, link="messages/N0CALL", key="1.5")
+        self.assertEqual(self.request()[0], "aprs_kiss_4250/messages/N0CALL/1.5")
+        self.assertEqual(self.objc.said["setThreadIdentifier:"], ["messages/N0CALL"])
+
+    def test_a_read_conversation_takes_all_of_its_own(self):
+        shown = iter([("a/1", "messages/N0CALL"), ("b/1", "messages/N0CALL-9"), ("a/2", "messages/N0CALL"), ("c", "")])
+        gone = []
+
+        def send(target, selector, *args):
+            if selector == "nextObject":
+                return next(shown, None)
+            if selector == "addObject:":
+                gone.append(args[0][1])
+            return selector
+
+        with mock.patch.object(ios_notify, "_clear", lambda link: ios_notify._read.add(link) or True):
+            ios_notify.cancel(4250, "messages/N0CALL")
+        with mock.patch.object(self.objc, "send", send), mock.patch.object(ios_notify, "_thread", lambda _o, n: n):
+            ios_notify._listed(0, "array")
+            self.assertEqual(gone, ["a/1", "a/2"])
+        self.objc.said.clear()
+        ios_notify._listed(0, "array")  # once
+        self.assertEqual(self.objc.said, {})
+
+    def test_one_that_no_longer_holds_is_taken_back(self):
+        ios_notify.notify("a", "b", 7, timeout_ms=60_000)
+        ios_notify.notify("a", "b", 8)
+        self.now += 59
+        ios_notify.expire()
+        self.assertNotIn("arrayWithObject:", self.objc.said)
+        self.now += 1
+        ios_notify.expire()
+        self.assertEqual(self.objc.said.pop("arrayWithObject:"), ["aprs_kiss_7"])
+        ios_notify.expire()  # once
+        self.assertNotIn("arrayWithObject:", self.objc.said)
 
 
 if __name__ == "__main__":

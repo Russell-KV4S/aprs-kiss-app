@@ -32,6 +32,7 @@ TONES = {
     "sos": [(1400, 200), (0, 80), (1000, 200), (0, 80)] * 3,  # a siren: a station sends EMERGENCY (always played)
 }
 SETTING = {"tx": "sound_tx", "message": "sound_messages", "acked": "sound_acked", "chat": "sound_chat", "tak": "sound_tak", "road": "sound_road", "meet": "sound_meet", "sos": "sos_alerts"}
+NOTIFIED = ("message", "chat", "sos")  # always with a notification while the app is off screen
 MIN_GAP = {"tx": 1.0, "message": 2.0, "acked": 1.0, "chat": 2.0, "tak": 2.0, "road": 5.0, "meet": 5.0, "sos": 5.0}  # seconds between two of the same kind
 
 
@@ -78,9 +79,12 @@ class Sounds:
         elif kind == "tak" and data.get("chat") and not data["chat"].get("out"):
             self.play("tak")
 
-    def play(self, kind: str, force: bool = False) -> None:
+    def play(self, kind: str, force: bool = False, notified: bool = False) -> None:
+        """notified: a notification says it too."""
         if not force and not self.wanted(kind):
             return
+        if not force and (notified or kind in NOTIFIED) and self.app.ios and self.app.screen_hidden():
+            return  # iOS lets the app play nothing off screen: the notification brings the sound
         now = time.monotonic()
         if not force and now - self.last.get(kind, -99) < MIN_GAP[kind]:
             return

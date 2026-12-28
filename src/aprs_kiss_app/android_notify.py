@@ -7,8 +7,11 @@ screen. Anywhere else this does nothing.
 
 from __future__ import annotations
 
+import itertools
 import logging
 import os
+import time
+from urllib.parse import quote, unquote
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -102,12 +105,16 @@ WATCH_ID = 4260
 OTA_CHANNEL = "aprs_kiss_ota"  # APRS OTA: a new op on the air
 OTA_ID = 4300  # + a number per station (OTA_IDS of them)
 OTA_IDS = 500
+MOST = 40  # Android drops what an app posts beyond 50: the oldest messages make room
 
 
 def notify(title: str, text: str, channel_name: str, channel: str = CHANNEL, nid: int = NOTIFICATION_ID,
-           silent: bool = False, sub: str | None = None, number: int = 0, timeout_ms: int = 0) -> bool:
+           silent: bool = False, sub: str | None = None, number: int = 0, timeout_ms: int = 0,
+           quiet: bool = False, link: str = "", key: str = "") -> bool:
     """Show a notification that opens the app when tapped; False when it could not.
-    `sub`: a short line in the header (e.g. how many unread), `number`: the count on the app's icon."""
+    `sub`: a short line in the header (e.g. how many unread), `number`: the count on the app's icon.
+    `link`: the conversation, which a tap opens, see tapped(); its notifications are shown as a group. `key`: which
+    message of it. `quiet`: shown already, it is only brought up to date."""
     try:
         jnius, activity = _activity()
         Context = jnius.autoclass("android.content.Context")
@@ -125,6 +132,8 @@ def notify(title: str, text: str, channel_name: str, channel: str = CHANNEL, nid
             builder = jnius.autoclass("android.app.Notification$Builder")(activity)
         PendingIntent = jnius.autoclass("android.app.PendingIntent")
         intent = activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName())
+        if link:
+            intent.setData(jnius.autoclass("android.net.Uri").parse(_uri(link)))
         flags = PendingIntent.FLAG_UPDATE_CURRENT | (PendingIntent.FLAG_IMMUTABLE if sdk >= 23 else 0)
         pending = PendingIntent.getActivity(activity, 0, intent, flags)
         builder.setSmallIcon(_small_icon(activity))
@@ -135,24 +144,65 @@ def notify(title: str, text: str, channel_name: str, channel: str = CHANNEL, nid
         builder.setStyle(style)  # a long message whole when pulled down
         if sub:
             builder.setSubText(sub)
+        builder.setOnlyAlertOnce(bool(quiet))
         if number:
             builder.setNumber(number)
         builder.setAutoCancel(True)
         if timeout_ms and sdk >= 26:  # gone by itself when it no longer holds (an op off the air), app or not
             builder.setTimeoutAfter(int(timeout_ms))
         builder.setContentIntent(pending)
-        manager.notify(nid, builder.build())
+        if link and sdk >= 24:
+            _make_room(manager)
+            builder.setGroup(link)
+            if sdk >= 26:  # the message rings, its group does not
+                builder.setGroupAlertBehavior(jnius.autoclass("android.app.Notification").GROUP_ALERT_CHILDREN)
+        else:
+            key = ""  # Android 6 and older has no groups: one for each conversation
+        manager.notify(f"{link}/{key}" if link else None, nid, builder.build())
+        if link and sdk >= 24:  # the group's own line, which Android wants for folding it
+            builder.setGroupSummary(True)
+            builder.setOnlyAlertOnce(True)
+            manager.notify(link, nid, builder.build())
         return True
     except Exception as err:  # noqa: BLE001 - not Android or not allowed
         _LOGGER.info("Notification not shown: %s", err)
         return False
 
 
-def cancel(nid: int = NOTIFICATION_ID) -> None:
+def _make_room(manager) -> None:
+    ours = [x for x in manager.getActiveNotifications() if x.getNotification().getGroup()]
+    single = sorted((x for x in ours if x.getTag() != x.getNotification().getGroup()), key=lambda x: x.getPostTime())
+    for old in single[:max(0, len(ours) - MOST)]:
+        manager.cancel(old.getTag(), old.getId())
+
+
+_numbers = itertools.count()
+
+
+def _uri(link: str) -> str:
+    """The time and a number make each one new: Flutter says nothing when the same address comes again."""
+    return f"aprskiss:///notice/{time.time_ns()}-{next(_numbers)}/{quote(link)}"
+
+
+def tapped(route: str | None) -> str:
+    """The link of the notification that brought the app up, from the page's route; "" when it was none."""
+    _before, found, rest = (route or "").partition("/notice/")
+    return unquote(rest.partition("/")[2]) if found else ""
+
+
+def cancel(nid: int = NOTIFICATION_ID, link: str = "") -> None:
+    """With a link: all notifications of that conversation."""
     try:
         jnius, activity = _activity()
         manager = activity.getSystemService(jnius.autoclass("android.content.Context").NOTIFICATION_SERVICE)
-        manager.cancel(nid)
+        if not link:
+            manager.cancel(nid)
+        elif _sdk() < 24:
+            manager.cancel(f"{link}/", nid)
+        else:
+            for shown in manager.getActiveNotifications():
+                if shown.getNotification().getGroup() == link:
+                    manager.cancel(shown.getTag(), shown.getId())
     except Exception:  # noqa: BLE001
         pass
 

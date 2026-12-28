@@ -175,6 +175,7 @@ class MesnetPanel:
     def open_chat(self, chat: str) -> None:
         self.chat = chat.upper()
         self._fill()
+        self.app.notice_seen()
         self.app.update_shown()
 
     def _picked(self, e) -> None:

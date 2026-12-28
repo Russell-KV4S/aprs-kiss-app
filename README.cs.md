@@ -252,7 +252,8 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
   číslovaných 1/2, 2/2 …; v konverzaci je vidět, jak daleko stanice je (i jak daleko byla, když zpráva
   přišla) s tlačítkem na mapu; zpět z konverzace vede nejdřív na seznam; konverzace jde smazat.
 - **Notifikace** nové zprávy nebo řádku chatu, když se zrovna nedíváte: na Androidu na pozadí (klepnutí
-  otevře konverzaci; uvádí, kolik je celkem nepřečtených), na Linuxu, Windows a macOS, když okno není vepředu.
+  otevře konverzaci; každá zpráva má svou notifikaci, seskupené podle konverzace), stejně na iPhonu a iPadu se zapnutým *Běžet na pozadí*, na Linuxu,
+  Windows a macOS, když okno není vepředu.
 - **Stanice zmíněné ve zprávě** (OK2DE-6 v odpovědi WXNOW, „pozdravuj OK1ABC“): malé tlačítko u zprávy
   nabídne ty, které známe s polohou, i se vzdáleností a směrem; klepnutím se ukáže na mapě.
 - **Odkazy na web** ve zprávách, v APRS Thursday a v chatu jdou otevřít; klepnutí nejdřív ukáže, kam odkaz

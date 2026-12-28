@@ -252,7 +252,8 @@ Everything in the [CHANGELOG](CHANGELOG.md).
   1/2, 2/2 …; the conversation shows how far the station is (and how far it was when each message came) with a
   button to see it on the map; back from a conversation goes to the list first; conversations can be deleted.
 - **Notifications** of a new message or chat line while you are not looking: on Android in the background (a
-  tap opens the conversation; it says how many messages are unread in all), on Linux, Windows and macOS while
+  tap opens the conversation; each message has its own notification, grouped by conversation), the same on an iPhone and iPad with
+  *Keep running in the background* on, on Linux, Windows and macOS while
   the window is not in front.
 - **Stations a message mentions** (OK2DE-6 in a WXNOW answer, "say hi to OK1ABC"): a small button at the
   message lists those heard with a position, how far and which way they are; a tap shows one on the map.
