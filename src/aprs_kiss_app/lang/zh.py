@@ -410,6 +410,7 @@ TEXTS = {
     'obj_often_radio': "比每 {n} 分钟更频繁只能通过互联网——无线电信道是大家共用的",
     'obj_on_tip': "开：发送；关：从地图上消失但保留在这里",
     'obj_off': "已关闭",
+    'obj_taken': "已由 {call} 接管——您的不再发送",
     'obj_from': "开始发送",
     'obj_until': "发送截止",
     'obj_pick_date': "从日历中选择",

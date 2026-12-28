@@ -321,6 +321,7 @@ class Engine:
         self.station.on_own_sent = self.hearing.sent_packet
         self.station.on_own_heard = self._own_heard
         self.station.on_heard = self._station_heard
+        self.station.on_object = self._object_heard
         self.station.ascii_messages = conf.message_ascii
         self.station.retry_delays = conf.retry_delays()
         self.station.groups = frozenset(conf.groups())
@@ -865,7 +866,8 @@ class Engine:
             self.station.restore_heard(await asyncio.to_thread(load_heard, self._folder))
             self.objects.resume(time.time())
             for e in self.objects.live():
-                self._note_object(e, "is")
+                if not (e.get("off") and e.get("next") is None):  # an off one is not on the map, or it is another's
+                    self._note_object(e, "is")
             self._loaded = True
         self.running = True
         self._spawn(self._heard_save_loop())
@@ -2187,6 +2189,18 @@ class Engine:
         packet.update(raw=line, path=[] if via == "rf" else ["TCPIP"])
         self.station.remember_own(packet, via)
 
+    def _object_heard(self, name: str, by: str) -> None:
+        """Another station's object: it takes over ours of the same name (APRS12c ch. 11)."""
+        entry = self.objects.take_over(name, by)
+        if entry is None:
+            return
+        self._schedule_save()
+        if entry.get("killed"):
+            return  # being deleted anyway: only its last kills are left out
+        _LOGGER.info("Object %s taken over by %s: ours stops", name, by)
+        self._emit("objects", {"entry": entry, "taken_by": by})
+        self._on_update()
+
     async def _send_object(self, entry: dict[str, Any]) -> None:
         via = entry.get("via") if entry.get("via") in STATION_VIA else "both"
         wx = None
@@ -2199,6 +2213,8 @@ class Engine:
             entry.pop("wx_error", None)
             entry["wx_last"] = wx
         await self.station.send_info(objects_mod.entry_info(entry, wx=wx), **STATION_VIA[via])
+        if entry.get("taken_by"):
+            return  # taken over meanwhile: the map keeps the other station's
         self._note_object(entry, "rf" if via != "internet" and self.station.tx_enabled else "is")
 
     async def send_object(self, name: str, lat: float, lon: float, symbol: str = "/r", comment: str = "", *,
@@ -2269,6 +2285,8 @@ class Engine:
             if entry.get("next") is None:
                 self._note_object(entry, "is")  # never went out: only off our own map
         for entry in self.objects.due(now):
+            if entry.get("next") is None:
+                continue  # taken over while the ones before it went out
             try:
                 await self._send_object(entry)
             except (TransmitRefused, ConnectionError) as err:

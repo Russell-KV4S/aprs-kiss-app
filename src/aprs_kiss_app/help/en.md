@@ -154,6 +154,8 @@ aprs.fi show it on its own, not as your station.
   weeks from Monday or Sunday, the date format from *Settings › App*).
 - **My APRS objects** (Menu › More, or the long-press menu on the map): up to 20 objects, each with a
   **switch** – prepare several and send only those needed now.
+- **Taken over**: when another station sends an object of the same name, it is theirs from then on (APRS 1.2,
+  chapter 11). Yours stops, and the list says who has it. Switch it on again to take it back.
 - **Change / move / delete**: tap the object on the map. A deleted one is sent as killed a few times, so it leaves
   other maps too.
 - **Your weather station** (computers): give the object the **WXNOW.TXT** file your weather station program writes
