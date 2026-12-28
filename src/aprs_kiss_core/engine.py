@@ -199,7 +199,8 @@ class Engine:
         # MesNet chat (HAM Radio Control's digital mode) over the TNC: 1200 Bd FM or 300 Bd HF
         self.mesnet = mesnet.MesNet(lambda: self.me, self._mesnet_send, self._mesnet_locator, self._mesnet_changed,
                                     lambda: int(self.config.mesnet_baud or 1200),
-                                    lambda call: self.config.is_blocked(call))
+                                    lambda call: self.config.is_blocked(call),
+                                    lambda: self.config.via_path(self.config.chat_via) if self.config.mesnet_override else [])
         self.api: objects_api.ObjectsApi | None = None
         self.hearing = Hearing()  # who hears us: digipeaters and iGates that passed our packets on  # the objects' REST API (Settings › API)
         self._chat_recent: dict[str, float] = {}
@@ -3291,13 +3292,13 @@ class Engine:
         return "\n".join(out) + ("\n" if out else "")
 
     async def send_chat(self, text: str) -> None:
-        """Packet chat: just the text in a UI frame to CQ, direct (no digipeaters, nothing of APRS)."""
         self._not_in_bbs_mode()
         text = text.strip()
         if not text:
             return
+        path = ",".join(map(str, self.config.via_path(self.config.chat_via)))
         for part in chat_parts(text):
-            await self.send_unproto("CQ", part)
+            await self.send_unproto("CQ", part, path)
         self._chat_add({"time": time.time(), "from": str(self.me), "to": "CQ", "text": text, "out": True})
 
     async def send_unproto(self, destination: str, text: str, path: str = "") -> None:

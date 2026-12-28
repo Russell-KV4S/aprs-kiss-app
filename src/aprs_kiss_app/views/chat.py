@@ -12,6 +12,7 @@ from aprs_kiss_core.engine import CHAT_MAX_BYTES, chat_parts
 from aprs_kiss_core.geotext import find_positions
 
 from .. import block_ui
+from .via import Via
 from .base import View, composer, send_button, capped_append, day_divider, day_of, message_text, stamp, position_menu, template_menu
 
 LIMIT = 500
@@ -23,6 +24,7 @@ class ChatView(View):
     selected_icon = ft.Icons.FORUM
 
     def build(self) -> ft.Control:
+        self.via = Via(self)
         self.lines = ft.ListView(expand=True, spacing=6, auto_scroll=True, auto_scroll_animation=0, padding=ft.Padding.all(8))
         self._day = None  # the day of the last line, for the day dividers
         for entry in self.engine.chat:
@@ -39,6 +41,7 @@ class ChatView(View):
             [
                 ft.Row([ft.Text(self.t("chat_hint"), color=ft.Colors.ON_SURFACE_VARIANT, expand=True), menu],
                        vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                self.via.button,
                 ft.Container(ft.SelectionArea(self.lines), expand=True, border_radius=8,
                              bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
                 composer(self.input, [position_menu(self.app, self.insert_text), template_menu(self.app, self.insert_text)],
@@ -46,6 +49,9 @@ class ChatView(View):
             ],
             expand=True,
         )
+
+    def refresh(self) -> None:
+        self.via.refresh()
 
     def _entry(self, e: dict) -> ft.Control:
         return ft.Row(
