@@ -98,6 +98,33 @@ class BleTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(bytes(backend.written), kiss_frame(b"to the radio"))
         await conn.stop()
 
+    async def test_a_plain_serial_link_is_unsure_until_a_packet(self):
+        """The UV-5R Mini's own name is its remote control: a Nordic UART that never sends a packet."""
+        class Serial(FakeBackend):
+            service = "nus"
+
+            async def connect(self, *args):
+                return {**await super().connect(*args), "service": self.service}
+
+        for service, unsure in (("nus", True), ("kiss", False), ("uart", False)):
+            backend = Serial()
+            backend.service = service
+            ble.set_backend(backend)
+            conn = KissConnection(TncSettings(kind="ble", device="TINY DUCK (AA:BB)"), lambda f: None)
+            self.assertFalse(conn.unsure)  # not connected yet
+            await conn.start()
+            for _ in range(50):
+                if conn.connected:
+                    break
+                await asyncio.sleep(0.01)
+            self.assertEqual((conn.connected, conn.unsure), (True, unsure), service)
+            self.assertEqual(any("plain serial link" in line for line in conn.diagnostics()), unsure, service)
+            backend.send(b"OK1SIM>APRS:>on the air\r\n" if service == "nus" else kiss_frame(b"short"))
+            await asyncio.sleep(0.05)
+            self.assertFalse(conn.unsure)  # a LoRa tracker's text line counts as a packet too
+            await conn.stop()
+            self.assertFalse(conn.unsure)
+
     async def test_a_lost_link_is_reconnected(self):
         backend = FakeBackend()
         ble.set_backend(backend)

@@ -56,6 +56,7 @@ TEXTS = {
     "via_help": "Spoločné pre Chat a MesNet. Bez trasy vysiela Chat priamo a MesNet automaticky.",
     "via_remove": "Odstrániť predvoľbu",
     "via_required": "Na uloženie predvoľby zadajte trasu.",
+    "tnc_unsure": "pripojené k obyčajnej sériovej linke, zatiaľ bez paketu. Nemusí to byť TNC: ak sa TNC v rádiu hlási pod vlastným menom (napr. UV5R TNC), vyber to. LoRa tracker je v poriadku, len ešte nič nepočul.",
     "via_bad": "Zadajte 1 až 8 značiek oddelených čiarkami, SSID od 0 do 15.",
     "chat_hint": "Packet chat: obyčajný text na CQ, počuje ho každý na frekvencii.", "chat_export": "Uložiť konverzáciu (.txt)", "chat_clear": "Vymazať chat…", "chat_clear_title": "Vymazať celý chat?", "chat_clear_ask": "Všetkých {n} riadkov packet chatu sa nenávratne vymaže – nedá sa to vrátiť. Ak si ho chceš nechať, ulož ho najprv ako .txt.", "chat_clear_go": "Nenávratne vymazať", "chat_cleared": "Chat je vymazaný", "chat_empty": "Chat je prázdny – nie je čo uložiť", "chat_parts": "{chars} znakov · odíde v {n} rámcoch", "chat_saved": "Konverzácia uložená",
     "chat_rx_title": "Príjem nových správ",

@@ -705,9 +705,9 @@ class App:
                             border=ft.Border.all(1.0 if small else 2.0 if large else 1.5, ft.Colors.OUTLINE))
 
     def _light(self, key: str, state: str | None) -> None:
-        """A lamp: "on" green, "tx" red and filled, None grey; hidden when the thing is not in use."""
+        """A lamp: "on" green, "unsure" orange, "tx" red and filled, None grey; hidden when the thing is not in use."""
         lamp = self.lamps[key]
-        color = {"on": ft.Colors.GREEN, "tx": ft.Colors.RED, "armed": ft.Colors.RED}.get(state, ft.Colors.OUTLINE)
+        color = {"on": ft.Colors.GREEN, "unsure": ft.Colors.ORANGE, "tx": ft.Colors.RED, "armed": ft.Colors.RED}.get(state, ft.Colors.OUTLINE)
         lamp.border = ft.Border.all(lamp.data or 1.5, color)
         lamp.bgcolor = ft.Colors.RED if state == "tx" else None
         lamp.content.color = ft.Colors.WHITE if state == "tx" else color
@@ -1704,10 +1704,10 @@ class App:
         self.symbol_pic.value, self.symbol_pic.tooltip = pic, name or None
         self.symbol_pic.visible = bool(pic) and self.engine.config.configured
         off = st.get("tnc_off")  # no TNC wanted (Settings › TNC: Use a TNC off): grey, not an error
-        self.tnc_dot.color = ft.Colors.GREEN if st["tnc_connected"] else ft.Colors.OUTLINE if off else ft.Colors.RED
+        self.tnc_dot.color = ft.Colors.ORANGE if st.get("tnc_unsure") else ft.Colors.GREEN if st["tnc_connected"] else ft.Colors.OUTLINE if off else ft.Colors.RED
         self.tnc_text.value = (self.t("connected") if st["tnc_connected"] else self.t("tnc_off_state") if off
                                else self.t("disconnected"))
-        self.tnc_text.tooltip = None if st["tnc_connected"] or off else self._tnc_why(st) or None
+        self.tnc_text.tooltip = self.t("tnc_unsure") if st.get("tnc_unsure") else None if st["tnc_connected"] or off else self._tnc_why(st) or None
         aprsis = st.get("aprsis")
         self.is_box.visible = aprsis is not None
         if aprsis:
@@ -1731,7 +1731,7 @@ class App:
         self.tx_switch.tooltip = self.t("tx_on") if st["tx_enabled"] else self.t("tx_off")
         on_air = time.monotonic() < self._on_air_until
         self.tx_box.bgcolor = (ft.Colors.RED if on_air else ft.Colors.ERROR_CONTAINER) if st["tx_enabled"] else None
-        self._light("tnc", "on" if st["tnc_connected"] else None)
+        self._light("tnc", "unsure" if st.get("tnc_unsure") else "on" if st["tnc_connected"] else None)
         self.lamps["is"].visible = aprsis is not None
         sent_is = time.monotonic() < self._is_sent_until  # red for a second while something went to APRS-IS
         self._light("is", "tx" if aprsis and sent_is else "on" if aprsis and aprsis["verified"] else None)

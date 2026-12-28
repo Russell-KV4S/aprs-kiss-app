@@ -185,6 +185,7 @@ class _Writer:
         self._bridge = bridge
         self._pending = bytearray()
         self._closed = False
+        self.plain_serial = False  # a serial link (Nordic UART), not the KISS service: KissConnection.unsure
 
     def write(self, data: bytes) -> None:
         self._pending += data
@@ -241,7 +242,10 @@ async def open_ble(settings: TncSettings) -> Streams:
         _log_error(f"Bluetooth LE TNC {settings.device} not connected", err)
         raise
     _last_error = ""
-    _LOGGER.info("Bluetooth LE TNC connected: %s (MTU %s)", settings.device, (info or {}).get("mtu"))
+    _LOGGER.info("Bluetooth LE TNC connected: %s (MTU %s, service %s)", settings.device, (info or {}).get("mtu"),
+                 (info or {}).get("service") or "?")
     writer = _Writer(_backend, bridge)
+    # the Nordic UART service is a LoRa tracker's, but as well the remote control of a radio that is no TNC
+    writer.plain_serial = (info or {}).get("service") == "nus"
     _active = writer
     return reader, writer

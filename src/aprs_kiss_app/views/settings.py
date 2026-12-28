@@ -333,8 +333,10 @@ class SettingsView(View):
         self.serial_row = ft.Row([self.device, self.refresh_btn, self.scan_ring, self.baudrate],
                                  vertical_alignment=ft.CrossAxisAlignment.CENTER)
         # Bluetooth LE: only what looks like a TNC is listed; the rest (a watch, earbuds, a phone) on request
-        self.ble_show_all = ft.Switch(label=t("ble_show_all"), value=ble.show_all, visible=False,
-                                      on_change=self._ble_show_all_changed)
+        self.ble_show_all = ft.Switch(value=ble.show_all, on_change=self._ble_show_all_changed)
+        # the words beside it, not the switch's own label: that one doesn't wrap and was cut off on a phone
+        self.ble_show_all_row = ft.Row([self.ble_show_all, ft.Text(t("ble_show_all"), expand=True)], spacing=8,
+                                       visible=False)
         self.txdelay = ft.TextField(label=t("txdelay"), value=str(c.txdelay_ms or 0), width=320, input_filter=num, keyboard_type=ft.KeyboardType.NUMBER)
         # channel access (the TNC's p-persistence and slot time) and, in connected mode, how long to wait before
         # answering the peer's frames (T2), so a node's burst of frames is not cut by our acknowledgement (#115)
@@ -808,7 +810,7 @@ class SettingsView(View):
                                 self.offer_tracker, self.offer_tracker_off),
                 _section("SmartBeaconing", ft.Icons.TURN_SLIGHT_RIGHT, *self.travel.controls()),
                 # the radio side: the link to the TNC, and the digipeater path the packets go out with
-                tnc := _section(t("tnc_section"), ft.Icons.CABLE, self.tnc_enabled, self.tnc_box, self.connection, self.tcp_row, self.serial_row, self.ble_show_all, self.baud_note, self.init_box, self.pi_box, self.kiss_box, self.dw_box, self.timing_box, self.tx_on_start, self.path, self.radio_freq_row, expanded=first),
+                tnc := _section(t("tnc_section"), ft.Icons.CABLE, self.tnc_enabled, self.tnc_box, self.connection, self.tcp_row, self.serial_row, self.ble_show_all_row, self.baud_note, self.init_box, self.pi_box, self.kiss_box, self.dw_box, self.timing_box, self.tx_on_start, self.path, self.radio_freq_row, expanded=first),
                 aprsis := _section(t("aprsis"), ft.Icons.PUBLIC, self.aprsis, self.licence_box, self.is_fields, self.is_state),
                 _section(t("digi"), ft.Icons.REPEAT, self.digi_mode, self.digi_hops, self.digi_viscous, self.digi_aliases,
                          self.digi_hint,
@@ -1319,7 +1321,7 @@ class SettingsView(View):
         self.tcp_row.visible = not serial and kind != "direwolf"
         self.serial_row.visible = serial
         self.baudrate.visible = kind not in ("bt", "ble")  # a Bluetooth link has no line speed
-        self.ble_show_all.visible = kind == "ble"
+        self.ble_show_all_row.visible = kind == "ble"
         # a serial port may be typed (/dev/ttyUSB0, a by-id path, COM12); Bluetooth and USB devices are only picked
         # from the list, never edited
         self.device.editable = kind == "serial"
@@ -1343,6 +1345,8 @@ class SettingsView(View):
         connected = st["tnc_connected"]
         if off:
             text, color = self.t("tnc_off_state"), ft.Colors.OUTLINE
+        elif st.get("tnc_unsure"):  # a serial link that has brought nothing: green would say the TNC is there
+            text, color = self.t("tnc_unsure"), ft.Colors.ORANGE
         elif connected:
             text, color = self.t("connected"), ft.Colors.GREEN
         else:

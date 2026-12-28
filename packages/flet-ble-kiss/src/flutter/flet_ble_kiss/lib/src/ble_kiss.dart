@@ -184,11 +184,14 @@ class BleKissService extends FletService {
               "name": d.name ?? "",
               "rssi": d.rssi,
               "kiss": _offersKiss(d),
+              "service": d.services.any((s) => BleUuidParser.compareStrings(s, kissService)), // the real KISS service
               "likely": _likelyTnc(d), // the settings list these; the rest behind "Show all devices"
               "services": d.services, // what it advertises, for the log
             })
         .toList();
-    int rank(Map<String, dynamic> d) => d["kiss"] == true ? 2 : d["likely"] == true ? 1 : 0;
+    // the KISS service before a serial one: a radio with both names in the air (UV5R TNC and its own) is a TNC in one
+    int rank(Map<String, dynamic> d) =>
+        d["service"] == true ? 3 : d["kiss"] == true ? 2 : d["likely"] == true ? 1 : 0;
     list.sort((a, b) {
       final k = rank(b) - rank(a);
       return k != 0 ? k : ((b["rssi"] as int?) ?? -999) - ((a["rssi"] as int?) ?? -999);
@@ -292,6 +295,10 @@ class BleKissService extends FletService {
         _withResponse = out.properties.contains(CharacteristicProperty.write);
         try {
           mtu = await UniversalBle.requestMtu(id, 517, timeout: mtuWait);
+          // SOFT TNC on the UV-5R Mini: 20 bytes a write, and the radio skips connection events, so each answer waited
+          // for takes up to 1.8 s – a position took ten seconds to get there. Without answers the pieces go together
+          // (its own web app does the same). Only where the link agreed on the smallest MTU; the others stay as they were.
+          if (mtu <= 23 && out.properties.contains(CharacteristicProperty.writeWithoutResponse)) _withResponse = false;
         } catch (e) {
           debugPrint("BleKiss: MTU $e");
         }
@@ -314,7 +321,12 @@ class BleKissService extends FletService {
       });
       await UniversalBle.subscribeNotifications(id, _service, _in, timeout: subscribeWait);
       _firstWrite = true;
-      return {"mtu": mtu, "name": _seen[id]?.name ?? "", "uart": uart};
+      return {
+        "mtu": mtu,
+        "name": _seen[id]?.name ?? "",
+        "uart": uart,
+        "service": nus ? "nus" : uart ? "uart" : "kiss", // a plain serial link may be no TNC: the app says so
+      };
     } catch (e) {
       _device = null;
       await _values?.cancel();

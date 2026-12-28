@@ -74,10 +74,22 @@ class DeviceEditableTest(unittest.TestCase):
             v = types.SimpleNamespace(
                 connection=types.SimpleNamespace(value=kind), t=lambda key, **_k: key,
                 device=types.SimpleNamespace(value="", editable=True, label=""),
-                dw_box=box(), tcp_row=box(), serial_row=box(), baudrate=box(), ble_show_all=box(), baud_note=box(),
+                dw_box=box(), tcp_row=box(), serial_row=box(), baudrate=box(), ble_show_all_row=box(), baud_note=box(),
                 init_box=box(), pi_box=box(), radio_freq_row=box())
             SettingsView._connection_changed(v, update=False)
             self.assertIs(v.device.editable, editable, kind)
+
+    def test_a_serial_link_that_may_be_no_tnc_is_not_green(self):
+        import flet as ft  # noqa: PLC0415
+
+        for unsure, text, color in ((True, "tnc_unsure", ft.Colors.ORANGE), (False, "connected", ft.Colors.GREEN)):
+            box = lambda: types.SimpleNamespace(value=True, visible=None, color=None)  # noqa: E731
+            v = types.SimpleNamespace(
+                t=lambda key, **_k: key, tnc_state=box(), tnc_state_icon=box(), tnc_connect_btn=box(), tnc_enabled=box(),
+                tune_btn=box(), engine=types.SimpleNamespace(
+                    status=lambda u=unsure: {"tnc_off": False, "tnc_connected": True, "tnc_unsure": u}))
+            SettingsView._show_tnc(v)
+            self.assertEqual((v.tnc_state.value, v.tnc_state_icon.color), (f"tnc_state: {text}", color))
 
 
 if __name__ == "__main__":

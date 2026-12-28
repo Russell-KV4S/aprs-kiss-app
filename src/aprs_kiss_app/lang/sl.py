@@ -56,6 +56,7 @@ TEXTS = {
     "via_help": "Skupno za Chat in MesNet. Prazno: neposredni Chat in samodejni MesNet.",
     "via_remove": "Odstrani prednastavitev",
     "via_required": "Za shranjevanje prednastavitve vnesite pot.",
+    "tnc_unsure": "povezano z navadno serijsko povezavo, paketa še ni. Morda to ni TNC: če ima TNC v radiu svoje ime (npr. UV5R TNC), izberi tega. LoRa tracker je v redu, le slišal še ni ničesar.",
     "via_bad": "Vnesite 1 do 8 klicnih znakov, ločenih z vejicami, SSID od 0 do 15.",
     "chat_hint": "Packet klepet: navadno besedilo na CQ, slišijo ga vsi na frekvenci.", "chat_export": "Shrani pogovor (.txt)", "chat_clear": "Izbriši klepet…", "chat_clear_title": "Izbrišem ves klepet?", "chat_clear_ask": "Vseh {n} vrstic packet klepeta bo trajno izbrisanih – tega ni mogoče razveljaviti. Če ga želiš obdržati, ga najprej shrani kot .txt.", "chat_clear_go": "Trajno izbriši", "chat_cleared": "Klepet je izbrisan", "chat_empty": "Klepet je prazen – ni česa shraniti", "chat_parts": "{chars} znakov · gre v {n} okvirjih", "chat_saved": "Pogovor shranjen",
     "chat_rx_title": "Sprejem novih sporočil",

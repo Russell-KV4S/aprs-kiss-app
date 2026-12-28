@@ -667,6 +667,11 @@ the longer one. What is wrong is said under the field.
 - **USB TNC (OTG cable)** on a phone, **Bluetooth** (a paired TNC, serial profile) and **Bluetooth LE** (KISS over BLE,
   found by a scan; only devices that look like a TNC are listed – *Show all devices* adds watches, earbuds, phones). Also **LoRa APRS trackers** with the CA2RXU firmware and other Nordic UART (BLE) devices – in KISS
   or text (TNC2) mode, the app tells by itself.
+  An *orange* TNC lamp: the device offers only a serial link and has sent no packet yet, so it may not be a TNC.
+- **Baofeng UV-5R Mini with the SOFT TNC app**: open it on the radio and switch its Bluetooth on with **V/M**. Then pick
+  **UV5R TNC** in the list, not the radio's own name – that is only its remote control. To transmit, the radio's source
+  has to be the **VFO** (arrow keys), the VFO without a shift and without a tone, and **0** has to be pressed each time
+  SOFT TNC is opened (`BT+`). When it keeps a packet off the air, its display says why.
 - **Sound-card modem (Direwolf)** on a computer: the sound card and PTT (VOX, CM108, serial port); the app sets
   Direwolf up and starts it. *Direwolf log* shows its output.
 - **Older TNC** (serial): an MFJ, AEA or Kantronics TNC that wakes up in its command mode is typed into KISS on every connect – pick it, or type its commands; *Leave KISS mode when disconnecting* gives it back to its command mode.

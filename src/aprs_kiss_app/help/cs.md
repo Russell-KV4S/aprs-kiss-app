@@ -656,6 +656,11 @@ pod polem.
   BLE, najde se hledáním; ukážou se jen zařízení, která vypadají jako TNC – *Ukázat všechna zařízení* přidá hodinky,
   sluchátka, telefony). Také **LoRa APRS trackery** s firmwarem CA2RXU a jiná zařízení s Nordic UART (BLE) – v režimu
   KISS i textovém (TNC2), aplikace to pozná sama.
+  *Oranžová* kontrolka TNC: zařízení nabízí jen sériovou linku a ještě neposlalo žádný paket, takže to nemusí být TNC.
+- **Baofeng UV-5R Mini s aplikací SOFT TNC**: v rádiu ji otevři a klávesou **V/M** zapni její Bluetooth. V seznamu pak
+  vyber **UV5R TNC**, ne vlastní jméno rádia – to je jen jeho dálkové ovládání. Aby rádio vysílalo, musí mít jako zdroj
+  **VFO** (šipky), VFO bez odskoku a bez tónu, a po každém otevření SOFT TNC je potřeba stisknout **0** (`BT+`). Když
+  paket nepustí do vzduchu, napíše na displej proč.
 - **Zvukový modem (Direwolf)** na počítači: zvuková karta a PTT (VOX, CM108, sériový port); aplikace Direwolf nastaví a
   spustí. *Log Direwolfu* ukáže jeho výstup.
 - **Starší TNC** (sériový port): TNC od MFJ, AEA nebo Kantronics, které se zapne v příkazovém režimu, aplikace při každém připojení přepne do KISS – vyber ho, nebo napiš jeho příkazy; *Při odpojení ukončit režim KISS* ho vrátí do příkazového režimu.

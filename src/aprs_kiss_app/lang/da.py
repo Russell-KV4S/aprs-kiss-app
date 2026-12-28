@@ -56,6 +56,7 @@ TEXTS = {
     "via_help": "Fælles for Chat og MesNet. Tomt felt: direkte Chat og automatisk MesNet.",
     "via_remove": "Fjern forvalg",
     "via_required": "Angiv en rute for at gemme et forvalg.",
+    "tnc_unsure": "forbundet til en almindelig seriel forbindelse, ingen pakke endnu. Det er måske ikke en TNC: har radioens TNC sit eget navn (f.eks. UV5R TNC), så vælg det. En LoRa-tracker er i orden, den har bare ikke hørt noget endnu.",
     "via_bad": "Angiv 1 til 8 kaldesignaler adskilt af kommaer, SSID fra 0 til 15.",
     "chat_hint": "Packet-chat: almindelig tekst til CQ, hørt af alle på frekvensen.", "chat_export": "Gem samtalen (.txt)", "chat_clear": "Slet chatten…", "chat_clear_title": "Slet hele chatten?", "chat_clear_ask": "Alle {n} linjer i packet-chatten slettes for altid – det kan ikke fortrydes. Gem den som .txt først, hvis du vil beholde den.", "chat_clear_go": "Slet for altid", "chat_cleared": "Chatten er slettet", "chat_empty": "Chatten er tom – intet at gemme", "chat_parts": "{chars} tegn · sendes i {n} rammer", "chat_saved": "Samtalen er gemt",
     "chat_rx_title": "Modtag nye beskeder",

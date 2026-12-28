@@ -56,6 +56,7 @@ TEXTS = {
     "via_help": "Compartida por Chat y MesNet. En blanco: Chat directo y MesNet automático.",
     "via_remove": "Eliminar perfil",
     "via_required": "Introduce una ruta para guardar el perfil.",
+    "tnc_unsure": "conectado a un simple enlace serie, aún sin paquetes. Puede que no sea un TNC: si el TNC de la radio tiene nombre propio (p. ej. UV5R TNC), elige ese. Un tracker LoRa está bien, solo que aún no ha oído nada.",
     "via_bad": "Introduce de 1 a 8 indicativos separados por comas, SSID de 0 a 15.",
     "chat_hint": "Chat packet: texto plano a CQ, lo oyen todos en la frecuencia.", "chat_export": "Guardar la conversación (.txt)", "chat_clear": "Borrar el chat…", "chat_clear_title": "¿Borrar todo el chat?", "chat_clear_ask": "Las {n} líneas del chat packet se borrarán para siempre; no se puede deshacer. Guárdalo antes como .txt si quieres conservarlo.", "chat_clear_go": "Borrar para siempre", "chat_cleared": "Chat borrado", "chat_empty": "El chat está vacío: nada que guardar", "chat_parts": "{chars} caracteres · se envía en {n} tramas", "chat_saved": "Conversación guardada",
     "chat_rx_title": "Recibir mensajes nuevos",

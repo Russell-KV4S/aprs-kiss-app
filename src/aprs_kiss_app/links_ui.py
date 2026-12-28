@@ -120,6 +120,8 @@ class LinksDialog:
         if not on:
             return t("tnc_off_state" if kind == "tnc" else "tel_off"), OFF
         if kind == "tnc":
+            if st.get("tnc_unsure"):
+                return t("tnc_unsure"), WAIT
             if st["tnc_connected"]:
                 return t("connected"), OK
             why = app._tnc_why(st)  # noqa: SLF001
