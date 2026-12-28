@@ -276,7 +276,7 @@ def routes_tree(app: App, leave, settings: bool = False) -> tuple[ft.Control, ob
     t = app.t
     nav = app.nav
     lib = nav.library
-    rows = (ft.ReorderableListView(spacing=4, show_default_drag_handles=False, build_controls_on_demand=False)
+    rows = (ft.ReorderableListView(show_default_drag_handles=False, build_controls_on_demand=False)
             if settings else ft.Column(tight=True, spacing=0, scroll=ft.ScrollMode.AUTO))
     eyes: dict[str, dict] = {}  # a file's eyes: "all", "points" (Waypoints), "line" {n: eye}, "point" {n: eye}
     tiles: dict[str, ft.ExpansionTile] = {}  # each file's folding row (a route's or a waypoint's box opens one)
@@ -425,7 +425,7 @@ def routes_tree(app: App, leave, settings: bool = False) -> tuple[ft.Control, ob
         tile = tiles[rid] = ft.ExpansionTile(
             leading=leading, maintain_state=True, controls_padding=ft.Padding.only(left=24, right=4),
             shape=shape, collapsed_shape=shape, dense=True,
-            **({"bgcolor": ft.Colors.with_opacity(0.05, ft.Colors.ON_SURFACE),
+            **({"margin": ft.Margin.only(bottom=6), "bgcolor": ft.Colors.with_opacity(0.05, ft.Colors.ON_SURFACE),
                 "collapsed_bgcolor": ft.Colors.with_opacity(0.05, ft.Colors.ON_SURFACE)} if settings else {}),
             title=ft.Row([
                 ft.Column([ft.Text(item["name"], weight=ft.FontWeight.BOLD, max_lines=1,

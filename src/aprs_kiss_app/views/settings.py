@@ -508,7 +508,7 @@ class SettingsView(View):
         self.travel = TravelSection(self.app, _compact, self._travel_changed, self._travel_removed)
         self.prof_active = c.profile
         # in the order the top bar's picker shows them: dragged by the handle at their left to another place
-        self.prof_list = ft.ReorderableListView(spacing=6, show_default_drag_handles=False,
+        self.prof_list = ft.ReorderableListView(show_default_drag_handles=False,
                                                 build_controls_on_demand=False, on_reorder=self._prof_reorder)
         for i, p in enumerate(profiles.load(c)):
             self.prof_list.controls.append(self._prof_row(p, expanded=i == c.profile))
@@ -1673,6 +1673,7 @@ class SettingsView(View):
                 ft.Row([ft.Icon(ft.Icons.DRAG_INDICATOR, size=20, color=ft.Colors.ON_SURFACE_VARIANT), row["pic"]],
                        spacing=4, tight=True), tooltip=t("profile_drag"), mouse_cursor=ft.MouseCursor.GRAB),
             shape=shape, collapsed_shape=shape, dense=True,
+            margin=ft.Margin.only(bottom=8),  # a list that can be reordered takes no spacing of its own
             bgcolor=ft.Colors.with_opacity(0.05, ft.Colors.ON_SURFACE),
             collapsed_bgcolor=ft.Colors.with_opacity(0.05, ft.Colors.ON_SURFACE),
             expanded_cross_axis_alignment=ft.CrossAxisAlignment.START, expanded_alignment=ft.Alignment.TOP_LEFT,
@@ -1880,7 +1881,7 @@ class SettingsView(View):
 
     def _maps_section(self) -> ft.Control:
         t = self.t
-        self.maps_list = ft.ReorderableListView(spacing=4, show_default_drag_handles=False,
+        self.maps_list = ft.ReorderableListView(show_default_drag_handles=False,
                                                 build_controls_on_demand=False, on_reorder=self._reorder_maps)
         self.maps_built = 0  # how many times the list was built (see _list_maps)
         self.maps_empty = ft.Text(t("maps_none"), size=13, italic=True)
@@ -1969,6 +1970,7 @@ class SettingsView(View):
                 ]),
             ], spacing=2, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             key=f"map-{self.maps_built}-{i}", border_radius=10, padding=ft.Padding.symmetric(vertical=4),
+            margin=ft.Margin.only(bottom=6),
             bgcolor=ft.Colors.with_opacity(0.05, ft.Colors.ON_SURFACE))
 
     def _show_map(self, path: str, on: bool) -> None:
