@@ -41,7 +41,8 @@ Všechna nastavení najdeš rychle polem **Hledat v nastavení** nahoře v Nasta
   Přepínač GPS platí pro aktivní profil: když je vypnutá, použije se zadaná poloha (není-li žádná, poloha chybí),
   a po zapnutí je to stejná GPS jako předtím.
 - **Tlačítko polohy**: **klepnutí rovnou pošle polohu** (rádiem, když je zapnuté vysílání, internetem, když je
-  zvolený). **Podržením** (nebo pravým tlačítkem) se otevře jeho menu: *Poslat polohu teď*, spustit nebo zastavit
+  zvolený). Hned po klepnutí se uprostřed objeví okno, které zůstane, dokud paket neodejde, a řekne, jak to dopadlo.
+  (TNC samo nehlásí, že odvysílalo: okno počítá s dobou, kterou paket ve vzduchu trvá.) **Podržením** (nebo pravým tlačítkem) se otevře jeho menu: *Poslat polohu teď*, spustit nebo zastavit
   **tracker** (▶ / ■), upozornění a nastavení trackeru; klepnutí kamkoli mimo menu ho zavře.
   NOUZE jde zapnout jen se skutečnou značkou (ne N0CALL ani prázdnou) – pomoc musí vědět, kdo volá. Mapa a horní
   lišta mají popisky pro čtečky obrazovky (TalkBack, VoiceOver).

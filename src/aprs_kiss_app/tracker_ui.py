@@ -21,13 +21,13 @@ class PositionButton:
     def __init__(self, app, compact: bool) -> None:
         self.app = app
         t = app.t
-        self.pin = ft.Icon(ft.Icons.SHARE_LOCATION, size=16 if compact else 22, color=ft.Colors.ON_SURFACE)
+        self.pin = ft.Icon(ft.Icons.SHARE_LOCATION, size=18 if compact else 22, color=ft.Colors.ON_SURFACE)
         self.play = ft.Icon(ft.Icons.PLAY_ARROW, size=14 if compact else 18, visible=False)
         face = ft.Row([self.pin, self.play], spacing=0, tight=True,
                       vertical_alignment=ft.CrossAxisAlignment.CENTER)
         # a lamp like the others in the top bar (larger on a computer)
         self.face = ft.Container(face, height=26 if compact else 36, alignment=ft.Alignment.CENTER,
-                                 padding=ft.Padding.symmetric(horizontal=6 if compact else 10),
+                                 padding=ft.Padding.symmetric(horizontal=8 if compact else 10),
                                  border_radius=5 if compact else 7,
                                  border=ft.Border.all(1.5 if compact else 2.0, ft.Colors.OUTLINE))
         # sending and starting/stopping leave the menu open (the state line below shows what happened)
@@ -41,11 +41,15 @@ class PositionButton:
                                                    lambda _e: self._flip("road_alerts"))
         self.meet_item, self.meet_box = check_item(t("trk_menu_meet"), ft.Icons.PEOPLE_OUTLINE, conf.meet_alerts,
                                                    lambda _e: self._flip("meet_alerts"))
-        self._height = 26 if compact else 36
+        self._height = 42 if compact else 36
         # a tooltip on a touch screen opens on a long press and takes it: the menu would never open (iOS)
         self._tips = not app.mobile
         self.face.tooltip = t("beacon_tip") if self._tips else None
-        touch = ft.GestureDetector(self.face, on_tap=self._send_now, on_long_press_start=self._open_menu,
+        # on a phone the lamp is small for a finger: the bar's whole height and some room beside it take the tap too
+        # (a colour, if a transparent one: without it only the lamp itself would feel the touch)
+        area = ft.Container(self.face, height=self._height, alignment=ft.Alignment.CENTER, bgcolor=ft.Colors.TRANSPARENT,
+                            padding=ft.Padding.symmetric(horizontal=3)) if compact else self.face
+        touch = ft.GestureDetector(area, on_tap=self._send_now, on_long_press_start=self._open_menu,
                                    on_secondary_tap=self._open_menu, mouse_cursor=ft.MouseCursor.CLICK)
         # opened by the long press, under the button (the buttons beside stay seen)
         self.control = ft.ContextMenu(touch, items=[self.send_item, self.toggle_item, ft.PopupMenuItem(),

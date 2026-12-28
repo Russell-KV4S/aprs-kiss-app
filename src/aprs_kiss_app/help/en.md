@@ -42,7 +42,8 @@ Any setting is quickly found with **Search settings** at the top of Settings (e.
   the TNC off ends an open packet connection. The GPS switch is for the active profile: with it off the
   position typed in is used (none typed in: no position), and switched on again it is the same GPS as before.
 - **The position button**: a **tap sends your position** at once (by radio when transmitting is on, over the
-  internet when chosen). **Hold it** (or right-click) for its menu: *Send my position now*, start or stop the
+  internet when chosen). A window shows at once in the middle and stays until the packet is out, then says how it went.
+  (A TNC does not tell when it has transmitted: the window counts the time the packet takes on the air.) **Hold it** (or right-click) for its menu: *Send my position now*, start or stop the
   **tracker** (▶ / ■), the tracker's warnings and settings; a tap anywhere outside closes the menu.
   EMERGENCY can be switched on only with a real callsign (not N0CALL or empty) – help has to know who calls. The map
   and the top bar carry labels for screen readers (TalkBack, VoiceOver).

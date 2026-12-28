@@ -4,6 +4,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Sending my position is seen at once.** A tap on the position button opens a window in the middle of the screen,
+  *Transmitting my position…*, before anything else is done. It stays until the packet has been handed to the TNC and is
+  through on the air, then says how it went; a failure stays there with its reason until closed.
+- On a phone the position button is a little larger and takes a tap around it too.
+- A position that went over the internet only, because the TNC was not connected, no longer just says *Position sent*.
+
 ## 2.16.3 beta – 2026-12-28
 
 The Baofeng UV-5R Mini with SOFT TNC: easier to connect, faster to transmit.

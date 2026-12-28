@@ -37,6 +37,7 @@ from .sounds import Sounds
 from .i18n import Translator
 from .phone_gps import PhoneGps
 from .tracker_ui import PositionButton
+from . import sending_ui
 from .links_ui import LinksDialog
 from .symbols import symbol_info
 from . import legend
@@ -713,6 +714,7 @@ class App:
         lamp.content.color = ft.Colors.WHITE if state == "tx" else color
 
     _on_air_until = 0.0
+    air_until = 0.0  # when what was handed to the TNC should be through (it does not tell)
 
     _is_sent_until = 0.0
     IS_FLASH_SECONDS = 2.0  # (was 1 s: easy to miss)
@@ -731,7 +733,9 @@ class App:
                 pass
             return
         conf = self.engine.config
-        seconds = self.TX_FLASH_FACTOR * max(1.0, (len(line) - 12) * 8 / 1200 + (conf.txdelay_ms or 300) / 1000)  # 1200 Bd
+        air = max(1.0, (len(line) - 12) * 8 / 1200 + (conf.txdelay_ms or 300) / 1000)  # 1200 Bd
+        self.air_until = max(self.air_until, time.monotonic()) + air  # one after another
+        seconds = self.TX_FLASH_FACTOR * air
         self._on_air_until = max(self._on_air_until, time.monotonic() + seconds)
         try:
             self.page.run_task(self._off_air, seconds)
@@ -2815,11 +2819,7 @@ class App:
                     pass
 
     async def _beacon_now(self, _e) -> None:
-        if not self.engine.my_position():
-            self.toast(f"{self.t('not_sent')}: {self.t('position_hint')}", error=True)
-            return
-        if await self.guard(self.engine.send_position()):
-            self.toast(self.t("position_sent"))
+        await sending_ui.send_position(self)
 
     def _trail_color_row(self, call: str) -> ft.Control:
         """Trail colour (issue #3): the station's own (by its callsign), or one of a palette chosen by hand.
