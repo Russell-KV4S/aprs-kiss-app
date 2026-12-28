@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.16.3" date="2026-12-28" type="development">
+      <description>
+        <p>Bluetooth LE: a serial link that may be no TNC is shown orange, with advice on what to pick; packets go faster to SOFT TNC on the Baofeng UV-5R Mini, and the help says how to use it.</p>
+      </description>
+    </release>
     <release version="2.16.2" date="2026-12-28" type="development">
       <description>
         <p>Street maps without internet drawn from Navit's map files; on phones a notification for each message, now also on iPhone and iPad; the packet chat goes over digipeaters with named presets and shows what you choose; changing the list of offline maps leaves the other maps open.</p>

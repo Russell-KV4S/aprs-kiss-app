@@ -4,12 +4,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
-## Unreleased
+## 2.16.3 beta – 2026-12-28
+
+The Baofeng UV-5R Mini with SOFT TNC: easier to connect, faster to transmit.
 
 - **Bluetooth LE: a green TNC lamp that was not a TNC.** Connected to a plain serial link – a UV-5R Mini's own name instead of its
   *UV5R TNC*, say – the app said *connected* though no packet could ever come. Now the lamp is orange until the first
   packet, and Settings › Connection says what to pick instead.
-- **Faster transmitting through SOFT TNC on the UV-5R Mini** (OK1CDJ): the packet's pieces no longer wait for an answer each,
+- **Faster transmitting through SOFT TNC on the UV-5R Mini**: the packet's pieces no longer wait for an answer each,
   which took up to 1.8 s apiece. How to connect and transmit with it is in the help.
 - *Show all devices* in the Bluetooth LE settings wraps on a phone instead of being cut off.
 
