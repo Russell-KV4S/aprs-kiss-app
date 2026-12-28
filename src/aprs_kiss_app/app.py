@@ -24,7 +24,7 @@ import flet as ft
 
 from aprs_kiss_core import android_bt, backup, android_usb, ble, deviceid, drivedetect, history, monitorsearch, ota, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
-from . import android_notify, ble_flet, charts, desktop_notify, ios_notify, nav_ui, phone_notify
+from . import android_notify, ble_flet, charts, desktop_notify, ios_notify, mac_awake, nav_ui, phone_notify
 from aprs_kiss_core import connection, diskguard, maplist, startmode, tilemaps, trails
 from aprs_kiss_core.config import SESSION_ONLY, VERSION, VERSION_LABEL, Config, data_dir, load_config, save_config
 
@@ -139,7 +139,7 @@ class App:
         self._desktop_dark: bool | None = None
         self._building = False
         self._disk_told = 0.0
-        _WATCH_PAUSED[:] = [self.screen_hidden]
+        _WATCH_PAUSED[:] = [lambda: self.mobile and self.screen_hidden()]  # a Mac's radio goes on: still watched
         self.compact = False  # a phone: a menu sliding in from the side instead of the rail, a slimmer top bar
 
     # ─── start and stop ───────────────────────────────────────────────────
@@ -173,8 +173,10 @@ class App:
         page.window.min_width = 640
         page.window.min_height = 480
         self._restore_window()
+        if self._mac_window():
+            mac_awake.stay_awake()
         page.on_resize = self._on_resize
-        page.on_app_lifecycle_state_change = self._lifecycle  # phones: in the background or back
+        page.on_app_lifecycle_state_change = self._lifecycle  # phones, a Mac's window: out of sight or back
 
         android_usb.register()  # Android: a TNC on the phone's USB port
         android_bt.register()  # … or over Bluetooth (SPP)
@@ -1873,8 +1875,13 @@ class App:
 
     def screen_hidden(self) -> bool:
         """A phone app not on screen: nothing drawn would be seen, and drawing it (with the background service
-        keeping the app running) only costs battery. A computer's window behind others goes on drawing."""
-        return self.mobile and not self._foreground
+        keeping the app running) only costs battery. The same for a Mac's window minimized, hidden or fully covered
+        (macOS says so; one partly covered or on another screen counts as seen): there drawing shares its time with
+        the radio. Windows, Linux and a browser go on drawing."""
+        return not self._foreground and (self.mobile or self._mac_window())
+
+    def _mac_window(self) -> bool:
+        return self._desktop_window() and self.page.platform == ft.PagePlatform.MACOS
 
     def _checking_paused(self) -> bool:
         """In the background (or just back) a phone may cut the app off the network for a while

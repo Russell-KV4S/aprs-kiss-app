@@ -72,11 +72,11 @@ class View:
         self.refresh()
 
     def refresh_hidden(self) -> None:
-        """Instead of `refresh` while the phone app is not on screen, for every built view: only what must go on
-        unseen (sounds, notifications). No drawing for its own sake, and no page.update()."""
+        """Instead of `refresh` while the app cannot be seen (App.screen_hidden), for every built view: only what
+        must go on unseen (sounds, notifications). No drawing for its own sake, and no page.update()."""
 
     def resumed(self) -> None:
-        """The phone app is back on screen: catch up on what was left alone meanwhile."""
+        """The app is back on screen: catch up on what was left alone meanwhile."""
 
     def parts(self) -> list[ft.Control] | None:
         """What of the screen a refresh may have changed, to be sent to the phone; None: the whole screen. A screen

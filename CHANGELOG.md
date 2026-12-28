@@ -4,6 +4,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Mac: no more freezes while the window is hidden** (William McKeehan). The app went on drawing a window nobody could
+  see, and macOS slows down an app it does not show: digipeating, acknowledgements and messages could wait 10 seconds
+  and more. Minimized, hidden or fully covered it no longer draws, and it asks macOS not to slow it down. The radio,
+  sounds, notifications and navigation go on; a window partly covered or on a second screen is drawn as before.
+
 ## 2.17.2 beta – 2026-12-28
 
 - **Phones and tablets: a distance with two fingers.** Two fingers held still on the map for a moment measure the
