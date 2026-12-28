@@ -4,6 +4,17 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **iPhone, iPad: notifications**, the same as on Android: messages, chat lines, MesNet, APRS OTA, a station's
+  EMERGENCY, highlighted callsigns, an offered file, *You seem to be driving* and *You have stood still*. They need
+  *Settings › App › Keep running in the background*, and a yes when the app asks; while iOS has the app paused nothing
+  can be announced. The sound is the system's, for the kinds with a sound in Settings.
+- **Android, iPhone, iPad: a notification for each message**, grouped by conversation: a new one no longer takes the
+  place of the last. A tap on any of them opens that conversation (or the packet chat, MesNet, APRS OTA), marks it
+  read and clears its notifications; those of the others stay until they are read. On an iPhone and iPad a tap
+  opens the conversation while the app is running; when iOS has ended it, the app only starts.
+
 ## 2.16.1 beta – 2026-12-27
 
 Ready for Google Play, and from William McKeehan fixes for iPhone and iPad, weather alerts on the map and a clearer

@@ -217,7 +217,8 @@ samostatně, ne jako tvoje stanice.
   tlačítka nad polem zprávy.
 - **Winlink přes APRS (WLNK-1)**: přihlášení jedním tlačítkem (heslo v *Nastavení › Zprávy*; do éteru jdou jen tři
   jeho znaky), seznam, čtení, odpověď a psaní e-mailů.
-- **Notifikace**: na Androidu i na pozadí, na počítači když okno není vepředu.
+- **Notifikace**: na Androidu i na pozadí, na iPhonu a iPadu se zapnutým *Běžet na pozadí*, na počítači když okno není
+  vepředu.
 
 ## Nástěnka
 
@@ -507,8 +508,9 @@ polohu, proto svítí modrý ukazatel polohy; kvůli baterii si aplikace od iOS 
 a mobilní sítě, nebo asi 3 km, když poloha přichází z jiné GPS) a GPS zapíná jen když běží tracker nebo navigace.
 iOS může aplikaci přesto pozastavit, hlavně když vypneš Polohové služby, a tracker pak stojí, dokud aplikaci
 neotevřeš, i když je poloha zase zapnutá. Když tedy tracker běží mimo obrazovku a asi 5 minut se neozval, iOS ukáže
-*Tracker se zastavil*; povol notifikace, až se aplikace zeptá. Jiné notifikace na iOS zatím nejsou: nové zprávy
-počkají v aplikaci. **Nezhasínat obrazovku**: nikdy, když běží TAK, při
+*Tracker se zastavil*; povol notifikace, až se aplikace zeptá. Nové zprávy a další věci,
+které hlásí Android, přijdou také jako notifikace, dokud aplikace běží; co přijde, když ji iOS pozastaví, počká
+v aplikaci. **Nezhasínat obrazovku**: nikdy, když běží TAK, při
 napájení, nebo vždy. *Při napájení* nechá obrazovku svítit jen když je připojené vnější napájení (nabíjí se, je nabito
 nebo je na kabelu), hodí se v autě: připojení či odpojení to přepne za běhu (Android, iOS, macOS, Windows, Linux).
 Počítač, který to nepozná (bez baterie, prohlížeč), se počítá jako napájený.

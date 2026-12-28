@@ -224,7 +224,8 @@ aprs.fi show it on its own, not as your station.
   lately. In a conversation with a service its commands are buttons above the message field.
 - **Winlink over APRS (WLNK-1)**: log in with one button (the password in *Settings › Messaging*; only three of its
   characters go on air), list, read, reply to and write e-mails.
-- **Notifications**: on Android also in the background, on a computer when the window is not in front.
+- **Notifications**: on Android also in the background, on an iPhone and iPad with *Keep running in the background* on,
+  on a computer when the window is not in front.
 
 ## Bulletins
 
@@ -517,7 +518,9 @@ position (about 100 m from Wi-Fi and the mobile network, or about 3 km when the 
 uses the GPS only while the tracker or navigation runs. iOS may still pause the app, above all when Location Services
 is switched off, and the tracker then stops until you open the app, also when the location is on again. So when the
 tracker runs off screen and nothing was heard from it for about 5 minutes, iOS shows *Tracker stopped*; allow
-notifications when the app asks. It is the app's only notification on iOS yet: new messages wait in the app. **Keep the screen on**: never, while TAK runs, while plugged in, or always. *While plugged
+notifications when the app asks. New messages and the other things
+told on Android come as notifications too, as long as the app runs; what comes while iOS has paused it waits in the app.
+**Keep the screen on**: never, while TAK runs, while plugged in, or always. *While plugged
 in* keeps the screen on only while external power is connected (charging, full or on the cable), handy in a car: plugging
 in or out switches it while the app runs (Android, iOS, macOS, Windows, Linux). A computer that cannot tell (one
 without a battery, the browser) counts as plugged in.
