@@ -7,7 +7,8 @@ class Via:
     def __init__(self, view, mesnet=False):
         self.view = view
         self.mesnet = mesnet
-        self.button = ft.TextButton(icon=ft.Icons.ROUTE, on_click=self.open)
+        self.label = ft.Text(max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)
+        self.button = ft.TextButton(self.label, icon=ft.Icons.ROUTE, on_click=self.open)
         self.refresh()
 
     def refresh(self):
@@ -15,7 +16,7 @@ class Via:
         route = cfg.chat_via or self.view.t("via_direct")
         if self.mesnet and not (cfg.mesnet_override and cfg.chat_via):
             route = self.view.t("via_auto")
-        self.button.content = ft.Text(f"VIA: {route}", max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)
+        self.label.value = f"VIA: {route}"
         self.button.tooltip = route
 
     def open(self, _e):
@@ -27,7 +28,9 @@ class Via:
             presets = {}
         if not isinstance(presets, dict):
             presets = {}
-        path = ft.TextField(label=t("path"), value=cfg.chat_via, hint_text="KJOHN,KBANN,KBETH", multiline=True)
+        presets = {k: v for k, v in presets.items() if isinstance(v, str)}
+        path = ft.TextField(label=t("path"), value=cfg.chat_via, hint_text="KJOHN,KBANN,KBETH",
+                            capitalization=ft.TextCapitalization.CHARACTERS, autocorrect=False)
         name = ft.TextField(label=t("via_name"), max_length=40)
         override = ft.Checkbox(label=t("via_override"), value=cfg.mesnet_override)
         rows = ft.Column(spacing=0)
@@ -60,7 +63,10 @@ class Via:
                 path.error = str(exc)
                 return
             key = (name.value or "").strip()
-            if key and route:
+            if key and not route:
+                path.error = t("via_required")
+                return
+            if key:
                 presets[key] = route
             cfg.chat_via = route
             cfg.via_presets = json.dumps(presets)
@@ -69,6 +75,7 @@ class Via:
             app.save_config_soon()
             app.pop_dialog()
 
+        path.on_submit = save
         fill()
         app.show_dialog(ft.AlertDialog(
             title=ft.Text(t("path")), scrollable=True,

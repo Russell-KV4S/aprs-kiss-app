@@ -558,6 +558,11 @@ class Config:
             except (TypeError, ValueError):
                 value = default
             setattr(out, f.name, value)
+        if out.mesnet_override:
+            try:
+                out.mesnet_override = bool(out.via_path(out.chat_via))
+            except ValueError:
+                out.mesnet_override = False
         if out.map_filters and "hidden_types" not in data:
             # saved before the shared filter: "show only these kinds" becomes "hide the other types"
             out.hidden_types = mapfilter.join_types(mapfilter.from_kinds(mapfilter.parse(out.map_filters)))
