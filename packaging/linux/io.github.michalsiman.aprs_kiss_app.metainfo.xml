@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.17.2" date="2026-12-28" type="development">
+      <description>
+        <p>Phones and tablets: two fingers held still on the map measure the distance and the direction between them.</p>
+      </description>
+    </release>
     <release version="2.17.1" date="2026-12-28" type="development">
       <description>
         <p>Settings: a gap between the station profiles, the imported maps and the routes, which stuck together.</p>

@@ -4,7 +4,7 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
-## Unreleased
+## 2.17.2 beta – 2026-12-28
 
 - **Phones and tablets: a distance with two fingers.** Two fingers held still on the map for a moment measure the
   distance and the direction between them. Zooming and turning the map with two fingers work as before.
