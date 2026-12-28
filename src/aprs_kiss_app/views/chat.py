@@ -73,14 +73,15 @@ class ChatView(View):
         cfg, t = self.engine.config, self.t
         calls = ft.TextField(label=t("chat_rx_calls"), hint_text="NET, CLUB, W6ABC-1",
                              capitalization=ft.TextCapitalization.CHARACTERS, autocorrect=False,
-                             value=cfg.chat_rx_calls, visible=cfg.chat_rx == "custom")
+                             value=cfg.chat_rx_calls)
+        calls_box = ft.Column([calls], tight=True, visible=cfg.chat_rx == "custom")
 
         def change(_e):
             calls.error = None
-            calls.visible = mode.value == "custom"
+            calls_box.visible = mode.value == "custom"
             dialog.update()
 
-        mode = ft.Dropdown(value=cfg.chat_rx, on_select=change, options=[
+        mode = ft.Dropdown(width=320, value=cfg.chat_rx, on_select=change, options=[
             ft.dropdown.Option(key=k, text=t("chat_rx_" + k)) for k in ("standard", "all", "direct", "custom")
         ])
 
@@ -95,14 +96,16 @@ class ChatView(View):
                     calls.error = t("invalid")
                     dialog.update()
                     return
-            cfg.chat_rx = mode.value
+            cfg.chat_rx = mode.value or "standard"
             self.rx.content = self._rx_label()
             self.app.save_config_soon()
             self.app.pop_dialog()
             self.rx.update()
 
+        calls.on_submit = save
+        calls.on_change = lambda e: setattr(calls, "error", None)
         dialog = ft.AlertDialog(title=ft.Text(t("chat_rx_title")), scrollable=True,
-                                content=ft.Column([mode, calls], tight=True, width=320),
+                                content=ft.Column([mode, calls_box], tight=True, width=320),
                                 actions=[ft.TextButton(t("cancel"), on_click=lambda e: self.app.pop_dialog()),
                                          ft.FilledButton(t("save"), on_click=save)])
         self.app.show_dialog(dialog)

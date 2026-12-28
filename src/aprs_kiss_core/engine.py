@@ -3247,8 +3247,8 @@ class Engine:
                 return
         elif mode != "all" and frame.destination.call not in CHAT_DESTINATIONS and frame.destination != self.me:
             return
-        if mode in ("all", "custom") and (
-            frame.pid != PID_NO_LAYER3 or any(b < 32 and b not in (9, 10, 13) for b in frame.info)
+        if mode in ("all", "custom", "direct") and (
+            frame.pid != PID_NO_LAYER3 or any(b == 127 or (b < 32 and b not in (9, 10, 13)) for b in frame.info)
             or not frame.info.strip()
         ):
             return
