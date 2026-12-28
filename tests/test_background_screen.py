@@ -1,4 +1,4 @@
-"""A phone app not on screen draws nothing, but what must go on unseen does."""
+"""A phone app not on screen, or a Mac's hidden window, draws nothing, but what must go on unseen does."""
 
 import asyncio
 import pathlib
@@ -10,6 +10,9 @@ from unittest import mock
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 try:
+    import flet as ft
+
+    from aprs_kiss_app import app as app_module, mac_awake
     from aprs_kiss_app.app import App  # noqa: E402
     from aprs_kiss_app.views.map import MapView  # noqa: E402
 except ImportError:
@@ -18,7 +21,7 @@ except ImportError:
 
 @unittest.skipIf(App is None, "flet is not installed")
 class HiddenScreenTest(unittest.TestCase):
-    def app(self, mobile: bool):
+    def app(self, mobile: bool, platform: str = "LINUX", web: bool = False):
         done = []
 
         class FakeApp(App):
@@ -27,7 +30,7 @@ class HiddenScreenTest(unittest.TestCase):
 
         app = FakeApp.__new__(FakeApp)
         FakeApp.mobile, FakeApp.android = mobile, False
-        app.page = types.SimpleNamespace(update=lambda: done.append("page"))
+        app.page = types.SimpleNamespace(update=lambda: done.append("page"), web=web, platform=ft.PagePlatform[platform])
         app._update_status = lambda: done.append("status")
         app.views = [types.SimpleNamespace(key="map", built=True, refresh=lambda: done.append("refresh"),
                                            refresh_hidden=lambda: done.append("hidden"),
@@ -45,10 +48,54 @@ class HiddenScreenTest(unittest.TestCase):
         self.assertEqual(done, ["status", "refresh", "page", "resumed"])
 
     def test_a_computer_goes_on_drawing(self):
-        app, done = self.app(mobile=False)
+        for platform, web in (("LINUX", False), ("WINDOWS", False), ("MACOS", True)):  # a browser on a Mac too
+            with self.subTest(platform=platform, web=web):
+                app, done = self.app(mobile=False, platform=platform, web=web)
+                app._foreground = False
+                app.refresh_now()
+                self.assertEqual(done, ["status", "refresh", "page"])
+
+    def test_a_station_servers_session_goes_on_drawing(self):
+        app, done = self.app(mobile=False, platform="MACOS")
         app._foreground = False
+        with mock.patch.dict(app_module.shared.STATE, engine=object()):
+            app.refresh_now()
+        self.assertEqual(done, ["status", "refresh", "page"])
+
+    def test_a_macs_hidden_window_draws_nothing_until_seen(self):
+        app, done = self.app(mobile=False, platform="MACOS")
+        app._lifecycle(types.SimpleNamespace(state="inactive"))  # another app in front, ours still seen
         app.refresh_now()
         self.assertEqual(done, ["status", "refresh", "page"])
+        done.clear()
+        app._lifecycle(types.SimpleNamespace(state="hide"))
+        app.refresh_now()
+        self.assertEqual(done, ["hidden"])
+        done.clear()
+        app._lifecycle(types.SimpleNamespace(state="show"))
+        self.assertEqual(done, ["status", "refresh", "page", "resumed"])
+
+    def test_the_watch_for_a_stuck_app_rests_on_phones_only(self):
+        for mobile, platform in ((True, "IOS"), (False, "MACOS")):
+            with self.subTest(platform=platform):
+                page = types.SimpleNamespace(web=False, platform=ft.PagePlatform[platform])
+                with mock.patch.object(app_module, "_WATCH_PAUSED", []) as paused:
+                    app = App(page)
+                    app._foreground = False
+                    self.assertTrue(app.screen_hidden())
+                    self.assertEqual(paused[0](), mobile)
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS only")
+    def test_macos_is_told_not_to_nap_the_app_once(self):
+        self.assertTrue(mac_awake.stay_awake())
+        told = mac_awake._activity
+        self.assertTrue(mac_awake.stay_awake())
+        self.assertEqual(mac_awake._activity, told)
+
+    def test_nap_is_left_alone_elsewhere(self):
+        with mock.patch.object(mac_awake.sys, "platform", "linux"), mock.patch.object(mac_awake, "_begin") as begin:
+            self.assertFalse(mac_awake.stay_awake())
+        begin.assert_not_called()
 
     def test_navigation_hears_of_a_moved_goal_only(self):
         goal, told = [("place", (50.0, 14.0))], []
