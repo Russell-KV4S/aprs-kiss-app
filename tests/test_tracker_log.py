@@ -27,7 +27,7 @@ class TrackerLogTest(unittest.IsolatedAsyncioTestCase):
         """APRS-IS without a network: connected or not, the login verified or not."""
         eng.aprsis = types.SimpleNamespace(connected=connected, verified=verified, last_error=None,
                                            last_heard=None, send=mock.AsyncMock(return_value=True),
-                                           set_filter=lambda _f: None)
+                                           set_filter=lambda _f: None, newer=lambda _line: None)
         eng.station.send_is = eng._send_own_to_is
         del eng.station.send_position  # the real one: the packet goes to the fake APRS-IS above
         return eng.aprsis
