@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.17.1" date="2026-12-28" type="development">
+      <description>
+        <p>Settings: a gap between the station profiles, the imported maps and the routes, which stuck together.</p>
+      </description>
+    </release>
     <release version="2.17.0" date="2026-12-28" type="stable">
       <description>
         <p>Sending your position opens a window at once that stays until the packet is on the air; street maps without internet drawn from Navit's map files; stations can be blocked; on phones a notification for each message, now also on iPhone and iPad; the packet chat goes over digipeaters and shows what you choose; SOFT TNC on the Baofeng UV-5R Mini; the question about driving no longer comes up at home.</p>
