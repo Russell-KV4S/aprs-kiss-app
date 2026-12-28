@@ -89,6 +89,29 @@ class DeadLinkTest(unittest.IsolatedAsyncioTestCase):
         await self.reconnected()
         self.assertEqual(self.server.lines[1], [])
 
+    async def test_a_newer_position_made_meanwhile_goes_instead(self):
+        await self.client.send(POSITION + "older", again=True)
+        await self.until(lambda: not self.client.verified)
+        eng = types.SimpleNamespace(aprsis=self.client, me="N0CALL-9", _is_sent=0, _monitor=lambda *_a, **_k: None)
+        self.assertFalse(await Engine._send_own_to_is(eng, "!4946.00N/01323.00E>"))
+        self.assertFalse(await Engine._send_own_to_is(eng, ">a status does not take its place"))
+        await self.until(lambda: self.client.verified)
+        await asyncio.sleep(0.05)
+        self.assertEqual([x.split(":", 1)[1] for x in self.server.lines[1]], ["!4946.00N/01323.00E>"])
+
+    async def test_a_newer_position_whose_writing_failed_goes_instead(self):
+        await self.client.send(POSITION + "older", again=True)
+        broken = mock.Mock(drain=mock.AsyncMock(side_effect=ConnectionResetError))
+        with mock.patch.object(self.client, "_writer", broken), self.assertRaises(ConnectionResetError):
+            await self.client.send(POSITION + "newer", again=True)
+        await self.reconnected()
+        self.assertEqual(self.server.lines[1], [POSITION + "newer"])
+
+    async def test_nothing_waiting_nothing_kept(self):
+        self.client.newer(POSITION)  # not sent, and said so: it does not go out later by itself
+        await self.reconnected()
+        self.assertEqual(self.server.lines[1], [])
+
     async def test_an_old_position_is_not_sent_again(self):
         await self.client.send(POSITION, again=True)
         with mock.patch.object(aprsis, "AGAIN_WITHIN", 0.0):

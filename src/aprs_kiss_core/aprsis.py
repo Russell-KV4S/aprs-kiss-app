@@ -241,12 +241,23 @@ class AprsIsClient:
             self._unproven = (line, made, time.monotonic())
             _LOGGER.info("APRS-IS: the last position (%.0f s old) sent again, the connection was lost after it", age)
 
+    def newer(self, line: str) -> None:
+        """A newer position that could not be sent here: if one waits to go out again, this one takes its place. An
+        iGate may have passed the newer one on from the radio, and the older after it would move us back."""
+        if self._unproven is not None:
+            self._unproven = (line, time.monotonic(), time.monotonic())
+
     async def send(self, line: str, again: bool = False) -> bool:
         """`again`: our position, to be sent once more should the connection turn out to be dead."""
         if self._writer is None or not self.verified:
             return False
-        self._writer.write((line + "\r\n").encode("utf-8", "replace"))
-        await self._writer.drain()
+        try:
+            self._writer.write((line + "\r\n").encode("utf-8", "replace"))
+            await self._writer.drain()
+        except OSError:
+            if again:
+                self.newer(line)
+            raise
         self.lines_out += 1
         if again:
             self._unproven = (line, time.monotonic(), time.monotonic())
