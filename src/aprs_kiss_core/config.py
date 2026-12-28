@@ -261,6 +261,9 @@ class Config:
     api_lan: bool = False  # also from other computers in the network (else this computer only)
     api_port: int = 8765
     api_key: str = ""  # Authorization: Bearer <key>
+    chat_via: str = ""
+    via_presets: str = "{}"
+    mesnet_override: bool = False
     mesnet_baud: int = 1200  # the TNC's speed for MesNet: 1200 (FM, VHF) or 300 (HF SSB); sets the retry times
     api_send: bool = False  # the API may also send messages and queries (POST /send), not only objects
     start_mode: str = "last"  # computers: what runs after the start (startmode.MODES); "last": as it was left
@@ -301,6 +304,19 @@ class Config:
     def tnc_init_commands(self) -> tuple[str, ...]:
         """The serial TNC's commands into KISS, as typed: one per line or ";" between them."""
         return tuple(c.strip() for c in (self.tnc_init or "").replace(";", "\n").splitlines() if c.strip())
+
+    @staticmethod
+    def via_path(value: str) -> list[Address]:
+        hops = value.split(",") if value.strip() else []
+        if len(hops) > 8:
+            raise ValueError("Maximum 8 digipeaters")
+        path = []
+        for hop in hops:
+            call = hop.strip()
+            if not re.fullmatch(r"[A-Za-z0-9]{1,6}(?:-[0-9]{1,2})?", call):
+                raise ValueError(f"Invalid digipeater: {call!r}")
+            path.append(Address.parse(call))
+        return path
 
     def paths(self) -> list[str]:
         return [p.strip().upper() for p in (self.path or "").replace(" ", ",").split(",") if p.strip()]

@@ -9,6 +9,7 @@ import flet as ft
 
 from aprs_kiss_core import mesnet, units
 
+from .via import Via
 from .base import capped_append, composer, day_divider, day_of, message_text, send_button, stamp, template_menu
 
 LIMIT = 300
@@ -30,6 +31,7 @@ class MesnetPanel:
 
     def build(self) -> ft.Control:
         t = self.t
+        self.via = Via(self, mesnet=True)
         self.picker = ft.Dropdown(dense=True, expand=True, on_select=self._picked, label=t("mn_chat"))
         self.lines = ft.ListView(expand=True, spacing=6, auto_scroll=True, auto_scroll_animation=0,
                                  padding=ft.Padding.all(8))
@@ -44,6 +46,7 @@ class MesnetPanel:
                     ft.IconButton(ft.Icons.PEOPLE_OUTLINE, tooltip=t("mn_heard"), on_click=self._heard),
                     self.menu], spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER),
             self.hint,
+            self.via.button,
             ft.Container(ft.SelectionArea(self.lines), expand=True, border_radius=8,
                          bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST),
             composer(self.input, [template_menu(self.app, self.insert_text)], send_button(t("send"), self._send)),
@@ -168,6 +171,7 @@ class MesnetPanel:
         self._menu()
 
     def show(self) -> None:
+        self.via.refresh()
         self.net.read(self.chat)
         self._hint()
         self._refresh_picker()

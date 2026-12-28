@@ -1,0 +1,78 @@
+import json
+
+import flet as ft
+
+
+class Via:
+    def __init__(self, view, mesnet=False):
+        self.view = view
+        self.mesnet = mesnet
+        self.button = ft.TextButton(icon=ft.Icons.ROUTE, on_click=self.open)
+        self.refresh()
+
+    def refresh(self):
+        cfg = self.view.engine.config
+        route = cfg.chat_via or self.view.t("via_direct")
+        if self.mesnet and not (cfg.mesnet_override and cfg.chat_via):
+            route = self.view.t("via_auto")
+        self.button.content = ft.Text(f"VIA: {route}", max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)
+        self.button.tooltip = route
+
+    def open(self, _e):
+        app, t = self.view.app, self.view.t
+        cfg = self.view.engine.config
+        try:
+            presets = json.loads(cfg.via_presets)
+        except ValueError:
+            presets = {}
+        if not isinstance(presets, dict):
+            presets = {}
+        path = ft.TextField(label=t("path"), value=cfg.chat_via, hint_text="KJOHN,KBANN,KBETH", multiline=True)
+        name = ft.TextField(label=t("via_name"), max_length=40)
+        override = ft.Checkbox(label=t("via_override"), value=cfg.mesnet_override)
+        rows = ft.Column(spacing=0)
+
+        def select(key):
+            name.value, path.value = key, presets[key]
+            path.error = None
+
+        def remove(key):
+            if name.value == key:
+                name.value = ""
+            del presets[key]
+            fill()
+
+        def fill():
+            rows.controls = [ft.Row([
+                ft.TextButton(ft.Text(key), expand=True, on_click=lambda e, k=key: select(k)),
+                ft.IconButton(ft.Icons.DELETE_OUTLINE, tooltip=t("via_remove"), on_click=lambda e, k=key: remove(k)),
+            ]) for key in presets]
+
+        def clear(_e):
+            name.value = path.value = ""
+            path.error = None
+            override.value = False
+
+        def save(_e):
+            try:
+                route = ",".join(map(str, cfg.via_path(path.value or "")))
+            except ValueError as exc:
+                path.error = str(exc)
+                return
+            key = (name.value or "").strip()
+            if key and route:
+                presets[key] = route
+            cfg.chat_via = route
+            cfg.via_presets = json.dumps(presets)
+            cfg.mesnet_override = bool(route and override.value)
+            self.refresh()
+            app.save_config_soon()
+            app.pop_dialog()
+
+        fill()
+        app.show_dialog(ft.AlertDialog(
+            title=ft.Text(t("path")), scrollable=True,
+            content=ft.Column([ft.Text(t("via_help")), path, name, override, rows], tight=True, width=360),
+            actions=[ft.TextButton(t("clear"), on_click=clear),
+                     ft.TextButton(t("cancel"), on_click=lambda e: app.pop_dialog()),
+                     ft.FilledButton(t("save"), on_click=save)]))
