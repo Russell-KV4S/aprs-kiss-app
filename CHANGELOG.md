@@ -4,6 +4,12 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **iGate: a station relayed by another iGate no longer counts as local** (William McKeehan). Only a station whose own
+  transmission was heard by radio in the last 30 minutes does. Messages for stations out of reach are no longer sent by
+  radio, and messages from a sender who was only relayed are no longer held back.
+
 ## 2.17.3 beta – 2026-12-29
 
 - **Mac: no more freezes while the window is hidden** (#140, William McKeehan). The app went on drawing a window nobody could

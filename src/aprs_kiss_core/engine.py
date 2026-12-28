@@ -88,7 +88,8 @@ CHAT_DUPLICATE_SECONDS = 30
 # last time; after failures the wait doubles up to the longest
 APRSFI_EVERY = 10 * 60
 APRSFI_LONGEST = 60 * 60
-# A station counts as local (for gating internet messages to RF) if heard on RF this recently.
+# A station counts as local (for gating internet messages to RF) if its own transmission was heard this recently;
+# one that another iGate relayed from the internet does not (http://www.aprs-is.net/IGateDetails.aspx).
 LOCAL_SECONDS = 1800
 SAVE_DELAY = 5.0
 HEARD_SAVE_SECONDS = 300  # the stations heard are saved this often (and at the stop)
@@ -1493,16 +1494,18 @@ class Engine:
         if not self.igate_tx or packet.get("format") != "message":
             return
         to = (packet.get("addresse") or "").strip().upper()
-        local = self.station.heard.get(to)
-        now = time.time()
-        if not local or now - local.get("last_rf", 0) > LOCAL_SECONDS:  # heard by the radio lately
+        if not self._is_local(to):
             return
-        src_local = self.station.heard.get(src.upper())
-        if src_local and now - src_local.get("last_rf", 0) < LOCAL_SECONDS:
+        if self._is_local(src.upper()):
             return  # the sender is on RF itself
         head, _, info = line.partition(":")
         dst = head.split(">", 1)[1].split(",", 1)[0] if ">" in head else "APRS"
         self._spawn(self._gate_down(third_party(src, dst, info, str(self.me))))
+
+    def _is_local(self, call: str) -> bool:
+        """The station itself was heard by the radio lately, not only relayed by another iGate."""
+        entry = self.station.heard.get(call)
+        return bool(entry) and time.time() - (entry.get("last_own_rf") or 0) <= LOCAL_SECONDS
 
     async def _gate_down(self, info: str) -> None:
         try:

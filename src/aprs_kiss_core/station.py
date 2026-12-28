@@ -264,6 +264,8 @@ class Station:
                 entry["gated_by"] = packet["gated_by"]  # heard only as relayed by this iGate
             else:
                 entry.pop("gated_by", None)
+                if not owner:
+                    entry["last_own_rf"] = now  # its own transmission, directly or over digipeaters
         if not owner:  # an object: the device is its owner's, not the place's
             device = deviceid.from_raw(packet.get("raw") or "")
             if device:
