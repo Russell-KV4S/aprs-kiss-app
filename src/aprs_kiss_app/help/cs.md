@@ -845,8 +845,16 @@ SSID BBS a tlačítko *Nastavení BBS*, které otevře karty na obrazovce BBS SE
 
 Import vlastních map pro provoz bez internetu (*Importovat mapu…*): rastrové **MBTiles, PMTiles, SQLiteDB** (OsmAnd,
 Locus), ZIP s dlaždicemi z/x/y nebo ZIP/7z s takovými soubory (7z na počítači se 7-Zipem) a mapy **APRSdos** (*.MAP).
-Vektorové mapy podporované nejsou. Vybírají se tlačítkem zdroje mapy; kde importovaná mapa dlaždice nemá, ukáže se
-základní mapa.
+Jiné vektorové mapy než ty níž podporované nejsou. Vybírají se tlačítkem zdroje mapy; kde importovaná mapa dlaždice
+nemá, ukáže se základní mapa.
+
+**Mapy ulic z Navitu** (*.bin, data OpenStreetMap): jeden soubor pokryje kraj nebo celou zemi s ulicemi, jejich názvy,
+vodou a lesy a dlaždice kreslí aplikace sama, od zoomu 6. Jak takovou mapu z dat OpenStreetMap vyrobit, říká
+[dokumentace Navitu](https://navit.readthedocs.io/en/trunk/user/configuration/maps/osm.html). Na pomalém zařízení se
+nová část mapy objeví za sekundu nebo dvě, na Raspberry Pi 4 až za čtyři, členité pobřeží později; rádio mezitím běží dál. Mapa jednoho kraje nebo
+malé země je rychlejší než mapa půlky kontinentu. Názvy v jiném písmu než latince, řečtině nebo
+cyrilici se mohou vynechat. S volbou *Nejpodrobnější mapa nahoře* leží taková mapa pod obrázkovými mapami, takže
+turistická mapa nějakého místa je tam pořád vidět.
 
 Seznam ukazuje každou mapu a její zoomy. **Oko** říká, jestli se mapa používá: přeškrtnutá zůstává nahraná, ale nic
 z ní se nekreslí. Mezi několika zobrazenými se vybírá tak, jak je popsáno níž; když jsou skryté všechny, ukáže se

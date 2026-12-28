@@ -239,7 +239,8 @@ Everything in the [CHANGELOG](CHANGELOG.md).
   wherever you get it – raster tile maps in **MBTiles, PMTiles, SQLiteDB** (OsmAnd, Locus), a **ZIP** of z/x/y
   tiles, or a ZIP/7z with such files inside (7z on a computer with 7-Zip). Several maps at once; the map
   button chooses between *online*, *imported* and *basic offline*. Vector maps (Mapsforge, vector MBTiles)
-  are not supported. **APRSdos maps** (the *.MAP files of the 1990s APRS for DOS, or a ZIP of them) are drawn
+  are not supported, with one exception: **street maps from Navit** (*.bin, OpenStreetMap data; one file for a state
+  or a country), which the app draws itself, street names included. **APRSdos maps** (the *.MAP files of the 1990s APRS for DOS, or a ZIP of them) are drawn
   as lines and labels in APRSdos colours, with an *APRSdos look* on black if you like. Each imported map can be
   hidden and shown, given a name of your own, and dragged to its place in the list.
 - **Messages** as conversations: each with a **coloured circle and a letter** (the suffix's first, OK1ABC → A)
@@ -765,6 +766,9 @@ Linux, Windows and Android are used every day; macOS, iPhone and iPad too (Willi
   through flet-map, map data © OpenStreetMap contributors.
 - Offline map from [Natural Earth](https://www.naturalearthdata.com/) (public domain) and
   [GeoNames](https://www.geonames.org/) (CC BY 4.0).
+- Names on the street maps drawn from [Navit](https://www.navit-project.org/)'s map files in
+  [DejaVu Sans](https://dejavu-fonts.github.io/) ([its licence](src/aprs_kiss_core/fonts/DejaVu-LICENSE.txt)). The files
+  are read from their documented format; no code of Navit's is used.
 - APRS parsing by [aprslib](https://github.com/rossengeorgiev/aprs-python).
 - Which device a station sends with, from the [APRS device identification database](https://github.com/aprsorg/aprs-deviceid)
   (OH7LZB and volunteers, CC BY-SA 2.0).

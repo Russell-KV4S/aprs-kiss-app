@@ -11,6 +11,10 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
   until the next change. Now the others stay open, and one that fails for a moment is tried again.
 - A map removed while its tiles were being read could close the app.
 - *Settings › Offline maps* says why a map cannot be used, such as *the file was not found*; the log says it too.
+- **Street maps without internet, from one file** (*Settings › Offline maps*): map files of
+  [Navit](https://www.navit-project.org/) (*.bin, OpenStreetMap data) can be imported like the other offline maps. One
+  file covers a state or a country; the app draws it itself, with street names, from the whole state down to single
+  streets. With *The most detailed map on top* your picture maps stay above it.
 
 ## 2.16.1 beta – 2026-12-27
 

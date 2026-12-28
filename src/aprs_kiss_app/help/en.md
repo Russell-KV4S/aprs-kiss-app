@@ -863,8 +863,17 @@ The BBS's SSID and the button *BBS settings*, which opens the tabs on the BBS SE
 
 Import your own maps for use without the internet (*Import map…*): raster **MBTiles, PMTiles, SQLiteDB** (OsmAnd,
 Locus), a ZIP of z/x/y tiles or a ZIP/7z of such files (7z on a computer with 7-Zip), and **APRSdos** maps (*.MAP).
-Vector maps are not supported. They are chosen with the map button; where an imported map has no tiles the basic map
-shows.
+Other vector maps than the ones below are not supported. They are chosen with the map button; where an imported map has
+no tiles the basic map shows.
+
+**Street maps from Navit** (*.bin, OpenStreetMap data): one file covers a state or a whole country with its streets,
+their names, water and woods, and the app draws the tiles itself, from zoom 6. Navit's documentation says
+[how to make one](https://navit.readthedocs.io/en/trunk/user/configuration/maps/osm.html) from OpenStreetMap data. On a
+slow device a new part of the map takes a second or two to appear, on a Raspberry Pi 4 up to four, dense coasts
+longer; the radio goes on meanwhile.
+A map of one state or a small country is quicker than one of half a continent. Names that need other letters than
+Latin, Greek or Cyrillic ones may be left out. With *The most detailed map on top* such a map lies under
+your picture maps, so a topographic map of a place still shows there.
 
 The list shows each map with its zooms. **The eye** says whether a map is used: a crossed-out one stays imported, but
 nothing of it is drawn. With several shown, the choice between them works as below; with all of them hidden, the basic

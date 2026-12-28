@@ -832,7 +832,7 @@ TEXTS = {
     'map_src_hidden': "インポートした地図（すべて非表示）",
     'map_src_manage': "地図を管理…",
     'maps_section': "オフライン地図",
-    'maps_hint': "インターネットなしで使うためのより良い地図（地形図など）を、入手元からインポートします。ラスタータイル地図：MBTiles、PMTiles、SQLiteDB（OsmAnd、Locus）、z/x/y タイルの ZIP、またはそれらを含む ZIP/7z（7z は 7-Zip のあるコンピューターで）。ベクター地図（Mapsforge、ベクター MBTiles）には対応していません。地図ボタンで地図を選びます。インポートした地図にタイルがない場所では基本地図が表示されます。",
+    'maps_hint': "インターネットなしで使うためのより良い地図（地形図など）を、入手元からインポートします。ラスタータイル地図：MBTiles、PMTiles、SQLiteDB（OsmAnd、Locus）、z/x/y タイルの ZIP、またはそれらを含む ZIP/7z（7z は 7-Zip のあるコンピューターで）。ベクター地図（Mapsforge、ベクター MBTiles）には対応していません。例外は Navit の道路地図（.bin）で、アプリが自分で描画します。地図ボタンで地図を選びます。インポートした地図にタイルがない場所では基本地図が表示されます。",
     'maps_import': "地図をインポート…",
     'maps_importing': "インポート中…",
     'maps_none': "インポートした地図はありません。",

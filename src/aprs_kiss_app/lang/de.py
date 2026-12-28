@@ -139,7 +139,7 @@ TEXTS = {
     "map_src_hidden": "Importierte Karte (alle ausgeblendet)",
     "map_src_manage": "Karten verwalten…",
     "maps_section": "Offline-Karten",
-    "maps_hint": "Importieren Sie eine bessere Karte für den Betrieb ohne Internet, z. B. eine topografische, woher auch immer. Raster-Kachelkarten: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), ein ZIP mit z/x/y-Kacheln oder ein ZIP/7z mit solchen Dateien (7z am Computer mit 7-Zip). Vektorkarten (Mapsforge, Vektor-MBTiles) gehen nicht. Die Karte wählen Sie mit dem Kartenknopf; wo die importierte Karte keine Kacheln hat, erscheint die einfache.",
+    "maps_hint": "Importieren Sie eine bessere Karte für den Betrieb ohne Internet, z. B. eine topografische, woher auch immer. Raster-Kachelkarten: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), ein ZIP mit z/x/y-Kacheln oder ein ZIP/7z mit solchen Dateien (7z am Computer mit 7-Zip). Vektorkarten (Mapsforge, Vektor-MBTiles) gehen nicht. Ausnahme sind die Straßenkarten von Navit (.bin): die zeichnet die App selbst. Die Karte wählen Sie mit dem Kartenknopf; wo die importierte Karte keine Kacheln hat, erscheint die einfache.",
     "maps_import": "Karte importieren…",
     "maps_importing": "Importiere…",
     "maps_none": "Keine importierte Karte.",

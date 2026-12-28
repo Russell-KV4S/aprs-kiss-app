@@ -139,7 +139,7 @@ TEXTS = {
     "map_src_hidden": "Uvezena karta (sve skrivene)",
     "map_src_manage": "Upravljaj kartama…",
     "maps_section": "Offline karte",
-    "maps_hint": "Uvezite bolju kartu za rad bez interneta, npr. topografsku, odakle god želite. Rasterske karte s pločicama: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), ZIP s pločicama z/x/y ili ZIP/7z s takvim datotekama (7z na računalu sa 7-Zipom). Vektorske karte (Mapsforge, vektorski MBTiles) nisu podržane. Kartu birate gumbom karte; gdje uvezena karta nema pločica, vidi se osnovna.",
+    "maps_hint": "Uvezite bolju kartu za rad bez interneta, npr. topografsku, odakle god želite. Rasterske karte s pločicama: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), ZIP s pločicama z/x/y ili ZIP/7z s takvim datotekama (7z na računalu sa 7-Zipom). Vektorske karte (Mapsforge, vektorski MBTiles) nisu podržane. Iznimka su karte iz Navita (.bin): njih aplikacija crta sama. Kartu birate gumbom karte; gdje uvezena karta nema pločica, vidi se osnovna.",
     "maps_import": "Uvezi kartu…",
     "maps_importing": "Uvozim…",
     "maps_none": "Nema uvezene karte.",

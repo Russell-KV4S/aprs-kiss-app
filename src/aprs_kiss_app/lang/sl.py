@@ -139,7 +139,7 @@ TEXTS = {
     "map_src_hidden": "Uvoženi zemljevid (vsi skriti)",
     "map_src_manage": "Upravljaj zemljevide…",
     "maps_section": "Zemljevidi brez povezave",
-    "maps_hint": "Uvozite boljši zemljevid za delo brez interneta, npr. topografskega, od koder koli. Rastrski zemljevidi s ploščicami: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), ZIP s ploščicami z/x/y ali ZIP/7z s takimi datotekami (7z na računalniku s 7-Zip). Vektorski zemljevidi (Mapsforge, vektorski MBTiles) niso podprti. Zemljevid izberete z gumbom zemljevida; kjer uvoženi nima ploščic, se pokaže osnovni.",
+    "maps_hint": "Uvozite boljši zemljevid za delo brez interneta, npr. topografskega, od koder koli. Rastrski zemljevidi s ploščicami: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), ZIP s ploščicami z/x/y ali ZIP/7z s takimi datotekami (7z na računalniku s 7-Zip). Vektorski zemljevidi (Mapsforge, vektorski MBTiles) niso podprti. Izjema so zemljevidi iz Navita (.bin): te aplikacija nariše sama. Zemljevid izberete z gumbom zemljevida; kjer uvoženi nima ploščic, se pokaže osnovni.",
     "maps_import": "Uvozi zemljevid…",
     "maps_importing": "Uvažam…",
     "maps_none": "Ni uvoženega zemljevida.",

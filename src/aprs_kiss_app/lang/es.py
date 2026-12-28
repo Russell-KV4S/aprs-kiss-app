@@ -139,7 +139,7 @@ TEXTS = {
     "map_src_hidden": "Mapa importado (todos ocultos)",
     "map_src_manage": "Gestionar mapas…",
     "maps_section": "Mapas sin conexión",
-    "maps_hint": "Importe un mapa mejor para usar sin internet, por ejemplo topográfico, de donde quiera. Mapas de teselas ráster: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), un ZIP de teselas z/x/y o un ZIP/7z con esos archivos (7z en un ordenador con 7-Zip). Los mapas vectoriales (Mapsforge, MBTiles vectoriales) no son compatibles. Elija el mapa con el botón de mapa; donde el mapa importado no tiene teselas se ve el básico.",
+    "maps_hint": "Importe un mapa mejor para usar sin internet, por ejemplo topográfico, de donde quiera. Mapas de teselas ráster: MBTiles, PMTiles, SQLiteDB (OsmAnd, Locus), un ZIP de teselas z/x/y o un ZIP/7z con esos archivos (7z en un ordenador con 7-Zip). Los mapas vectoriales (Mapsforge, MBTiles vectoriales) no son compatibles. La excepción son los mapas de calles de Navit (.bin): la aplicación los dibuja ella misma. Elija el mapa con el botón de mapa; donde el mapa importado no tiene teselas se ve el básico.",
     "maps_import": "Importar mapa…",
     "maps_importing": "Importando…",
     "maps_none": "No hay mapa importado.",
