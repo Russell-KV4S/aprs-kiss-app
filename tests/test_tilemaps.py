@@ -1,12 +1,15 @@
 import contextlib
+import errno
 import importlib.util
 import socket
 import sqlite3
 import tempfile
+import threading
 import unittest
 import urllib.request
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 from aprs_kiss_core import tilemaps
 from aprs_kiss_core.tilemaps import MapError, import_file, open_source, remove_map, zxy_to_tileid
@@ -261,6 +264,98 @@ class ServerTest(unittest.TestCase):
                     urllib.request.urlopen(url.format(s=server.ports[0], z=99, x=0, y=0))
             finally:
                 server.close()
+
+    def test_maps_that_stay_in_the_list_stay_open(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = [str(Path(tmp) / f"{name}.mbtiles") for name in "abc"]
+            for path in paths:
+                make_mbtiles(Path(path))
+            server = tilemaps.TileServer()
+            try:
+                [a, b, c], _failed = server.set_maps(paths)
+                with mock.patch.object(tilemaps, "open_source", side_effect=MapError("read", "not now")):
+                    # one removed, the others the other way round: nothing is opened, so nothing can fail
+                    self.assertEqual(server.set_maps([paths[2], paths[0]]), ([c, a], []))
+                self.assertEqual(list(server.sources.values()), [c[1], a[1]])
+                with self.assertRaises(sqlite3.ProgrammingError):  # the removed one is closed
+                    b[1].tile(8, 137, 87)
+                with urllib.request.urlopen(a[0].format(s=server.ports[0], z=8, x=137, y=87)) as r:
+                    self.assertEqual(r.read(), PNG)
+                [c2, a2, b2], _failed = server.set_maps([paths[2], paths[0], paths[1]])
+                self.assertEqual([c2, a2], [c, a])
+                self.assertEqual(b2[1].tile(8, 137, 87), PNG)
+            finally:
+                server.close()
+
+    def test_a_changed_or_deleted_file_is_not_kept(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "a.zip"
+            for data in (PNG, PNG + b"newer"):
+                with zipfile.ZipFile(path, "w") as z:
+                    z.writestr("8/137/87.png", data)
+                if data == PNG:
+                    server = tilemaps.TileServer()
+                    self.addCleanup(server.close)
+                    [(url, _src)], _failed = server.set_maps([str(path)])
+            [(url2, src)], _failed = server.set_maps([str(path)])
+            self.assertNotEqual(url2, url)
+            self.assertEqual(src.tile(8, 137, 87), PNG + b"newer")
+            server.set_maps([])
+            path.unlink()
+            opened, [(_path, err)] = server.set_maps([str(path)])
+            self.assertEqual((opened, err.code, err.temporary), ([], "missing", False))
+
+    def test_a_map_that_fails_for_a_moment_is_tried_again(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "a.mbtiles")
+            make_mbtiles(Path(path))
+            reasons = [OSError(errno.EMFILE, "Too many open files"),
+                       sqlite3.OperationalError("unable to open database file")]
+            real, tries = tilemaps._sqlite_ro, []
+
+            def busy(p):
+                tries.append(p)
+                if len(tries) <= len(reasons):
+                    raise reasons[len(tries) - 1]
+                return real(p)
+
+            server = tilemaps.TileServer()
+            try:
+                with (mock.patch.object(tilemaps, "_sqlite_ro", busy),
+                      mock.patch.object(tilemaps.time, "sleep") as sleep):
+                    [(_url, src)], failed = server.set_maps([path])
+                    self.assertEqual((src.tile(8, 137, 87), failed), (PNG, []))
+                    self.assertEqual(sleep.call_count, 2)
+                    sleep.reset_mock()  # a file that is no map: no waiting
+                    (Path(tmp) / "bad.mbtiles").write_bytes(b"nothing of the kind")
+                    self.assertEqual(len(server.set_maps([path, str(Path(tmp) / "bad.mbtiles")])[1]), 1)
+                    sleep.assert_not_called()
+            finally:
+                server.close()
+
+    def test_closing_waits_for_the_tile_being_read(self):
+        # an SQLite file closed while another thread reads from it crashes Python
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            make_mbtiles(tmp / "a.mbtiles")
+            make_pmtiles(tmp / "b.pmtiles", {(0, 0, 0): PNG})
+            with zipfile.ZipFile(tmp / "c.zip", "w") as z:
+                z.writestr("0/0/0.png", PNG)
+            db = sqlite3.connect(tmp / "d.sqlitedb")
+            db.execute("CREATE TABLE tiles (x int, y int, z int, s int, image blob)")
+            db.execute("INSERT INTO tiles VALUES (0, 0, 17, 0, ?)", (PNG,))
+            db.commit()
+            db.close()
+            for name in ("a.mbtiles", "b.pmtiles", "c.zip", "d.sqlitedb"):
+                with self.subTest(name):
+                    source = open_source(tmp / name)
+                    closing = threading.Thread(target=source.close)
+                    with source._lock:  # as tile() holds it
+                        closing.start()
+                        closing.join(0.1)
+                        self.assertTrue(closing.is_alive())
+                    closing.join(5)
+                    self.assertFalse(closing.is_alive())
 
     def test_a_screenful_of_requests_waits_its_turn(self):
         # Accepting is stopped while the connections come in, so all of them have to wait, however fast this computer

@@ -850,6 +850,7 @@ TEXTS = {
     'map_err_empty': "其中没有瓦片",
     'map_err_no7z': "7z 需要这台电脑上有 7-Zip（或先解压）",
     'map_err_read': "无法读取文件",
+    'map_err_missing': "找不到文件",
     'bt_device': "蓝牙设备",
     'digi': "数字中继",
     'digi_mode': "APRS 数字中继",

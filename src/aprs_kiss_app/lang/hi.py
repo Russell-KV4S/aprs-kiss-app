@@ -850,6 +850,7 @@ TEXTS = {
     'map_err_empty': "इसमें कोई टाइल नहीं है",
     'map_err_no7z': "7z के लिए इस कंप्यूटर पर 7-Zip चाहिए (या पहले इसे अनपैक करें)",
     'map_err_read': "फ़ाइल पढ़ी नहीं जा सकती",
+    'map_err_missing': "फ़ाइल नहीं मिली",
     'bt_device': "Bluetooth डिवाइस",
     'digi': "डिजिपीटर",
     'digi_mode': "APRS डिजिपीटर",

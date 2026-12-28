@@ -158,6 +158,7 @@ TEXTS = {
     "map_err_empty": "nie ma w nim kafelków",
     "map_err_no7z": "7z wymaga 7-Zip na tym komputerze (lub rozpakuj go najpierw)",
     "map_err_read": "nie można odczytać pliku",
+    "map_err_missing": "nie znaleziono pliku",
     "bt_device": "Urządzenie Bluetooth",
     "digi": "Digipeater", "digi_mode": "Digipeater APRS", "digi_off": "Wyłączony", "digi_fillin": "Fill-in (WIDE1-1) – stacja domowa", "digi_wide": "Pełny (WIDEn-N) – digipeater na wzniesieniu", "digi_hops": "Najwyżej skoków (WIDEn-N)", "digi_aliases": "Powtarzaj też dla (aliasy, np. RELAY)", "digi_hint": "Powtarza pakiety APRS stacji w okolicy, tylko gdy Nadawanie jest włączone. Fill-in pomaga ręczniakom i samochodom dotrzeć do najbliższego dużego digipeatera i jest właściwy dla stacji domowej. Pełny digipeater tylko w porozumieniu z lokalną siecią APRS. Powtarzane są też ramki adresowane do Twojego znaku; ten sam pakiet tylko raz na 30 sekund.",
     "conn_bt": "TNC przez Bluetooth (sparowane)", "bt_none": "Brak sparowanego urządzenia Bluetooth: sparuj TNC w ustawieniach Bluetooth Androida, potem dotknij odśwież.",

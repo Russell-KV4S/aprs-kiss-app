@@ -217,10 +217,7 @@ class App:
             kept = maplist.MapList.load(config.map_list)
             kept.follow(config.map_paths)
             config.map_list = kept.dump()
-            failed = await asyncio.to_thread(offline_map.set_custom_maps, config.map_paths, config.map_auto_order,
-                                             kept.hidden)
-            for path, err in failed:
-                _LOGGER.warning("Offline map %s cannot be used: %s", path, err)
+            await asyncio.to_thread(offline_map.set_custom_maps, config.map_paths, config.map_auto_order, kept.hidden)
         self.sounds = Sounds(self)
         self._remove_listener = self.engine.add_listener(self._on_event)
         if not shared.engine():
@@ -1896,7 +1893,8 @@ class App:
             await asyncio.sleep(self.INTERNET_RETRY if 0 < fails < self.INTERNET_FAILS else self.INTERNET_EVERY)
 
     async def set_map_files(self, paths: list[str]) -> list:
-        """The imported offline maps changed (settings): reopen them and redraw the maps."""
+        """The imported offline maps changed (settings): open the new ones, close the removed ones and redraw
+        the maps."""
         self.engine.config.map_files = "\n".join(paths)
         kept = maplist.MapList.load(self.engine.config.map_list)
         kept.keep(paths)  # a removed map: its name and place in the list forgotten too

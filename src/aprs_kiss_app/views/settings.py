@@ -1930,7 +1930,9 @@ class SettingsView(View):
         shown = path not in kept.hidden
         own = source.title() if source else Path(path).name
         name = kept.names.get(path) or own
-        about = source.details() if source else t("maps_broken")
+        err = offline_map.failed_maps().get(str(Path(path)))
+        about = (source.details() if source
+                 else t("map_err_" + err.code) if err and err.code != "read" else t("maps_broken"))
         if name != own:
             about += f" · {own}"
         eye = nav_ui._eye(self.app, lambda _e: self._show_map(path, not shown))

@@ -157,6 +157,7 @@ TEXTS = {
     "map_err_empty": "den innehåller inga plattor",
     "map_err_no7z": "7z kräver 7-Zip på datorn (eller packa upp den först)",
     "map_err_read": "filen kan inte läsas",
+    "map_err_missing": "filen hittades inte",
     "bt_device": "Bluetooth-enhet",
     "digi": "Digipeater", "digi_mode": "APRS-digipeater", "digi_off": "Av", "digi_fillin": "Fill-in (WIDE1-1) – hemmastation", "digi_wide": "Full (WIDEn-N) – digipeater på en hög plats", "digi_hops": "Högst hopp (WIDEn-N)", "digi_aliases": "Repetera även för (alias, t.ex. RELAY)", "digi_hint": "Repeterar APRS-paket från stationer omkring dig, bara när Sändning är på. Fill-in hjälper handapparater och bilar att nå närmaste stora digipeater och passar en hemmastation. En full digipeater bara efter överenskommelse med det lokala APRS-nätet. Ramar adresserade till din anropssignal repeteras också; samma paket bara en gång per 30 sekunder.",
     "conn_bt": "TNC via Bluetooth (parkopplad)", "bt_none": "Ingen parkopplad Bluetooth-enhet: parkoppla TNC:n i Androids Bluetooth-inställningar och tryck sedan på uppdatera.",

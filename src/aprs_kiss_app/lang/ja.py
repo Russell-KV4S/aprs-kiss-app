@@ -850,6 +850,7 @@ TEXTS = {
     'map_err_empty': "タイルが含まれていません",
     'map_err_no7z': "7z にはこのコンピューターに 7-Zip が必要です（または先に展開してください）",
     'map_err_read': "ファイルを読み込めません",
+    'map_err_missing': "ファイルが見つかりません",
     'bt_device': "Bluetooth デバイス",
     'digi': "デジピーター",
     'digi_mode': "APRS デジピーター",

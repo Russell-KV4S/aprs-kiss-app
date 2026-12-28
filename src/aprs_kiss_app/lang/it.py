@@ -158,6 +158,7 @@ TEXTS = {
     "map_err_empty": "non contiene tasselli",
     "map_err_no7z": "7z richiede 7-Zip su questo computer (o estrailo prima)",
     "map_err_read": "il file non si può leggere",
+    "map_err_missing": "file non trovato",
     "bt_device": "Dispositivo Bluetooth",
     "digi": "Digipeater", "digi_mode": "Digipeater APRS", "digi_off": "Spento", "digi_fillin": "Fill-in (WIDE1-1) – stazione fissa", "digi_wide": "Completo (WIDEn-N) – digipeater in quota", "digi_hops": "Salti al massimo (WIDEn-N)", "digi_aliases": "Ripeti anche per (alias, es. RELAY)", "digi_hint": "Ripete i pacchetti APRS delle stazioni vicine, solo con Trasmissione attiva. Il fill-in aiuta portatili e auto a raggiungere il grande digipeater più vicino ed è la scelta giusta per una stazione fissa. Un digipeater completo solo d'accordo con la rete APRS locale. Si ripetono anche le trame indirizzate al tuo nominativo; lo stesso pacchetto una sola volta in 30 secondi.",
     "conn_bt": "TNC via Bluetooth (associato)", "bt_none": "Nessun dispositivo Bluetooth associato: associa il TNC nelle impostazioni Bluetooth di Android, poi tocca aggiorna.",

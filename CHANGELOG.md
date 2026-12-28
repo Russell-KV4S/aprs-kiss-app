@@ -4,6 +4,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Imported offline maps: changing the list no longer touches the other maps.** Adding, removing or moving one closed
+  and opened them all again; one that failed just then (too many open files while the map loads) said *cannot be opened*
+  until the next change. Now the others stay open, and one that fails for a moment is tried again.
+- A map removed while its tiles were being read could close the app.
+- *Settings › Offline maps* says why a map cannot be used, such as *the file was not found*; the log says it too.
+
 ## 2.16.1 beta – 2026-12-27
 
 Ready for Google Play, and from William McKeehan fixes for iPhone and iPad, weather alerts on the map and a clearer
