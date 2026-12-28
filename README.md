@@ -29,7 +29,7 @@ Verified also with the **VGC VR-N76** and **AnyTone UV890** handhelds.
 > radio's built-in KISS TNC – no cable, no extra TNC. **The app tunes the radio** – type a
 > frequency in *Settings › TNC connection* and tap *Tune* (firmware 0.7.11 or newer).
 
-**Status: version 2.16, actively developed.** Stable versions (1.0 … 1.19, 2.0 … 2.16) now and then; between them
+**Status: version 2.17, actively developed.** Stable versions (1.0 … 1.19, 2.0 … 2.17) now and then; between them
 **beta versions** for testers – tick *Also offer beta versions* in Settings (see [CHANGELOG](CHANGELOG.md)).
 Ready for **Linux**, **Windows** and **Android**; **macOS**, **iPhone** and **iPad** are used every day too, by
 [William McKeehan](https://github.com/mckeehan) (see [Platforms](#platforms)) – reports on our ready-made macOS and iOS builds are still welcome.
@@ -39,6 +39,27 @@ Ready for **Linux**, **Windows** and **Android**; **macOS**, **iPhone** and **iP
 Android **tracker** in a car with a Quansheng on a USB cable, and on its own over the internet (APRS-IS).
 **New testers and feedback are very welcome** – any radio, any TNC, any platform: write an
 [issue](https://github.com/michalsiman/aprs-kiss-app/issues).
+
+## New in 2.17
+
+<table><tr>
+<td width="50%" align="center"><a href="assets/phone-sending.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-sending-light.png"><img src="assets/phone-sending.png" alt="Sending my position" width="260"></picture></a><br><b>Sending my position</b></td>
+<td width="50%" align="center"><a href="assets/chat.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/chat-light.png"><img src="assets/chat.png" alt="Packet chat over digipeaters"></picture></a><br><b>Packet chat over digipeaters</b></td>
+</tr></table>
+
+- **📍 Sending your position is seen at once**: a window opens the moment you tap the button and stays until the packet
+  is on the air, then says how it went – or why it did not.
+- **🛣️ Street maps without internet from one file** – a state or a country in a map file of Navit (OpenStreetMap data),
+  drawn by the app itself with street names.
+- **💬 Packet chat over digipeaters**: *VIA* takes a path of up to 8 of them, with named presets; *RX* chooses what is
+  shown. MesNet can go over the same path.
+- **🔔 A notification for each message** on phones, grouped by conversation, now also on an iPhone and iPad.
+- **🚫 Block a station**: its messages, chat and files are no longer shown; its position stays on the map and an
+  EMERGENCY is always announced.
+- **📻 SOFT TNC on the Baofeng UV-5R Mini**: faster transmitting, and the TNC lamp is orange while a connected serial
+  link may be no TNC.
+- **🚗 "You seem to be driving" no longer comes up at home**, and a station profile sets its position with the tracker
+  off and on apart.
 
 ## New in 2.16
 

@@ -17,7 +17,7 @@ Aplikace zatím **není** v Google Play. Tady je všechno, co je k tomu potřeba
 
 1. **Veřejný e-mail** je vyplněný (`CONTACT` v `src/aprs_kiss_app/distribution.py` a zásady soukromí). Stejný zadat
    i v Play Console; chodí na něj nahlášení stanic.
-2. **Vydat verzi**, která tyto změny obsahuje (2.16.0 je ještě nemá).
+2. **Vydat verzi**, která tyto změny obsahuje: 2.17.0 nebo novější (2.16.0 je ještě nemá).
 3. **Zásady soukromí** musí být na webu v novém znění (zveřejní se s vydáním).
 
 ## Účet a aplikace (Play Console, dělá majitel účtu)

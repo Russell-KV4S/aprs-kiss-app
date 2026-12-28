@@ -29,7 +29,7 @@ Ověřená funkčnost i s ručkami **VGC VR-N76** a **AnyTone UV890**.
 > s vestavěným KISS TNC rádia – bez kabelu a bez dalšího TNC. **Aplikace rádio i naladí** –
 > stačí zadat frekvenci v *Nastavení › Připojení k TNC* a klepnout na *Naladit* (firmware 0.7.11 a novější).
 
-**Stav: verze 2.16, aktivní vývoj.** Ostré verze (1.0 … 1.19, 2.0 … 2.16) jednou za čas, mezi nimi **beta verze** pro
+**Stav: verze 2.17, aktivní vývoj.** Ostré verze (1.0 … 1.19, 2.0 … 2.17) jednou za čas, mezi nimi **beta verze** pro
 testery – zaškrtněte v Nastavení *Nabízet i beta verze* (viz [CHANGELOG](CHANGELOG.md), anglicky).
 Připravená pro **Linux**, **Windows** a **Android**; na **macOS**, **iPhonu** a **iPadu** ji každý den používá
 [William McKeehan](https://github.com/mckeehan) (viz [Platformy](#platformy)) – zprávy o našich hotových sestaveních pro macOS a iOS jsou pořád vítané.
@@ -38,6 +38,25 @@ Připravená pro **Linux**, **Windows** a **Android**; na **macOS**, **iPhonu** 
 a **AnyTone 890** přes Bluetooth; **Direwolf** přes TCP/IP z jiného počítače; **tracker** na Androidu v autě
 s Quanshengem na USB kabelu i samostatně přes internet (APRS-IS). **Budu moc rád za nové testery a zpětnou
 vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.com/michalsiman/aprs-kiss-app/issues).
+
+## Novinky ve 2.17
+
+<table><tr>
+<td width="50%" align="center"><a href="assets/cs/phone-sending.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-sending-light.png"><img src="assets/cs/phone-sending.png" alt="Odeslání polohy" width="260"></picture></a><br><b>Odeslání polohy</b></td>
+<td width="50%" align="center"><a href="assets/cs/chat.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/chat-light.png"><img src="assets/cs/chat.png" alt="Packet chat přes digipeatery"></picture></a><br><b>Packet chat přes digipeatery</b></td>
+</tr></table>
+
+- **📍 Odeslání polohy je hned vidět**: okno se otevře v okamžiku klepnutí na tlačítko a zůstane, dokud paket neodejde.
+  Pak řekne, jak to dopadlo, nebo proč se to nepovedlo.
+- **🛣️ Mapy ulic bez internetu z jednoho souboru** – kraj nebo celá země v mapovém souboru Navitu (data OpenStreetMap),
+  aplikace je kreslí sama i s názvy ulic.
+- **💬 Packet chat přes digipeatery**: *VIA* bere cestu až přes 8 z nich, s pojmenovanými předvolbami; *RX* volí, co se
+  ukazuje. Stejnou cestou může jít i MesNet.
+- **🔔 Oznámení ke každé zprávě** na telefonu, seskupená podle konverzace, nově i na iPhonu a iPadu.
+- **🚫 Blokování stanice**: její zprávy, chat a soubory se už neukazují; poloha na mapě zůstává a NOUZE se ohlásí vždy.
+- **📻 SOFT TNC na Baofengu UV-5R Mini**: rychlejší vysílání, a kontrolka TNC je oranžová, dokud připojená sériová linka
+  možná není TNC.
+- **🚗 „Vypadá to, že jedete“ už nevyskakuje doma** a profil stanice má zvlášť polohu s vypnutým a zapnutým trackerem.
 
 ## Novinky ve 2.16
 

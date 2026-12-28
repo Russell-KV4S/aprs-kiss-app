@@ -795,6 +795,11 @@ async def phone(lang, theme, only):
                 await b.click(24, 32, 2)  # More is still open after APRS OTA: Bulletins right under it
                 await b.click(100, DRAWER["bulletins"], 3)
                 await b.shot(out("phone-bulletins", lang, theme))
+    if want("phone-sending"):  # the window while the position goes out: there right after the tap
+        async with Run(lang, theme, phone=True, tx_on_start=True) as b:
+            await b.wait(4)
+            await b.click(350, 24, 0.4)
+            await b.shot(out("phone-sending", lang, theme))
     if want("phone-settings"):  # a run of its own: the menu as it opens, More closed
         async with Run(lang, theme, phone=True) as b:
             await b.click(24, 32, 2)  # the first click of a run is lost …

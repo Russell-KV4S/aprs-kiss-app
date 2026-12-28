@@ -4,7 +4,9 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
-## Unreleased
+## 2.17.0 – 2026-12-28
+
+Stable version with the betas 2.16.1 – 2.16.3 below, and:
 
 - **Sending my position is seen at once.** A tap on the position button opens a window in the middle of the screen,
   *Transmitting my position…*, before anything else is done. It stays until the packet has been handed to the TNC and is
