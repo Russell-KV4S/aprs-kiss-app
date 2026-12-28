@@ -4,13 +4,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
-## Unreleased
+## 2.17.3 beta – 2026-12-29
 
-- **Mac: no more freezes while the window is hidden** (William McKeehan). The app went on drawing a window nobody could
+- **Mac: no more freezes while the window is hidden** (#140, William McKeehan). The app went on drawing a window nobody could
   see, and macOS slows down an app it does not show: digipeating, acknowledgements and messages could wait 10 seconds
   and more. Minimized, hidden or fully covered it no longer draws, and it asks macOS not to slow it down. The radio,
   sounds, notifications and navigation go on; a window partly covered or on a second screen is drawn as before.
-- **Positions no longer lost when the APRS-IS connection dies unnoticed** (William McKeehan), as when a phone goes from
+- **Positions no longer lost when the APRS-IS connection dies unnoticed** (#141, William McKeehan), as when a phone goes from
   Wi-Fi to mobile data. The app took up to four minutes to notice, and what it sent meanwhile was lost although the log
   said *Position sent*. Now it connects anew after a minute without a word from the server, and sends the last position
   once more if nothing shows that it got through – the newest one, if there is a newer by then.

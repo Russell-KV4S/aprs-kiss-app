@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.17.3" date="2026-12-29" type="development">
+      <description>
+        <p>Positions are no longer lost when the APRS-IS connection dies unnoticed; on a Mac the radio goes on at full speed while the window is hidden.</p>
+      </description>
+    </release>
     <release version="2.17.2" date="2026-12-28" type="development">
       <description>
         <p>Phones and tablets: two fingers held still on the map measure the distance and the direction between them.</p>
