@@ -80,6 +80,8 @@ MAX_AIRCRAFT_PHONE = 60
 CAMERA_WATCH_SECONDS = 1.0  # while the map is on screen, how often it is asked where it looks
 CAMERA_SECONDS = 2.0  # while the map is shown, where it is looking is asked for no more often than this
 TRAIL_COLOR = "#E53935"  # our own trail red, like aprs.fi; the stations each their own colour (trails.py)
+TWO_FINGERS_SECONDS = 0.7  # two fingers held still on a phone's map that long: the distance between them
+FINGER_LOST_SECONDS = 10.0  # a finger down longer than this was lifted without the map telling
 MEASURE_COLOR = "#6A1B9A"  # the measured line: a colour no station label uses
 GRID_LINE = "#80D32F2F"  # the locator grid: faint red lines (ARGB)…
 FLASH_PX = 64  # "Show on map": a red ring this wide…
@@ -215,6 +217,11 @@ class MapView(View):
         self._tak_key: tuple | None = None
         self._flash_run = 0  # a position from a message or the chat, shown on request
         self._measure: list[tuple[float, float]] = []
+        self._fingers: dict[Any, tuple[float, tuple[float, float]]] = {}  # on the map now: since when, where
+        self._touches = 0  # grows with each finger put down or lifted
+        self._two_fingers_at = -FINGER_LOST_SECONDS  # when two fingers last measured
+        self._ends: dict[Any, int] = {}  # the fingers still down on the ends of the measured line
+        self._ends_zoom = 0.0
         # imported routes (GPX, KML) and their points, and the line to where the navigation goes: under the stations
         self.routes_layer = fm.PolylineLayer(polylines=[])
         self.route_points = fm.MarkerLayer(markers=[], rotate=True)
@@ -264,7 +271,9 @@ class MapView(View):
             on_long_press=self._menu,
             # Not on_position_change: that sends an event for every frame of a pan or zoom, which on a
             # phone floods the app. Where the map looks is asked for after a gesture and now and then.
-            on_pointer_up=self._gesture_end,
+            on_pointer_up=self._finger_up,
+            on_pointer_down=self._finger_down if self.app.mobile else None,  # two fingers held: a distance
+            on_pointer_cancel=self._finger_up if self.app.mobile else None,
             on_tap=self._tap,
         )
         if self.base.retro:
@@ -1159,6 +1168,83 @@ class MapView(View):
     def _gesture_end(self, _e=None) -> None:
         self.app.page.run_task(self._ask_camera, 0.4)  # soon, and the watch below catches the end of a fling
 
+    # ─── two fingers held on the map (a phone): the distance between them ─────
+
+    def _finger_up(self, e=None) -> None:
+        key = getattr(e, "device", None)
+        self._fingers.pop(key, None)
+        self._touches += 1
+        end = self._ends.pop(key, None)
+        if end is not None and len(self._measure) == 2 and getattr(e, "coordinates", None) is not None:
+            self._two_fingers_at = time.monotonic()
+            place = (e.coordinates.latitude, (e.coordinates.longitude + 180) % 360 - 180)
+            if math.hypot(*self._pixels(self._measure[end], place, self._ends_zoom)) > 15:  # slid on: where it was lifted
+                self._measure[end] = place
+                self._draw_measure()
+        self._gesture_end()
+
+    async def _finger_down(self, e) -> None:
+        """The second finger down and both still for a moment: measured. A pinch, a turn or a pan is not."""
+        now = time.monotonic()
+        self._fingers = {k: f for k, f in self._fingers.items() if now - f[0] < FINGER_LOST_SECONDS}
+        lon = (e.coordinates.longitude + 180) % 360 - 180
+        # the place stays under the finger when the map is moved with it: no need to follow the finger
+        self._fingers[e.device] = (now, (e.coordinates.latitude, lon))
+        self._touches += 1
+        turn = self._touches
+        if len(self._fingers) != 2:
+            return
+        points = [place for _since, place in self._fingers.values()]
+        try:
+            before = await self.map.get_camera()
+            await asyncio.sleep(TWO_FINGERS_SECONDS)
+            if turn != self._touches:  # one lifted, or a third one down
+                return
+            after = await self.map.get_camera()
+        except Exception:  # noqa: BLE001 - the map is not on screen any more
+            return
+        if turn != self._touches or self._moved(before, after):
+            return
+        self._two_fingers_at = time.monotonic()
+        kept, self._measure = self._measure, points
+        self._ends = {key: n for n, key in enumerate(self._fingers)}
+        self._ends_zoom = after.zoom
+        self._draw_measure()
+        self.app.page.run_task(self._watch_fingers, before, turn, kept)
+        with contextlib.suppress(Exception):  # felt under the fingers, which hide the ends of the line
+            await ft.HapticFeedback().medium_impact()
+
+    async def _watch_fingers(self, before, turn: int, kept: list) -> None:
+        """A slow pinch: the map zooms only once the fingers are well apart, so it may pass for two still ones.
+        When it moves under them after all, they were not measuring: what was measured before comes back."""
+        with contextlib.suppress(Exception):  # the map is not on screen any more
+            while turn == self._touches:
+                await asyncio.sleep(0.15)
+                if self._moved(before, await self.map.get_camera()) and self._ends:
+                    self._ends = {}
+                    self._measure = kept
+                    self._draw_measure()
+                    return
+
+    @staticmethod
+    def _pixels(a: tuple[float, float], b: tuple[float, float], zoom: float) -> tuple[float, float]:
+        """How far b is from a on the screen, across and up."""
+        px = 256 * 2 ** zoom / 360  # screen points in a degree of longitude
+        return (((b[1] - a[1] + 180) % 360 - 180) * px,
+                (b[0] - a[0]) * px / max(0.01, math.cos(math.radians(b[0]))))
+
+    @classmethod
+    def _moved(cls, before, after) -> bool:
+        """More than fingers held still tremble."""
+        shift = cls._pixels((before.center.latitude, before.center.longitude),
+                            (after.center.latitude, after.center.longitude), after.zoom)
+        turned = ((after.rotation or 0) - (before.rotation or 0) + 180) % 360 - 180
+        return abs(after.zoom - before.zoom) > 0.15 or abs(turned) > 4 or math.hypot(*shift) > 20
+
+    def _two_fingers(self) -> bool:
+        """Two fingers are (or were just now) on the map: not a long press nor a tap of one."""
+        return len(self._fingers) > 1 or time.monotonic() - self._two_fingers_at < 1.0
+
     async def _watch_camera(self) -> None:
         """While the map is on screen, where it looks is asked for every second. A pinch, a fling or the
         mouse wheel then always ends with the markers, the lines and the scale redrawn for the new zoom
@@ -1277,6 +1363,8 @@ class MapView(View):
             self.update_nav()
 
     def shown(self) -> None:
+        self._fingers.clear()
+        self._ends.clear()
         self._wake_watchers()
         super().shown()
 
@@ -1881,6 +1969,8 @@ class MapView(View):
             self.trails.polylines = lines
 
     async def _menu(self, e) -> None:
+        if self._two_fingers():
+            return
         lon = (e.coordinates.longitude + 180) % 360 - 180  # the map wraps around the world
         lat, lon = round(e.coordinates.latitude, 5), round(lon, 5)
         self._picked = (lat, lon)
@@ -2247,7 +2337,7 @@ class MapView(View):
     def _tap(self, e) -> None:
         """While measuring: a tap puts (or moves) the far end there. Otherwise a tap into a warning's area says
         what it is."""
-        if getattr(e, "coordinates", None) is None:
+        if getattr(e, "coordinates", None) is None or self._two_fingers():
             return
         if not self._measure:
             route = self._route_at(e.coordinates.latitude, (e.coordinates.longitude + 180) % 360 - 180)

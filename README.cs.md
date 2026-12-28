@@ -225,7 +225,7 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
   klepnutí na značky ležící přes sebe nabídne seznam všech stanic na tom místě. **Ocásky** (vypnuté, dokud je nezvolíte
   v nabídce ocásků na mapě: posledních 15 minut až 24 hodin; i vaše vlastní z GPS),
   APRS **objekty** jako samostatná místa, nesmyslné skoky se ignorují. **Měření vzdálenosti** podržením
-  prstu na dvou bodech.
+  prstu na mapě, na telefonu i podržením dvou prstů.
 - **Okénko naposledy slyšené** (*Nastavení › Aplikace*, vypnuté, dokud si ho nezvolíte; rádiem, nebo rádiem i z
   internetu): malé okénko v levém dolním rohu mapy s poslední slyšenou stanicí nebo objektem, jak ho ukazuje rádio
   Kenwood – symbol, značka a rádio nebo program, kterým vysílá, čas, jak daleko a kterým směrem (šipka), rychlost a

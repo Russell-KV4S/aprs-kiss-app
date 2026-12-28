@@ -94,6 +94,10 @@ Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is a
 - **Long-press / right-click** anywhere: the coordinates and the locator (copy), *Measure distance from here*,
   *Distance from my position*, *Navigate here*, *Share this place*, send the place or its locator in a message or the
   chat, *Set as my position*, *Place an APRS object here*, *Move an object here*.
+- **A distance with two fingers** (a phone or tablet): put two fingers on the map and **hold them still** for a moment.
+  A line appears between them, with the distance and the direction at the bottom. Its ends stay
+  where you lift the fingers. Another tap moves the far end, the cross
+  ends it.
 - **A tag's colour** tells where the station's packets came from in the last hour: **green** by radio only, **light
   green** by radio and from the internet, **white** from the internet only; your own station's is **red** and a tracked callsign's **blue**, both with white letters (the legend
   in the Stations list). *Coloured tags* in *Settings › Appearance* switches it off.

@@ -92,6 +92,9 @@ jinak nechal běžet i po odchodu z ní.
 - **Podržení prstu / pravé tlačítko** na libovolném místě: souřadnice a lokátor (kopírovat), *Měřit vzdálenost
   odsud*, *Vzdálenost od mé polohy*, *Navigovat sem*, *Sdílet tuto polohu*, poslat polohu nebo lokátor do zprávy či
   chatu, *Nastavit jako moji polohu*, *Umístit APRS objekt sem*, *Přesunout objekt sem*.
+- **Vzdálenost dvěma prsty** (telefon a tablet): polož na mapu dva prsty a chvilku je **drž bez pohybu**. Mezi nimi se
+  objeví čára, dole vzdálenost a směr. Konce zůstanou tam, kde prsty zvedneš. Další klepnutí přesune druhý
+  konec, křížek měření ukončí.
 - **Barva štítku** říká, odkud za poslední hodinu přišly pakety stanice: **zelený** jen rádiem, **světle zelený** rádiem
   i z internetu, **bílý** jen z internetu; tvoje vlastní stanice má štítek **červený** a sledované značky **modrý**, oba s bílým písmem (legenda v seznamu Stanice). Vypíná se v *Nastavení › Vzhled* › *Barevné štítky*.
 - **Rádiové cesty** (nabídka mapy): *Stanice slyšené přímo* – zelené čáry od tebe ke stanicím, které tvoje rádio

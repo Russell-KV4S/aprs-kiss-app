@@ -227,7 +227,7 @@ Everything in the [CHANGELOG](CHANGELOG.md).
   dot hides under another station's symbol. *Spread out overlapping stations* in Settings › Appearance switches it off
   (every marker exactly on its place); a tap on markers lying over each other lists every station there. **Trails** (off until chosen in
   the map's trail menu: the last 15 minutes up to 24 hours; also your own from the GPS), APRS **objects** as places of their own, impossible jumps ignored.
-  **Measure a distance** by a long press on two points.
+  **Measure a distance**: a long press on the map, or on a phone two fingers held on it.
 - **Last heard box** (*Settings › App*, off until chosen; by radio, or by radio and the internet): a small box in the
   map's bottom left corner with the last station or object heard, as a Kenwood radio shows it – the symbol, the
   callsign and the radio or program it sends with, the time, how far and which way (an arrow), speed and course, the
