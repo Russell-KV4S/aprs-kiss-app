@@ -29,7 +29,7 @@ Verified also with the **VGC VR-N76** and **AnyTone UV890** handhelds.
 > radio's built-in KISS TNC – no cable, no extra TNC. **The app tunes the radio** – type a
 > frequency in *Settings › TNC connection* and tap *Tune* (firmware 0.7.11 or newer).
 
-**Status: version 2.17, actively developed.** Stable versions (1.0 … 1.19, 2.0 … 2.17) now and then; between them
+**Status: version 2.18, actively developed.** Stable versions (1.0 … 1.19, 2.0 … 2.18) now and then; between them
 **beta versions** for testers – tick *Also offer beta versions* in Settings (see [CHANGELOG](CHANGELOG.md)).
 Ready for **Linux**, **Windows** and **Android**; **macOS**, **iPhone** and **iPad** are used every day too, by
 [William McKeehan](https://github.com/mckeehan) (see [Platforms](#platforms)) – reports on our ready-made macOS and iOS builds are still welcome.
@@ -39,6 +39,26 @@ Ready for **Linux**, **Windows** and **Android**; **macOS**, **iPhone** and **iP
 Android **tracker** in a car with a Quansheng on a USB cable, and on its own over the internet (APRS-IS).
 **New testers and feedback are very welcome** – any radio, any TNC, any platform: write an
 [issue](https://github.com/michalsiman/aprs-kiss-app/issues).
+
+## New in 2.18
+
+<table><tr>
+<td width="50%" align="center"><a href="assets/phone-map.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/phone-map-light.png"><img src="assets/phone-map.png" alt="The map under the top bar" width="260"></picture></a><br><b>The map shows under everything on it</b></td>
+<td width="50%" align="center"><a href="assets/map-adsb.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/map-adsb-light.png"><img src="assets/map-adsb.png" alt="ADS-B aircraft"></picture></a><br><b>Aircraft, now without any key</b></td>
+</tr></table>
+
+- **✈️ Aircraft without any key**: [adsb.fi](https://adsb.fi/) is a new choice in *Settings › ADS-B aircraft* – no key, no
+  account, for personal, non-commercial use ([guide](docs/ADSB.md)).
+- **🗺️ More of the map**: it goes up under the top bar and shows faintly under the tags, the buttons and the windows about
+  a station or an aircraft.
+- **📏 A distance with two fingers** on phones and tablets: hold them still on the map for a moment.
+- **📍 A warning when the phone gives only an approximate location**, which can be kilometres off, with a button to its
+  settings – and a [guide to location and the battery on an iPhone and iPad](docs/IOS_LOCATION.md).
+- **🌐 Positions no longer lost when the internet connection dies unnoticed**, as when a phone goes from Wi-Fi to mobile
+  data.
+- **🖥️ Mac: no more freezes while the window is hidden.**
+- **🔁 Fairer to others on the air**: your object stops when another station takes it over, and the iGate counts only
+  stations heard by radio themselves as local.
 
 ## New in 2.17
 
@@ -69,8 +89,7 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 </tr></table>
 
 - **✈️ ADS-B aircraft** on the map, in *More › Aircraft* and in the Monitor – from your own receiver (readsb,
-  dump1090, PiAware), from [adsb.fi](https://adsb.fi/) without any key, or from airplanes.live / ADS-B Exchange with
-  your own key. Shown only, never transmitted, and
+  dump1090, PiAware) or from airplanes.live / ADS-B Exchange with your own key. Shown only, never transmitted, and
   off until a source is chosen in *Settings › ADS-B aircraft* ([guide](docs/ADSB.md)).
 - **🏷️ Tactical callsigns** for an event (MEDIC1, Net Control): shown in place of the callsign on the map, in the
   lists and in Messages, and shared over the air the way Xastir does it.

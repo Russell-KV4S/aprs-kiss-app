@@ -4,7 +4,9 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
-## Unreleased
+## 2.18.0 – 2026-12-29
+
+Stable version with the betas 2.17.1 – 2.17.5 below, and:
 
 - **Aircraft on the map without any key: adsb.fi.** *Settings › ADS-B aircraft › Aircraft from* has a new choice,
   [adsb.fi](https://adsb.fi/): open data from volunteers' receivers, no key and no account, for personal, non-commercial
@@ -12,6 +14,8 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 - **The map shows faintly under everything on it.** The app's top bar (the map now goes up under it), the tags, the
   toolbar, the search, the zoom buttons, the boxes for navigation, measuring, a packet's path and the last station heard
   and the windows about a station or an aircraft are all slightly see-through; their text is not.
+- **Menus with boxes: the whole line takes the tap.** A tap to the right of a short text in the map's filter closed the
+  menu and switched nothing.
 
 ## 2.17.5 beta – 2026-12-29
 

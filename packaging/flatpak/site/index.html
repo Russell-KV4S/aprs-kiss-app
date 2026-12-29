@@ -98,7 +98,7 @@
   <nav>
     <a class="brand" href="./"><img src="icon.png" width="32" height="32" alt="">APRS &amp; Packet</a>
     <span class="spacer"></span>
-    <a class="link" href="#ota">2.17</a>
+    <a class="link" href="#ota">2.18</a>
     <a class="link" href="#features" data-t="nav_features">Features</a>
     <a class="link" href="#screens" data-t="nav_screens">Screenshots</a>
     <a class="link" href="#download" data-t="nav_download">Download</a>
@@ -133,8 +133,8 @@
         <a class="btn" href="https://github.com/michalsiman/aprs-kiss-app/blob/main/CHANGELOG.md" data-t="changes">What's new</a>
       </div>
       <div class="shots-hero duo">
-        <picture class="pc"><source media="(prefers-color-scheme: light)" srcset="RAW/chat-light.png"><img src="RAW/chat.png" alt="Packet chat over digipeaters"></picture>
-        <picture class="ph"><source media="(prefers-color-scheme: light)" srcset="RAW/phone-sending-light.png"><img src="RAW/phone-sending.png" alt="Sending my position"></picture>
+        <picture class="pc"><source media="(prefers-color-scheme: light)" srcset="RAW/map-adsb-light.png"><img src="RAW/map-adsb.png" alt="ADS-B aircraft on the map"></picture>
+        <picture class="ph"><source media="(prefers-color-scheme: light)" srcset="RAW/phone-map-light.png"><img src="RAW/phone-map.png" alt="The map under the top bar"></picture>
       </div>
     </div>
   </section>
@@ -222,8 +222,8 @@ const T = {
     authors: "Authors", authors_sub: "Made by radio amateurs for radio amateurs, free and open source.", a_author: "Author",
     a_coauthor: "Co-author", a_coauthor_apple: "Co-author · macOS, iPhone and iPad", nav_authors: "Authors", coauthors_short: "co-authors",
     a_claude: "Written together with Claude Code. Thanks to everyone who tests it, reports issues and sends ideas.",
-    new_badge: "New in 2.17", ota_h: "Street maps without internet, and a position you see going out",
-    ota_p: "A whole state or country as a street map from one file, drawn by the app itself. A window that shows your position going out from the tap to the end. A notification for each message, now also on iPhone and iPad, the packet chat over digipeaters, and stations you can block.",
+    new_badge: "New in 2.18", ota_h: "Aircraft without a key, and more of the map",
+    ota_p: "Aircraft around you from adsb.fi, with no key and no account. The map goes up under the top bar and shows faintly under everything on it, two fingers measure a distance, the app warns when the phone gives only an approximate location, and positions no longer get lost when the internet connection dies unnoticed.",
     news: "New lately", news_sub: "What came in 2.x – newest first.",
   },
   cs: {
@@ -244,8 +244,8 @@ const T = {
     authors: "Autoři", authors_sub: "Od radioamatérů pro radioamatéry, zdarma a s otevřeným kódem.", a_author: "Autor",
     a_coauthor: "Spoluautor", a_coauthor_apple: "Spoluautor · macOS, iPhone a iPad", nav_authors: "Autoři", coauthors_short: "spoluautoři",
     a_claude: "Psáno společně s Claude Code. Díky všem, kdo testují, hlásí chyby a posílají nápady.",
-    new_badge: "Novinka ve 2.17", ota_h: "Mapy ulic bez internetu a poloha, u které vidíte, že odchází",
-    ota_p: "Celý kraj nebo země jako mapa ulic z jednoho souboru, kterou aplikace kreslí sama. Okno, které od klepnutí do konce ukazuje, že poloha odchází. Oznámení ke každé zprávě, nově i na iPhonu a iPadu, packet chat přes digipeatery a blokování stanic.",
+    new_badge: "Novinka ve 2.18", ota_h: "Letadla bez klíče a víc z mapy",
+    ota_p: "Letadla v okolí z adsb.fi, bez klíče a bez účtu. Mapa vede až pod horní lištu a lehce prosvítá pod vším, co na ní leží, dva prsty změří vzdálenost, aplikace upozorní, když telefon dává jen přibližnou polohu, a polohy se neztrácejí, když internetové spojení nepozorovaně umře.",
     news: "Novinky", news_sub: "Co přibylo ve 2.x – nejnovější první.",
   },
 };
@@ -306,20 +306,24 @@ const CARDS = {
 };
 
 const OTA = {
-  en: ["<b>📍 Sending your position</b> – a window at once, until the packet is on the air, then how it went or why it did not",
-       "<b>🛣️ Street maps from one file</b> – Navit's map files (OpenStreetMap data), with street names, no internet needed",
-       "<b>💬 Packet chat over digipeaters</b> – a path of up to 8, named presets, and a choice of what is shown",
-       "<b>🔔 A notification for each message</b> – grouped by conversation, on Android, iPhone and iPad",
-       "<b>🚫 And more</b> – block a station, SOFT TNC on the Baofeng UV-5R Mini, no question about driving at home"],
-  cs: ["<b>📍 Odeslání polohy</b> – okno hned po klepnutí, dokud paket neodejde, a pak jak to dopadlo nebo proč ne",
-       "<b>🛣️ Mapy ulic z jednoho souboru</b> – mapové soubory Navitu (data OpenStreetMap), s názvy ulic a bez internetu",
-       "<b>💬 Packet chat přes digipeatery</b> – cesta až přes 8, pojmenované předvolby a volba, co se ukazuje",
-       "<b>🔔 Oznámení ke každé zprávě</b> – seskupená podle konverzace, na Androidu, iPhonu i iPadu",
-       "<b>🚫 A další</b> – blokování stanice, SOFT TNC na Baofengu UV-5R Mini, žádná otázka na jízdu doma"],
+  en: ["<b>✈️ Aircraft without a key</b> – adsb.fi, open data from volunteers' receivers; shown only, never transmitted",
+       "<b>🗺️ More of the map</b> – under the top bar, the tags, the buttons and the windows about stations and aircraft",
+       "<b>📏 A distance with two fingers</b> – held still on the map for a moment, on phones and tablets",
+       "<b>📍 An approximate location</b> – the app says so and leads to the phone's settings",
+       "<b>🔁 And more</b> – no positions lost on a dead connection, no freezes of a hidden window on a Mac, objects that give way"],
+  cs: ["<b>✈️ Letadla bez klíče</b> – adsb.fi, otevřená data z přijímačů dobrovolníků; jen zobrazená, nikdy se nevysílají",
+       "<b>🗺️ Víc z mapy</b> – pod horní lištou, štítky, tlačítky i okny stanic a letadel",
+       "<b>📏 Vzdálenost dvěma prsty</b> – chvíli podržet na mapě, na telefonu a tabletu",
+       "<b>📍 Přibližná poloha</b> – aplikace na ni upozorní a dovede do nastavení telefonu",
+       "<b>🔁 A další</b> – polohy se neztrácejí na mrtvém spojení, skryté okno na Macu nezamrzá, objekty dávají přednost"],
 };
 
 const NEWS = {
   en: [
+    ["✈️","Aircraft without a key","adsb.fi: no key, no account, for personal, non-commercial use."],
+    ["🗺️","More of the map","It goes under the top bar and shows faintly under everything on it."],
+    ["📏","A distance with two fingers","Hold them still on the map, on phones and tablets."],
+    ["📍","Approximate location","A warning when the phone gives only that, with the way to change it."],
     ["🛣️","Street maps from one file","A state or a country in a Navit map file, drawn with street names, no internet needed."],
     ["💬","Packet chat over digipeaters","A path of up to 8 with named presets, and a choice of what is shown."],
     ["🔔","A notification for each message","Grouped by conversation, now also on iPhone and iPad."],
@@ -355,6 +359,10 @@ const NEWS = {
     ["🌍","20 languages","Japanese, Chinese, Hindi and Vietnamese are new."],
   ],
   cs: [
+    ["✈️","Letadla bez klíče","adsb.fi: bez klíče a bez účtu, pro osobní, nekomerční použití."],
+    ["🗺️","Víc z mapy","Vede pod horní lištu a lehce prosvítá pod vším, co na ní leží."],
+    ["📏","Vzdálenost dvěma prsty","Chvíli je podržte na mapě, na telefonu a tabletu."],
+    ["📍","Přibližná poloha","Upozornění, když telefon dává jen ji, a cesta, jak to změnit."],
     ["🛣️","Mapy ulic z jednoho souboru","Kraj nebo země v mapovém souboru Navitu, s názvy ulic a bez internetu."],
     ["💬","Packet chat přes digipeatery","Cesta až přes 8 s pojmenovanými předvolbami a volba, co se ukazuje."],
     ["🔔","Oznámení ke každé zprávě","Seskupená podle konverzace, nově i na iPhonu a iPadu."],
