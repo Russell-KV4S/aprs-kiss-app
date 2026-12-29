@@ -20,6 +20,12 @@ import flet as ft
 _LOGGER = logging.getLogger(__name__)
 
 MODES = ("auto", "light", "dark")
+# What lies over the map (tags, bars, boxes, buttons) is slightly see-through, its text and pictures are not: the map
+# shows faintly under all of it. Coloured ones with white letters a little less, to stay as readable.
+# A thin edge instead of a shadow, which would show through as grey.
+GLASS = 0.8
+GLASS_COLOR = 0.86
+GLASS_EDGE = 0.18
 _PORTAL = ["gdbus", "call", "--session", "--dest", "org.freedesktop.portal.Desktop",
            "--object-path", "/org/freedesktop/portal/desktop",
            "--method", "org.freedesktop.portal.Settings.ReadOne"]

@@ -12,7 +12,8 @@ nevyberete zdroj, je ADS-B vypnuté, a dokud letadla nepotřebuje žádná obraz
 
 1. Otevřete **Nastavení › Letadla ADS-B**.
 2. V **Letadla z** vyberte zdroj.
-3. Vyplňte adresu přijímače, nebo svůj API klíč ke službě na internetu, a stiskněte **Uložit**.
+3. Nejjednodušší je **adsb.fi**: nic se nevyplňuje. U ostatních zadejte adresu přijímače nebo svůj API klíč. Stiskněte
+   **Uložit**.
 4. Sledujte řádek pod *Letadla z*. Ukáže *připojuji…* a pak, jak to dopadlo (viz [Stav a potíže](#stav-a-potíže)).
 5. Otevřete mapu. V menu přibude i **Ostatní › Letadla**.
 
@@ -21,10 +22,12 @@ nevyberete zdroj, je ADS-B vypnuté, a dokud letadla nepotřebuje žádná obraz
 | Zdroj | Co je potřeba | Ptá se každých | Která letadla ukáže |
 |---|---|---|---|
 | **Vlastní přijímač** | program, který dekóduje ADS-B, dostupný přes HTTP | 2 s | všechna, která slyší |
+| **adsb.fi** | internet, bez klíče | 5 s | do zvolené vzdálenosti od středu mapy |
 | **airplanes.live** | internet, vlastní API klíč | 5 s | do zvolené vzdálenosti od středu mapy |
 | **ADS-B Exchange** | internet, vlastní klíč RapidAPI (placený) | 10 s | do zvolené vzdálenosti od středu mapy |
 
-Obě služby na internetu jsou pro osobní, nekomerční použití; viz jejich podmínky. ADS-B Exchange stojí asi 10 $ měsíčně
+Služby na internetu jsou pro osobní, nekomerční použití; viz jejich podmínky. [adsb.fi](https://adsb.fi/) nechce klíč
+ani účet; data pocházejí z přijímačů dobrovolníků. ADS-B Exchange stojí asi 10 $ měsíčně
 za 10 000 dotazů, což vydrží asi 28 hodin letadel na obrazovce. Klíč zůstává ve vašem zařízení a posílá se jen své službě.
 
 OpenSky Network v nabídce není: jejich podmínky chtějí pro použití API v aplikaci písemnou licenci.
@@ -108,7 +111,7 @@ ne při přesměrování jinam. Přes `http://` jde po internetu čitelně, pou�
 - **Nouze:** letadlo se squawkem **7500** (únos), **7600** (porucha rádia) nebo **7700** (nouze) je červené a nikdy
   nevybledne.
 
-Klepnutím na letadlo se ukážou podrobnosti a odkaz na web: na ADS-B Exchange, když je zdrojem, jinak na airplanes.live. V menu mapy je ukážou nebo skryjí **Letadla
+Klepnutím na letadlo se ukážou podrobnosti a odkaz na web: na adsb.fi nebo ADS-B Exchange, když jsou zdrojem, jinak na airplanes.live. V menu mapy je ukážou nebo skryjí **Letadla
 (ADS-B)** a **Ocásky letadel**.
 
 Kreslí se nejvýš 200 letadel, na telefonu 60: ta nejbližší středu mapy, a letadla v nouzi vždy.

@@ -37,9 +37,9 @@ class LastHeardBox:
         self.control = ft.Container(
             self.body, visible=False, width=WIDTH_PHONE if compact else WIDTH, height=HEIGHT,
             clip_behavior=ft.ClipBehavior.HARD_EDGE,
-            bgcolor=ft.Colors.with_opacity(0.95, ft.Colors.SURFACE), border_radius=theme.RADIUS,
+            bgcolor=ft.Colors.with_opacity(theme.GLASS, ft.Colors.SURFACE), border_radius=theme.RADIUS,
             padding=ft.Padding.only(left=12, right=4, top=6, bottom=4),
-            shadow=ft.BoxShadow(blur_radius=6, color=ft.Colors.with_opacity(0.35, ft.Colors.BLACK)),
+            border=ft.Border.all(0.8, ft.Colors.with_opacity(theme.GLASS_EDGE, ft.Colors.ON_SURFACE)),
             left=8, bottom=BOTTOM,
         )
 

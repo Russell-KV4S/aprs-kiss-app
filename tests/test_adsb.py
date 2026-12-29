@@ -104,6 +104,15 @@ class AddressTest(unittest.TestCase):
             adsb.fetch_online(50.0, 14.0, 100, "ua", "")  # no key: not asked at all
         get.assert_not_called()
 
+    def test_adsbfi_address_without_a_key(self):
+        with mock.patch.object(adsb, "_get", return_value=ONLINE) as get:
+            adsb.fetch_adsbfi(50.0, 14.0, 100, "ua")
+        self.assertEqual(get.call_args, mock.call("https://opendata.adsb.fi/api/v3/lat/50.0000/lon/14.0000/dist/54", "ua"))
+        self.assertGreaterEqual(adsb.interval("adsb_fi"), 1.0)  # its limit: one request a second
+        self.assertEqual(adsb.track_url("adsb_fi", "abc123"), "https://globe.adsb.fi/?icao=abc123")
+        self.assertEqual(set(adsb.HOMES), set(adsb.ONLINE))  # credited with a link to its home page
+        self.assertEqual(Config(adsb_source="adsb_fi").validate().adsb_source, "adsb_fi")
+
     def test_adsbexchange_address_and_headers(self):
         with mock.patch.object(adsb, "_get", return_value={"ac": []}) as get:
             adsb.fetch_adsbx(50.0, 14.0, 100, "ua", "r4pid")
@@ -590,6 +599,26 @@ class EngineAdsbTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(title_picture("A7").src, "aircraft_helicopter.svg")
         self.assertEqual(title_picture("B1").src, "aircraft_glider.svg")
         self.assertEqual(title_picture("A3").icon, ft.Icons.FLIGHT)
+
+    async def test_adsbfi_needs_nothing_else(self):
+        from aprs_kiss_core.engine import Engine  # noqa: PLC0415
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(adsb, "fetch_adsbfi", return_value=ONLINE) as fetch:
+            engine = Engine(Config(callsign="N0CALL", tnc_enabled=False, aprsis_enabled=False,
+                                   adsb_source="adsb_fi").validate(), pathlib.Path(tmp))
+            await engine.start()
+            try:
+                engine.adsb_want(50.0, 14.0)
+                for _ in range(100):
+                    if engine.adsb.aircraft:
+                        break
+                    await asyncio.sleep(0.05)
+                self.assertIn("4b5678", engine.adsb.aircraft)
+                self.assertEqual(fetch.call_args[0][:3], (50.0, 14.0, 100))
+                self.assertEqual(engine.adsb_status()["where"], "adsb.fi")
+            finally:
+                await engine.stop()
 
     async def test_adsbexchange_and_waiting_when_told(self):
         from aprs_kiss_core.engine import Engine  # noqa: PLC0415

@@ -69,7 +69,8 @@ Android **tracker** in a car with a Quansheng on a USB cable, and on its own ove
 </tr></table>
 
 - **✈️ ADS-B aircraft** on the map, in *More › Aircraft* and in the Monitor – from your own receiver (readsb,
-  dump1090, PiAware) or from airplanes.live / ADS-B Exchange with your own key. Shown only, never transmitted, and
+  dump1090, PiAware), from [adsb.fi](https://adsb.fi/) without any key, or from airplanes.live / ADS-B Exchange with
+  your own key. Shown only, never transmitted, and
   off until a source is chosen in *Settings › ADS-B aircraft* ([guide](docs/ADSB.md)).
 - **🏷️ Tactical callsigns** for an event (MEDIC1, Net Control): shown in place of the callsign on the map, in the
   lists and in Messages, and shared over the air the way Xastir does it.
@@ -207,7 +208,7 @@ Everything in the [CHANGELOG](CHANGELOG.md).
   many stations are **on the map** right now; a tap on it tells the different callsigns and the nearest and
   furthest one (*Number of points on the map* in the map menu hides the line).
 - **ADS-B aircraft** on the map, in *More › Aircraft* and in the Monitor, off until a source is chosen
-  (*Settings › ADS-B aircraft*): your own receiver (readsb, dump1090, PiAware), or airplanes.live or ADS-B Exchange
+  (*Settings › ADS-B aircraft*): your own receiver (readsb, dump1090, PiAware), adsb.fi (no key), or airplanes.live or ADS-B Exchange
   with your own key. Coloured by altitude, with a tag and a short trail, emergency squawks in red. Only shown: never
   transmitted, nor sent to APRS-IS. See the **[ADS-B guide](docs/ADSB.md)**.
 - **Repeaters show their frequency** right in their tag – band in colour (2 m green, 70 cm magenta) and the

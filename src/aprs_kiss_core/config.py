@@ -212,7 +212,7 @@ class Config:
     # installed draws its usual marker of the CoT type (ATAK's IconsMapAdapter falls back to it)
     tak_net_in: bool = False  # show TAK users heard on the network (multicast 239.2.3.1:6969) on the map
     # ADS-B aircraft on the map (aprs_kiss_core/adsb.py): shown only, never sent, never in the station list
-    adsb_source: str = "off"  # "off", "local" (own receiver: readsb, dump1090…), "airplanes_live", "adsbexchange"
+    adsb_source: str = "off"  # "off", "local" (own receiver: readsb, dump1090…), or one of adsb.ONLINE
     adsb_receiver: str = ""  # the own receiver's address (host, host:port or the aircraft.json URL;
     # http://user:password@host/… for one behind a password, so a secret too: never shown or logged)
     adsb_radius_km: int = 100  # online sources: aircraft within this distance of the map's middle

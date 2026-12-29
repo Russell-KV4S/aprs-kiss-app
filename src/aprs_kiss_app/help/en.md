@@ -810,7 +810,7 @@ Aircraft around you on the map, from ADS-B. They are only shown: never transmitt
 the station list or the last-heard box. They are asked for only while a screen that shows them is open (the
 map, *More › Aircraft*, the Monitor or Settings), not in the background.
 
-- **Aircraft from**: *Off*, *My own receiver*, *airplanes.live* or *ADS-B Exchange*. Under it, as under the TNC, how the
+- **Aircraft from**: *Off*, *My own receiver*, *adsb.fi*, *airplanes.live* or *ADS-B Exchange*. Under it, as under the TNC, how the
   saved source answers: an orange dot with *connecting…* while it is asked, then a green one with *connected*, how many
   aircraft and from where (the receiver's address that answered), or an orange one with *not connected*, the reason
   and when the next try comes. It is asked while Settings is open, too; saving another source, address or key asks
@@ -834,6 +834,9 @@ map, *More › Aircraft*, the Monitor or Settings), not in the background.
   model and kind (helicopter, glider, balloon) come from a copy of the FAA's aircraft registry that comes with the
   app (no download; only aircraft and models, nothing about owners). So even the original dump1090 shows "N12345 ·
   ROBINSON HELICOPTER R44" and a helicopter. Aircraft from elsewhere show what their source sends.
+- **adsb.fi**: aircraft data from the internet with **no key and no account**, for personal, non-commercial use (see
+  its terms). The aircraft **within** the chosen distance of the map's middle, asked every 5 seconds. The simplest
+  way to start; the data come from volunteers' receivers, [adsb.fi](https://adsb.fi/).
 - **airplanes.live**: aircraft data from the internet, for personal, non-commercial use (see its terms). It needs
   your own **API key** from your airplanes.live account (*Get a key* opens its API page); the key stays on this
   device and goes only to airplanes.live. The aircraft **within** the chosen distance of the map's middle, asked

@@ -66,7 +66,7 @@ vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.c
 </tr></table>
 
 - **✈️ Letadla ADS-B** na mapě, v *Další › Letadla* a v Monitoru – z vlastního přijímače (readsb, dump1090,
-  PiAware) nebo z airplanes.live / ADS-B Exchange s vlastním klíčem. Jen zobrazená, nikdy se nevysílají, a vypnutá,
+  PiAware) z [adsb.fi](https://adsb.fi/) bez klíče, nebo z airplanes.live / ADS-B Exchange s vlastním klíčem. Jen zobrazená, nikdy se nevysílají, a vypnutá,
   dokud se v *Nastavení › Letadla ADS-B* nevybere zdroj ([návod](docs/ADSB.cs.md)).
 - **🏷️ Taktické značky** pro akci (MEDIC1, Net Control): ukazují se místo volací značky na mapě, v seznamech i ve
   Zprávách a dají se sdílet vysíláním stejně jako v Xastiru.
@@ -204,7 +204,7 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
   stanic je právě **na mapě**; klepnutím se ukáže, kolik je různých značek a která stanice je nejblíž
   a nejdál (*Počet bodů na mapě* v nabídce mapy řádek schová).
 - **Letadla ADS-B** na mapě, v *Ostatní › Letadla* a v Monitoru, vypnuto, dokud se nevybere zdroj
-  (*Nastavení › Letadla ADS-B*): vlastní přijímač (readsb, dump1090, PiAware), nebo airplanes.live či ADS-B Exchange
+  (*Nastavení › Letadla ADS-B*): vlastní přijímač (readsb, dump1090, PiAware), adsb.fi (bez klíče), nebo airplanes.live či ADS-B Exchange
   s vlastním klíčem. Barva podle výšky, štítek a krátký ocásek, nouzové kódy odpovídače červeně. Jen se zobrazují:
   nikdy se nevysílají ani neposílají do APRS-IS. Viz **[návod k ADS-B](docs/ADSB.cs.md)**.
 - **Převaděče ukazují kmitočet** přímo ve štítku – pásmo barevně (2 m zeleně, 70 cm purpurově) a druh

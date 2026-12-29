@@ -4,6 +4,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Aircraft on the map without any key: adsb.fi.** *Settings › ADS-B aircraft › Aircraft from* has a new choice,
+  [adsb.fi](https://adsb.fi/): open data from volunteers' receivers, no key and no account, for personal, non-commercial
+  use. Choose it, press *Save*, done. The aircraft are asked for every 5 seconds while a screen shows them.
+- **The map shows faintly under everything on it.** The tags, the toolbar, the search, the zoom buttons and the boxes for
+  navigation, measuring, a packet's path and the last station heard are all slightly see-through; their text is not.
+
 ## 2.17.5 beta – 2026-12-29
 
 - **A warning when the phone gives only an approximate location** (#145, William McKeehan). With *Precise Location* off on an

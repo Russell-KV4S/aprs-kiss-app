@@ -341,10 +341,10 @@ class MapView(View):
                                          on_change=self._search_changed, on_submit=self._search_changed)
         self.search_box = ft.Container(
             self.search_field, width=None if self.app.compact else 420,
-            bgcolor=ft.Colors.with_opacity(0.92, ft.Colors.SURFACE), border_radius=8,
+            bgcolor=ft.Colors.with_opacity(theme.GLASS, ft.Colors.SURFACE), border_radius=8,
             padding=ft.Padding.all(4), visible=False)
         self.overlay = ft.Column([
-            ft.Container(bar, bgcolor=ft.Colors.with_opacity(0.85, ft.Colors.SURFACE),
+            ft.Container(bar, bgcolor=ft.Colors.with_opacity(theme.GLASS, ft.Colors.SURFACE),
                          border_radius=8, padding=ft.Padding.symmetric(horizontal=2)),
             self.search_box,
             self.count_box,
@@ -361,8 +361,8 @@ class MapView(View):
                         ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=self.t("measure_close"),
                                       on_click=self._measure_clear)],
                        tight=True, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                bgcolor=ft.Colors.with_opacity(0.95, ft.Colors.SURFACE), border_radius=theme.RADIUS,
-                padding=ft.Padding.only(left=12, right=2), shadow=ft.BoxShadow(blur_radius=4, color=ft.Colors.with_opacity(0.3, ft.Colors.BLACK)),
+                bgcolor=ft.Colors.with_opacity(theme.GLASS, ft.Colors.SURFACE), border_radius=theme.RADIUS,
+                padding=ft.Padding.only(left=12, right=2), border=ft.Border.all(0.8, ft.Colors.with_opacity(theme.GLASS_EDGE, ft.Colors.ON_SURFACE)),
             )], alignment=ft.MainAxisAlignment.CENTER),
             left=70, right=70, bottom=36, visible=False,
         )
@@ -374,8 +374,8 @@ class MapView(View):
                         ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=self.t("path_close"),
                                       on_click=self._path_clear)],
                        tight=True, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                bgcolor=ft.Colors.with_opacity(0.95, ft.Colors.SURFACE), border_radius=theme.RADIUS, expand=True,
-                padding=ft.Padding.only(left=12, right=2), shadow=ft.BoxShadow(blur_radius=4, color=ft.Colors.with_opacity(0.3, ft.Colors.BLACK)),
+                bgcolor=ft.Colors.with_opacity(theme.GLASS, ft.Colors.SURFACE), border_radius=theme.RADIUS, expand=True,
+                padding=ft.Padding.only(left=12, right=2), border=ft.Border.all(0.8, ft.Colors.with_opacity(theme.GLASS_EDGE, ft.Colors.ON_SURFACE)),
             )], alignment=ft.MainAxisAlignment.CENTER),
             left=70, right=70, bottom=84, visible=False,
         )
@@ -389,9 +389,9 @@ class MapView(View):
                         ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=self.t("close"),
                                       on_click=self._alert_close)],
                        tight=True, spacing=6, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                bgcolor=ft.Colors.with_opacity(0.95, ft.Colors.SURFACE), border_radius=theme.RADIUS, expand=True,
+                bgcolor=ft.Colors.with_opacity(theme.GLASS, ft.Colors.SURFACE), border_radius=theme.RADIUS, expand=True,
                 padding=ft.Padding.only(left=12, right=2, top=6, bottom=6),
-                shadow=ft.BoxShadow(blur_radius=4, color=ft.Colors.with_opacity(0.3, ft.Colors.BLACK)),
+                border=ft.Border.all(0.8, ft.Colors.with_opacity(theme.GLASS_EDGE, ft.Colors.ON_SURFACE)),
             )], alignment=ft.MainAxisAlignment.CENTER),
             left=70, right=70, bottom=84, visible=False,
         )
@@ -416,8 +416,8 @@ class MapView(View):
                     ft.Container(width=1, height=24, bgcolor=ft.Colors.with_opacity(0.35, ft.Colors.ON_PRIMARY)),
                     self.pause_btn],
                    tight=True, spacing=4, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-            bgcolor=ft.Colors.PRIMARY, border_radius=theme.RADIUS,
-            shadow=ft.BoxShadow(blur_radius=6, color=ft.Colors.with_opacity(0.35, ft.Colors.BLACK)),
+            bgcolor=ft.Colors.with_opacity(theme.GLASS_COLOR, ft.Colors.PRIMARY), border_radius=theme.RADIUS,
+            border=ft.Border.all(0.8, ft.Colors.with_opacity(theme.GLASS_EDGE, ft.Colors.ON_SURFACE)),
             left=8, bottom=40, visible=False,  # above the scale
         )
         # a tag measured where nobody sees it: how big the text really is here (a phone with larger text set in its
@@ -441,10 +441,10 @@ class MapView(View):
                         ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=self.t("nav_stop"),
                                       on_click=lambda _e: self.app.nav.stop())],
                        tight=True, spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                bgcolor=ft.Colors.with_opacity(0.95, ft.Colors.SURFACE), border_radius=theme.RADIUS,
+                bgcolor=ft.Colors.with_opacity(theme.GLASS, ft.Colors.SURFACE), border_radius=theme.RADIUS,
                 padding=ft.Padding.only(left=12, right=2, top=4, bottom=4), on_click=self._nav_goal,
                 expand=True,  # as wide as the room between the margins, the text wrapping inside: never off the screen
-                shadow=ft.BoxShadow(blur_radius=6, color=ft.Colors.with_opacity(0.35, ft.Colors.BLACK)),
+                border=ft.Border.all(0.8, ft.Colors.with_opacity(theme.GLASS_EDGE, ft.Colors.ON_SURFACE)),
             )], alignment=ft.MainAxisAlignment.CENTER),
             # at the bottom, above the scale and the "back to me" button, clear of the zoom buttons: at the top it
             # covered the count and the weather on a phone
@@ -1429,10 +1429,8 @@ class MapView(View):
                                 alignment=ft.Alignment.CENTER)
         # the emoji on a small light disc: it no longer melts into a green or brown map
         return ft.Container(ft.Text(icon, size=18), width=30, height=30, alignment=ft.Alignment.CENTER,
-                            border_radius=15, bgcolor=ft.Colors.with_opacity(0.88, ft.Colors.WHITE),
-                            border=ft.Border.all(0.8, ft.Colors.with_opacity(0.18, ft.Colors.BLACK)),
-                            shadow=ft.BoxShadow(blur_radius=3, offset=ft.Offset(0, 1),
-                                                color=ft.Colors.with_opacity(0.25, ft.Colors.BLACK)))
+                            border_radius=15, bgcolor=ft.Colors.with_opacity(theme.GLASS, ft.Colors.WHITE),
+                            border=ft.Border.all(0.8, ft.Colors.with_opacity(0.18, ft.Colors.BLACK)))
 
     def _marker(self, lat: float, lon: float, label: str, icon: str | tuple, color, on_click=None, bold=False,
                 freq: str | None = None, via: str | None = None, course: float | None = None,
@@ -1718,7 +1716,7 @@ class MapView(View):
         plane = ft.Container(
             aircraft_picture(kind, color, 22, heading),
             width=28, height=28, alignment=ft.Alignment.CENTER, border_radius=14,
-            bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.WHITE),
+            bgcolor=ft.Colors.with_opacity(theme.GLASS, ft.Colors.WHITE),
             border=ft.Border.all(2 if alarm else 0.8, color if alarm else ft.Colors.with_opacity(0.18, ft.Colors.BLACK)))
         wide = label_size(label, sub, k)[0] + 8
         # the plane in the very middle of the marker – on the aircraft's position – and its tag below: as much empty
@@ -1772,7 +1770,9 @@ class MapView(View):
         source = self.engine.config.adsb_source
         site = adsb.SITES.get(source, adsb.SITES["airplanes_live"])  # the own receiver: airplanes.live's map
         if source in adsb.ONLINE:
-            lines.append(ft.Text(t("adsb_credit", site=site), size=12, color=ft.Colors.ON_SURFACE_VARIANT))
+            lines.append(ft.Text(size=12, spans=[ft.TextSpan(  # a link to the service's home page: adsb.fi asks for it
+                t("adsb_credit", site=site), url=adsb.HOMES[source],
+                style=ft.TextStyle(color=ft.Colors.PRIMARY, decoration=ft.TextDecoration.UNDERLINE))]))
         self.app.show_dialog(ft.AlertDialog(
             title=ft.Row([aircraft_picture(adsb.kind(ac), adsb.color(ac), 24), ft.Text(adsb.name(ac), expand=True)],
                          spacing=8),
@@ -2677,7 +2677,7 @@ class MapControls:
             self._button(ft.Icon(ft.Icons.REMOVE, size=20), t("zoom_out"), self._zoom_out),
             self.compass,
         ], spacing=0, tight=True)
-        self.control = ft.Container(column, bgcolor=ft.Colors.with_opacity(0.85, ft.Colors.SURFACE),
+        self.control = ft.Container(column, bgcolor=ft.Colors.with_opacity(theme.GLASS, ft.Colors.SURFACE),
                                     border_radius=theme.RADIUS, right=8, bottom=22)
         self.mode(heading_up)
 

@@ -795,7 +795,7 @@ Letadla kolem tebe na mapě, z ADS-B. Jen se zobrazují: nikdy se nevysílají, 
 stanic ani v rámečku naposledy slyšených. Stahují se, jen když je otevřená obrazovka, která je ukazuje
 (mapa, *Ostatní › Letadla*, Monitor nebo Nastavení), ne na pozadí.
 
-- **Letadla z**: *Vypnuto*, *Vlastní přijímač*, *airplanes.live* nebo *ADS-B Exchange*. Pod tím, jako u TNC, jak uložený
+- **Letadla z**: *Vypnuto*, *Vlastní přijímač*, *adsb.fi*, *airplanes.live* nebo *ADS-B Exchange*. Pod tím, jako u TNC, jak uložený
   zdroj odpovídá: oranžová tečka s *připojuji…*, dokud se čeká na odpověď, pak zelená s *připojeno*, kolik letadel a
   odkud (adresa přijímače, která odpověděla), nebo oranžová s *nepřipojeno*, důvodem a kdy přijde další pokus. Ptá se
   i tehdy, když je otevřené Nastavení; po uložení jiného zdroje, adresy nebo klíče hned znovu.
@@ -817,6 +817,9 @@ stanic ani v rámečku naposledy slyšených. Stahují se, jen když je otevřen
   (vrtulník, kluzák, balon) se vezmou z kopie leteckého rejstříku FAA, která je součástí aplikace (nic se nestahuje;
   jen letadla a modely, nic o majitelích). I původní dump1090 tak ukáže „N12345 · ROBINSON HELICOPTER R44“ a vrtulník.
   Letadla odjinud ukazují, co pošle jejich zdroj.
+- **adsb.fi**: data o letadlech z internetu **bez klíče a bez účtu**, pro osobní, nekomerční použití (viz jejich
+  podmínky). Letadla **do vzdálenosti** zvolené od středu mapy, každých 5 sekund. Nejjednodušší začátek; data
+  pocházejí z přijímačů dobrovolníků, [adsb.fi](https://adsb.fi/).
 - **airplanes.live**: data o letadlech z internetu pro osobní, nekomerční použití (viz jejich podmínky). Potřebuje
   tvůj vlastní **API klíč** z účtu na airplanes.live (*Získat klíč* otevře jejich stránku API); klíč zůstává v tomto
   zařízení a posílá se jen na airplanes.live. Letadla **do vzdálenosti** zvolené od středu mapy, každých 5 sekund.
