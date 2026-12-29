@@ -390,6 +390,44 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
         await self.engine.object_tick(time.time() + 61)
         self.assertIsNone(self.engine.objects.get("FINISH")["next"])
         self.assertEqual(self.engine.station.heard["FINISH"]["object_of"], "N1CALL")
+    async def test_igate_local_stations(self):
+        """Internet messages go to radio only for a station heard on the air itself, and only from one that is not;
+        a station that another iGate relayed is not on the air here (aprs-is.net, IGate Details)."""
+        from aprs_kiss_core.ax25 import Address, Frame
+
+        self.engine.igate_tx = True
+        gated = []
+
+        async def keep(info):
+            gated.append(info)
+        self.engine._gate_down = keep
+
+        def direct(call):
+            self.engine._on_frame(Frame(Address("APRS"), Address(call), [], b"!5000.00N/01400.00E-").encode())
+
+        def relayed(call):
+            self.engine._on_frame(Frame(Address("APRS"), Address("N9CALL"), [],
+                                        f"}}{call}>APRS,TCPIP,N9CALL*:!5000.00N/01400.00E-".encode()).encode())
+
+        async def message(src, to):
+            gated.clear()
+            self.engine._on_is_line(f"{src}>APRS,TCPIP*,qAC,T2TEST::{to:<9}:hello{{1")
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+            return len(gated)
+
+        direct("N1CALL")
+        relayed("N2CALL")
+        relayed("N3CALL")
+        self.assertEqual(await message("N4CALL", "N1CALL"), 1)
+        self.assertEqual(await message("N4CALL", "N2CALL"), 0)  # only relayed: not here
+        self.assertEqual(await message("N3CALL", "N1CALL"), 1)  # a relayed sender: N1CALL still needs it
+        relayed("N1CALL")  # heard itself, then relayed as well: still here
+        self.assertEqual(await message("N4CALL", "N1CALL"), 1)
+        direct("N3CALL")
+        self.assertEqual(await message("N3CALL", "N1CALL"), 0)  # both on the air
+        self.engine.station.heard["N1CALL"]["last_own_rf"] -= 1801
+        self.assertEqual(await message("N4CALL", "N1CALL"), 0)  # too long ago
 
     async def test_not_sent_changes_nothing(self):
         from aprs_kiss_core.engine import TransmitRefused

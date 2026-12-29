@@ -10,6 +10,9 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
   object or item with the same name, yours stops, as the APRS specification asks; until now both stations went on
   sending it. It stops without a "killed" packet, which would take the other station's object off the maps too. *My APRS
   objects* and a notice say who has it now; switch it on again to take it back.
+- **iGate: a station relayed by another iGate no longer counts as local** (William McKeehan). Only a station whose own
+  transmission was heard by radio in the last 30 minutes does. Messages for stations out of reach are no longer sent by
+  radio, and messages from a sender who was only relayed are no longer held back.
 
 ## 2.17.3 beta – 2026-12-29
 
