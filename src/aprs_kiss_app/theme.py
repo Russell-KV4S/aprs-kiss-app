@@ -26,6 +26,7 @@ MODES = ("auto", "light", "dark")
 GLASS = 0.8
 GLASS_COLOR = 0.86
 GLASS_EDGE = 0.18
+GLASS_DIALOG = 0.88  # a window with more to read
 _PORTAL = ["gdbus", "call", "--session", "--dest", "org.freedesktop.portal.Desktop",
            "--object-path", "/org/freedesktop/portal/desktop",
            "--method", "org.freedesktop.portal.Settings.ReadOne"]
@@ -157,3 +158,10 @@ def base(dark: bool, scheme: str = DEFAULT_SCHEME, **extra) -> ft.Theme:
     extra.setdefault("divider_color", s["outline_variant"])
     return ft.Theme(color_scheme_seed=_ACCENTS[scheme_name(scheme)][0], color_scheme=ft.ColorScheme(**s),
                     scaffold_bgcolor=s["surface"], **extra)
+
+
+def glass_dialog() -> dict:
+    """An AlertDialog about something on the map: slightly see-through too, the map around it hardly darkened (it
+    would show through as a dark one), and no shadow."""
+    return {"bgcolor": ft.Colors.with_opacity(GLASS_DIALOG, ft.Colors.SURFACE_CONTAINER_HIGH), "elevation": 0,
+            "barrier_color": ft.Colors.with_opacity(0.12, ft.Colors.BLACK)}

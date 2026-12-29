@@ -165,6 +165,7 @@ class MapView(View):
     key = "map"
     lazy = True
     keep_alive = True
+    top = 0.0  # how much of the map's top the app's top bar covers (set_top)
     icon = ft.Icons.MAP_OUTLINED
     selected_icon = ft.Icons.MAP
 
@@ -317,7 +318,7 @@ class MapView(View):
         self._wx_at = 0.0  # when the weather was last worked out (monotonic)
         self._wx: dict | None = None
         self._wx_news: tuple | None = None
-        self.wx_corner = ft.Container(right=8, top=8)
+        self.wx_corner = ft.Container(right=8, top=self.top + 8)
         self.last_box = LastHeardBox(self.app, self._last_box_toggled)  # the last station heard (Settings › App)
         self.count_box = ft.Container(self.count_text, bgcolor=ft.Colors.with_opacity(0.75, ft.Colors.SURFACE),
                                       border_radius=6, padding=ft.Padding.symmetric(horizontal=6, vertical=1),
@@ -348,7 +349,7 @@ class MapView(View):
                          border_radius=8, padding=ft.Padding.symmetric(horizontal=2)),
             self.search_box,
             self.count_box,
-        ], spacing=3, tight=True, left=8, top=8, right=8)  # right: the bar wraps to a second line on a narrow phone
+        ], spacing=3, tight=True, left=8, top=self.top + 8, right=8)  # right: the bar wraps to a second line on a narrow phone
         self._show_tools(not conf.map_tools_hidden)
         self.controls = MapControls(self.map, self.t, lambda: self.app.page.run_task(self._ask_camera, 0.7),
                                     on_compass=self._compass, heading_up=self.engine.config.map_heading_up)
@@ -488,7 +489,9 @@ class MapView(View):
                 self._grid_key = None
             return
         chars = locgrid.level(self._view_at[2])
-        view = self._bounds()
+        south, west, north, east = self._bounds()
+        x, y = to_px(north, west, self._view_at[2])
+        view = (south, west, from_px(x, y + self.top, self._view_at[2])[0], east)  # below the top bar
         key = (chars, *(round(v, 4) for v in view))
         if key == self._grid_key:
             return
@@ -646,7 +649,7 @@ class MapView(View):
         if not self._map_size or now - self._touched < FOLLOW_IDLE_SECONDS or now - self._nav_fitted < 3:
             return
         w, h = self._map_size
-        top, bottom, side = 130, 250, 40  # room for the tool bar, count and weather / the navigation bar / edges
+        top, bottom, side = 130 + self.top, 250, 40  # room for the tool bar, count and weather / the navigation bar / edges
         room_w, room_h = max(60.0, w - 2 * side), max(60.0, h - top - bottom)
         (x1, y1), (x2, y2) = to_px(*here, 0), to_px(*goal, 0)
         span_w, span_h = max(abs(x2 - x1), 1e-9), max(abs(y2 - y1), 1e-9)
@@ -677,6 +680,15 @@ class MapView(View):
             self._last_build = 0
             self.refresh()
             self.app.update_shown()
+
+    def set_top(self, height: float) -> None:
+        """The app's top bar lies over the map's top edge, this high: the tools start below it."""
+        if abs(height - self.top) < 1:
+            return
+        self.top = height
+        self.overlay.top = self.wx_corner.top = height + 8
+        self._grid_key = None
+        self._draw_grid()
 
     def _sized(self, e) -> None:
         self._map_size = (e.width, e.height)
@@ -736,6 +748,7 @@ class MapView(View):
         elif points:
             rows.append(ft.Text(self.t("count_no_pos"), size=12, color=ft.Colors.ON_SURFACE_VARIANT))
         self.app.show_dialog(ft.AlertDialog(
+            **theme.glass_dialog(),
             title=ft.Row([ft.Icon(ft.Icons.PLACE, color=ft.Colors.PRIMARY), ft.Text(self.t("count_title"))], spacing=8),
             content=ft.Column(rows, tight=True, spacing=2, width=420),
             actions=[ft.TextButton(self.t("close"), on_click=lambda _e: self.app.pop_dialog())],
@@ -843,6 +856,7 @@ class MapView(View):
                 padding=ft.Padding.symmetric(horizontal=8, vertical=6), border_radius=8, ink=True,
                 on_click=open_station(st["call"])))
         self.app.show_dialog(ft.AlertDialog(
+            **theme.glass_dialog(),
             title=ft.Row([ft.Icon(ft.Icons.THERMOSTAT, color=ft.Colors.PRIMARY), ft.Text(self.t("wx_near"))], spacing=8),
             # as tall as the stations need, scrolling when there are many
             content=ft.Column(rows, spacing=4, width=420, scroll=ft.ScrollMode.AUTO,
@@ -1571,6 +1585,7 @@ class MapView(View):
 
         drawn = self._drawn
         self.app.show_dialog(ft.AlertDialog(
+            **theme.glass_dialog(),
             title=ft.Text(self.t("map_here_title", n=len(calls))),
             content=ft.Column([
                 ft.ListTile(leading=ft.Container(self._symbol(drawn[c][1], None), width=32), title=ft.Text(tactical.both(c, self.engine.tactical_names) if c else me, weight=ft.FontWeight.BOLD if c is None else None),
@@ -1774,6 +1789,7 @@ class MapView(View):
                 t("adsb_credit", site=site), url=adsb.HOMES[source],
                 style=ft.TextStyle(color=ft.Colors.PRIMARY, decoration=ft.TextDecoration.UNDERLINE))]))
         self.app.show_dialog(ft.AlertDialog(
+            **theme.glass_dialog(),
             title=ft.Row([aircraft_picture(adsb.kind(ac), adsb.color(ac), 24), ft.Text(adsb.name(ac), expand=True)],
                          spacing=8),
             content=ft.Column(lines, tight=True, spacing=6, width=380),
@@ -2258,6 +2274,7 @@ class MapView(View):
             self.app.pop_dialog()
             self.app.show_station(e["call"])
         self.app.show_dialog(ft.AlertDialog(
+            **theme.glass_dialog(),
             title=ft.Row([ft.Icon(objects_ui.AREA_ICONS.get(a.shape, ft.Icons.CROP_SQUARE), color=a.hex),
                           ft.Text(e["call"])], spacing=8),
             content=ft.Column(lines, tight=True, spacing=6, width=420),
@@ -2293,6 +2310,7 @@ class MapView(View):
                   ft.Text(f"{e['addressee']}: {e['text']}", size=12, color=ft.Colors.ON_SURFACE_VARIANT,
                           selectable=True)]
         self.app.show_dialog(ft.AlertDialog(
+            **theme.glass_dialog(),
             title=ft.Row([ft.Icon(ft.Icons.WARNING_AMBER, color=ALERT_COLORS.get(alert["level"])),
                           ft.Text(nwsalert.kind_text(alert["kind"]) or e["addressee"], expand=True)], spacing=8),
             content=ft.Column(lines, tight=True, spacing=6, width=420),
@@ -2309,6 +2327,7 @@ class MapView(View):
             self.app.pop_dialog()
             self.app.show_station(e["call"])
         self.app.show_dialog(ft.AlertDialog(
+            **theme.glass_dialog(),
             title=ft.Row([ft.Icon(ft.Icons.WARNING_AMBER, color=SHAPE_COLORS.get(
                 multiline.LINE_STYLES.get(e["shape"]["style"], ("red", ""))[0])), ft.Text(e["call"])], spacing=8),
             content=ft.Column(lines, tight=True, spacing=6, width=420),
@@ -2391,7 +2410,7 @@ class MapView(View):
     async def _fit_points(self, points: list[tuple[float, float]]) -> None:
         """All the points in view, clear of the tool bar at the top and the box at the bottom."""
         w, h = self._map_size or (800, 600)
-        top, bottom, side = 130, 150, 60
+        top, bottom, side = 130 + self.top, 150, 60
         room_w, room_h = max(60.0, w - 2 * side), max(60.0, h - top - bottom)
         px = [to_px(lat, lon, 0) for lat, lon in points]
         x1, x2 = min(x for x, _y in px), max(x for x, _y in px)
@@ -2536,7 +2555,7 @@ class MapView(View):
         px = [to_px(a, b, zoom) for a, b in points]
         span_w = max(x for x, _y in px) - min(x for x, _y in px)
         span_h = max(y for _x, y in px) - min(y for _x, y in px)
-        if span_w <= (w - 120) and span_h <= (h - 280):  # they fit at this zoom: only moved to their middle
+        if span_w <= (w - 120) and span_h <= (h - 280 - self.top):  # they fit at this zoom: only moved to their middle
             cx = (max(x for x, _y in px) + min(x for x, _y in px)) / 2
             cy = (max(y for _x, y in px) + min(y for _x, y in px)) / 2
             await self.centre(*from_px(cx, cy, zoom), zoom)

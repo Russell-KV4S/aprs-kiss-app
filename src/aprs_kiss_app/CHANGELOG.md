@@ -9,8 +9,9 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 - **Aircraft on the map without any key: adsb.fi.** *Settings › ADS-B aircraft › Aircraft from* has a new choice,
   [adsb.fi](https://adsb.fi/): open data from volunteers' receivers, no key and no account, for personal, non-commercial
   use. Choose it, press *Save*, done. The aircraft are asked for every 5 seconds while a screen shows them.
-- **The map shows faintly under everything on it.** The tags, the toolbar, the search, the zoom buttons and the boxes for
-  navigation, measuring, a packet's path and the last station heard are all slightly see-through; their text is not.
+- **The map shows faintly under everything on it.** The app's top bar (the map now goes up under it), the tags, the
+  toolbar, the search, the zoom buttons, the boxes for navigation, measuring, a packet's path and the last station heard
+  and the windows about a station or an aircraft are all slightly see-through; their text is not.
 
 ## 2.17.5 beta – 2026-12-29
 
