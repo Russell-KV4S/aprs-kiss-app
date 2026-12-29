@@ -4,6 +4,16 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **A warning when the phone gives only an approximate location** (William McKeehan). With *Precise Location* off on an
+  iPhone, or only an approximate location allowed on Android, the position can be kilometres off, yet it went out as if
+  exact and nothing said so. The app now tells you once and opens the phone's settings for you; the tracker's button
+  and the GPS lamp stay amber until the precise location is on, and *Settings › My Location* says it too, with a
+  button to the phone's settings. The position is still sent.
+- **iPhone, iPad: no freeze with only an approximate location** (William McKeehan). The first time iOS gave one, the app
+  could stand still until it was closed: it asked for the last known position, and iOS did not answer.
+
 ## 2.17.4 beta – 2026-12-29
 
 - **My objects: one that another station takes over is no longer sent** (#142, William McKeehan). When another station sends an

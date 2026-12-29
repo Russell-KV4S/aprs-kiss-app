@@ -157,6 +157,7 @@ class _App:
         self.t = _T()
         self.links_dialog = None
         self.gps_text = types.SimpleNamespace(value="8 sat.")
+        self.phone_gps = types.SimpleNamespace(rough=False)
         st = {"tnc_connected": False, "aprsis": None, "gps": None, **status}
         self.engine = types.SimpleNamespace(config=conf, exclusive_mode="", bbs_mode=False, status=lambda: st)
         self.settings = types.SimpleNamespace(open_link=self._open_link, require_call=self._require_call,

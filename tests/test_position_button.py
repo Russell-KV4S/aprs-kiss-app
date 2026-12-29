@@ -31,6 +31,7 @@ class _App:
         self.toasts = []
         self.saved = 0
         self.page = types.SimpleNamespace(update=lambda: None)
+        self.phone_gps = types.SimpleNamespace(rough=False)
 
     def t(self, key: str, **_kw) -> str:
         return key
@@ -62,6 +63,17 @@ class PositionButtonTooltipTest(unittest.TestCase):
         app.mobile = False
         btn = PositionButton(app, compact=False)
         self.assertEqual(btn.face.tooltip, "beacon_tip")
+
+
+    def test_an_approximate_location_shows_and_is_said_at_the_start(self) -> None:
+        import flet as ft  # noqa: PLC0415
+
+        self.app.phone_gps.rough = True
+        self.btn._toggle(None)
+        self.assertEqual(self.btn.state_text(), ("rough_short", ft.Colors.AMBER))
+        self.assertIn("rough_short", self.app.toasts[-1])
+        self.app.phone_gps.rough = False
+        self.assertEqual(self.btn.state_text(), ("trk_running", ft.Colors.GREEN))
 
 
 if __name__ == "__main__":

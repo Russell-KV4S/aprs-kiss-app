@@ -40,6 +40,8 @@ from aprs_kiss_core.drivedetect import STANDING_KMH
 from aprs_kiss_core.gps import PushedGps
 from aprs_kiss_core.tracker import Tracker, distance_m
 
+from . import precise_location
+
 if TYPE_CHECKING:
     from .app import App
 
@@ -96,6 +98,8 @@ class PhoneGps:
         self._waits: tuple[bool, ...] | None = None  # iOS off screen: the settings that wait for the screen
         self._lost: str | None = None  # iOS off screen: the error of the stream left running, until its next fix
         self.fix_at = 0.0  # when the stream last brought a fix
+        self._rough = False  # the phone gives us only an approximate location (look_precise)
+        self._telling_rough = None  # saying so waits for the first start's dialogs, or is on screen
 
     @property
     def background(self) -> bool:
@@ -144,6 +148,62 @@ class PhoneGps:
     def following(self) -> bool:
         """The phone's own GPS is "my position": its fixes are wanted."""
         return self.app.engine.config.gps_source == "phone"
+
+    @property
+    def rough(self) -> bool:
+        """"My position" comes from the phone, which gives only an approximate one: maybe kilometres off."""
+        return self._rough and self.following
+
+    def look_precise(self) -> None:
+        """Once the location is allowed and each time the app comes back on screen (it is switched in the phone's
+        settings): may we have the precise one? Said in a dialog once, until it was precise again; the tracker's
+        button, the GPS lamp and Settings › My Location show it all the time."""
+        precise = precise_location.allowed(self.app.android)
+        if self._rough != (precise is False):
+            self._rough = precise is False
+            _LOGGER.info("Phone location: %s", "only an approximate one is allowed" if self._rough else "precise again")
+        conf = self.app.engine.config
+        if precise and conf.rough_told:
+            conf.rough_told = False
+            self.app.save_config_soon()
+        elif self.rough and not conf.rough_told and not self._telling_rough:
+            self._telling_rough = self.app.page.run_task(self._tell_rough)
+
+    async def open_settings(self) -> None:
+        """The app's own page in the phone's settings, as near to its location as a phone lets us go (iOS may stop at
+        its settings' first page: the way is written next to the button)."""
+        if self.geo is not None:
+            with contextlib.suppress(Exception):
+                await self.geo.open_app_settings()
+
+    async def _tell_rough(self) -> None:
+        import flet as ft  # noqa: PLC0415
+
+        try:
+            while self.app.covered or self._telling or self.app.screen_hidden() \
+                    or not self.app.engine.config.disclaimer_accepted:
+                await asyncio.sleep(1)  # the other questions first
+            if not self.rough:
+                return  # switched on meanwhile
+            t, conf = self.app.t, self.app.engine.config
+            conf.rough_told = True
+            self.app.save_config_soon()
+
+            async def answer(settings: bool) -> None:
+                self.app.close_dialog(dialog)
+                if settings:
+                    await self.open_settings()
+
+            dialog = ft.AlertDialog(
+                icon=ft.Icon(ft.Icons.LOCATION_SEARCHING, size=36, color=ft.Colors.AMBER),
+                title=ft.Text(t("rough_title"), text_align=ft.TextAlign.CENTER),
+                content=ft.Text(t("rough_text", place=f"{t('loc_section')} › {t('priv_section')}")),
+                actions=[ft.TextButton(t("close"), on_click=lambda _e: self.app.page.run_task(answer, False)),
+                         ft.FilledButton(t("rough_open"), on_click=lambda _e: self.app.page.run_task(answer, True))],
+            )
+            self.app.show_dialog(dialog)
+        finally:
+            self._telling_rough = None
 
     @property
     def guiding(self) -> bool:
@@ -265,6 +325,7 @@ class PhoneGps:
         self.geo.update()  # the stream starts again, with the new settings and with or without the service
         self._restyle_soon()
         if self.following and not was_following:
+            self.look_precise()  # first: it decides how to ask for a position
             self.app.page.run_task(self._fix_now)
 
     def check(self) -> None:
@@ -340,6 +401,7 @@ class PhoneGps:
                 self.stop()
         elif self.running:
             self.check()
+            self.look_precise()
         else:
             self.sync()
 
@@ -374,6 +436,7 @@ class PhoneGps:
                     _LOGGER.info("Phone location: following – %s", describe(self._mode_on or self._mode()))
                     self._restyle_soon()
                     self._state(True)
+                    self.look_precise()
                     first = await self._first_fix(ft, fg) if self.following else None
                     if not self.running:
                         # _error() fired while waiting for the first fix: stay in the retry loop
@@ -416,9 +479,12 @@ class PhoneGps:
 
     async def _first_fix(self, ft, fg):
         """A position at once (the phone's last known one), before the stream sends its first."""
-        for ask in (self.geo.get_last_known_position,
-                    lambda: self.geo.get_current_position(fg.GeolocatorConfiguration(
-                        accuracy=fg.GeolocatorPositionAccuracy.HIGH, time_limit=ft.Duration(seconds=20)))):
+        asks = [self.geo.get_last_known_position,
+                lambda: self.geo.get_current_position(fg.GeolocatorConfiguration(
+                    accuracy=fg.GeolocatorPositionAccuracy.HIGH, time_limit=ft.Duration(seconds=20)))]
+        if self.app.ios and self._rough:
+            del asks[0]  # with only an approximate one allowed, iOS may not answer: the whole app stands still
+        for ask in asks:
             try:
                 found = await ask()
             except Exception as err:  # noqa: BLE001 - the stream will bring one

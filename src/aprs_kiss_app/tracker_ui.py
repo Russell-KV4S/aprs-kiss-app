@@ -2,7 +2,8 @@
 opens its menu – send now, start or stop the tracker, the tracker's warnings, its settings.
 
 While the tracker runs the button is green with a ▶ next to the pin (amber while it waits for the GPS
-or for transmitting to be switched on); the menu then offers ⏸ to stop it.
+or for transmitting to be switched on, or while the phone gives only an approximate location); the menu then
+offers ⏸ to stop it.
 """
 
 from __future__ import annotations
@@ -68,6 +69,8 @@ class PositionButton:
             return t("trk_wait_gps"), ft.Colors.AMBER
         if not st["can_send"]:
             return t("trk_wait_tx"), ft.Colors.AMBER
+        if self.app.phone_gps.rough:  # it goes out all the same
+            return t("rough_short"), ft.Colors.AMBER
         return t("trk_running", t=_mmss(st["next_in"] or 0)), ft.Colors.GREEN
 
     def refresh(self) -> None:
@@ -102,6 +105,8 @@ class PositionButton:
             hints = [app.t("trk_started")]
             if not engine.station.tx_enabled:
                 hints.append(app.t("trk_wait_tx"))
+            if app.phone_gps.rough:
+                hints.append(app.t("rough_short"))
             if app.mobile and not conf.run_background:
                 hints.append(app.t("trk_bg_hint"))
             app.toast(" ".join(hints), seconds=8 if len(hints) > 1 else 4)
