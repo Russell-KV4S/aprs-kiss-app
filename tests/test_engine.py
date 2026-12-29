@@ -380,17 +380,14 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_object_cancelled_by_another_station(self):
         """Another station's kill stops ours too, but then nobody has it: said so, not "taken over"."""
-        from aprs_kiss_app.i18n import Translator
-        from aprs_kiss_app.views.objects import taken_text
-
         await self._capture()
-        app = types.SimpleNamespace(t=Translator("en"))
 
         def heard(alive, call="N1CALL"):
             self.engine._on_is_line(f"{call}>APRS,TCPIP*,qAC,T2TEST:;FINISH   {alive}111111z5000.00N/01400.00Er")
 
         def said():
-            return taken_text(app, self.engine.objects.get("FINISH")).split(" –")[0]
+            ours = self.engine.objects.get("FINISH")
+            return ("cancelled by " if ours["taken_kill"] else "taken over by ") + ours["taken_by"]
         await self.engine.send_object("FINISH", 49.75, 13.37, via="radio")
         heard("_")
         self.assertEqual(said(), "cancelled by N1CALL")
@@ -401,6 +398,17 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(said(), "cancelled by N2CALL")
         await self.engine.switch_object("FINISH", True)
         self.assertNotIn("taken_kill", self.engine.objects.get("FINISH"))
+
+    def test_object_cancelled_or_taken_in_words(self):
+        try:
+            from aprs_kiss_app.views.objects import taken_text
+        except ImportError:
+            self.skipTest("flet is not installed")
+        from aprs_kiss_app.i18n import Translator
+
+        app = types.SimpleNamespace(t=Translator("en"))
+        self.assertIn("taken over by N1CALL", taken_text(app, {"taken_by": "N1CALL", "taken_kill": False}))
+        self.assertIn("cancelled by N1CALL", taken_text(app, {"taken_by": "N1CALL", "taken_kill": True}))
 
     async def test_object_taken_over_while_sending(self):
         """Taken over just as a copy of ours goes out: that one is the last, and the map keeps the other's."""
