@@ -422,6 +422,11 @@ def confirm_delete(app, name: str, after=None) -> None:
     ))
 
 
+def taken_text(app, e: dict) -> str:
+    """Who stopped ours: another station has it now, or cancelled it (then nobody sends it)."""
+    return app.t("obj_cancelled" if e.get("taken_kill") else "obj_taken", call=e["taken_by"])
+
+
 def describe(app, e: dict, now: float | None = None) -> str:
     """'145.600MHz T088 -060 Plzen · sent 3× · next in 12 min'."""
     t = app.t
@@ -429,7 +434,7 @@ def describe(app, e: dict, now: float | None = None) -> str:
     parts = [obj.comment_text(e)] if obj.comment_text(e) else []
     u = units.current
     if e.get("taken_by"):  # another station sends it now; switched on again, we take it back
-        return " · ".join([*parts, t("obj_taken", call=e["taken_by"])])
+        return " · ".join([*parts, taken_text(app, e)])
     if e.get("off"):
         return " · ".join([*parts, t("obj_ended") if e.get("ended") else t("obj_off")])
     if e.get("start") and e["start"] > now:

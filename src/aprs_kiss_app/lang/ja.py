@@ -411,6 +411,7 @@ TEXTS = {
     'obj_on_tip': "オン：送信されます。オフ：地図から消えますがここには残ります",
     'obj_off': "オフ",
     'obj_taken': "{call} が引き継ぎました – こちらからはもう送信しません",
+    'obj_cancelled': "{call} が取り消しました – こちらからはもう送信しません",
     'obj_from': "送信開始",
     'obj_until': "送信終了",
     'obj_pick_date': "カレンダーから選ぶ",

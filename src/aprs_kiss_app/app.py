@@ -1359,7 +1359,9 @@ class App:
                 self.toast(self.t("tactical_received", call=data["from"],
                                   list=", ".join(f"{c}={names.get(c, '')}" for c in data.get("calls", []))), seconds=8)
         elif kind == "objects" and data.get("taken_by"):
-            self.toast(f"{data['entry']['name']}: {self.t('obj_taken', call=data['taken_by'])}", seconds=8)
+            from .views.objects import taken_text  # noqa: PLC0415
+
+            self.toast(f"{data['entry']['name']}: {taken_text(self, data['entry'])}", seconds=8)
         elif kind == "query" and not self._away():
             code = {"position": "?APRSP", "status": "?APRSS", "direct": "?APRSD", "trace": "?APRST",
                     "version": "?APRSV"}.get(

@@ -6,6 +6,7 @@ import pathlib
 import sys
 import tempfile
 import time
+import types
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
@@ -376,6 +377,30 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
         await self.engine.object_tick(later)
         self.assertEqual(len(objects()), count)
         self.assertIn("START", self.engine.station.heard)
+
+    async def test_object_cancelled_by_another_station(self):
+        """Another station's kill stops ours too, but then nobody has it: said so, not "taken over"."""
+        from aprs_kiss_app.i18n import Translator
+        from aprs_kiss_app.views.objects import taken_text
+
+        await self._capture()
+        app = types.SimpleNamespace(t=Translator("en"))
+
+        def heard(alive, call="N1CALL"):
+            self.engine._on_is_line(f"{call}>APRS,TCPIP*,qAC,T2TEST:;FINISH   {alive}111111z5000.00N/01400.00Er")
+
+        def said():
+            return taken_text(app, self.engine.objects.get("FINISH")).split(" –")[0]
+        await self.engine.send_object("FINISH", 49.75, 13.37, via="radio")
+        heard("_")
+        self.assertEqual(said(), "cancelled by N1CALL")
+        self.assertIsNone(self.engine.objects.get("FINISH")["next"])
+        heard("*", "N2CALL")  # sent again by somebody: theirs
+        self.assertEqual(said(), "taken over by N2CALL")
+        heard("_", "N2CALL")  # taken over, then cancelled by who had it
+        self.assertEqual(said(), "cancelled by N2CALL")
+        await self.engine.switch_object("FINISH", True)
+        self.assertNotIn("taken_kill", self.engine.objects.get("FINISH"))
 
     async def test_object_taken_over_while_sending(self):
         """Taken over just as a copy of ours goes out: that one is the last, and the map keeps the other's."""

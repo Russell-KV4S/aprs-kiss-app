@@ -2192,15 +2192,18 @@ class Engine:
         packet.update(raw=line, path=[] if via == "rf" else ["TCPIP"])
         self.station.remember_own(packet, via)
 
-    def _object_heard(self, name: str, by: str) -> None:
-        """Another station's object: it takes over ours of the same name (APRS12c ch. 11)."""
-        entry = self.objects.take_over(name, by)
+    def _object_heard(self, name: str, by: str, killed: bool = False) -> None:
+        """Another station's object: it takes over ours of the same name, or cancels it (APRS12c ch. 11)."""
+        entry = self.objects.take_over(name, by, killed)
         if entry is None:
+            if self.objects.holder(name, by, killed):  # ours stopped before: the list says who has it now
+                self._schedule_save()
+                self._emit("objects", {})
             return
         self._schedule_save()
         if entry.get("killed"):
             return  # being deleted anyway: only its last kills are left out
-        _LOGGER.info("Object %s taken over by %s: ours stops", name, by)
+        _LOGGER.info("Object %s %s by %s: ours stops", name, "cancelled" if killed else "taken over", by)
         self._emit("objects", {"entry": entry, "taken_by": by})
         self._on_update()
 

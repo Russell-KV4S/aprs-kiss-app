@@ -221,6 +221,7 @@ class Objects:
         entry.pop("retract", None)
         entry.pop("fails", None)
         entry.pop("ended", None)
+        entry.pop("taken_kill", None)
         entry.pop("taken_by", None)  # on again: we take it back, the other station is the one to stop
         if not on and not entry.get("on_air"):
             entry["next"] = None  # never went out (its start still to come): nothing to take off the maps
@@ -231,8 +232,9 @@ class Objects:
         now = time.time() if now is None else now
         return not entry.get("off") and bool(entry.get("start")) and entry["start"] > now
 
-    def take_over(self, name: str, by: str) -> dict[str, Any] | None:
-        """Another station sent an object of this name: ours stops, its kill copies too. Returns ours when that
+    def take_over(self, name: str, by: str, killed: bool = False) -> dict[str, Any] | None:
+        """Another station sent an object of this name, live or killed: ours stops, its kill copies too (after a
+        kill nobody has it, and `taken_kill` says so). Returns ours when that
         changed it; None: no such one, quiet already, or not on the air yet (then ours is the one to take over)."""
         entry = next((e for e in self.items if e["name"] == name), None)
         if entry is None or entry.get("next") is None:
@@ -240,11 +242,23 @@ class Objects:
         gone = entry.get("killed") or entry.get("off") or entry.get("retract")
         if not gone and not entry.get("on_air"):
             return None
-        entry.update(off=True, next=None, on_air=False, step=0, taken_by=by)  # sent() sees it if a copy is going out
+        entry.update(off=True, next=None, on_air=False, step=0, taken_by=by,
+                     taken_kill=killed)  # sent() sees it if a copy is going out
         entry.pop("retract", None)
         entry.pop("fails", None)
         if entry.get("killed"):
             self.forget(name)
+        return entry
+
+    def holder(self, name: str, by: str, killed: bool) -> dict[str, Any] | None:
+        """Ours, stopped by another station before: who sent that name last, and whether as killed. Returns ours
+        when that is news."""
+        entry = self.get(name)
+        if entry is None or not entry.get("taken_by"):
+            return None
+        if (entry["taken_by"], bool(entry.get("taken_kill"))) == (by, killed):
+            return None
+        entry.update(taken_by=by, taken_kill=killed)
         return entry
 
     def expire(self, now: float) -> list[dict[str, Any]]:
