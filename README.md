@@ -609,7 +609,8 @@ BLE – iOS lets apps use no classic serial Bluetooth).
 [issues](https://github.com/michalsiman/aprs-kiss-app/issues), especially if something does not work.
 
 **Step by step (Sideloadly, about 15 minutes): [docs/IOS.md](docs/IOS.md)** · also on the
-**[website](https://aprs.ok1sim.cz/ios.html)**.
+**[website](https://aprs.ok1sim.cz/ios.html)**. Location, the tracker and the battery:
+[docs/IOS_LOCATION.md](docs/IOS_LOCATION.md).
 
 ## Install (Linux)
 

@@ -46,6 +46,7 @@ Z [posledního vydání](https://github.com/michalsiman/aprs-kiss-app/releases/l
 2. **iOS 16 a novější:** zapni **Nastavení › Soukromí a zabezpečení › Režim pro vývojáře** a telefon
    restartuj. Položka se ukáže až po nahrání první aplikace.
 3. Spusť APRS & Packet, povol Bluetooth a polohu a v **Nastavení › Připojení** zvol TNC.
+   Co aplikace dělá s polohou a s baterií: **[Location on the iPhone and iPad](IOS_LOCATION.md)** (anglicky).
 
 ## 5. Po 7 dnech
 
