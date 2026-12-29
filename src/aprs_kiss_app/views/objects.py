@@ -428,6 +428,8 @@ def describe(app, e: dict, now: float | None = None) -> str:
     now = time.time() if now is None else now
     parts = [obj.comment_text(e)] if obj.comment_text(e) else []
     u = units.current
+    if e.get("taken_by"):  # another station sends it now; switched on again, we take it back
+        return " · ".join([*parts, t("obj_taken", call=e["taken_by"])])
     if e.get("off"):
         return " · ".join([*parts, t("obj_ended") if e.get("ended") else t("obj_off")])
     if e.get("start") and e["start"] > now:

@@ -410,6 +410,7 @@ TEXTS = {
     'obj_often_radio': "Thường xuyên hơn mỗi {n} phút chỉ qua internet – kênh vô tuyến là của chung mọi người",
     'obj_on_tip': "Bật: được gửi đi; tắt: rời khỏi bản đồ nhưng vẫn ở đây",
     'obj_off': "đã tắt",
+    'obj_taken': "{call} đã tiếp quản – của bạn không còn được gửi",
     'obj_from': "Gửi từ",
     'obj_until': "Gửi đến",
     'obj_pick_date': "Chọn từ lịch",

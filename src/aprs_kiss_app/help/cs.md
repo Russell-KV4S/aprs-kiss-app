@@ -147,6 +147,8 @@ samostatně, ne jako tvoje stanice.
   od pondělí nebo neděle, formát data podle *Nastavení › Aplikace*).
 - **Moje APRS objekty** (Menu › Ostatní, nebo v nabídce po podržení prstu na mapě): seznam až 20 objektů, každý
   s **přepínačem** – připrav si jich víc a vysílej jen ty, které právě potřebuješ.
+- **Převzetí**: když jiná stanice vyšle objekt stejného jména, patří od té chvíle jí (APRS 1.2, kapitola 11). Tvůj
+  se přestane vysílat a v seznamu je, kdo ho má. Když ho znovu zapneš, převezmeš ho zpátky.
 - **Změnit / přesunout / smazat**: klepni na objekt na mapě. Smazaný objekt se několikrát vyšle jako zrušený, takže
   zmizí i z ostatních map.
 - **Vlastní meteostanice** (počítače): dej objektu soubor **WXNOW.TXT**, který pro APRS zapisuje program tvé

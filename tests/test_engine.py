@@ -329,6 +329,68 @@ class EngineTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("OK0XYZ", self.engine.station.heard)
         self.assertEqual(self.engine.objects.live(), [])
 
+    async def test_object_taken_over(self):
+        """APRS12c ch. 11: another station sends our object's name – ours stops, without a kill."""
+        from unittest import mock
+
+        from aprs_kiss_core.ax25 import Address, Frame
+
+        for name, value in (("MIN_TX_GAP", 0), ("MAX_TX_PER_10_MIN", 100)):
+            patch = mock.patch(f"aprs_kiss_core.station.{name}", value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        sent = await self._capture()
+
+        def objects():
+            return [i for i in (Frame.decode(r).info.decode() for r in sent) if i.startswith(";")]
+
+        def heard(name, alive="*", call="N1CALL", lat="5000.00N"):
+            self.engine._on_is_line(f"{call}>APRS,TCPIP*,qAC,T2TEST:;{name:<9}{alive}111111z{lat}/01400.00Er")
+
+        later = time.time() + 7200
+        await self.engine.send_object("FINISH", 49.75, 13.37, via="radio")
+        heard("Finish")  # another name: they are case-sensitive
+        heard("FINISH", call=MYCALL)  # our own coming back
+        self.assertFalse(self.engine.objects.get("FINISH").get("off"))
+        heard("FINISH")
+        count = len(objects())
+        self.assertEqual(await self.engine.object_tick(later), 0)
+        self.assertEqual(len(objects()), count)  # not even as killed
+        ours = self.engine.objects.get("FINISH")
+        self.assertEqual((ours["off"], ours["taken_by"]), (True, "N1CALL"))
+        on_map = self.engine.station.heard["FINISH"]
+        self.assertEqual((on_map["object_of"], round(on_map["latitude"])), ("N1CALL", 50))
+        # switched on again: ours, until somebody takes it over by radio, relayed by an iGate
+        await self.engine.switch_object("FINISH", True)
+        self.assertNotIn("taken_by", self.engine.objects.get("FINISH"))
+        self.assertEqual(self.engine.station.heard["FINISH"]["object_of"], MYCALL)
+        self.assertEqual(len(objects()), count + 1)
+        self.engine._on_frame(Frame(Address("APRS"), Address("N2CALL"), [],
+                                    b"}N3CALL>APRS,TCPIP,N2CALL*:;FINISH   *111111z5000.00N/01400.00Er").encode())
+        self.assertEqual(self.engine.objects.get("FINISH")["taken_by"], "N3CALL")
+        # taken over while its kills go out: they stop too, the other station's stays on the maps
+        await self.engine.send_object("START", 49.75, 13.37, via="radio")
+        await self.engine.delete_object("START")
+        heard("START")
+        count = len(objects())
+        await self.engine.object_tick(later)
+        self.assertEqual(len(objects()), count)
+        self.assertIn("START", self.engine.station.heard)
+
+    async def test_object_taken_over_while_sending(self):
+        """Taken over just as a copy of ours goes out: that one is the last, and the map keeps the other's."""
+        await self._capture()
+        await self.engine.send_object("FINISH", 49.75, 13.37, via="radio")
+        real = self.engine.station.send_info
+
+        async def slow(info, **kw):
+            self.engine._on_is_line("N1CALL>APRS,TCPIP*,qAC,T2TEST:;FINISH   *111111z5000.00N/01400.00Er")
+            return await real(info, **kw)
+        self.engine.station.send_info = slow
+        await self.engine.object_tick(time.time() + 61)
+        self.assertIsNone(self.engine.objects.get("FINISH")["next"])
+        self.assertEqual(self.engine.station.heard["FINISH"]["object_of"], "N1CALL")
+
     async def test_not_sent_changes_nothing(self):
         from aprs_kiss_core.engine import TransmitRefused
 
