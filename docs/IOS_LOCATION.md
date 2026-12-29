@@ -255,7 +255,7 @@ Your own types can't go below 1 minute between positions, or 15 seconds after th
 - SmartBeaconing never sees you moving, so it sends at its standing interval, or when the rough position jumps by more than 500 m.
 - *More accurate* has no effect.
 - Updates can be more than 10 minutes apart. In Full GPS mode the app then uses the last rough position again, as if you were standing still, even if you are moving.
-- The app could detect this through geolocator's `getLocationAccuracy()`, but doesn't today.
+- The app doesn't notice this or say so. iOS tells an app that asks (`accuracyAuthorization` of `CLLocationManager`), but Flet's geolocator doesn't pass that on.
 
 ### What has been tested
 
