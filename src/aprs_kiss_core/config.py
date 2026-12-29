@@ -234,6 +234,7 @@ class Config:
     bbs_sentence_ok: bool = False  # the BBS SERVER sentence was typed once: not asked again
     tak_sentence_ok: bool = False  # the same for TAK  # the first start asked which language to use
     run_background: bool = False  # Android: keep running when not on screen (a notification shows it)
+    rough_told: bool = False  # phones: said that only an approximate location is allowed (until it is precise again)
     location_told: bool = False  # Android: the user agreed to the location being used in the background too
     keep_screen_on: str = "never"  # "never", "tak" (while TAK runs), "power" (while plugged in) or "always": the screen does not go dark
     sound_tx: bool = False  # a short beep whenever the radio transmits

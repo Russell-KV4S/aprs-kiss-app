@@ -579,7 +579,9 @@ a přesně, a zůstane zapnutá i po přepnutí profilu, dokud ji neukončíš �
 Jestli má poloha pevná, nebo z GPS, a jak ji posílá, si volí každý profil (*Nastavení › Stanice*). Tady GPS – jedna
 pro všechny profily, které ji používají:
 
-- Na telefonu **GPS telefonu**: aplikace se poprvé zeptá na povolení polohy.
+- Na telefonu **GPS telefonu**: aplikace se poprvé zeptá na povolení polohy. Povol přesnou polohu: s přibližnou může být
+  tvoje poloha i kilometry vedle. Aplikace na to upozorní, i tady s tlačítkem do nastavení telefonu,
+  a kontrolka GPS i tlačítko trackeru jsou oranžové, dokud ji nezapneš.
 - Na počítači **Moje GPS**: **USB GPS modul** (NMEA; jeho port a rychlost – *Automaticky* ji zjistí sama; tlačítko
   obnovit znovu hledá porty), nebo **gpsd** (Linux, Raspberry Pi, Mac s Homebrew): služba, která už GPS obsluhuje
   a sdílí ho, na tomto počítači na portu 2947 – nebo adresa jiného počítače, když jeho gpsd poslouchá v síti

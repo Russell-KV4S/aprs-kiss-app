@@ -591,7 +591,9 @@ as Mic-E and exact, and stays on when you switch profiles until you end it – h
 Each profile chooses whether its position is fixed or from the GPS, and how it goes out (*Settings › Station*). Here,
 the GPS – one for every profile that uses it:
 
-- On a phone, the **phone's GPS**: the app asks for the location permission the first time.
+- On a phone, the **phone's GPS**: the app asks for the location permission the first time. Allow the precise location:
+  with only an approximate one your position can be kilometres off. The app says so, here too with a button
+  to the phone's settings, and the GPS lamp and the tracker's button are amber until it is on.
 - On a computer, **My GPS**: a **USB GPS module** (NMEA; its port, and the speed – *Automatic* finds it by itself; the
   refresh button looks for ports again), or **gpsd** (Linux, the Raspberry Pi, a Mac with Homebrew): the service that
   already owns the GPS and shares it, on this computer at port 2947 – or another computer's address, when its gpsd

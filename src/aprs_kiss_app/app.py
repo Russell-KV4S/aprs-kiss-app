@@ -1729,13 +1729,15 @@ class App:
         if gps:
             # green: a fix · amber: the module talks, no fix yet · red: no module (or a setting is wrong)
             fix, talking = gps.get("fix"), gps.get("connected")
-            self.gps_dot.color = ft.Colors.GREEN if fix else ft.Colors.AMBER if talking else ft.Colors.RED
+            rough = fix and self.phone_gps.rough  # only an approximate location is allowed
+            self.gps_dot.color = (ft.Colors.AMBER if rough else ft.Colors.GREEN if fix else
+                                  ft.Colors.AMBER if talking else ft.Colors.RED)
             accuracy = gps.get("accuracy")
             self.gps_text.value = ((f"±{accuracy:.0f} m" if accuracy else self.t("gps_phone")) if fix and gps.get("phone")
                                    else self.t("gps_sats", n=gps["satellites"]) if fix else
                                    self.t("gps_nofix") if talking else
                                    self.t("tnc_connecting") if gps.get("connecting") else self.t("disconnected"))
-            self.gps_box.tooltip = gps.get("error") or None
+            self.gps_box.tooltip = gps.get("error") or (self.t("rough_short") if rough else None)
         self.tx_switch.value = st["tx_enabled"]
         self.tx_switch.disabled = not self.engine.config.configured
         self.tx_switch.tooltip = self.t("tx_on") if st["tx_enabled"] else self.t("tx_off")
@@ -1746,7 +1748,7 @@ class App:
         sent_is = time.monotonic() < self._is_sent_until  # red for a second while something went to APRS-IS
         self._light("is", "tx" if aprsis and sent_is else "on" if aprsis and aprsis["verified"] else None)
         self.lamps["gps"].visible = gps is not None
-        self._light("gps", "on" if gps and gps.get("fix") else None)
+        self._light("gps", None if not (gps and gps.get("fix")) else "unsure" if self.phone_gps.rough else "on")
         # TX: red frame and text while transmitting is allowed, all red only while the radio is on air
         self._light("tx", ("tx" if on_air else "armed") if st["tx_enabled"] else None)
         # what a lamp means, on a computer when the mouse is over it (a phone tells it on a tap)

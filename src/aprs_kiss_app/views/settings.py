@@ -535,6 +535,15 @@ class SettingsView(View):
             tooltip=t("digipath_pick"), items=items)
         # the GPS in use (the active profile's): where it says we are
         self.gps_now = ft.Text(size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.PRIMARY)
+        # the phone gives only an approximate location: said here as long as it does, with the way to change it
+        self.gps_rough = ft.Row([
+            ft.Icon(ft.Icons.LOCATION_SEARCHING, size=20, color=ft.Colors.AMBER),
+            ft.Column([ft.Text(t("rough_short"), size=13, weight=ft.FontWeight.BOLD),
+                       ft.Text(t("rough_where"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                       ft.OutlinedButton(t("rough_open"), icon=ft.Icons.SETTINGS,
+                                         on_click=lambda _e: self.app.page.run_task(self.app.phone_gps.open_settings))],
+                      spacing=4, tight=True, expand=True)],
+            spacing=8, vertical_alignment=ft.CrossAxisAlignment.START, visible=False)
         self._show_gps_now()
         self.beacon_is = ft.Checkbox(label=t("beacon_is"), value=c.beacon_is)
         self.tracked = ft.TextField(label=t("tracked"), value=c.tracked_callsigns, width=420,
@@ -800,7 +809,7 @@ class SettingsView(View):
                          ft.Text(t("loc_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          *([self.gps_phone_hint] if self.app.mobile else
                            [self.gps_type, self.gps_row, self.gps_hint, self.gpsd_row, self.gpsd_hint]),
-                         self.gps_now,
+                         self.gps_now, self.gps_rough,
                          ft.Divider(height=8),
                          ft.Text(t("priv_section"), weight=ft.FontWeight.BOLD),
                          self.ambiguity, self.send_motion, self.send_altitude,
@@ -1508,6 +1517,7 @@ class SettingsView(View):
     def _show_gps_now(self) -> None:
         """The GPS the active profile uses (saved): where it says we are; none: that the position is typed in."""
         used = self.engine.config.gps_source
+        self.gps_rough.visible = self.app.phone_gps.rough
         self.gps_now.visible = used in ("phone", "usb", "gpsd")
         if not self.gps_now.visible:
             return

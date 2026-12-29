@@ -112,6 +112,8 @@ class LinksDialog:
             gps = st.get("gps") or {}
             source = t(f"gps_{conf.gps_source}").split(" (")[0]
             text = app.gps_text.value or ""
+            if gps.get("fix") and app.phone_gps.rough:
+                return f"{source}: {t('rough_short')}", WAIT
             if gps.get("fix"):
                 return source if text == source else f"{source}: {text}", OK
             if gps.get("error"):
