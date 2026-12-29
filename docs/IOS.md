@@ -46,6 +46,7 @@ From the [latest release](https://github.com/michalsiman/aprs-kiss-app/releases/
 2. **iOS 16 and later:** switch on **Settings › Privacy & Security › Developer Mode** and restart the phone.
    The item shows up only after the first app is installed.
 3. Start APRS & Packet, allow Bluetooth and location, and pick the TNC in **Settings › Connection**.
+   What the app does with your location, and the battery: **[Location on the iPhone and iPad](IOS_LOCATION.md)**.
 
 ## 5. After 7 days
 

@@ -604,7 +604,8 @@ aplikacím nedovolí).
 [issues](https://github.com/michalsiman/aprs-kiss-app/issues), hlavně když něco nejde.
 
 **Krok za krokem (Sideloadly, asi 15 minut): [docs/IOS.cs.md](docs/IOS.cs.md)** · také na
-**[webu](https://aprs.ok1sim.cz/ios.html)**.
+**[webu](https://aprs.ok1sim.cz/ios.html)**. Poloha, tracker a baterie (anglicky):
+[docs/IOS_LOCATION.md](docs/IOS_LOCATION.md).
 
 ## Instalace (Linux)
 
