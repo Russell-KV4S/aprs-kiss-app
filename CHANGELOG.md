@@ -4,6 +4,11 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Settings › ADS-B aircraft stays open after Save** (William McKeehan). Switching the aircraft on or off folded all the
+  sections and went back to the top; now the section stays in view and shows how the source answers, as the TNC's does.
+
 ## 2.18.0 – 2026-12-29
 
 Stable version with the betas 2.17.1 – 2.17.5 below, and:

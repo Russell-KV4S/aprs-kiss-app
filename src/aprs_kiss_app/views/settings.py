@@ -116,6 +116,7 @@ def _tint_sections(controls: list[ft.Control]) -> None:
 
 TRACKER_KEY = "settings-tracker"
 ROUTES_KEY = "settings-routes"
+ADSB_KEY = "settings-adsb"
 FLOAT_SHOWN, FLOAT_HIDDEN = ft.Offset(0, 0), ft.Offset(0, 3)  # the floating Save: in view, below the edge
 STATION_KEY = "settings-station"
 MAPS_KEY = "settings-maps"
@@ -865,7 +866,7 @@ class SettingsView(View):
                          ft.Row([ft.OutlinedButton(t("tak_iconset_save"), icon=ft.Icons.DOWNLOAD,
                                                    on_click=self._save_tak_iconset)]),
                          ft.Text(t("tak_iconset_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
-                _section(t("adsb_section"), ft.Icons.FLIGHT,
+                adsb_block := _section(t("adsb_section"), ft.Icons.FLIGHT,
                          ft.Text(t("adsb_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          self.adsb_source, self.adsb_state_row, self.adsb_receiver, self.adsb_receiver_hint,
                          self.adsb_login_hint, self.adsb_key, self.adsb_key_hint,
@@ -955,6 +956,8 @@ class SettingsView(View):
         self.routes_tile = routes_block.content
         maps_block.key = ft.ScrollKey(MAPS_KEY)  # the map button's "Manage maps" opens Settings here
         self.maps_tile = maps_block.content
+        adsb_block.key = ft.ScrollKey(ADSB_KEY)  # back here after a Save that built the screens again
+        self.adsb_tile = adsb_block.content
         self._mark_call()
         # the help, at the chapters about Settings (searched for what was typed here, if anything)
         help_btn = ft.IconButton(ft.Icons.HELP_OUTLINE, tooltip=t("help"),
@@ -1089,6 +1092,17 @@ class SettingsView(View):
         await asyncio.sleep(0.1)  # the screen drawn first, then scrolled
         try:
             await self.form.scroll_to(scroll_key=MAPS_KEY, duration=300)
+        except RuntimeError:  # not on the screen
+            pass
+
+    async def open_adsb(self) -> None:
+        """ADS-B switched on or off with Save: the screens were built again (More › Aircraft comes or goes) – its
+        block open and scrolled to again, with how the source answers in sight."""
+        self.adsb_tile.expanded = True
+        self.app.update_shown()
+        await asyncio.sleep(0.1)  # the screen drawn first, then scrolled
+        try:
+            await self.form.scroll_to(scroll_key=ADSB_KEY, duration=300)
         except RuntimeError:  # not on the screen
             pass
 
@@ -2363,8 +2377,8 @@ class SettingsView(View):
         if update:
             self.app.update_shown()
 
-    async def _save(self, _e) -> bool:
-        """Check and apply the form; True when it was saved."""
+    async def _save(self, _e, stay: bool = True) -> bool:
+        """Check and apply the form; True when it was saved. stay: Settings stays open after it."""
         self._sync_wl_password()
         old = self.engine.config
         call, data = self._form()
@@ -2415,4 +2429,6 @@ class SettingsView(View):
         self._api_changed(update=False)  # running now (or why not)
         self._show_float_save()  # saved: the floating Save goes
         await asyncio.sleep(0)
+        if stay and (conf.adsb_source == "off") != (old.adsb_source == "off") and self.app.current_key == "settings":
+            await self.app.view("settings").open_adsb()  # the new Settings screen, not this one
         return True
