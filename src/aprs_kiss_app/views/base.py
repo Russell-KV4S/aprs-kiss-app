@@ -337,8 +337,9 @@ def check_item(text: str, icon, value: bool, on_change) -> tuple[ft.PopupMenuIte
     The tap belongs to the box, so the menu stays open; it closes with back or a tap outside it."""
     box = ft.Checkbox(
         # a long text (French, Spanish, Ukrainian…) wraps to a second line instead of running out of the menu,
-        # which Flutter keeps at most 280 wide
-        label=ft.Row([ft.Icon(icon), ft.Text(text, max_width=CHECK_TEXT_WIDTH)], spacing=12, tight=True),
+        # which Flutter keeps at most 280 wide; the full width also for a short one: a tap right of it belonged to
+        # the menu, which closed and switched nothing
+        label=ft.Row([ft.Icon(icon), ft.Text(text, width=CHECK_TEXT_WIDTH)], spacing=12, tight=True),
         value=value, on_change=on_change,
         border_side={ft.ControlState.DEFAULT: ft.BorderSide(1.5, ft.Colors.with_opacity(0.4, ft.Colors.ON_SURFACE)),
                      ft.ControlState.SELECTED: ft.BorderSide(0, ft.Colors.TRANSPARENT)},

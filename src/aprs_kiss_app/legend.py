@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import flet as ft
 
+from . import theme
 from .symbols import UNKNOWN, picture, symbol_info
 
 if TYPE_CHECKING:
@@ -50,7 +51,7 @@ def heard_via(entry: dict, now: float) -> str:
 
 def map_label(text: str, color=None, bold: bool = False, opacity: float = 1.0, sub: str | None = None,
               band: str | None = None, via: str | None = None) -> ft.Control:
-    """A station's name on the map: dark text on a light, slightly see-through tag with a soft shadow.
+    """A station's name on the map: dark text on a light, slightly see-through tag (theme.GLASS).
 
     sub: a second, smaller line (a repeater's frequency), coloured by its band.
     via: 'rf', 'both' or 'is' (heard_via), or 'me' (our own: red) or 'tr' (tracked: blue), both with white letters: the tag's background; None white."""
@@ -64,10 +65,8 @@ def map_label(text: str, color=None, bold: bool = False, opacity: float = 1.0, s
                          spacing=0, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER)
     return ft.Container(
         name,
-        bgcolor=ft.Colors.with_opacity(1.0 if via in SOLID_TAGS else 0.92, TAG_BG.get(via or "is", "#FFFFFF")),
+        bgcolor=ft.Colors.with_opacity(theme.GLASS_COLOR if via in SOLID_TAGS else theme.GLASS, TAG_BG.get(via or "is", "#FFFFFF")),
         border=ft.Border.all(0.8, ft.Colors.with_opacity(0.18, ft.Colors.BLACK)),
-        shadow=ft.BoxShadow(blur_radius=3, spread_radius=0, color=ft.Colors.with_opacity(0.25, ft.Colors.BLACK),
-                            offset=ft.Offset(0, 1)),
         padding=ft.Padding.symmetric(horizontal=5, vertical=1), border_radius=6, opacity=opacity,
     )
 

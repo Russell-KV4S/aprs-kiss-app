@@ -1167,8 +1167,15 @@ class App:
             screens := ft.SafeArea(
                 ft.Row(
                     [self.rail_box, self.rail_divider,
-                     ft.Column([self.sos_bar, status, ft.Stack([self.holders[i] for i in stacked], expand=True)],
-                               expand=True, spacing=0)],
+                     # the map from the very top, under the top bar (slightly see-through over it, _show_top_bar);
+                     # the other screens below the bar. Where these are hidden, a touch goes through to the map.
+                     ft.Stack([*(self.holders[i] for i in stacked if self.views[i].keep_alive),
+                               ft.Column([ft.Column([self.sos_bar, status], spacing=0, tight=True,
+                                                    horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+                                                    on_size_change=self._top_sized, size_change_interval=0),
+                                          ft.Stack([self.holders[i] for i in stacked if not self.views[i].keep_alive],
+                                                   expand=True)],
+                                         spacing=0, left=0, top=0, right=0, bottom=0)], expand=True)],
                     expand=True,
                     spacing=0,
                 ),
@@ -1316,11 +1323,25 @@ class App:
             self.holders[index].content = self.views[index].control  # built the first time it is shown
         for i, holder in enumerate(self.holders):
             holder.visible = i == index or (self.views[i].keep_alive and holder.content is not None)
+        self._show_top_bar()
         self.views[index].shown()
         self.notice_seen()
         self._update_status()
         self._update_back()
         self.page.update()
+
+    def _show_top_bar(self) -> None:
+        """Over the map the top bar is slightly see-through, like all that lies on it; over the other screens not
+        (the map would show between two of their colours)."""
+        self.status_bar.bgcolor = (ft.Colors.with_opacity(theme.GLASS, ft.Colors.SURFACE_CONTAINER)
+                                   if self.views[self.current].keep_alive else ft.Colors.SURFACE_CONTAINER)
+
+    def _top_sized(self, e) -> None:
+        """The top bar's height (larger text set on the phone, the red EMERGENCY bar): the map's tools start below it."""
+        for v in self.views:
+            if v.keep_alive and v.built:
+                v.set_top(e.height)
+        self.update_shown()
 
     # ─── engine events ────────────────────────────────────────────────────
 
@@ -3095,6 +3116,7 @@ class App:
         graph_btn = ft.IconButton(ft.Icons.SHOW_CHART, selected_icon=ft.Icons.INSERT_CHART, tooltip=self.t("charts"),
                                   on_click=toggle_graphs, visible=bool(wx_series or channels))
         self.show_dialog(ft.AlertDialog(
+            **(theme.glass_dialog() if self.current_key == "map" else {}),  # like the other windows over the map
             # the symbol as the map draws it (the aprs.fi picture, or the emoji in the map's old look)
             title=ft.Row([legend.symbol_icon(self, entry.get("symbol_table"), entry.get("symbol"), pic, size=32),
                           # with a tactical callsign: the tactical, the real callsign under it

@@ -751,8 +751,8 @@ async def phone(lang, theme, only):
             if want("phone-map"):
                 await b.shot(out("phone-map", lang, theme))
             if want("phone-filter"):
-                await b.click(242, 76, 1)
-                await b.click(200, 130, 2)  # weather stations only: the box ticked, the menu open
+                await b.click(214, 76, 1)
+                await b.click(110, 440, 2)  # the weather stations hidden: the box empty, the menu open
                 await b.shot(out("phone-filter", lang, theme))
                 await b.key("Escape", 2)
             if want("phone-profiles"):

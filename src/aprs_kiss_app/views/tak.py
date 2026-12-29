@@ -14,6 +14,7 @@ import flet_map as fm
 from aprs_kiss_core import units
 from aprs_kiss_core.config import Config
 
+from .. import theme
 from ..i18n import TEXTS
 from ..legend import map_label
 from .map_source import MapSourceButton
@@ -107,7 +108,7 @@ class TakView(View):
         self.offline_btn = self.source_btn.control
         self.controls = MapControls(self.map, self.t, lambda: self.app.page.run_task(self._ask_camera, 0.7))
         map_tools = ft.Container(self.offline_btn, left=8, top=8, border_radius=8,
-                                 bgcolor=ft.Colors.with_opacity(0.85, ft.Colors.SURFACE))
+                                 bgcolor=ft.Colors.with_opacity(theme.GLASS, ft.Colors.SURFACE))
         self.scale = ScaleBar()
         self.scale.show((here or (49.8, 15.5))[0], self._zoom)
         map_box = ft.Container(ft.Stack([self.map, map_tools, self.controls.control, self.scale.control,

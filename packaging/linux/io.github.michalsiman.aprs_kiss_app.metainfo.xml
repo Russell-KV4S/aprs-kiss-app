@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.18.0" date="2026-12-29" type="stable">
+      <description>
+        <p>Aircraft on the map from adsb.fi without any key; the map shows faintly under the top bar, the tags and the windows on it; two fingers held on the map measure a distance; a warning when the phone gives only an approximate location; positions no longer lost when the internet connection dies unnoticed; no more freezes of a hidden window on a Mac; an object another station takes over is no longer sent.</p>
+      </description>
+    </release>
     <release version="2.17.5" date="2026-12-29" type="development">
       <description>
         <p>A warning when the phone gives only an approximate location, no freeze with one on an iPhone, and a guide to location and the battery on the iPhone and iPad.</p>

@@ -462,11 +462,12 @@ class SettingsView(View):
         default = takgate.targets("", self.app.mobile)[0]
         self.tak_net_targets = ft.TextField(label=t("tak_net_targets"), value=c.tak_net_targets, width=440,
                                             hint_text=f"{default[0]}:{default[1]}")
-        # ADS-B aircraft on the map: the own receiver (readsb, dump1090…), airplanes.live or ADS-B Exchange; shown only
+        # ADS-B aircraft on the map: the own receiver (readsb, dump1090…) or a service on the internet; shown only
         self.adsb_source = ft.Dropdown(label=t("adsb_source"), value=c.adsb_source, width=440,
                                        on_select=self._adsb_changed,
                                        options=[ft.DropdownOption(key="off", text=t("map_trails_off")),
                                                 ft.DropdownOption(key="local", text=t("adsb_local")),
+                                                ft.DropdownOption(key="adsb_fi", text=t("adsb_fi")),
                                                 ft.DropdownOption(key="airplanes_live", text=t("adsb_online")),
                                                 ft.DropdownOption(key="adsbexchange", text=t("adsb_adsbx"))])
         self.adsb_receiver = ft.TextField(label=t("adsb_receiver"), value=c.adsb_receiver, width=440,
@@ -2353,9 +2354,11 @@ class SettingsView(View):
             control.visible = source != "off"
         if source in adsb.ONLINE:
             site = adsb.SITES[source]
-            docs, terms = ((adsb.ADSBX_DOCS, adsb.ADSBX_TERMS) if source == "adsbexchange"
-                           else (adsb.AIRPLANES_LIVE_DOCS, adsb.AIRPLANES_LIVE_TERMS))
-            self.adsb_key_link.content, self.adsb_key_link.url = t("adsb_key_get", site=site), docs
+            docs, terms = {"adsb_fi": (adsb.HOMES["adsb_fi"], adsb.ADSB_FI_TERMS),  # no key: its home page
+                           "adsbexchange": (adsb.ADSBX_DOCS, adsb.ADSBX_TERMS)}.get(
+                               source, (adsb.AIRPLANES_LIVE_DOCS, adsb.AIRPLANES_LIVE_TERMS))
+            self.adsb_key_link.content = t("adsb_credit" if source == "adsb_fi" else "adsb_key_get", site=site)
+            self.adsb_key_link.url = docs
             self.adsb_terms_link.content, self.adsb_terms_link.url = t("adsb_terms", site=site), terms
         if update:
             self.app.update_shown()

@@ -74,6 +74,15 @@ class AlertOnMapTest(unittest.IsolatedAsyncioTestCase):
         view.centre = mock.AsyncMock()
         return view
 
+    def test_the_tools_start_below_the_top_bar(self):
+        import flet as ft
+
+        view = self.map_view()
+        view.overlay, view.wx_corner = ft.Column(), ft.Container()
+        view._draw_grid = mock.Mock()
+        view.set_top(48)
+        self.assertEqual((view.overlay.top, view.wx_corner.top), (56, 56))
+
     def hear(self, *lines):
         for line in lines:
             self.engine._bulletin_in({**parse(line), "received_at": NOW}, "internet")

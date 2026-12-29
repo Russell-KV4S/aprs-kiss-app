@@ -12,7 +12,8 @@ list. ADS-B is off until you choose a source, and nothing is asked for while no 
 
 1. Open **Settings › ADS-B aircraft**.
 2. In **Aircraft from**, choose a source.
-3. Fill in the receiver's address, or your API key for an internet service, and press **Save**.
+3. The simplest is **adsb.fi**: nothing to fill in. For the others type the receiver's address or your API key. Press
+   **Save**.
 4. Watch the line under *Aircraft from*. It says *connecting…*, then how it ended (see
    [Status and problems](#status-and-problems)).
 5. Open the map. **More › Aircraft** appears in the menu too.
@@ -22,10 +23,12 @@ list. ADS-B is off until you choose a source, and nothing is asked for while no 
 | Source | What you need | Asked every | Aircraft shown |
 |---|---|---|---|
 | **My own receiver** | a program that decodes ADS-B, reachable over HTTP | 2 s | all it hears |
+| **adsb.fi** | internet, no key | 5 s | within the chosen distance of the map's middle |
 | **airplanes.live** | internet, your own API key | 5 s | within the chosen distance of the map's middle |
 | **ADS-B Exchange** | internet, your own RapidAPI key (paid) | 10 s | within the chosen distance of the map's middle |
 
-Both internet services are for personal, non-commercial use; see their terms. ADS-B Exchange costs about $10 a
+The internet services are for personal, non-commercial use; see their terms. [adsb.fi](https://adsb.fi/) needs no key
+and no account; its data come from volunteers' receivers. ADS-B Exchange costs about $10 a
 month for 10,000 requests, which last about 28 hours of aircraft on screen. A key stays on your device and goes only
 to its own service.
 
@@ -111,7 +114,7 @@ use `https://`.
 - **Emergency:** an aircraft squawking **7500** (hijack), **7600** (radio failure) or **7700** (emergency) is red and
   never fades.
 
-Tap an aircraft for its details and a link to it on the web: on ADS-B Exchange when that is the source, otherwise on
+Tap an aircraft for its details and a link to it on the web: on adsb.fi or ADS-B Exchange when that is the source, otherwise on
 airplanes.live. The map menu's **Aircraft (ADS-B)** and
 **Aircraft trails** show or hide them.
 

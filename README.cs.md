@@ -29,7 +29,7 @@ Ověřená funkčnost i s ručkami **VGC VR-N76** a **AnyTone UV890**.
 > s vestavěným KISS TNC rádia – bez kabelu a bez dalšího TNC. **Aplikace rádio i naladí** –
 > stačí zadat frekvenci v *Nastavení › Připojení k TNC* a klepnout na *Naladit* (firmware 0.7.11 a novější).
 
-**Stav: verze 2.17, aktivní vývoj.** Ostré verze (1.0 … 1.19, 2.0 … 2.17) jednou za čas, mezi nimi **beta verze** pro
+**Stav: verze 2.18, aktivní vývoj.** Ostré verze (1.0 … 1.19, 2.0 … 2.18) jednou za čas, mezi nimi **beta verze** pro
 testery – zaškrtněte v Nastavení *Nabízet i beta verze* (viz [CHANGELOG](CHANGELOG.md), anglicky).
 Připravená pro **Linux**, **Windows** a **Android**; na **macOS**, **iPhonu** a **iPadu** ji každý den používá
 [William McKeehan](https://github.com/mckeehan) (viz [Platformy](#platformy)) – zprávy o našich hotových sestaveních pro macOS a iOS jsou pořád vítané.
@@ -38,6 +38,24 @@ Připravená pro **Linux**, **Windows** a **Android**; na **macOS**, **iPhonu** 
 a **AnyTone 890** přes Bluetooth; **Direwolf** přes TCP/IP z jiného počítače; **tracker** na Androidu v autě
 s Quanshengem na USB kabelu i samostatně přes internet (APRS-IS). **Budu moc rád za nové testery a zpětnou
 vazbu** – jakékoli rádio, TNC i platforma: napište [issue](https://github.com/michalsiman/aprs-kiss-app/issues).
+
+## Novinky ve 2.18
+
+<table><tr>
+<td width="50%" align="center"><a href="assets/cs/phone-map.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/phone-map-light.png"><img src="assets/cs/phone-map.png" alt="Mapa pod horní lištou" width="260"></picture></a><br><b>Mapa prosvítá pod vším, co na ní leží</b></td>
+<td width="50%" align="center"><a href="assets/cs/map-adsb.png"><picture><source media="(prefers-color-scheme: light)" srcset="assets/cs/map-adsb-light.png"><img src="assets/cs/map-adsb.png" alt="Letadla ADS-B"></picture></a><br><b>Letadla, nově bez klíče</b></td>
+</tr></table>
+
+- **✈️ Letadla bez klíče**: [adsb.fi](https://adsb.fi/) je nová volba v *Nastavení › Letadla ADS-B* – bez klíče a bez účtu,
+  pro osobní, nekomerční použití ([návod](docs/ADSB.cs.md)).
+- **🗺️ Víc z mapy**: vede až pod horní lištu a lehce prosvítá pod štítky, tlačítky i okny stanice a letadla.
+- **📏 Vzdálenost dvěma prsty** na telefonu a tabletu: chvíli je na mapě podržte.
+- **📍 Upozornění, když telefon dává jen přibližnou polohu**, která může být i kilometry vedle, s tlačítkem do jeho
+  nastavení – a [návod k poloze a baterii na iPhonu a iPadu](docs/IOS_LOCATION.md) (anglicky).
+- **🌐 Polohy se už neztrácejí, když internetové spojení nepozorovaně umře**, třeba při přechodu z Wi-Fi na mobilní data.
+- **🖥️ Mac: žádné zamrzání, když je okno skryté.**
+- **🔁 Ohleduplnější na pásmu**: váš objekt se přestane vysílat, když ho převezme jiná stanice, a iGate počítá za místní
+  jen stanice, které sám slyší rádiem.
 
 ## Novinky ve 2.17
 
@@ -204,7 +222,7 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
   stanic je právě **na mapě**; klepnutím se ukáže, kolik je různých značek a která stanice je nejblíž
   a nejdál (*Počet bodů na mapě* v nabídce mapy řádek schová).
 - **Letadla ADS-B** na mapě, v *Ostatní › Letadla* a v Monitoru, vypnuto, dokud se nevybere zdroj
-  (*Nastavení › Letadla ADS-B*): vlastní přijímač (readsb, dump1090, PiAware), nebo airplanes.live či ADS-B Exchange
+  (*Nastavení › Letadla ADS-B*): vlastní přijímač (readsb, dump1090, PiAware), adsb.fi (bez klíče), nebo airplanes.live či ADS-B Exchange
   s vlastním klíčem. Barva podle výšky, štítek a krátký ocásek, nouzové kódy odpovídače červeně. Jen se zobrazují:
   nikdy se nevysílají ani neposílají do APRS-IS. Viz **[návod k ADS-B](docs/ADSB.cs.md)**.
 - **Převaděče ukazují kmitočet** přímo ve štítku – pásmo barevně (2 m zeleně, 70 cm purpurově) a druh
