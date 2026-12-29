@@ -27,7 +27,7 @@ Then hold the position button in the top bar and choose **Start the tracker**.
 
 The app asks for permission the first time it needs your location. Choose **Allow While Using App**. The app never asks for "Always", and doesn't need it, even to run with the phone locked.
 
-**Leave Precise Location on.** With it off, iOS tells the app only roughly where you are, often several kilometres out. The app can't tell, and gives no warning: your position goes out on the air as if it were exact. If you want others to see only a rough position, use *Settings › My Location › Position privacy* in the app instead. It marks the position as approximate for everyone who receives it. ([More about Precise Location](#precise-location-off))
+**Leave Precise Location on.** With it off, iOS tells the app only roughly where you are, often several kilometres out. Your position still goes out on the air, as if it were exact. The app warns you once, with a button to the iPhone's settings, and the GPS lamp and the tracker's button stay amber until Precise Location is on. If you want others to see only a rough position, use *Settings › My Location › Position privacy* in the app instead. It marks the position as approximate for everyone who receives it. ([More about Precise Location](#precise-location-off))
 
 ## Turning the GPS on and off
 
@@ -73,7 +73,7 @@ If iOS pauses the app while the tracker runs off screen, or the app loses the lo
 
 The tracker sends your position again and again while it runs. Hold the position button in the top bar to start or pause it. The same menu shows its state and when the next position goes out.
 
-The button is **green** while the tracker is working, and **amber** while it waits for a GPS position or can't send because transmitting is off.
+The button is **green** while the tracker is working, and **amber** while it waits for a GPS position, can't send because transmitting is off, or gets only an approximate location (it still sends then).
 
 The first position after you start it may take up to 30 seconds, because the app waits for a good GPS position.
 
@@ -133,7 +133,7 @@ To save battery during a long stop, pause the tracker. That matters most when th
 
 | What you see | What to check |
 |---|---|
-| The tracker button is amber | Hold it to read why: no GPS position yet, or transmitting (TX) is off. TX is off each time the app starts, unless you've set it to come on by itself. |
+| The tracker button is amber | Hold it to read why: no GPS position yet, only an approximate location (turn on Precise Location), or transmitting (TX) is off. TX is off each time the app starts, unless you've set it to come on by itself. |
 | "Not allowed to use the location" | iPhone Settings › Privacy & Security › Location Services › APRS & Packet: choose *While Using the App*. |
 | "The phone's location is switched off" | Turn on Location Services in iPhone Settings › Privacy & Security. |
 | Your position is kilometres off | Turn on Precise Location. |
@@ -148,12 +148,13 @@ To save battery during a long stop, pause the tracker. That matters most when th
 
 ## Technical details
 
-This section describes version 2.17.3 beta. Since 2.16.0 these changed how the app uses location or sends it:
+This section describes version 2.17.5 beta. Since 2.16.0 these changed how the app uses location or sends it:
 - the notification when the tracker has stopped ([#129](https://github.com/michalsiman/aprs-kiss-app/pull/129))
 - separate profile settings for the tracker off and on ([#130](https://github.com/michalsiman/aprs-kiss-app/pull/130))
 - the last position staying in use while the phone lies still ([#131](https://github.com/michalsiman/aprs-kiss-app/pull/131))
 - the tracker offers as notifications on the iPhone too ([#137](https://github.com/michalsiman/aprs-kiss-app/pull/137))
 - a position lost with a dead internet connection going out again ([#141](https://github.com/michalsiman/aprs-kiss-app/pull/141))
+- the warning when the phone gives only an approximate location ([#145](https://github.com/michalsiman/aprs-kiss-app/pull/145))
 
 It comes from reading `phone_gps.py`, `ios_notify.py`, `links_ui.py`, `app.py`, `tracker.py`, `drivedetect.py`, `engine.py`, `aprsis.py` and `pyproject.toml`.
 
@@ -255,7 +256,8 @@ Your own types can't go below 1 minute between positions, or 15 seconds after th
 - SmartBeaconing never sees you moving, so it sends at its standing interval, or when the rough position jumps by more than 500 m.
 - *More accurate* has no effect.
 - Updates can be more than 10 minutes apart. In Full GPS mode the app then uses the last rough position again, as if you were standing still, even if you are moving.
-- The app doesn't notice this or say so. iOS tells an app that asks (`accuracyAuthorization` of `CLLocationManager`), but Flet's geolocator doesn't pass that on.
+- Since 2.17.5 beta the app notices this and says so. Flet's geolocator doesn't pass it on, so the app asks iOS itself (`accuracyAuthorization` of `CLLocationManager`) once the location is allowed and each time it comes back on screen. The dialog comes once, and again only if Precise Location was on in between.
+- The app doesn't ask iOS for the last known position then. Doing so could freeze it.
 
 ### What has been tested
 
@@ -269,6 +271,5 @@ Your own types can't go below 1 minute between positions, or 15 seconds after th
 
 ### Open points
 
-1. **Precise Location off gives no warning.**
-2. **The default fixed interval of 2 minutes never rests the GPS.** Only 3 minutes or more does.
-3. **Battery use has not been measured.**
+1. **The default fixed interval of 2 minutes never rests the GPS.** Only 3 minutes or more does.
+2. **Battery use has not been measured.**

@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.17.5" date="2026-12-29" type="development">
+      <description>
+        <p>A warning when the phone gives only an approximate location, no freeze with one on an iPhone, and a guide to location and the battery on the iPhone and iPad.</p>
+      </description>
+    </release>
     <release version="2.17.4" date="2026-12-29" type="development">
       <description>
         <p>An APRS object of yours stops when another station takes it over; the iGate no longer takes stations relayed by another iGate for local ones.</p>
