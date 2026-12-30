@@ -11,7 +11,7 @@ import unicodedata
 
 import flet as ft
 
-from aprs_kiss_core.aprs import MAX_MESSAGE_PARTS, message_parts
+from aprs_kiss_core.aprs import MAX_MESSAGE_PARTS, message_overflow, message_parts
 from aprs_kiss_core.config import VERSION
 from aprs_kiss_core.geotext import find_callsigns, find_positions, position_to_locator, resolve_callsign
 from aprs_kiss_core import nets as nets_mod
@@ -22,7 +22,7 @@ from aprs_kiss_core.spotting import CAMILLA, GATEWAY_NAMES, MODES, PROGRAMS, Spo
 
 from .. import block_ui, theme
 from .base import (View, ViaPicker, bearing, clock, stamp, with_days, distance_km, distance_short, insert_text, message_text,
-                   position_menu, template_menu)
+                   position_menu, send_button, template_menu)
 
 MAX_TEXT = 67  # APRS message text limit
 FORM_WIDTH = 400  # a service command's form (its lists as wide as its fields)
@@ -54,6 +54,12 @@ def avatar_color(letter: str) -> str:
     return AVATAR_COLORS[ord(letter[:1] or "?") % len(AVATAR_COLORS)]
 
 
+def countdown(seconds: float) -> str:
+    """"0:45", "3:20", "1:02:05"."""
+    s = max(0, round(seconds))
+    return f"{s // 3600}:{s // 60 % 60:02d}:{s % 60:02d}" if s >= 3600 else f"{s // 60}:{s % 60:02d}"
+
+
 class MessagesView(View):
     key = "messages"
     icon = ft.Icons.MAIL_OUTLINE
@@ -70,7 +76,7 @@ class MessagesView(View):
         compact = self.app.compact
         # Writing: who to (a new message only), the text, then the way, the characters left and Send -
         # each on its own line, wide enough to read on a phone.
-        self.to = ft.TextField(label=self.t("to"), dense=True, visible=False,
+        self.to = ft.TextField(label=self.t("to"), dense=True, visible=False, on_change=self._count,
                                capitalization=ft.TextCapitalization.CHARACTERS)
         # …or to one of the message groups monitored (Settings › Messaging): a tap opens its conversation
         self.group_row = ft.Row(wrap=True, spacing=6, run_spacing=6, visible=False,
@@ -81,6 +87,7 @@ class MessagesView(View):
                                  multiline=True, min_lines=1, max_lines=3, shift_enter=True,
                                  on_change=self._count)
         self.count = ft.Text(f"0/{MAX_TEXT}", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        self.send_btn = send_button(self.t("send"), self._send)
         # How a message goes: the radio and/or the internet, two icons, remembered
         self.via_picker = ViaPicker(self.app, "message_via",
                                     lambda: "both" if self.engine.config.beacon_is else "radio")
@@ -151,9 +158,7 @@ class MessagesView(View):
                 ft.Row([self.via, position_menu(self.app, self._insert_position),
                         template_menu(self.app, self._insert_position,
                                       call=lambda: self.selected or (self.to.value or "").strip().upper() or None),
-                        ft.Container(expand=True), self.count,
-                        ft.IconButton(ft.Icons.SEND, tooltip=self.t("send"), on_click=self._send,
-                                      style=ft.ButtonStyle(bgcolor=ft.Colors.PRIMARY, color=ft.Colors.ON_PRIMARY))],
+                        ft.Container(expand=True), self.count, self.send_btn],
                        vertical_alignment=ft.CrossAxisAlignment.CENTER),
             ],
             expand=True,
@@ -167,10 +172,12 @@ class MessagesView(View):
     MAX_LONG = MAX_MESSAGE_PARTS * (MAX_TEXT - 4)  # up to five messages, each with its " 2/5"
 
     def _count(self, _e=None) -> None:
-        """Characters used of one APRS message; longer text goes as several, the count says how many."""
+        """Characters used of one APRS message; longer text goes as several, the count says how many. Too long even
+        for that: said under the field, and it cannot be sent until it is shorter (nothing is cut off)."""
         text = self.text.value or ""
-        if len(text) > self.MAX_LONG:
-            self.text.value = text = text[:self.MAX_LONG]
+        over = self._too_long(text)
+        self.text.error = self.t("msg_too_long", n=over) if over else None
+        self.send_btn.disabled = bool(over)
         n = len(message_parts(text))
         if n <= 1:
             self.count.value = f"{len(text)}/{MAX_TEXT}"
@@ -178,8 +185,17 @@ class MessagesView(View):
         else:  # several messages, numbered 1/n … n/n
             self.count.value = self.t("msg_parts", n=n, chars=len(text))
             self.count.color = ft.Colors.PRIMARY
+        if over:
+            self.count.color = ft.Colors.ERROR
         self.count.weight = ft.FontWeight.BOLD if n > 1 else None
         self.app.update_shown()
+
+    def _too_long(self, text: str) -> int:
+        """How many characters too many (0: it can go); an e-mail over Winlink has its own lines, not numbered parts."""
+        to = (self.to.value if self.to.visible else self.selected) or ""
+        if winlink.is_gateway(to.strip().upper()):
+            return max(0, len(text.strip()) - self.MAX_LONG)
+        return message_overflow(text)
 
     # ─── data ─────────────────────────────────────────────────────────────
 
@@ -301,10 +317,97 @@ class MessagesView(View):
         self._set_unread(self.selected, False)
         self._signature = None
         self.refresh()
-        self.app.update_shown()
+        self._count()  # a text already written: how much fits depends on who it is for
         self.engine.aprsfi_wanted(self.selected)
 
+    # ─── our messages waiting for an ack: which try, and how long to the next one ───
+
+    _counting = False  # the countdown runs
+    _countdowns: list = []  # (the text, the message's number) of those on screen; set anew by refresh()
+    _resending = False
+
+    def _progress(self, info: dict) -> str:
+        if info["queued"]:
+            return self.t("msg_queued")
+        if info["blocked"]:  # on hold: no time to count down
+            return self.t("msg_try_held", n=info["attempt"], all=info["attempts"])
+        if info["listening"]:
+            return self.t("msg_listening" if info["tries"] else "msg_listening_first", n=info["tries"])
+        last = info["attempt"] >= info["attempts"]
+        return self.t("msg_try_last" if last else "msg_try", n=max(1, info["attempt"]), all=info["attempts"],
+                      t=countdown(info["next_in"] or 0))
+
+    def _waiting_row(self, m: dict, info: dict) -> ft.Control:
+        """Under a message still repeated: its progress; below it (a phone has no room beside it) stop it, or start
+        its tries over."""
+        text = ft.Text(self._progress(info), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        self._countdowns.append((text, m["msg_no"]))
+        small = ft.ButtonStyle(padding=ft.Padding.only(right=8), visual_density=ft.VisualDensity.COMPACT,
+                               text_style=ft.TextStyle(size=13), icon_size=16)
+        buttons = [ft.TextButton(self.t("msg_cancel_one"), icon=ft.Icons.CANCEL_SCHEDULE_SEND, style=small, height=36,
+                                 on_click=lambda _e: self._cancel_one(m))]
+        if not info["queued"]:  # nothing to start over yet
+            buttons.append(ft.TextButton(self.t("msg_start_over"), icon=ft.Icons.RESTART_ALT, style=small, height=36,
+                                         tooltip=self.t("msg_start_over_tip"),
+                                         on_click=lambda _e: self.app.page.run_task(self._resend, m)))
+        return ft.Column([text, ft.Row(buttons, spacing=12, run_spacing=0, wrap=True, tight=True)], spacing=0, tight=True)
+
+    def _blocked_row(self, code: str) -> ft.Control:
+        """The next try cannot go out, and why."""
+        why = self.t({"tx_off": "tx_off", "no_tnc": "err_not_connected"}.get(code, f"msg_blocked_{code}"))
+        return ft.Row([ft.Icon(ft.Icons.BLOCK, size=14, color=ft.Colors.ERROR),
+                       ft.Text(self.t("msg_blocked", why=why), size=12, color=ft.Colors.ERROR, expand=True,
+                               expand_loose=True)],
+                      spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+
+    def _via_label(self, m: dict, change: bool) -> ft.Control:
+        """How a message went; on one of ours still waiting or not acknowledged a tap changes how it goes next."""
+        ways = ViaPicker.WAYS if self.engine.aprsis is not None else ("radio",)
+        text = self.t(f"via_{m['via']}") if m["via"] in ViaPicker.WAYS else m["via"]
+        if not change or not any(w != m["via"] for w in ways):
+            return ft.Text(text, size=11, color=ft.Colors.ON_SURFACE_VARIANT)
+        return ft.PopupMenuButton(
+            content=ft.Row([ft.Text(text, size=11, color=ft.Colors.PRIMARY),
+                            ft.Icon(ft.Icons.ARROW_DROP_DOWN, size=16, color=ft.Colors.PRIMARY)], spacing=0, tight=True),
+            tooltip=self.t("msg_via_change"), padding=0,
+            items=[ft.PopupMenuItem(self.t(f"via_{w}"), checked=w == m["via"],
+                                    on_click=lambda _e, w=w: self._change_via(m, w)) for w in ways])
+
+    def _change_via(self, m: dict, way: str) -> None:
+        if way != m["via"]:
+            self.engine.set_message_via(m, way)
+            self.app.toast(self.t("msg_via_changed", via=self.t(f"via_{way}")))
+        self._redraw()
+
+    def _count_down(self) -> list[ft.Text]:
+        """The progress texts as they are now; those that changed."""
+        changed = []
+        for text, msg_no in self._countdowns:
+            info = self.engine.message_info(msg_no)
+            if info and info["state"] == "pending" and text.value != (now := self._progress(info)):
+                text.value = now
+                changed.append(text)
+        return changed
+
+    def _count_on(self) -> None:
+        """Once a second while a conversation with such a message is on screen; only the texts themselves are sent."""
+        if self._countdowns and not self._counting:
+            self._counting = True
+            self.app.page.run_task(self._count_loop)
+
+    async def _count_loop(self) -> None:
+        try:
+            while self._countdowns and self.app.current_key == self.key and not self.app.screen_hidden():
+                changed = self._count_down()
+                if changed:
+                    with contextlib.suppress(Exception):  # the conversation redrawn or left meanwhile
+                        self.app.page.update(*changed)
+                await asyncio.sleep(1)
+        finally:
+            self._counting = False  # refresh() starts it again
+
     def refresh(self) -> None:
+        self._count_on()
         if self.selected and self._reading(self.selected):
             self._set_unread(self.selected, False)
             self.app.message_read(self.selected)
@@ -320,7 +423,8 @@ class MessagesView(View):
         if getattr(self.engine, "_loaded", False) and self.unread.keys() - groups.keys():  # conversations gone
             self.unread = {c: n for c, n in self.unread.items() if c in groups}
             self._save_unread()
-        states = tuple((self.engine.message_state(m.get("msg_no")), bool(m.get("failed")))
+        states = tuple((self.engine.message_state(m.get("msg_no")), bool(m.get("failed")), m.get("via"),
+                        self.engine.message_blocked(m.get("msg_no")), self.engine.message_queued(m.get("msg_no")))
                        for m in self.engine.messages if m["direction"] == "out")
         signature = (len(self.engine.messages), self.selected, states, tuple(sorted(self.unread.items())), self.only_unread, self._needle(),
                      self.engine.aprsis is not None, self.engine.config.beacon_is,
@@ -353,6 +457,7 @@ class MessagesView(View):
         waiting = self.engine.pending_count(self.selected) if self.selected else 0
         self.cancel_pending.visible = waiting > 0
         self.cancel_pending.content = self.t("msg_cancel_pending", n=waiting)
+        self._countdowns = []
         if self.selected:
             self.title.value = tactical.both(self.selected, self.engine.tactical_names)  # "MEDIC1 · N0CALL-9"
             self.thread.controls = with_days(self.t, groups.get(self.selected, []), self._bubble)
@@ -362,6 +467,7 @@ class MessagesView(View):
         else:
             self.title.value = self.t("pick_conversation")
             self.thread.controls = []
+        self._count_on()
         self._sides()
 
     def _sides(self) -> None:
@@ -547,13 +653,16 @@ class MessagesView(View):
             dist = distance_short(km)
             meta.append(ft.Text(f"📍 {dist} {dirs[round(m.get('bearing', 0) / 45) % 8]}", size=11,
                                 color=ft.Colors.ON_SURFACE_VARIANT, tooltip=self.t("msg_distance_then")))
-        if m.get("via"):
-            meta.append(ft.Text(self.t(f"via_{m['via']}") if m["via"] in ("radio", "internet", "both") else m["via"],
-                                size=11, color=ft.Colors.ON_SURFACE_VARIANT))
         failed = self.engine.message_failed(m)
+        state = None
+        info = self.engine.message_info(m.get("msg_no")) if out else None
+        if info and info["to"].upper() != m["to"].upper():  # a newer message to another station has its number now
+            info = None
+        pending = bool(info and info["state"] == "pending")
+        if m.get("via"):
+            meta.append(self._via_label(m, bool(failed or (info and info["state"] == "pending"))))
         if out:
-            info = self.engine.message_info(m.get("msg_no"))
-            state = info["shown"] if info else self.engine.message_state(m.get("msg_no"))
+            state = info["shown"] if info else m.get("state")  # as saved before a restart
             if state is None and failed:  # saved as failed before a restart
                 state = "failed"
             if state in STATE_ICONS:
@@ -575,6 +684,10 @@ class MessagesView(View):
         meta.append(self._message_menu(m, out))
         lines: list[ft.Control] = [message_text(self.app, m["text"]),
                                    ft.Row(meta, spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)]
+        if pending:  # still repeated until it is acknowledged
+            if info["blocked"]:
+                lines.append(self._blocked_row(info["blocked"]))
+            lines.append(self._waiting_row(m, info))
         if failed:  # never acknowledged: said in red, Re-TX right there (the same message number again)
             lines.append(ft.Row([
                 ft.Icon(ft.Icons.ERROR_OUTLINE, size=14, color=ft.Colors.ERROR),
@@ -593,9 +706,20 @@ class MessagesView(View):
             # as wide as the text, at most the row: a long message wraps instead of running off the screen
             expand=True, expand_loose=True,
         )
+        if look := self._bubble_color(state, pending):
+            bubble.bgcolor = look
         gap = ft.Container(width=40)  # the other side stays a little free, like in any messenger
         return ft.Row([gap, bubble] if out else [bubble, gap],
                       alignment=ft.MainAxisAlignment.END if out else ft.MainAxisAlignment.START)
+
+    @staticmethod
+    def _bubble_color(state: str | None, pending: bool) -> str | None:
+        """Our message at a glance: amber still waiting, grey cancelled, red not delivered; None (acknowledged, or
+        nothing to wait for): as any other."""
+        if pending:
+            return ft.Colors.with_opacity(0.25, ft.Colors.AMBER)
+        return {"cancelled": ft.Colors.SURFACE_CONTAINER_HIGHEST, "failed": ft.Colors.ERROR_CONTAINER,
+                "rejected": ft.Colors.ERROR_CONTAINER}.get(state or "")
 
     def _sender(self, m: dict) -> ft.Control:
         """Who wrote a group message: a tap opens its station panel (as from the list of stations)."""
@@ -640,17 +764,14 @@ class MessagesView(View):
             tooltip=self.t("msg_mentioned"), items=items, padding=0, width=24, height=24)
 
     def _message_menu(self, m: dict, out: bool) -> ft.Control:
-        """A message's own actions: re-TX (ours), edit (its text into the message being written), cancel sending
-        (ours, while it is still repeated)."""
+        """A message's own actions: re-TX (ours; one still repeated has its buttons under it), edit (its text into
+        the message being written)."""
         items = []
-        if out:
+        info = self.engine.message_info(m.get("msg_no")) if out else None
+        if out and not (info and info["state"] == "pending"):
             items.append(ft.PopupMenuItem(self.t("msg_resend"), icon=ft.Icons.REPLAY,
                                           on_click=lambda _e: self.app.page.run_task(self._resend, m)))
         items.append(ft.PopupMenuItem(self.t("msg_edit"), icon=ft.Icons.EDIT_NOTE, on_click=lambda _e: self._edit(m)))
-        info = self.engine.message_info(m.get("msg_no")) if out else None
-        if info and info["state"] == "pending":
-            items.append(ft.PopupMenuItem(self.t("msg_cancel_one"), icon=ft.Icons.CANCEL_SCHEDULE_SEND,
-                                          on_click=lambda _e: self._cancel_one(m)))
         if not out:
             items += block_ui.menu_items(self.app, m["from"], m["text"], m["time"], self._redraw)
         return ft.PopupMenuButton(
@@ -658,9 +779,16 @@ class MessagesView(View):
             tooltip=self.t("msg_actions"), items=items, padding=0, width=24, height=24)
 
     async def _resend(self, m: dict) -> None:
-        """Re-TX: the same text again, as a new message (the old one stops repeating)."""
-        if await self.app.guard(self.engine.resend_message(m)):
-            self.app.toast(self.t("msg_resent", call=m["to"]))
+        """Re-TX, or start over: the same message sent now, its tries from the first one again."""
+        if self._resending:  # the last tap's copy still waits for its turn
+            return
+        self._resending = True
+        try:
+            if await self.app.guard(self.engine.resend_message(m)):
+                self.app.toast(self.t("msg_queued" if self.engine.message_queued(m.get("msg_no")) else "msg_resent",
+                                      call=m["to"]))
+        finally:
+            self._resending = False
         self._signature = None
         self.refresh()
         self.app.update_shown()
@@ -1139,12 +1267,14 @@ class MessagesView(View):
             return
         if self._sending:  # the last tap's message is still on its way: no second copy
             return
+        if self._too_long(text):  # Enter too: the field says how much to take out
+            self._count()
+            return
         via = self._via_value()
         sent = True
         # cleared at once, so the tap is seen to have worked (radio and internet take a moment); back if not sent
         self.text.value = ""
-        self.count.value, self.count.color = f"0/{MAX_TEXT}", ft.Colors.ON_SURFACE_VARIANT
-        self.app.update_shown()
+        self._count()
         self._sending = True
         try:
             # one, or several numbered "1/3", "2/3", "3/3"; to Winlink each line a message, not numbered (e-mail lines)

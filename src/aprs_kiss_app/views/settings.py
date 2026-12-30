@@ -762,6 +762,10 @@ class SettingsView(View):
         self.message_ids = ft.Checkbox(label=t("msg_ids"), value=c.message_ids)
         self.msg_retries = ft.TextField(label=t("msg_retries"), value=c.msg_retries, width=320,
                                         helper=t("msg_retries_hint"))
+        self.msg_heard_minutes = ft.TextField(label=t("msg_heard_minutes"), value=str(c.msg_retry_heard_minutes), width=320,
+                                              helper=t("msg_heard_minutes_hint"), visible=c.msg_retry_heard,
+                                              input_filter=num, keyboard_type=ft.KeyboardType.NUMBER)
+        self.msg_heard = ft.Checkbox(label=t("msg_heard"), value=c.msg_retry_heard, on_change=self._msg_heard_changed)
         self.msg_groups = ft.TextField(label=t("msg_groups"), value=c.message_groups, width=320,
                                        helper=t("msg_groups_helper"))
         self.blocked_calls = ft.TextField(label=t("blk_list"), value=c.blocked_calls, width=320, hint_text="N0CALL, N1CALL",
@@ -850,7 +854,9 @@ class SettingsView(View):
                          ft.Text(t("message_ascii_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          self.message_ids,
                          ft.Text(t("msg_ids_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
-                         self.msg_retries, self.wl_password,
+                         self.msg_retries, self.msg_heard,
+                         ft.Text(t("msg_heard_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+                         self.msg_heard_minutes, self.wl_password,
                          ft.Divider(height=8),
                          self.msg_groups,
                          ft.Text(t("msg_groups_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
@@ -2271,7 +2277,9 @@ class SettingsView(View):
             "aprsfi_key": (self.aprsfi_key.value or "").strip(), "aprsfi_calls": self.aprsfi_calls.value or "",
             "position_ambiguity": int(self.ambiguity.value or 0), "send_motion": bool(self.send_motion.value),
             "send_altitude": bool(self.send_altitude.value),
-            "message_ids": bool(self.message_ids.value), "message_ascii": bool(self.message_ascii.value), "msg_retries": self.msg_retries.value or "", "message_groups": self.msg_groups.value or "", "blocked_calls": self.blocked_calls.value or "",
+            "message_ids": bool(self.message_ids.value), "message_ascii": bool(self.message_ascii.value), "msg_retries": self.msg_retries.value or "",
+            "msg_retry_heard": bool(self.msg_heard.value), "msg_retry_heard_minutes": self.msg_heard_minutes.value or 0,
+            "message_groups": self.msg_groups.value or "", "blocked_calls": self.blocked_calls.value or "",
             "check_updates": self.check_updates.value, "update_beta": bool(self.update_beta.value),
             **{key: box.value for key, box in self.sound_boxes.items()},
             "tracker_mode": item["tracker_mode"], "tracker_minutes": item["tracker_minutes"],
@@ -2299,6 +2307,10 @@ class SettingsView(View):
         """What the map's tags say, as ticked; the saved text kept as it is when the same fields are ticked."""
         on = {key for key, box in self.tag_fields.items() if box.value}
         return saved if on == maptags.chosen(saved) else maptags.joined(on)
+
+    def _msg_heard_changed(self, _e) -> None:
+        self.msg_heard_minutes.visible = bool(self.msg_heard.value)
+        self.app.update_shown()
 
     def _sos_changed(self, _e=None) -> None:
         """EMERGENCY only after a clear yes: everybody sees it, digipeaters spread it (ending it: no question)."""

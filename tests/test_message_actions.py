@@ -123,12 +123,14 @@ class ReplyAckTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.infos[-1], ":N1CALL-9 :ack3F}")  # acknowledged as it came
         self.assertEqual(self.engine.messages[-1]["text"], "hi there")  # stored without the line number
         b = await self.engine.send_aprs_message("N1CALL-9", "second")
-        self.assertEqual(self.infos[-1], f":N1CALL-9 :second{{{b['id']}}}3F")  # "{MM}AA"
+        self.assertEqual(self.infos[-1], ":N1CALL-9 :ack3F}")  # it waits for the ack of the first one
 
         self.receive(f"and more{{3G}}{a['id']}")  # its AA acknowledges our first message
         await self.settle()
         self.assertEqual(self.engine.message_state(a["id"]), "acked")
-        self.assertEqual(self.infos[-1], f":N1CALL-9 :ack3G}}{a['id']}")  # the exact copy: "ackMM}AA"
+        self.assertCountEqual(self.infos[-2:], [
+            f":N1CALL-9 :ack3G}}{a['id']}",  # the exact copy: "ackMM}AA"
+            f":N1CALL-9 :second{{{b['id']}}}3G"])  # "{MM}AA", AA the latest as it goes
         self.receive(f"ack{b['id']}}}3G")  # "ackMM}AA": MM is ours
         self.assertEqual(self.engine.message_state(b["id"]), "acked")
 

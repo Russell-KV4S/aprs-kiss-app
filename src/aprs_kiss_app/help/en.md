@@ -192,16 +192,30 @@ aprs.fi show it on its own, not as your station.
 - **A new message**: the round **+**. A message is repeated until the other side acknowledges it; its delivery state
   shows by it: 🕓 waiting, ✓ sent, 📡 **repeated by a digipeater** (the app heard its message come back – it is on its
   way; hover for which one and how many tries), ✓✓ delivered, ⛔ rejected, ⚠ not delivered. The retry gaps (30, 60,
-  120, 240 s by default) are set in *Settings › Messaging › Message retries*. A longer text goes as several messages (1/2, 2/2…). When the other side acknowledges it, a short
+  120, 240 s by default) are set in *Settings › Messaging › Message retries*. A longer text goes as several messages (1/2, 2/2…), at most five; if it does not fit even so, the field turns red, says how many characters to remove, and *Send* waits until it fits. When the other side acknowledges it, a short
   "ding-ding" sounds (*Settings › Notifications*).
+- **Still waiting**: under a message not acknowledged yet you see which try it is at and when the next one goes (*Try 2 of
+  5 · next in 0:45*; after the last one, when the app gives up). *Cancel sending* stops this message, *Start over* sends it now
+  and starts the tries from the first one, as if it had not been sent yet. Saving *Settings* does not stop the tries;
+  closing the app does, and the message then says *Not acknowledged* when you open the app again (or waits until the
+  station is heard, see *Settings › Messaging*). **Blocked** in red: the next
+  try is due but cannot go out, and why (transmitting off, the TNC or APRS-IS not connected, too much sent). Nothing is
+  counted meanwhile; it goes as soon as it can – also hours later, unless you cancel it or close the app.
+- **One at a time**: a station gets your messages in the order you wrote them. While one waits for its acknowledgement, the
+  next ones to the same station say *Waits for the message before it*; the first of them goes once that one is
+  acknowledged, cancelled or given up. If a station never acknowledges, *Cancel sending* on the first lets the next go.
+  Messages to other stations, to groups and queries do not wait.
+- **Colours**: amber – still waiting; red – not delivered (not acknowledged, or rejected); grey – cancelled; the others are
+  acknowledged or need no acknowledgement.
+- **Another way**: on a message still waiting or not acknowledged tap how it went (*Radio ▾*) to send it by radio, over the
+  internet or both from its next try on (the internet only with APRS-IS on). A blocked one goes the new way at once.
 - **Cancel pending**: while messages to the station are still repeated, *Cancel pending (n)* above the conversation
   stops them all; they show as cancelled (an ack that still comes marks one delivered).
 - **Not acknowledged**: a message of yours that got no ack after all its retries has a red outline, *Not
   acknowledged* and a *Re-TX* button (also after a restart); the conversation has a red mark in the list.
 - **A message's own actions** (⋯ by it): *Re-TX* sends one of yours again with its own message number and repeats it
   until acknowledged – a station that has it already (only its ack got lost) just acknowledges it again, it does not
-  show it twice; *Edit* puts its text into the message field to change and send; *Cancel sending* stops repeating one
-  that is still waiting.
+  show it twice; *Edit* puts its text into the message field to change and send.
 - **Block a station** (⋮ at its conversation, ⋯ by its message, a packet chat line or a bulletin, or its details ›
   *More*): its messages, packet chat, bulletins, MesNet messages and offered files are no longer shown or announced,
   with any SSID. It stays on the map, and an EMERGENCY is always announced. *Unblock* is in the same menus; the whole
@@ -765,6 +779,13 @@ it the line sent last; aprs.fi draws graphs of them (*Graphs on aprs.fi*).
   ({01}) and nobody acknowledges it – for old radios and services that do not cope with message numbers.
 - **Message retries**: the gaps in seconds between tries until a message is acknowledged, e.g. 30, 60, 120, 240 (1–10
   waits of 10 s to 1 h).
+- **Retry when the station is heard** (off by default): a message whose tries are used up does not fail yet. It goes once
+  more each time the station is heard the way the message goes (by radio, or over the internet), for a station that was out
+  of range or switched off. The gap between two such tries grows (4, 8, 16 minutes… after the default retries), so a station that is there but
+  never acknowledges is not called over and over. **Give up after** so many minutes the message is *Not acknowledged*
+  (120 by default, 0: no limit). It holds for all your messages not acknowledged, also those from before the app was closed
+  or before you ticked this, if they last went out within that time (at most 24 hours); not for cancelled or rejected
+  ones. Messages waiting behind it wait on, so they still arrive in order.
 - **Winlink password** for the WLNK-1 gateway: only three of its characters go on air at each login.
 
 **Message groups** (APRS 1.2, chapter 14): addressees read besides your own callsign, separated by commas, e.g. *ALL, QST,
