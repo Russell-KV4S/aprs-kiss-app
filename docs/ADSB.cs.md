@@ -22,9 +22,9 @@ nevyberete zdroj, je ADS-B vypnuté, a dokud letadla nepotřebuje žádná obraz
 | Zdroj | Co je potřeba | Ptá se každých | Která letadla ukáže |
 |---|---|---|---|
 | **Vlastní přijímač** | program, který dekóduje ADS-B, dostupný přes HTTP | 2 s | všechna, která slyší |
-| **adsb.fi** | internet, bez klíče | 5 s | do zvolené vzdálenosti od středu mapy |
-| **airplanes.live** | internet, vlastní API klíč | 5 s | do zvolené vzdálenosti od středu mapy |
-| **ADS-B Exchange** | internet, vlastní klíč RapidAPI (placený) | 10 s | do zvolené vzdálenosti od středu mapy |
+| **adsb.fi** | internet, bez klíče | 5 s | do zvolené vzdálenosti od tebe (nebo od středu mapy) |
+| **airplanes.live** | internet, vlastní API klíč | 5 s | do zvolené vzdálenosti od tebe (nebo od středu mapy) |
+| **ADS-B Exchange** | internet, vlastní klíč RapidAPI (placený) | 10 s | do zvolené vzdálenosti od tebe (nebo od středu mapy) |
 
 Služby na internetu jsou pro osobní, nekomerční použití; viz jejich podmínky. [adsb.fi](https://adsb.fi/) nechce klíč
 ani účet; data pocházejí z přijímačů dobrovolníků. ADS-B Exchange stojí asi 10 $ měsíčně

@@ -4,6 +4,17 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.18.2 beta – 2026-12-30
+
+- **The app no longer freezes over a full map.** After a night of listening, with aircraft on, a phone could stop answering
+  for many seconds ("isn't responding"): with every new position of the aircraft the app went through every station on
+  the map and every point of every trail. Now only what changed is looked at and sent, aircraft fly on in place, trails
+  leave out the points nobody can see, and on a slow phone the aircraft wait so that taps don't have to.
+- **Aircraft only in a circle around you.** *Settings › ADS-B aircraft › Aircraft within* now measures from where you are, so
+  moving the map no longer brings more and more of them. Untick *Around me* to have them around the middle of the map
+  as before. Those outside the circle go at once.
+- **The map's tools stay below the top bar.** They could end up hidden under it.
+
 ## 2.18.1 beta – 2026-12-30
 
 - **Settings › ADS-B aircraft stays open after Save** (#146, William McKeehan). Switching the aircraft on or off folded all the

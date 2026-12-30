@@ -831,11 +831,13 @@ stanic ani v rámečku naposledy slyšených. Stahují se, jen když je otevřen
   jen letadla a modely, nic o majitelích). I původní dump1090 tak ukáže „N12345 · ROBINSON HELICOPTER R44“ a vrtulník.
   Letadla odjinud ukazují, co pošle jejich zdroj.
 - **adsb.fi**: data o letadlech z internetu **bez klíče a bez účtu**, pro osobní, nekomerční použití (viz jejich
-  podmínky). Letadla **do vzdálenosti** zvolené od středu mapy, každých 5 sekund. Nejjednodušší začátek; data
+  podmínky). Letadla **do zvolené vzdálenosti**, každých 5 sekund. Nejjednodušší začátek; data
   pocházejí z přijímačů dobrovolníků, [adsb.fi](https://adsb.fi/).
 - **airplanes.live**: data o letadlech z internetu pro osobní, nekomerční použití (viz jejich podmínky). Potřebuje
   tvůj vlastní **API klíč** z účtu na airplanes.live (*Získat klíč* otevře jejich stránku API); klíč zůstává v tomto
-  zařízení a posílá se jen na airplanes.live. Letadla **do vzdálenosti** zvolené od středu mapy, každých 5 sekund.
+  zařízení a posílá se jen na airplanes.live. Letadla **do zvolené vzdálenosti**, každých 5 sekund.
+- **Letadla do vzdálenosti**: stahují a ukazují se jen letadla v tomto okruhu (u všech tří zdrojů z internetu). Jeho
+  střed je tam, kde jsi; když zrušíš **Kolem mě**, je to střed mapy, ať ji posuneš kamkoli.
 - **ADS-B Exchange**: jejich Community API přes RapidAPI s tvým vlastním **klíčem RapidAPI** (asi 10 $ měsíčně za
   10 000 dotazů; osobní, nekomerční použití). Ptá se každých 10 sekund, když některá obrazovka letadla ukazuje,
   takže 10 000 dotazů vydrží asi 28 hodin. Klíč zůstává v tomto zařízení a posílá se jen na adresu ADS-B Exchange v RapidAPI.

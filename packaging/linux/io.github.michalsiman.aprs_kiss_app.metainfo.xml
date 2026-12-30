@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.18.2" date="2026-12-30" type="development">
+      <description>
+        <p>No more freezing over a full map; aircraft only in a circle around you.</p>
+      </description>
+    </release>
     <release version="2.18.1" date="2026-12-30" type="development">
       <description>
         <p>While the tracker runs, the map can zoom by your speed, shows more of the road ahead with where you go up, and on phones and tablets slides smoothly with you (can be switched off); Settings stays at the ADS-B aircraft after Save.</p>

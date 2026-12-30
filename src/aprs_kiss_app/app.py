@@ -719,6 +719,7 @@ class App:
     air_until = 0.0  # when what was handed to the TNC should be through (it does not tell)
 
     _is_sent_until = 0.0
+    top_height = 47.0  # the top bar's: the usual one until the screen says its own (_top_sized)
     IS_FLASH_SECONDS = 2.0  # (was 1 s: easy to miss)
     TX_FLASH_FACTOR = 2.0  # the TX lamp stays red twice the time on air (at least 2 s): easy to miss otherwise
 
@@ -1338,6 +1339,7 @@ class App:
 
     def _top_sized(self, e) -> None:
         """The top bar's height (larger text set on the phone, the red EMERGENCY bar): the map's tools start below it."""
+        self.top_height = e.height  # for a map built later: the bar keeps its height and says nothing again
         for v in self.views:
             if v.keep_alive and v.built:
                 v.set_top(e.height)

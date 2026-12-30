@@ -480,6 +480,7 @@ class SettingsView(View):
                                        value=str(min(adsb.RADIUS_CHOICES_KM, key=lambda k: abs(k - c.adsb_radius_km))),
                                        options=[ft.DropdownOption(key=str(km), text=units.current.whole(km))
                                                 for km in adsb.RADIUS_CHOICES_KM])
+        self.adsb_near_me = ft.Checkbox(label=t("adsb_near_me"), value=c.adsb_near_me)
         self.adsb_key = ft.TextField(label=t("adsb_key"), value=c.adsb_key, width=440, password=True,
                                      can_reveal_password=True)
         self.adsb_key_hint = ft.Text(t("adsb_key_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
@@ -882,7 +883,8 @@ class SettingsView(View):
                          ft.Text(t("adsb_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT),
                          self.adsb_source, self.adsb_state_row, self.adsb_receiver, self.adsb_receiver_hint,
                          self.adsb_login_hint, self.adsb_key, self.adsb_key_hint,
-                         self.adsb_adsbx_key, self.adsb_adsbx_hint, self.adsb_radius, self.adsb_terms,
+                         self.adsb_adsbx_key, self.adsb_adsbx_hint, self.adsb_radius, self.adsb_near_me,
+                         self.adsb_terms,
                          self.adsb_tags_title, *self.adsb_tags.values(), self.adsb_tags_hint),
                 # VARA FM / HF and Data2G: programs for a computer – nothing of them on a phone
                 *([] if self.app.mobile else [_section("VARA · Data2G", walkie_talkie(ft.Colors.PRIMARY), ft.Row([self.vara_host, self.vara_port], wrap=True),
@@ -2248,7 +2250,7 @@ class SettingsView(View):
             "tak_uvcore": bool(self.tak_uvcore.value),
             "tak_net_out": bool(self.tak_net_out.value), "tak_net_rf_only": bool(self.tak_net_rf_only.value),
             "adsb_source": self.adsb_source.value or "off", "adsb_receiver": (self.adsb_receiver.value or "").strip(),
-            "adsb_radius_km": self.adsb_radius.value or "100", "adsb_key": (self.adsb_key.value or "").strip(),
+            "adsb_radius_km": self.adsb_radius.value or "100", "adsb_near_me": bool(self.adsb_near_me.value), "adsb_key": (self.adsb_key.value or "").strip(),
             "adsb_adsbx_key": (self.adsb_adsbx_key.value or "").strip(),
             "adsb_tag_fields": adsb.tag_joined({k for k, box in self.adsb_tags.items() if box.value}),
             "tak_net_in": bool(self.tak_net_in.value), "tak_net_icons": bool(self.tak_net_icons.value), "tak_net_targets": (self.tak_net_targets.value or "").strip(),
@@ -2381,7 +2383,7 @@ class SettingsView(View):
         self.adsb_login_hint.visible = source == "local"
         self.adsb_key.visible = self.adsb_key_hint.visible = source == "airplanes_live"
         self.adsb_adsbx_key.visible = self.adsb_adsbx_hint.visible = source == "adsbexchange"
-        self.adsb_radius.visible = self.adsb_terms.visible = source in adsb.ONLINE
+        self.adsb_radius.visible = self.adsb_near_me.visible = self.adsb_terms.visible = source in adsb.ONLINE
         for control in (self.adsb_tags_title, self.adsb_tags_hint, *self.adsb_tags.values()):
             control.visible = source != "off"
         if source in adsb.ONLINE:

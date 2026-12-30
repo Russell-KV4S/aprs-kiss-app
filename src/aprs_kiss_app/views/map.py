@@ -77,6 +77,7 @@ MAX_MARKERS = 400  # the most recently heard stations in the area on screen
 MAX_MARKERS_PHONE = 150
 MAX_AIRCRAFT = 200  # ADS-B aircraft on the map at most (the nearest to its middle; emergencies always)
 MAX_AIRCRAFT_PHONE = 60
+TRAIL_FLAT_PX = 0.7  # trails: points nearer than this to a straight line between others are left out
 CAMERA_WATCH_SECONDS = 1.0  # while the map is on screen, how often it is asked where it looks
 CAMERA_SECONDS = 2.0  # while the map is shown, where it is looking is asked for no more often than this
 TRAIL_COLOR = "#E53935"  # our own trail red, like aprs.fi; the stations each their own colour (trails.py)
@@ -151,6 +152,39 @@ def station_trail(e: dict, now: float, seconds: float, trails_on: bool, tracked:
     return e["call"], points, trails_mod.color_for(e["call"], chosen), faded
 
 
+def straightened(points: list, flat: float) -> list:
+    """A line's points without those that make no difference to the eye: nearer than `flat` (degrees of longitude) to
+    the last one kept, or to the straight line between two that stay. The first and the last always stay."""
+    if len(points) < 3:
+        return list(points)
+    k = 1 / max(0.05, math.cos(math.radians(points[0][0])))  # a degree north is this many times as long on the map
+    kept = [points[0]]
+    for p in points[1:-1]:
+        if abs(p[1] - kept[-1][1]) > flat or abs(p[0] - kept[-1][0]) * k > flat:
+            kept.append(p)
+    kept.append(points[-1])
+    stay = {0, len(kept) - 1}
+    todo = [(0, len(kept) - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2:
+            continue
+        (ay, ax), (by, bx) = kept[a], kept[b]
+        dx, dy = bx - ax, (by - ay) * k
+        length = dx * dx + dy * dy
+        worst, at = flat, None
+        for i in range(a + 1, b):
+            px, py = kept[i][1] - ax, (kept[i][0] - ay) * k
+            u = min(1.0, max(0.0, (px * dx + py * dy) / length)) if length else 0.0
+            off = math.hypot(px - u * dx, py - u * dy)
+            if off > worst:
+                worst, at = off, i
+        if at is not None:
+            stay.add(at)
+            todo += [(a, at), (at, b)]
+    return [kept[i] for i in sorted(stay)]
+
+
 def trail_line(points, color: str, faded: bool = False) -> fm.PolylineMarker:
     """A station's trail; a faded station's (not heard for a while) dashed and as faint as its symbol."""
     return fm.PolylineMarker(
@@ -183,13 +217,14 @@ class MapView(View):
     key = "map"
     lazy = True
     keep_alive = True
-    top = 0.0  # how much of the map's top the app's top bar covers (set_top)
+    top = 0.0  # how much of the map's top the app's top bar covers (set_top; App.top_height when built)
     icon = ft.Icons.MAP_OUTLINED
     selected_icon = ft.Icons.MAP
 
     def build(self) -> ft.Control:
         self._signature = None
         self._last_build = 0.0
+        self.top = getattr(self.app, "top_height", 0.0)
         conf = self.engine.config
         here = self.engine.my_position()
         center, self._zoom = opening_view(conf, here)
@@ -236,7 +271,10 @@ class MapView(View):
         self.aircraft_lines = fm.PolylineLayer(polylines=[])
         self.aircraft_layer = fm.MarkerLayer(markers=[], rotate=True)
         self._ac_key: tuple | None = None
-        self._ac_cache: dict[tuple, fm.Marker] = {}
+        self._ac_cache: dict[str, tuple[tuple, fm.Marker]] = {}  # by address: its look and position, its marker
+        self._ac_lines: dict[tuple, fm.PolylineMarker] = {}
+        self._ac_moved = False  # markers moved in place: the layer has to be sent by itself (parts)
+        self._ac_next = 0.0  # not drawn again before (monotonic): a slow phone gets time for everything else
         self._ac_error_told = ""
         self._tak_key: tuple | None = None
         self._flash_run = 0  # a position from a message or the chat, shown on request
@@ -280,6 +318,12 @@ class MapView(View):
                                    self.routes_layer, self.nav_line,
                                    self.route_points, self.dr_lines, self.dr_ghosts,
                                    self.aircraft_lines, self.aircraft_layer))
+        # Their markers and lines are never changed in place, only replaced: a refresh looks at which are there, not
+        # into each with all the points of its trail. With a night of trails that took a phone many seconds.
+        for layer in (self.markers, self.trails, self.dr_lines, self.dr_ghosts, self.routes_layer, self.route_points,
+                      self.grid_lines, self.grid_labels, self.rf_layer, self.wx_fill, self.wx_lines, self.area_fill,
+                      self.area_lines, self.tak_net, self.aircraft_lines, self.aircraft_layer):
+            layer._isolated = True  # noqa: SLF001 - what Flet's @control(isolated=True) sets
         self.tiles = self.base.tiles
         self.map = fm.Map(
             expand=True,
@@ -1402,8 +1446,7 @@ class MapView(View):
         if kind == "heard" and self.built:
             self.last_box.show(data)
         if kind == "adsb" and self.built and not hidden and self.app.current_key == self.key:
-            if self._show_aircraft():
-                self.app.update_shown()
+            self._draw_aircraft()
         if kind == "bulletin":  # a weather alert came, ended or was cancelled: its areas with the next refresh
             self._signature = None
         if kind in ("objects", "stations_cleared"):  # ours made, moved or deleted: on the map at once, not with the next packet heard
@@ -1698,6 +1741,24 @@ class MapView(View):
         self._show_aircraft()
         self.app.update_shown()
 
+    def parts(self) -> list[ft.Control] | None:
+        """The whole map (cheap: its layers are looked at, not into), and the aircraft that moved."""
+        holder = getattr(self, "aircraft_layer", None) and self.app.holders[self.app.current]
+        if not holder:
+            return None
+        moved, self._ac_moved = self._ac_moved, False
+        return [holder, self.aircraft_layer] if moved else [holder]
+
+    def _draw_aircraft(self) -> None:
+        """New positions came: the aircraft drawn and sent, alone. Taking long (a slow phone, many aircraft), the next
+        ones wait: at most a tenth of the time goes to them, the rest to taps and to all else."""
+        began = time.monotonic()
+        if began < self._ac_next:
+            return
+        if self._show_aircraft():
+            self.app.update_shown()
+        self._ac_next = time.monotonic() + 9 * (time.monotonic() - began)
+
     def _show_aircraft(self) -> bool:
         """ADS-B aircraft around the part of the map on screen: a plane turned the way it flies, coloured by its
         altitude (red: squawking 7500, 7600 or 7700), its flight and a line with altitude and speed, a short
@@ -1745,11 +1806,23 @@ class MapView(View):
         if key == self._ac_key:
             return False
         self._ac_key = key
-        cache, markers, lines = {}, [], []
+        cache, markers, lines, line_cache = {}, [], [], {}
+        flat = TRAIL_FLAT_PX * 360 / (256 * 2 ** self._zoom)  # degrees: nobody sees a trail bend less than that
         for item in wanted:
-            mkey = item[:10]
-            marker = self._ac_cache.get(mkey) or self._ac_marker(*item[:10])
-            cache[mkey] = marker
+            hexid, look = item[0], (item[0], *item[3:10])
+            had = self._ac_cache.get(hexid)
+            if had and (had[0] == look or self._ac_same_size(had[0], look)):  # only flown on: its marker moved
+                marker = had[1]
+                if had[0] != look:  # … a little faster or slower
+                    said, line = marker.data
+                    said.label, line.value = f"{item[4]} {item[5]}", item[5]
+                    self._ac_moved = True
+                if (marker.coordinates.latitude, marker.coordinates.longitude) != item[1:3]:
+                    marker.coordinates = fm.MapLatitudeLongitude(*item[1:3])
+                    self._ac_moved = True
+            else:
+                marker = self._ac_marker(*item[:10])
+            cache[hexid] = (look, marker)
             markers.append(marker)
             trail = item[10]
             start = 0
@@ -1757,14 +1830,23 @@ class MapView(View):
                 if i == len(trail) or trail[i][2] != trail[start][2]:
                     run = trail[start:i + 1]
                     if len(run) >= 2:
-                        lines.append(fm.PolylineMarker(
-                            coordinates=[fm.MapLatitudeLongitude(a, b) for a, b, _c in run],
-                            color=ft.Colors.with_opacity(0.8, trail[start][2]), stroke_width=2.5))
+                        points = straightened([p[:2] for p in run], flat)
+                        lkey = (hexid, trail[start][2], *points)
+                        line = self._ac_lines.get(lkey) or fm.PolylineMarker(
+                            coordinates=[fm.MapLatitudeLongitude(a, b) for a, b in points],
+                            color=ft.Colors.with_opacity(0.8, trail[start][2]), stroke_width=2.5)
+                        line_cache[lkey] = line
+                        lines.append(line)
                     start = i
-        self._ac_cache = cache
+        self._ac_cache, self._ac_lines = cache, line_cache
         self.aircraft_layer.markers = markers
         self.aircraft_lines.polylines = lines
         return True
+
+    @staticmethod
+    def _ac_same_size(old: tuple, new: tuple) -> bool:
+        """Only the second line differs, and is as long as it was: the marker can stay, with another text."""
+        return old[:3] == new[:3] and old[4:] == new[4:] and bool(old[3]) and len(old[3]) == len(new[3])
 
     @staticmethod
     def _ac_sub(ac: dict, fields: set[str] | None = None, now: float | None = None) -> str:
@@ -1787,9 +1869,9 @@ class MapView(View):
         # the plane in the very middle of the marker – on the aircraft's position – and its tag below: as much empty
         # room above it as the tag takes below (not tappable, so a tap there reaches the map)
         tag_h = round(25 * k) + round(14 * k)
-        tag = ft.Container(map_label(label, bold=alarm, sub=sub or None, via="me" if alarm else None),  # red: alarm
-                           height=tag_h, alignment=ft.Alignment.TOP_CENTER)
-        return fm.Marker(
+        text = map_label(label, bold=alarm, sub=sub or None, via="me" if alarm else None)  # red: alarm
+        tag = ft.Container(text, height=tag_h, alignment=ft.Alignment.TOP_CENTER)
+        marker = fm.Marker(
             coordinates=fm.MapLatitudeLongitude(lat, lon),
             width=round(max(110 * k, wide)), height=28 + 2 * (tag_h + 1),
             content=ft.Semantics(label=f"{label} {sub}", button=True, content=ft.Column([
@@ -1800,6 +1882,8 @@ class MapView(View):
                                       horizontal_alignment=ft.CrossAxisAlignment.CENTER),
                     on_click=lambda _e, h=hexid: self._aircraft_tapped(h))],
                 spacing=0, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER)))
+        marker.data = (marker.content, text.content.controls[1]) if sub else None  # for _show_aircraft: another speed
+        return marker
 
     def _aircraft_tapped(self, hexid: str) -> None:
         """What is known of a tapped aircraft (ADS-B), and where to see more of it."""
@@ -2024,16 +2108,18 @@ class MapView(View):
         """A thin line in the station's colour joining where it was (the marker shows where it is now), dashed
         and fainter for a faded station; unchanged ones are not sent again."""
         cache, lines = {}, []
+        level = math.ceil(self._zoom)  # as exact as this zoom can show (a whole level's lines are kept)
+        flat = TRAIL_FLAT_PX * 360 / (256 * 2 ** level)
         for key in sorted(set(trails)):  # one line object only once
-            line = self._trail_cache.get(key)
+            line = self._trail_cache.get((level, key))
             if line is None:
                 kind, points = key[:2]
                 if kind == "leader":
                     line = fm.PolylineMarker(coordinates=[fm.MapLatitudeLongitude(lat, lon) for lat, lon in points],
                                              color=LEADER_COLOR, stroke_width=1.5)
                 else:
-                    line = trail_line(points, key[2] if len(key) > 2 else TRAIL_COLOR, len(key) > 3 and key[3])
-            cache[key] = line
+                    line = trail_line(straightened(points, flat), key[2] if len(key) > 2 else TRAIL_COLOR, len(key) > 3 and key[3])
+            cache[level, key] = line
             lines.append(line)
         self._trail_cache = cache
         if [id(x) for x in lines] != [id(x) for x in self.trails.polylines]:

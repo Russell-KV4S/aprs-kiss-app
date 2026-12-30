@@ -23,9 +23,9 @@ list. ADS-B is off until you choose a source, and nothing is asked for while no 
 | Source | What you need | Asked every | Aircraft shown |
 |---|---|---|---|
 | **My own receiver** | a program that decodes ADS-B, reachable over HTTP | 2 s | all it hears |
-| **adsb.fi** | internet, no key | 5 s | within the chosen distance of the map's middle |
-| **airplanes.live** | internet, your own API key | 5 s | within the chosen distance of the map's middle |
-| **ADS-B Exchange** | internet, your own RapidAPI key (paid) | 10 s | within the chosen distance of the map's middle |
+| **adsb.fi** | internet, no key | 5 s | within the chosen distance of you (or of the map's middle) |
+| **airplanes.live** | internet, your own API key | 5 s | within the chosen distance of you (or of the map's middle) |
+| **ADS-B Exchange** | internet, your own RapidAPI key (paid) | 10 s | within the chosen distance of you (or of the map's middle) |
 
 The internet services are for personal, non-commercial use; see their terms. [adsb.fi](https://adsb.fi/) needs no key
 and no account; its data come from volunteers' receivers. ADS-B Exchange costs about $10 a

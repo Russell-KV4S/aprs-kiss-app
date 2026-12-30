@@ -850,12 +850,14 @@ map, *More › Aircraft*, the Monitor or Settings), not in the background.
   app (no download; only aircraft and models, nothing about owners). So even the original dump1090 shows "N12345 ·
   ROBINSON HELICOPTER R44" and a helicopter. Aircraft from elsewhere show what their source sends.
 - **adsb.fi**: aircraft data from the internet with **no key and no account**, for personal, non-commercial use (see
-  its terms). The aircraft **within** the chosen distance of the map's middle, asked every 5 seconds. The simplest
+  its terms). The aircraft **within** the chosen distance, asked every 5 seconds. The simplest
   way to start; the data come from volunteers' receivers, [adsb.fi](https://adsb.fi/).
 - **airplanes.live**: aircraft data from the internet, for personal, non-commercial use (see its terms). It needs
   your own **API key** from your airplanes.live account (*Get a key* opens its API page); the key stays on this
-  device and goes only to airplanes.live. The aircraft **within** the chosen distance of the map's middle, asked
+  device and goes only to airplanes.live. The aircraft **within** the chosen distance, asked
   every 5 seconds.
+- **Aircraft within**: only the aircraft in this circle are asked for and shown (the three internet sources). Its middle
+  is where you are; untick **Around me** and it is the middle of the map, wherever you move it.
 - **ADS-B Exchange**: its Community API through RapidAPI, with your own **RapidAPI key** (about $10 a month for 10,000
   requests; personal, non-commercial use). Asked every 10 seconds while a screen shows aircraft, so 10,000
   requests last about 28 hours. The key stays on this device and goes only to ADS-B Exchange's RapidAPI address.
