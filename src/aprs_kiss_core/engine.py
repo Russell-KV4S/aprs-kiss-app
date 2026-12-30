@@ -82,6 +82,7 @@ OTA_LINES = 300
 OTA_DUPLICATE_SECONDS = 120  # the bot's answer heard by radio and over the internet: once
 TERMINAL_LINES = 2000
 MESSAGE_HISTORY = 500
+QUERY_HISTORY = 100  # of those, queries we got and our automatic replies: they never push the real messages out
 CHAT_LINES = 500
 CHAT_DUPLICATE_SECONDS = 30
 # aprs.fi history: asked by itself (at the start, back on screen, Messages opened) no sooner than this after the
@@ -1784,15 +1785,38 @@ class Engine:
             return
         self._emit("query", {"from": asker, "query": query})
 
+    def _keep_query(self, item: dict[str, Any]) -> None:
+        """A query we got ("query": its kind), or our automatic reply to one ("auto": the kind it answers), among the
+        messages with that station. Nobody is told of it, and only the latest QUERY_HISTORY are kept."""
+        self.messages.append(item)
+        kept = [m for m in self.messages if m.get("query") or m.get("auto")]
+        for old in kept[:-QUERY_HISTORY]:
+            self.messages.remove(old)
+        self._schedule_save()
+        self._emit("aprs_message", {"message": item})
+
     async def _answer_directed(self, message: dict[str, Any], kind: str) -> None:
         """A query sent to us as a message: answered the way it came (radio or internet), not too often."""
         asker = message["from"]
         internet = message.get("via") == "internet"
         if self.exclusive_mode or (not internet and not self.station.tx_enabled):
             return
-        if not self.query_limiter.allow(asker, kind, time.time()):
+        via, now = "internet" if internet else "radio", time.time()
+        ours: list[Any] = []  # what one packet each goes out for
+        heard = None
+        if kind == "objects":  # on the air now, and meant for the way the query came; the longest not sent first
+            ours = sorted((e for e in self.objects.on() if e.get("on_air") and e.get("via", "both") in ("both", via)),
+                          key=lambda e: e.get("last_sent") or 0)
+        elif kind == "messages":
+            ours = [m for m in self.station.undelivered(asker, now) if m.via in ("both", via)]
+        elif kind == "heard":
+            call = queries.asked_call(message.get("text", "")) or ""
+            heard = queries.heard_answer(call, self.station.heard.get(call), now)
+        if (kind in ("objects", "messages") and not ours) or (kind == "heard" and not heard):
+            return  # nothing to say: no answer (APRS 1.2 ch. 15)
+        if not self.query_limiter.allow(asker, kind, now):
             return
-        via = "internet" if internet else "radio"
+        text, sent = "", []  # what the reply said; the objects or messages that really went out
         try:
             if kind == "position":
                 position = self.my_position()
@@ -1800,21 +1824,59 @@ class Engine:
                     return
                 await self._send_own_position(*position, rf=not internet, to_is=internet)
             elif kind == "status":
-                await self.station.send_info(aprs_build.status(self.config.comment or f"aprs-kiss {VERSION}"),
-                                             rf=not internet, to_is=internet)
-            elif kind == "direct":
-                await self.station.send_message(asker, queries.directs(self.station.heard, time.time()),
-                                                want_ack=False, via=via)
-            elif kind == "version":
-                await self.station.send_message(asker, queries.version(VERSION_LABEL), want_ack=False, via=via)
-            else:  # trace: the route the query came by, as its header says ("N0CALL>APRS,DIGI*,WIDE2*")
-                head = (message.get("raw") or "").partition(":")[0]
-                route = head if ">" in head else queries.trace(asker, "APRS", list(message.get("path") or []))
-                await self.station.send_message(asker, route[:67], want_ack=False, via=via)
+                text = self.config.comment or f"aprs-kiss {VERSION}"
+                await self.station.send_info(aprs_build.status(text), rf=not internet, to_is=internet)
+            elif kind in ("objects", "messages"):
+                await self._answer_each(kind, ours[:queries.MAX_PACKETS], via, sent)
+            else:
+                if kind == "direct":
+                    text = queries.directs(self.station.heard, time.time())
+                elif kind == "heard":
+                    text = heard
+                elif kind == "version":
+                    text = queries.version(VERSION_LABEL)
+                else:  # trace: the route the query came by, as its header says ("N0CALL>APRS,DIGI*,WIDE2*")
+                    head = (message.get("raw") or "").partition(":")[0]
+                    text = head if ">" in head else queries.trace(asker, "APRS", list(message.get("path") or []))
+                text = text[:67]
+                await self.station.send_message(asker, text, want_ack=False, via=via)
         except (TransmitRefused, ConnectionError) as err:
             _LOGGER.debug("Query from %s not answered: %s", asker, err)
-            return
+            if not sent:  # of several packets the first ones may be out
+                return
+        reply: dict[str, Any] = {"direction": "out", "from": str(self.me), "to": asker, "text": text,
+                                 "time": time.time(), "via": via, "auto": kind}
+        if kind in ("objects", "messages"):
+            if not sent:
+                return
+            reply["text"] = ", ".join(e["name"] for e in sent) if kind == "objects" else ""
+            reply["count"] = len(sent)
+        self._keep_query(reply)
         self._emit("query", {"from": asker, "query": kind})
+
+    async def _answer_each(self, kind: str, ours: list[Any], via: str, sent: list[Any]) -> None:
+        """Our objects, or our messages the asker has not got: a packet each, with a pause between them. One switched
+        off, taken over or acknowledged meanwhile is left out; `sent` gets those that went out."""
+        for i, one in enumerate(ours):
+            if i:
+                await asyncio.sleep(queries.PACKET_GAP_SECONDS)
+                if not self.query_limiter.more(time.time()):
+                    return
+            if kind == "messages":
+                if one.state in ("pending", "failed"):
+                    await self.station.send_copy(one, via)
+                    sent.append(one)
+            elif any(e is one for e in self.objects.on()) and one.get("on_air"):
+                wx = None
+                if one.get("wx_file"):
+                    try:
+                        wx = one["wx_last"] = wxnow.read(one["wx_file"])
+                    except ValueError as err:  # the file not updated: nothing true to say
+                        _LOGGER.debug("?APRSO without %s: %s", one["name"], err)
+                        continue
+                await self.station.send_info(objects_mod.entry_info(one, wx=wx), rf=via == "radio",
+                                             to_is=via == "internet")
+                sent.append(one)
 
     async def send_query(self, query: str) -> None:
         """A general query of ours (?APRS?, ?IGATE?) by radio: every station around that knows it answers."""
@@ -1876,7 +1938,10 @@ class Engine:
             self._emit("aprs_message", {"message": item})
             return
         kind = queries.directed(message.get("text", ""))
-        if kind and self.config.answer_queries:  # a question for the station, not for the operator
+        if kind and self.config.answer_queries:  # a question for the station: in Messages to see, not to be told of
+            self._keep_query({"direction": "in", "from": message["from"], "to": str(self.me),
+                              "text": message["text"].strip(), "time": message["received_at"],
+                              "via": message.get("via"), "query": kind, **self._distance_to(message["from"])})
             self._spawn(self._answer_directed(message, kind))
             return
         if ota.is_bot(message["from"]):
@@ -2819,7 +2884,8 @@ class Engine:
         request's worth. Not the automatic services: they answer everybody, and ours would drown among that."""
         services = {s.call.upper() for s in SERVICES}
         calls: list[str] = []
-        for m in sorted([*self.messages, *found], key=lambda m: -m.get("time", 0)):
+        talked = [m for m in self.messages if not (m.get("query") or m.get("auto"))]  # a query is no conversation
+        for m in sorted([*talked, *found], key=lambda m: -m.get("time", 0)):
             call = aprsfi.party(m)
             if call not in own and call not in services and call != skip and call not in calls:
                 calls.append(call)

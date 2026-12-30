@@ -309,7 +309,9 @@ tebe, nebo napsanou (?APRSH ZNAČKA); klepnutí jeden pošle a zavře je. Dotaz 
 (nikdo ho nepotvrzuje: odpovědí je odpověď sama); stanice, která nemá co hlásit nebo dotaz nezná, neodpoví.
 Tlačítko s megafonem nad seznamem se zeptá všech kolem rádiem: *Stanice kolem* (?APRS? – pošlou polohu),
 *iGaty kolem* (?IGATE?) a *Meteostanice kolem* (?WX?) – každý nejvýš jednou za 5 minut. Na dotazy jiných aplikace sama odpovídá (lze vypnout v *Nastavení › Zprávy*),
-s náhodným zpožděním a omezeně, aby nezahltila kanál.
+s náhodným zpožděním a omezeně, aby nezahltila kanál. Pošle i tvoje vysílané objekty (?APRSO), zprávy, které
+tázající se stanice ještě nepotvrdila (?APRSM, poslané od spuštění aplikace a ne starší než den) – obojí nejvýš po čtyřech – a kolikrát
+jsi rádiem slyšel danou značku v každé z posledních 8 hodin, tato hodina první (?APRSH).
 
 **Taktické značky** (akce: občerstvovačky, doprovodná auta, řídicí stanice): v detailu stanice
 *Taktická značka › Nastavit* jí dá jméno jako MEDIC1 nebo Občerstvení 3 (nejvýš 57 znaků, bez = a ;). Štítek na
@@ -742,7 +744,9 @@ hodin i jejich názvy. Pod tím naposledy odeslaný řádek; aprs.fi z nich kres
   k BBS nebo k uzlu) – třeba ze svého terminálu – a spojení se objeví v *Terminálu*, kde si spolu píšete; přes VARA FM
   také. Jen se zapnutým vysíláním. Vypnuto: spojení se odmítne. APRS zprávy se to netýká, ty chodí vždy. Příjem
   souborů má vlastní volbu na obrazovce *Soubory* (a zapne příchozí spojení sám).
-- **Odpovídat na dotazy APRS** (?APRS?, ?APRSP, ?APRSS …): aplikace odpoví sama; rádiem jen se zapnutým vysíláním.
+- **Odpovídat na dotazy APRS** (?APRS?, ?APRSP, ?APRSS …): aplikace odpoví sama; rádiem jen se zapnutým vysíláním. Když nemá co říct
+  (žádné objekty, žádné čekající zprávy, neslyšená značka), neodpoví. Dotaz i odpověď najdeš v konverzaci s tou stanicí,
+  odpověď označenou 🤖 *Automatická odpověď* – bez počtu nepřečtených, zvuku a oznámení.
   Na ?APRSV pošle název a verzi aplikace; na ?WX? odpoví, když je některý tvůj objekt meteostanice
   (soubor WXNOW.TXT): jeho počasí, čerstvě načtené, odejde rádiem.
 - **Posílat zprávy bez diakritiky**: pro rádia, která ukážou jen obyčejná písmena – „Děkuji“ odejde jako „Dekuji“.

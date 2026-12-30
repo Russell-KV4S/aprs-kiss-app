@@ -183,6 +183,17 @@ class MessagesView(View):
 
     # ─── data ─────────────────────────────────────────────────────────────
 
+    def _said(self, m: dict) -> str:
+        """A message's text; for an automatic reply that was no text (a position, objects…) what went out."""
+        kind = m.get("auto")
+        if kind == "position":
+            return self.t("auto_position")
+        if kind == "objects":
+            return self.t("auto_objects", list=m["text"])
+        if kind == "messages":
+            return self.t("auto_messages", n=m.get("count", 0))
+        return m["text"]
+
     def _party(self, m: dict) -> str:
         return self.engine.party(m)  # the other station, or the message group (CQ, QST…)
 
@@ -279,6 +290,8 @@ class MessagesView(View):
     def on_event(self, kind, data) -> None:
         if kind == "aprsfi_state" and self.built:
             self._aprsfi_problem()
+        if kind == "aprs_message":
+            self._signature = None  # with a full history the number of messages stays the same
         if kind == "messages_synced":
             self._signature = None  # with a full history the number of messages stays the same
             if not data.get("first"):  # the first fetch is old history: not shouted about
@@ -336,7 +349,7 @@ class MessagesView(View):
         needle, hits = self._needle(), {}
         if needle:  # only conversations whose callsign or some message has the text; that message shown
             for call, msgs in shown.items():
-                hit = next((m for m in reversed(msgs) if needle in self._fold(m["text"])), None)
+                hit = next((m for m in reversed(msgs) if needle in self._fold(self._said(m))), None)
                 if hit or needle in self._fold(call) or needle in self._fold(
                         self.engine.tactical_names.get(call, "")):  # or the station's tactical callsign
                     hits[call] = hit
@@ -451,7 +464,7 @@ class MessagesView(View):
         group = self._is_group(call)
         tacs = self.engine.tactical_names
         said = (f"{tactical.label(last['from'], tacs)}: {last['text']}" if group and last["direction"] == "in"
-                else last["text"])
+                else f"{self.t('msg_auto')}: {self._said(last)}" if last.get("auto") else last["text"])
         return ft.ListTile(
             # a coloured circle with the letter (a group: the group icon); unread: a red count on it, bold text
             leading=ft.CircleAvatar(
@@ -572,8 +585,10 @@ class MessagesView(View):
         mentioned = self._mentioned(m)
         if mentioned:
             meta.append(mentioned)
-        meta.append(self._message_menu(m, out))
-        lines: list[ft.Control] = [message_text(self.app, m["text"]),
+        auto = bool(m.get("auto"))
+        if not auto:  # the app's own reply: nothing to send again or edit
+            meta.append(self._message_menu(m, out))
+        lines: list[ft.Control] = [message_text(self.app, self._said(m)),
                                    ft.Row(meta, spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)]
         if failed:  # never acknowledged: said in red, Re-TX right there (the same message number again)
             lines.append(ft.Row([
@@ -583,13 +598,19 @@ class MessagesView(View):
                               style=ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=8)),
                               on_click=lambda _e: self.app.page.run_task(self._resend, m))],
                 spacing=6, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER))
+        if auto:  # sent by the app, not written by the operator
+            lines.insert(0, ft.Row([
+                ft.Icon(ft.Icons.SMART_TOY_OUTLINED, size=14, color=ft.Colors.ON_SURFACE_VARIANT),
+                ft.Text(self.t("msg_auto"), size=11, italic=True, color=ft.Colors.ON_SURFACE_VARIANT)],
+                spacing=4, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER))
         bubble = ft.Container(
             ft.Column([*([self._sender(m)] if m.get("group") and not out else []), *lines],  # a group: who wrote it
                       spacing=2, tight=True),
             padding=ft.Padding.symmetric(horizontal=12, vertical=8),
             border_radius=12,
             border=ft.Border.all(2, ft.Colors.ERROR) if failed else None,
-            bgcolor=ft.Colors.PRIMARY_CONTAINER if out else ft.Colors.SURFACE_CONTAINER_HIGH,
+            bgcolor=(ft.Colors.SURFACE_CONTAINER_LOW if auto else ft.Colors.PRIMARY_CONTAINER if out
+                     else ft.Colors.SURFACE_CONTAINER_HIGH),
             # as wide as the text, at most the row: a long message wraps instead of running off the screen
             expand=True, expand_loose=True,
         )

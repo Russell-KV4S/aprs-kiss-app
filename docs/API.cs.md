@@ -140,7 +140,8 @@ digipeatery obráceně. Vždy jde o pohled z tvé vlastní stanice.
 Vypnuté, dokud není zaškrtnuto **Nastavení › API › Také posílat zprávy a dotazy** (jinak `403`). Přes API
 nejvýš 10 zpráv za 10 minut (`429`) a platí i limity vysílání aplikace. `via`: `radio`, `internet` nebo `both`;
 `path` (jen rádio) místo nastavené cesty; `ack: true` (výchozí) opakuje zprávu do potvrzení. Na dotazy stanice
-odpovídají: `?APRSP` poloha, `?APRSS` status, `?APRSD` stanice, které slyší přímo, `?APRST` trasa. APRS kmitočet
+odpovídají: `?APRSP` poloha, `?APRSS` status, `?APRSD` stanice, které slyší přímo, `?APRST` trasa; některé i na `?APRSO` jejich
+objekty, `?APRSM` zprávy, které na tebe čekají, a `?APRSH ZNAČKA` kolikrát tu značku slyšely. APRS kmitočet
 je sdílený: ptej se pomalu a po pár stanicích.
 
 [examples/network_report.py](examples/network_report.py) vypíše rozbor rádio/internet a s `--ask` se zeptá

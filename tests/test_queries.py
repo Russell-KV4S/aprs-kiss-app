@@ -195,7 +195,8 @@ class EngineQueryTest(unittest.IsolatedAsyncioTestCase):
         self.message("?APRSD")
         await self.settle()
         self.assertTrue(self.sent[-1][1].startswith("Directs="))
-        self.assertEqual(list(self.engine.messages), [])  # questions for the station, not for the inbox
+        self.assertTrue(all(m.get("query") or m.get("auto") for m in self.engine.messages))  # shown, marked
+        self.assertNotIn("message", [kind for kind, _data in self.events])  # and nobody is told
         self.assertIn(("query", {"from": "N0CALL-5", "query": "position"}), self.events)
 
     async def test_not_answered(self):
@@ -205,7 +206,7 @@ class EngineQueryTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.positions, [])  # no transmitting: no answer by radio
         self.engine.config.answer_queries = False
         self.message("?APRSP")
-        self.assertEqual(len(self.engine.messages), 1)  # answering off: an ordinary message
+        self.assertEqual([m.get("query") for m in self.engine.messages], ["position", None])  # off: an ordinary message
 
     async def test_general(self):
         with mock.patch("aprs_kiss_core.engine.random.uniform", return_value=0):
@@ -230,7 +231,7 @@ class EngineQueryTest(unittest.IsolatedAsyncioTestCase):
         await self.settle()
         self.assertEqual(self.sent[-1][0], "N1CALL")
         self.assertEqual(self.sent[-1][2], "internet")
-        self.assertEqual(list(self.engine.messages), [])
+        self.assertEqual([m.get("auto") for m in self.engine.messages], [None, "version", None, "version"])
 
     async def test_weather_query(self):
         with mock.patch("aprs_kiss_core.engine.random.uniform", return_value=0):

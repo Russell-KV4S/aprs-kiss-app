@@ -319,7 +319,9 @@ The megaphone button above the list asks everyone around
 by radio: *Stations around* (?APRS? – they send their positions), *iGates around* (?IGATE?) and *Weather stations
 around* (?WX?) – each at most once in 5 minutes. The app answers others' queries
 itself (can be switched off in *Settings › Messaging*), after a random wait and only so often, so it never floods the
-channel.
+channel. That includes your objects on the air (?APRSO), your messages the asking station has not acknowledged (?APRSM, sent
+since the app started and not over a day old) – both at most four at a time – and how often you heard a callsign by radio in
+each of the last 8 hours, this hour first (?APRSH).
 
 **Tactical callsigns** (an event: the aid stations, the sag wagons, net control): in a station's details,
 *Tactical callsign › Set* gives it a name such as MEDIC1 or Aid 3 (up to 57 characters, without = or ;). The map's
@@ -757,7 +759,9 @@ it the line sent last; aprs.fi draws graphs of them (*Graphs on aprs.fi*).
   connection, as to a BBS or a node) – from its terminal, say – and the session shows in the *Terminal*, where you
   write to each other; over VARA FM too. Only while transmitting. Off: the connection is refused. APRS messages are not
   affected, they always come. Receiving files has its own switch on the *Files* screen (it allows connections too).
-- **Answer APRS queries** (?APRS?, ?APRSP, ?APRSS …): the app answers by itself; by radio only while transmitting.
+- **Answer APRS queries** (?APRS?, ?APRSP, ?APRSS …): the app answers by itself; by radio only while transmitting. With nothing to say (no
+  objects, no messages waiting, a callsign not heard) it does not answer. The question and the reply are both in the
+  conversation with that station, the reply marked 🤖 *Automatic reply* – without an unread count, sound or notification.
   ?APRSV gets the app's name and version; ?WX? is answered when one of your objects is a weather station
   (a WXNOW.TXT file): its weather, read fresh, goes out by radio.
 - **Send messages without accents**: for radios that show only plain letters – "Děkuji" goes out as "Dekuji".

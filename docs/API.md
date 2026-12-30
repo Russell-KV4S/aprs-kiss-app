@@ -161,7 +161,8 @@ Off unless **Settings › API › Also send messages and queries** is ticked (`4
 in 10 minutes through the API (`429`), and the app's own transmit limits apply. `via`: `radio`, `internet` or
 `both`; `path` (radio only) instead of the configured one; `ack: true` (the default) repeats it until it is
 acknowledged. The queries a station answers: `?APRSP` position, `?APRSS` status, `?APRSD` the stations it hears
-directly, `?APRST` the route. The APRS frequency is shared: ask slowly, a few stations at a time.
+directly, `?APRST` the route; some also `?APRSO` its objects, `?APRSM` messages it has waiting for you and
+`?APRSH CALL` how often it heard a callsign. The APRS frequency is shared: ask slowly, a few stations at a time.
 
 [examples/network_report.py](examples/network_report.py) prints the radio/internet analysis and, with `--ask`,
 queries the stations heard by radio alone, one every 30 s.

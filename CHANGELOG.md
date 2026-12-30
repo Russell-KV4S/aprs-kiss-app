@@ -4,6 +4,17 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Three more APRS queries are answered.** Asked by another station, the app now sends its objects (?APRSO), the messages
+  that station has not acknowledged yet (?APRSM) and how often a callsign was heard by radio in each of the last 8 hours
+  (?APRSH); until now these questions only showed up as messages. The answer goes the way the question came, at most
+  four objects or messages at a time, and nothing is sent when there is nothing to say. *Settings › Messaging › Answer APRS
+  queries* switches all the answers off.
+- **Queries and the app's replies in *Messages*.** What another station asked (?APRSP, ?APRSO …) and what the app sent back
+  are now in the conversation with that station; the reply is marked *Automatic reply*. They are quiet: no unread count,
+  sound or notification.
+
 ## 2.18.2 beta – 2026-12-30
 
 - **The app no longer freezes over a full map.** After a night of listening, with aircraft on, a phone could stop answering
