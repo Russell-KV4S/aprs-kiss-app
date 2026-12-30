@@ -54,7 +54,10 @@ class TooLongTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         from types import SimpleNamespace
 
-        import flet as ft
+        try:
+            import flet as ft
+        except ImportError:
+            self.skipTest("flet is not installed")
 
         from aprs_kiss_app.i18n import Translator
         from aprs_kiss_app.views.messages import MessagesView
