@@ -919,7 +919,7 @@ class App:
 
         async def save(_e) -> None:
             self.pop_dialog()
-            if await settings._save(None):
+            if await settings._save(None, stay=False):
                 self.select(then, back=back, force=True)
             else:
                 self.page.update()  # the form shows what is wrong
