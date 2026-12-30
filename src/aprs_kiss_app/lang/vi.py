@@ -689,6 +689,7 @@ TEXTS = {
     'nav_none': "Không có ứng dụng nào trên thiết bị này mở được địa điểm",
     'st_device': "Thiết bị",
     'st_altitude': "Độ cao",
+    'st_vague': "Vị trí gần đúng: trong phạm vi khoảng {dist}",
     'st_speed': "Tốc độ",
     'st_course': "Hướng đi",
     'callbooks': "Danh bạ hô hiệu",

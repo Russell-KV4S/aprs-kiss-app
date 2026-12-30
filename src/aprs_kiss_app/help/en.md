@@ -117,6 +117,11 @@ Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is a
   through that symbol, round the last position, shows how unsure that is – it widens as time goes (a quarter circle
   every 5 minutes, half on each side of the course). Pointing at the faded symbol (a long press on a phone) says whose it is and how old. Shown for 10 minutes
   after the last position; a station standing, without a course, or with an ambiguous position gets none.
+- **A circle round a station**: it sends its position less exact on purpose, by leaving out its last digits. It is
+  somewhere in the circle (0.1, 1, 10 or 60 nautical miles round the middle: about 200 m, 2 km, 19 km or 110 km); its
+  symbol is in the middle, but the station need not be there. Zoomed out, once the circle would be smaller than the
+  symbol, only the symbol is shown. Several stations at one place have their circles a little apart, so that all can be seen. The
+  station's details say *Approximate position*. How exact your own position goes out: *Settings › My Location*.
 - **Stations close together**: zoomed in (a 500 m scale or less), markers that would cover each other are spread around
   the real place, and a grey line with a dot shows where the station really is. *Spread out overlapping stations* in
   *Settings › Appearance* switches it off: every marker is then exactly where its station is, over each other if need be.

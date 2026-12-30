@@ -4,6 +4,14 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **A circle round a rounded-off position.** Some stations leave out the last digits of their position on purpose.
+  Until now they looked as exact as any other. Now a circle round the symbol shows where the station may be (about
+  200 m, 2 km, 19 km or 110 km, as sent); zoomed out, once it would be smaller than the symbol, it is not drawn. The
+  station's details say *Approximate position*.
+- **Positions rounded off in the latitude only** are read too. The APRS specification allows them, but the app dropped them.
+
 ## 2.18.2 beta – 2026-12-30
 
 - **The app no longer freezes over a full map.** After a night of listening, with aircraft on, a phone could stop answering

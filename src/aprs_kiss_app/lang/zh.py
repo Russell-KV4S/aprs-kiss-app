@@ -689,6 +689,7 @@ TEXTS = {
     'nav_none': "此设备上没有能打开该地点的应用",
     'st_device': "设备",
     'st_altitude': "海拔",
+    'st_vague': "大致位置：约 {dist} 范围内",
     'st_speed': "速度",
     'st_course': "航向",
     'callbooks': "呼号簿",

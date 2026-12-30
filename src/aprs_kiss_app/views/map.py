@@ -7,13 +7,14 @@ import contextlib
 import math
 import logging
 import time
+from collections import Counter
 
 import flet as ft
 import flet_map as fm
 from aprs_kiss_core import deadreckon, localwx, mapfilter, maptags, multiline, navigate, pktroute, radar, repeater, rfpaths, units
 from aprs_kiss_core import speedzoom, tactical
 from aprs_kiss_core import bulletins as bln
-from aprs_kiss_core import adsb, nwsalert
+from aprs_kiss_core import adsb, ambiguity, nwsalert
 from aprs_kiss_core import area as area_mod
 from aprs_kiss_core.config import VERSION
 from aprs_kiss_core import locgrid
@@ -77,6 +78,8 @@ MAX_MARKERS = 400  # the most recently heard stations in the area on screen
 MAX_MARKERS_PHONE = 150
 MAX_AIRCRAFT = 200  # ADS-B aircraft on the map at most (the nearest to its middle; emergencies always)
 MAX_AIRCRAFT_PHONE = 60
+VAGUE_PX = 16  # a less exact position's circle is drawn from this radius on the screen: smaller, the symbol covers it
+VAGUE_FILL_PX = 500  # …and this large: only its edge, not a tint over the whole screen
 TRAIL_FLAT_PX = 0.7  # trails: points nearer than this to a straight line between others are left out
 CAMERA_WATCH_SECONDS = 1.0  # while the map is on screen, how often it is asked where it looks
 CAMERA_SECONDS = 2.0  # while the map is shown, where it is looking is asked for no more often than this
@@ -293,6 +296,9 @@ class MapView(View):
         self.grid_lines = fm.PolylineLayer(polylines=[])
         self.grid_labels = fm.MarkerLayer(markers=[], rotate=True)
         self._grid_key: tuple | None = None
+        # positions sent less exact on purpose: a circle round the symbol (APRS12c ch. 6)
+        self.vague_layer = fm.CircleLayer(circles=[])
+        self._vague_cache: dict[tuple, fm.CircleMarker] = {}
         # radio paths (map menu): stations heard straight, what each digipeater covers; a packet's way as it comes
         self.rf_layer = fm.PolylineLayer(polylines=[])
         self.packet_ways = fm.PolylineLayer(polylines=[])
@@ -314,7 +320,7 @@ class MapView(View):
                             overlays=(self.me_layer, self.tak_net, self.packet_ways, self.path_line, self.measure_line, self.measure_pins,
                                       self.path_pins, self.points, self.flash, self.preview_marks),
                             under=(self.grid_lines, self.grid_labels, self.wx_fill, self.wx_lines, self.area_fill,
-                                   self.area_lines, self.rf_layer,
+                                   self.area_lines, self.vague_layer, self.rf_layer,
                                    self.routes_layer, self.nav_line,
                                    self.route_points, self.dr_lines, self.dr_ghosts,
                                    self.aircraft_lines, self.aircraft_layer))
@@ -322,7 +328,7 @@ class MapView(View):
         # into each with all the points of its trail. With a night of trails that took a phone many seconds.
         for layer in (self.markers, self.trails, self.dr_lines, self.dr_ghosts, self.routes_layer, self.route_points,
                       self.grid_lines, self.grid_labels, self.rf_layer, self.wx_fill, self.wx_lines, self.area_fill,
-                      self.area_lines, self.tak_net, self.aircraft_lines, self.aircraft_layer):
+                      self.area_lines, self.vague_layer, self.tak_net, self.aircraft_lines, self.aircraft_layer):
             layer._isolated = True  # noqa: SLF001 - what Flet's @control(isolated=True) sets
         self.tiles = self.base.tiles
         self.map = fm.Map(
@@ -1968,6 +1974,7 @@ class MapView(View):
         colors = self.app.trail_colors()  # chosen by hand; the others their own (trails.auto_color)
         always = self.app.trail_calls()  # tracked (their details: Track): their trails even with the trails off
         tracked = self.app.tracked()  # callsigns highlighted on the map (Settings): a blue tag
+        vague: dict[str, tuple] = {}  # positions sent less exact: call -> (lat, lon, level, colour), a circle round them
         estimates = []  # dead reckoning: (call, icon, colour, estimate)
         coloured = conf.map_tag_colors  # off: every tag white, as before
         fields = maptags.chosen(conf.map_tag_fields)  # what the tags say under the callsign (Station tags)
@@ -2004,6 +2011,8 @@ class MapView(View):
             if quiet and now - e["last_heard"] > quiet and not emergency(e):
                 ghosts.add(e["call"])  # an emergency never fades
             color = trails_mod.color_for(e["call"], colors)
+            if ambiguity.radius_px(e.get("posambiguity"), lat, self._zoom) > VAGUE_PX:
+                vague[e["call"]] = (lat, lon, e["posambiguity"], color)
             est = deadreckon.estimate(e, now) if conf.show_internet or not by_internet else None
             if est:  # the last position (heard by internet hidden: none) said it moves
                 estimates.append((e["call"], wanted[-1][3], color, est))
@@ -2073,9 +2082,30 @@ class MapView(View):
         if [id(m) for m in markers] != [id(m) for m in self.markers.markers]:
             self.markers.markers = markers
         self._draw_trails(trails + leaders)
+        self._draw_vague(vague, ghosts)
         self._draw_dr(estimates)
         self._draw_rf(here)
         self.update_nav()  # a followed station has moved, or we have
+
+    def _draw_vague(self, vague: dict[str, tuple], ghosts: set[str]) -> None:
+        """Stations that send their position less exact: a circle in the station's colour, "somewhere here" (APRS12c
+        ch. 6: 0.1, 1, 10 or 60 nautical miles round it). Several at one place: each a little to one side, so that all
+        show. Unchanged ones are not sent again."""
+        places = Counter(v[:3] for v in vague.values())
+        cache = {}
+        for call, (lat, lon, level, color) in sorted(vague.items()):
+            here = places[lat, lon, level]
+            where = ambiguity.shifted(call, lat, lon, level) if here > 1 else (lat, lon)
+            # many over each other must not hide the map
+            fill = round(min(0.07, 0.28 / here), 3) if ambiguity.radius_px(level, lat, self._zoom) < VAGUE_FILL_PX else 0
+            key = (call, *where, level, color, fill, call in ghosts)
+            cache[key] = self._vague_cache.get(key) or fm.CircleMarker(
+                coordinates=fm.MapLatitudeLongitude(*where), radius=ambiguity.radius_m(level), use_radius_in_meter=True,
+                color=ft.Colors.with_opacity(fill, color),
+                border_color=ft.Colors.with_opacity(0.35 if call in ghosts else 0.8, color), border_stroke_width=2)
+        self._vague_cache = cache
+        if [id(x) for x in cache.values()] != [id(x) for x in self.vague_layer.circles]:
+            self.vague_layer.circles = list(cache.values())
 
     def _draw_dr(self, estimates: list) -> None:
         """Dead reckoning, as Xastir draws it: a dotted line from the last position to a faded symbol where the

@@ -689,6 +689,7 @@ TEXTS = {
     'nav_none': "この端末にはこの場所を開けるアプリがありません",
     'st_device': "機器",
     'st_altitude': "高度",
+    'st_vague': "おおよその位置：約{dist}以内",
     'st_speed': "速度",
     'st_course': "進路",
     'callbooks': "コールブック",

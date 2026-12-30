@@ -22,7 +22,7 @@ from typing import Any
 
 import flet as ft
 
-from aprs_kiss_core import android_bt, backup, android_usb, ble, deviceid, drivedetect, history, monitorsearch, ota, profiles, roadalert, units, winlink
+from aprs_kiss_core import ambiguity, android_bt, backup, android_usb, ble, deviceid, drivedetect, history, monitorsearch, ota, profiles, roadalert, units, winlink
 from aprs_kiss_core.aprs import MIC_E_STATUS
 from . import android_notify, ble_flet, charts, desktop_notify, ios_notify, mac_awake, nav_ui, phone_notify
 from aprs_kiss_core import connection, diskguard, maplist, startmode, tilemaps, trails
@@ -2925,6 +2925,9 @@ class App:
         line.append(self.t.age(now - entry["last_heard"]))
         line.append(self.t("via_heard_rf") if entry.get("last_rf") else self.t("via_heard_is"))
         rows.append(ft.Text(" · ".join(line), color=dim))
+        vague = ambiguity.radius_m(entry.get("posambiguity")) if placed else 0
+        if vague:  # sent less exact on purpose: a circle on the map
+            rows.append(ft.Text("≈ " + self.t("st_vague", dist=units.current.distance_short(vague / 1000)), color=dim))
         status = {bits: key for key, bits in MIC_E_STATUS.items()}.get(entry.get("mic_e") or "")
         if status:  # Mic-E: the status it sends (EMERGENCY in red)
             sos = status == "emergency"
