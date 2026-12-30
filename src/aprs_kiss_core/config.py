@@ -126,6 +126,9 @@ class Config:
     map_locators: bool = False  # the Maidenhead locator grid on the map (fields, squares, subsquares by the zoom)
     nav_target: str = ""  # navigation in the app: JSON {"kind": "place"|"station"|"route"|"trail", …} (nav_ui)
     nav_fit: bool = False  # navigating: the map keeps both us and the goal in view (zooms as they come closer)
+    map_speed_zoom: bool = False  # following us (the tracker on): the zoom goes by our speed (speedzoom.py)
+    map_zoom_after: str = "speed"  # …zoomed by hand meanwhile: once back at us "speed" the zoom by speed again,
+    # "offset" that much closer or further than it, "keep" the zoom set by hand
     map_view: str = ""  # where the map looked when last moved, "lat,lon,zoom": it opens there (not with the tracker on)
     map_heading_up: bool = False  # following us (the tracker on): the map turns so that where we go is up
     # APRS OTA: until this time (epoch, 0 = off) ask who is on the air every 30 minutes (over the internet) and
@@ -345,6 +348,8 @@ class Config:
                 setattr(self, name, max(0, min(top, int(getattr(self, name) or 0))))
             except (TypeError, ValueError):
                 setattr(self, name, 0)
+        if self.map_zoom_after not in ("speed", "offset", "keep"):
+            self.map_zoom_after = "speed"
         if self.kiss_server not in ("off", "rx", "full"):
             self.kiss_server = "off"
         try:

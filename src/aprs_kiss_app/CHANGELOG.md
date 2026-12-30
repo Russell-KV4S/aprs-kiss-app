@@ -8,6 +8,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 
 - **Settings › ADS-B aircraft stays open after Save** (William McKeehan). Switching the aircraft on or off folded all the
   sections and went back to the top; now the section stays in view and shows how the source answers, as the TNC's does.
+- **Zoom the map by speed** (William McKeehan; *Settings › Tracker*, off until ticked): while the tracker runs and the map follows you,
+  it is closer in on foot and further out on a motorway, in four steps and without jumping at traffic lights. After a
+  zoom by hand it goes by speed again in 15 s, or stays that much closer or further, or keeps your zoom – as chosen.
+- **More of the road ahead** (William McKeehan): with *where you go up* on the map, you are in its lower part instead of the middle.
+- **The map moves smoothly with you on a phone or tablet** (William McKeehan). While the tracker runs and the map follows you, your
+  symbol stands still on the screen and the map slides evenly under it. Until now the symbol went ahead and the map
+  jumped after it every two or three seconds.
 
 ## 2.18.0 – 2026-12-29
 

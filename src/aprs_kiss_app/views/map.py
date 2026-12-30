@@ -11,7 +11,7 @@ import time
 import flet as ft
 import flet_map as fm
 from aprs_kiss_core import deadreckon, localwx, mapfilter, maptags, multiline, navigate, pktroute, radar, repeater, rfpaths, units
-from aprs_kiss_core import tactical
+from aprs_kiss_core import speedzoom, tactical
 from aprs_kiss_core import bulletins as bln
 from aprs_kiss_core import adsb, nwsalert
 from aprs_kiss_core import area as area_mod
@@ -24,7 +24,7 @@ from aprs_kiss_core import trails as trails_mod
 
 from .. import nav_ui
 from ..legend import COLOR_ME, emergency, heard_via, map_label, show_legend, station_color, visible
-from ..offline_map import LAND, MIN_ZOOM, BaseMap, Region, ScaleBar, gestures, radar_layer
+from ..offline_map import LAND, MIN_ZOOM, BaseMap, Region, ScaleBar, gestures, radar_layer, zoom_limits
 from ..symbols import emoji, picture
 from ..declutter import label_size, from_px, spread, spreads, to_px
 from .aircraft import aircraft_picture
@@ -109,12 +109,30 @@ GHOST_DASHES = [8, 6]  # …and its trail dashed (px drawn, px left out)
 DR_MIN_PX = 8  # nearer to the last position on the screen: no estimate drawn (it would hide under the symbol)
 DR_STEP_SECONDS = 10  # while an estimate is drawn, the map is redrawn this often: the faded symbol moves on
 LEADER_COLOR = "#8E8E8E"  # from a spread-out marker to where the station really is
-FOLLOW_ZOOM = 13.0  # while the tracker runs the map follows us at this zoom…
+FOLLOW_ZOOM = 13.0  # while the tracker runs the map follows us at this zoom (or by speed)…
 FOLLOW_IDLE_SECONDS = 15.0  # …and comes back to it this long after the map was last moved by hand
 FOLLOW_OWN_MOVE_SECONDS = 2.0  # camera changes this soon after the map followed us are ours, not the user's
 HEADING_MIN_KMH = 5.0  # slower: the GPS's course wanders, the map keeps the way it was turned
+HEADING_ME_UP = 0.28  # where we go is up: we are this far from the bottom of the map (of its height), more is ahead…
+HEADING_ME_PX = 150  # …but above the buttons there…
+HEADING_ME_NAV_PX = 270  # …and, navigating, above the navigation bar
 HEADING_STEP_DEG = 8.0  # the map turns when where we go changed this much: no restless map
 FOLLOW_SLACK_PX = 12  # closer than this to the middle: no need to move
+# A phone: our symbol stands still on the screen and the map slides under it, from one GPS fix to the next
+# Flet 1.1.2 does not know its own LINEAR curve (it takes the default, which starts and ends slowly: a jerk with each
+# fix). The first third of EASE_OUT_SINE is even, so a slide is planned three times too long and the next fix
+# replaces it there, when it has gone 51 % of its way. It aims ahead of the fix by what is missing to our speed.
+GLIDE_LONGER = 3.0  # a slide takes this many times the time between two fixes
+GLIDE_LEAD = 0.96  # …and goes to where we shall be after this many times that time
+GLIDE_FIX_SECONDS = (0.5, 3.0)  # fixes this far apart count for that; a longer gap was a stop
+GLIDE_MOVING_KMH = 3.0  # slower: only the GPS wanders, the map stays within FOLLOW_SLACK_PX
+GLIDE_STEP_DEG = 2.0  # where we go is up, the map sliding: it turns in smaller steps…
+GLIDE_STEP_KMH = 20.0  # …from this speed on, where the GPS's course is steady
+GLIDE_LOOK_SECONDS = 2.0  # the scale, the grid and the stations around follow the sliding map this often
+DRAG_PX = 36  # a finger lifted further than this from where it was put down has moved the map (Flutter's own limit)
+TOUCH_SECONDS = 0.8  # after a finger was lifted, the map waits this long: a second tap, a zoom may follow
+CAMERA_ANSWER_SECONDS = 2.0  # the map not on screen: no answer
+MOVE_ANSWER_SECONDS = 5.0  # …nor to a move (half a second long), which would be waited for without end
 DISC_ABOVE_PX = 13  # the symbol's disc is this far above the middle of its marker (56 px box, disc 30 px at its top)
 RADAR_CHECK_SECONDS = 30.0  # how often the radar looks whether a newer picture is due
 RADAR_RETRY_SECONDS = 60.0  # after a failed download, try again this soon
@@ -187,6 +205,9 @@ class MapView(View):
         self._heading: float | None = None  # the map's rotation while where we go is up (map_heading_up)
         self._follow_paused = False  # the countdown back to us stopped by its pause: the map stays where it is
         self._followed = 0.0  # when the map last moved itself to follow us
+        self._speed_zoom = speedzoom.SpeedZoom()
+        self._hand_zoom: tuple[float, float] | None = None  # zoomed by hand while following: to this, by this much
+        self._zooming_until = 0.0  # the app itself is changing the zoom: until then it is not the user's
         self._watch_wake: asyncio.Event | None = None
         self.app.page.run_task(self._watch_camera)
         self._radar: radar.Frame | None = None  # the radar picture shown
@@ -206,6 +227,8 @@ class MapView(View):
         # the way a station's last packet came (station → digipeaters → iGate → us), shown on request
         self.path_line = fm.PolylineLayer(polylines=[])
         self.path_pins = fm.MarkerLayer(markers=[], rotate=True)
+        self.me_layer = fm.MarkerLayer(markers=[], rotate=True)  # our own station…
+        self.me_box = ft.Container(visible=False, ignore_interactions=True)  # …or here, while the map slides (_glide)
         self.flash = fm.MarkerLayer(markers=[], rotate=True)  # a red ring blinking where "Show on map" points
         self.preview_marks = fm.MarkerLayer(markers=[], rotate=True)  # one of ours being made, not sent yet
         self.tak_net = fm.MarkerLayer(markers=[], rotate=True)  # ATAK / WinTAK users heard on the network
@@ -250,7 +273,7 @@ class MapView(View):
         self._area_key: tuple | None = None
         self._area_preview: tuple[dict, float, float] | None = None  # one being made (My objects), not sent yet
         self.base = BaseMap(self.markers, center, self._zoom, MUTED_OPACITY if conf.map_muted else 1.0, self.trails,
-                            overlays=(self.tak_net, self.packet_ways, self.path_line, self.measure_line, self.measure_pins,
+                            overlays=(self.me_layer, self.tak_net, self.packet_ways, self.path_line, self.measure_line, self.measure_pins,
                                       self.path_pins, self.points, self.flash, self.preview_marks),
                             under=(self.grid_lines, self.grid_labels, self.wx_fill, self.wx_lines, self.area_fill,
                                    self.area_lines, self.rf_layer,
@@ -352,7 +375,8 @@ class MapView(View):
         ], spacing=3, tight=True, left=8, top=self.top + 8, right=8)  # right: the bar wraps to a second line on a narrow phone
         self._show_tools(not conf.map_tools_hidden)
         self.controls = MapControls(self.map, self.t, lambda: self.app.page.run_task(self._ask_camera, 0.7),
-                                    on_compass=self._compass, heading_up=self.engine.config.map_heading_up)
+                                    on_compass=self._compass, heading_up=self.engine.config.map_heading_up,
+                                    before=self._before_zoom)
         self.scale = ScaleBar()
         self.scale.show(center[0], self._zoom)
         self.measure_text = ft.Text(size=14, weight=ft.FontWeight.BOLD)
@@ -466,7 +490,7 @@ class MapView(View):
                 bgcolor=ft.Colors.with_opacity(0.72, ft.Colors.BLACK), border_radius=8,
                 padding=ft.Padding.only(left=8, right=8, top=4, bottom=2))], alignment=ft.MainAxisAlignment.CENTER),
             left=110, right=64, bottom=6, visible=False)
-        return ft.Stack([self.probe, self.menu, self.overlay, self.wx_corner, self.controls.control, self.scale.control, self.base.credit,
+        return ft.Stack([self.probe, self.menu, self.me_box, self.overlay, self.wx_corner, self.controls.control, self.scale.control, self.base.credit,
                          self.adsb_legend,
                          self.measure_box, self.path_box, self.alert_box, self.back_btn, self.nav_box, self.last_box.control], expand=True,
                         on_size_change=self._sized)
@@ -662,6 +686,7 @@ class MapView(View):
             sx, sy = to_px(seen[0], seen[1], zoom)
             if abs(seen[2] - zoom) < 0.3 and math.hypot(sx - cx, sy - cy) < 40:
                 return  # nearly there: no restless map
+        await self._let_go()
         self._nav_fitted = self._followed = now
         await self.centre(lat, lon, zoom)
 
@@ -692,6 +717,9 @@ class MapView(View):
 
     def _sized(self, e) -> None:
         self._map_size = (e.width, e.height)
+        if self._pinned is not None:
+            self.app.page.run_task(self._let_go)  # the phone turned: our place on the screen is another one
+        self._camera_seen = None  # drawn anew (a page loaded again): where it looks now was not moved by hand
         if getattr(self, "adsb_scale", None) is not None:  # the altitude legend: as wide as there is room for
             self.adsb_scale.width = max(150, min(260, (e.width or 400) - 110 - 64 - 40))
         self._show_count()
@@ -1188,6 +1216,10 @@ class MapView(View):
         key = getattr(e, "device", None)
         self._fingers.pop(key, None)
         self._touches += 1
+        self._still_until = time.monotonic() + TOUCH_SECONDS
+        down, up = self._down_at.get(key), getattr(e, "local_position", None)
+        if down and up and math.hypot(up.x - down[0], up.y - down[1]) > DRAG_PX:
+            self._touched = time.monotonic()  # a quick flick is over before the sliding map has let go
         end = self._ends.pop(key, None)
         if end is not None and len(self._measure) == 2 and getattr(e, "coordinates", None) is not None:
             self._two_fingers_at = time.monotonic()
@@ -1206,6 +1238,12 @@ class MapView(View):
         self._fingers[e.device] = (now, (e.coordinates.latitude, lon))
         self._touches += 1
         turn = self._touches
+        at = getattr(e, "local_position", None)
+        self._down_at = {k: p for k, p in self._down_at.items() if k in self._fingers}
+        if at:
+            self._down_at[e.device] = (at.x, at.y)
+        if self._pinned is not None:
+            self.app.page.run_task(self._let_go)  # the map is the user's now
         if len(self._fingers) != 2:
             return
         points = [place for _since, place in self._fingers.values()]
@@ -1278,6 +1316,8 @@ class MapView(View):
             await asyncio.sleep(delay)
             if self.app._closing or self not in self.app.views:
                 return
+        if self._pinned is not None and self._camera_seen is not None:
+            return  # sliding under us: we know where it goes, and a touch lets it go first
         if self._camera_busy:
             self._camera_again = True  # asked while asking: ask once more when this answer is in
             return
@@ -1294,13 +1334,19 @@ class MapView(View):
                     return
                 if self.app._closing or self not in self.app.views:
                     return
+                if self._pinned is not None and self._camera_seen is not None:
+                    return  # began to slide meanwhile
                 lon = (camera.center.longitude + 180) % 360 - 180
+                if time.monotonic() < self._zooming_until and abs(camera.zoom - self._view_at[2]) >= 0.05:
+                    return  # still on its way to a zoom the app set: nothing to redraw for the zooms between
                 seen = (round(camera.center.latitude, 6), round(lon, 6), round(camera.zoom, 3),
                         round(camera.rotation or 0, 1))
                 if seen != self._camera_seen:  # nothing to redraw when the map has not moved
                     if (self._camera_seen is not None
                             and time.monotonic() - self._followed > FOLLOW_OWN_MOVE_SECONDS):
                         self._touched = time.monotonic()  # moved, not by us: the wheel, a fling, the buttons
+                    if self._camera_seen is not None and abs(camera.zoom - self._view_at[2]) >= 0.05:
+                        self._zoomed_by_hand(camera.zoom)
                     self._camera_seen = seen
                     if self.controls.rotated(camera.rotation) and self.app.current_key == self.key:
                         self.controls.needle.update()
@@ -1365,8 +1411,11 @@ class MapView(View):
                 self._signature, self._last_build = None, 0  # drawn anew on resume
             else:
                 self.force()
-        elif kind == "gps" and self.app.nav.target:  # each fix: the arrow and the distance anew
-            self.update_nav()
+        elif kind == "gps":
+            if self.app.nav.target:  # each fix: the arrow and the distance anew
+                self.update_nav()
+            if self.app.mobile and self.built and not hidden and self.app.current_key == self.key and self.following():
+                self.app.page.run_task(self._follow)  # the map slides on at once, not at the next look
 
     def refresh_hidden(self) -> None:
         """Navigating to a station or along its trail: it moves without our GPS saying so, and arriving or
@@ -1384,6 +1433,7 @@ class MapView(View):
 
     def resumed(self) -> None:
         self._hidden_goal = None
+        self._camera_seen = None  # a move may have been lost while hidden: that is not one by hand
         self._wake_watchers()
         if self.app.current_key == self.key:
             self.app.page.run_task(self._update_radar)  # not only at the watch's next look
@@ -1890,6 +1940,8 @@ class MapView(View):
             wanted.append((self.engine.status()["callsign"] or self.t("my_position"), *here,
                            self._icon(conf.symbol[:1], conf.symbol[1:]), COLOR_ME, True, None, "me" if conf.map_tag_colors else None,
                            None, "me"))
+        elif not self._me_busy:
+            self.me_layer.markers = []
         # stations whose markers would cover each other are spread in a circle, at this zoom
         self._layout_zoom = self._zoom
         me = len(wanted) - 1 if here else None  # our own station stays where it is
@@ -1917,6 +1969,9 @@ class MapView(View):
             if ckey in cache:
                 continue  # the same station twice (cannot happen, but one marker twice breaks the map)
             cache[ckey] = marker
+            if len(key) > 9:
+                self._draw_me(marker, (label, key[3], key[7], self.text_scale))
+                continue
             markers.append(marker)
             if moved:  # a thin line to where the station really is, and a dot there
                 # from the middle of the symbol's disc, not of the whole marker (disc and tag)
@@ -2359,6 +2414,11 @@ class MapView(View):
         if getattr(e, "coordinates", None) is None or self._two_fingers():
             return
         if not self._measure:
+            if self._me_held and time.monotonic() - self._me_held[1] < 1.0 and math.hypot(*self._pixels(
+                    self._me_held[0], (e.coordinates.latitude, (e.coordinates.longitude + 180) % 360 - 180),
+                    self._view_at[2])) < 28:
+                self._station_tapped(None)  # our symbol took no tap itself: the map slid under it until the touch
+                return
             route = self._route_at(e.coordinates.latitude, (e.coordinates.longitude + 180) % 360 - 180)
             if route:
                 nav_ui.route_dialog(self.app, *route)
@@ -2562,24 +2622,79 @@ class MapView(View):
         else:
             await self._fit_points(points)
 
-    async def centre(self, lat: float, lon: float, zoom: float = 12) -> None:
+    async def centre(self, lat: float, lon: float, zoom: float = 12) -> bool:
+        if self._pinned is not None:  # it slid with us: shown something else, it stays there as if moved by hand
+            await self._let_go()
+            self._touched = time.monotonic()
+        self._own_zoom(zoom)
         self._look(lat, lon, zoom)  # the offline map and the stations there first, then the move
-        await map_call(self.map.center_on(fm.MapLatitudeLongitude(lat, lon), zoom))
+        return await map_call(self.map.center_on(fm.MapLatitudeLongitude(lat, lon), zoom))
 
     # ─── following us while the tracker runs, as in a navigation ─────
 
     def following(self) -> bool:
         return bool(self.engine.config.tracker_on and self.engine.gps_fix())
 
+    def _own_zoom(self, zoom: float) -> None:
+        """The app is about to set this zoom: what the camera says on the way there was not done by hand."""
+        if abs(zoom - self._view_at[2]) >= 0.05:
+            self._zooming_until = time.monotonic() + FOLLOW_OWN_MOVE_SECONDS
+
+    def _zoomed_by_hand(self, zoom: float) -> None:
+        """The fingers, the wheel or the buttons changed the zoom: it stays for now, also right after the map
+        moved itself; what comes after that is the user's choice (map_zoom_after)."""
+        self._touched = time.monotonic()
+        if self.engine.config.map_speed_zoom and self.following() and not self.nav_fitting():
+            fix = self.engine.gps_fix()
+            self._hand_zoom = (zoom, zoom - self._auto_zoom(fix.latitude, fix.longitude))
+
+    def _auto_zoom(self, lat: float, lon: float) -> float:
+        """The zoom by our speed, where the map in use has something to show."""
+        low, high = zoom_limits(lat, lon, self.app.offline_map(), self.app.imported_shown(),
+                                self.engine.config.map_online, FOLLOW_ZOOM)
+        return max(low, min(high, self._speed_zoom.zoom))
+
+    def _follow_zoom(self, lat: float, lon: float) -> float:
+        """The zoom while the map follows us: the usual one, or by speed and what was zoomed by hand."""
+        conf = self.engine.config
+        if not conf.map_speed_zoom:
+            return FOLLOW_ZOOM
+        if self._hand_zoom is not None and conf.map_zoom_after == "keep":
+            return self._hand_zoom[0]
+        auto = self._auto_zoom(lat, lon)
+        if self._hand_zoom is not None and conf.map_zoom_after == "offset":
+            return max(MIN_ZOOM, min(19.0, auto + self._hand_zoom[1]))
+        return auto
+
+    def _watch_speed(self, now: float) -> None:
+        """Each second, also while the map is somewhere else: the zoom by speed is ready when it comes back."""
+        conf = self.engine.config
+        if not (conf.map_speed_zoom and conf.tracker_on):
+            self._speed_zoom.reset()
+            self._hand_zoom = None
+            return
+        fix = self.engine.gps_fix()
+        if fix is not None:
+            self._speed_zoom.update(now, speedzoom.speed_now(fix, time.time()), fix.latitude, fix.longitude)
+
+    def _ahead_px(self) -> float:
+        """Where we go is up: how far below the middle of the map we are, so that more of what is ahead shows."""
+        if not self._map_size or not self.engine.config.map_heading_up or self._heading is None:
+            return 0.0
+        h = self._map_size[1]
+        return max(0.0, h / 2 - max(h * HEADING_ME_UP, HEADING_ME_NAV_PX if self.nav_box.visible else HEADING_ME_PX))
+
     async def _follow(self) -> None:
-        """While the tracker runs, we stay in the middle of the map at FOLLOW_ZOOM. Moved or zoomed by
-        hand, the map stays so for FOLLOW_IDLE_SECONDS after the last touch, then comes back."""
+        """While the tracker runs, we stay in the middle of the map (where we go up: lower, see _ahead_px) at
+        _follow_zoom. Moved or zoomed by hand, the map stays so for FOLLOW_IDLE_SECONDS after the last touch,
+        then comes back."""
         following = self.following()
         if self.me_btn.icon_color != (ft.Colors.PRIMARY if following else None):
             self.me_btn.icon_color = ft.Colors.PRIMARY if following else None
             self.me_btn.tooltip = self.t("map_following" if following else "centre_me")
             self.me_btn.update()
         now = time.monotonic()
+        self._watch_speed(now)
         paused = self._follow_paused
         left = FOLLOW_IDLE_SECONDS - (now - self._touched)
         back = following and (paused or left >= 0.5) and self._camera_seen is not None
@@ -2597,39 +2712,219 @@ class MapView(View):
             self.back_pause.icon = icon
             self.pause_btn.tooltip = self.t("follow_resume_tip" if paused else "follow_pause_tip")
             self.back_btn.update()
-        if paused or self.search_box.visible:
-            return  # paused: never back by itself, until play (or Back to me) is tapped; nor while searching
-        if not following or self._camera_seen is None or self.nav_fitting():
-            return  # navigating with both in view: the map follows us and the goal (_fit_nav)
-        if left > 0 or now - self._followed < FOLLOW_OWN_MOVE_SECONDS:
+        # paused: never back by itself, until play (or Back to me) is tapped; nor while searching;
+        # navigating with both in view: the map follows us and the goal (_fit_nav)
+        if (paused or self.search_box.visible or not following or self.nav_fitting() or left > 0
+                or self.engine.gps_fix() is None):
+            await self._let_go()
             return
-        fix = self.engine.gps_fix()
-        if fix is None:
+        if self._camera_seen is None:
             return
-        lat, lon, zoom, rot = self._camera_seen
-        mx, my = to_px(fix.latitude, fix.longitude, FOLLOW_ZOOM)
-        cx, cy = to_px(lat, lon, FOLLOW_ZOOM)
-        turn = None  # the map's rotation wanted: where we go up (moving), else as it was last
+        if self.app.mobile:
+            await self._glide()
+            return
+        if now - self._followed < FOLLOW_OWN_MOVE_SECONDS:
+            return
+        _here, middle, want, turn = self._aim(HEADING_STEP_DEG)
+        lat, lon, zoom, _rot = self._camera_seen
+        (mx, my), (cx, cy) = to_px(*middle, want), to_px(lat, lon, want)
+        if turn is None and abs(zoom - want) < 0.05 and math.hypot(mx - cx, my - cy) < FOLLOW_SLACK_PX:
+            return  # already there
+        await self._go(middle, want, turn)
+
+    def _aim(self, step: float, lead: float = 0.0) -> tuple[tuple[float, float], tuple[float, float], float, float | None]:
+        """Following us: where we are, what the middle of the map should be, at which zoom, and the rotation when
+        it should change (where we go is up and that is another way by at least `step` degrees). The middle is for
+        where we shall be in `lead` seconds, going on as now."""
+        fix, rot = self.engine.gps_fix(), self._camera_seen[3]
+        # copied: the next fix comes into the same object, also while the map is still moving to this one
+        here = middle = (fix.latitude, (fix.longitude + 180) % 360 - 180)
+        want = self._follow_zoom(*here)
+        turn = None
         if self.engine.config.map_heading_up:
             if fix.course is not None and (fix.speed_kmh or 0) >= HEADING_MIN_KMH:
                 self._heading = -fix.course % 360
-            if self._heading is not None and abs((self._heading - rot + 180) % 360 - 180) >= HEADING_STEP_DEG:
+            if self._heading is not None and abs((self._heading - rot + 180) % 360 - 180) >= step:
                 turn = self._heading
-        if turn is None and abs(zoom - FOLLOW_ZOOM) < 0.05 and math.hypot(mx - cx, my - cy) < FOLLOW_SLACK_PX:
-            return  # already there
+        if lead and fix.course is not None and (fix.speed_kmh or 0) >= GLIDE_MOVING_KMH:
+            degrees = fix.speed_kmh / 3.6 * lead / 111_320
+            way = math.radians(fix.course)
+            middle = (here[0] + degrees * math.cos(way),
+                      here[1] + degrees * math.sin(way) / max(0.01, math.cos(math.radians(here[0]))))
+        ahead = self._ahead_px()
+        if ahead:  # the middle of the map: that far from us, straight up on the screen
+            up = math.radians(-(rot if turn is None else turn))
+            mx, my = to_px(*middle, want)
+            lat, lon = from_px(mx + ahead * math.sin(up), my - ahead * math.cos(up), want)
+            middle = (lat, (lon + 180) % 360 - 180)
+        return here, middle, want, turn
+
+    async def _go(self, middle: tuple[float, float], want: float, turn: float | None) -> bool:
+        """The map moves there in one go; True when it got there."""
+        rot = self._camera_seen[3]
         self._followed = time.monotonic()
-        new_lon = (fix.longitude + 180) % 360 - 180
-        if turn is None:
-            await self.centre(fix.latitude, fix.longitude, FOLLOW_ZOOM)
-            self._camera_seen = (round(fix.latitude, 6), round(new_lon, 6), round(float(FOLLOW_ZOOM), 3), round(rot, 1))
+        self._own_zoom(want)
+        self._look(*middle, want)  # the offline map and the stations there first, then the move
+        point = fm.MapLatitudeLongitude(*middle)
+        move = self.map.center_on(point, want) if turn is None else self.map.move_to(point, want, turn)
+        if not await map_call(asyncio.wait_for(move, MOVE_ANSWER_SECONDS)):
+            self._camera_seen = None  # did not get there: where it is, is not the user's doing
+            return False
+        self._followed = time.monotonic()  # the move itself takes a while
+        self._arrives(middle, want, rot if turn is None else turn, turn is not None)
+        return True
+
+    def _arrives(self, middle: tuple[float, float], want: float, rot: float, turned: bool) -> None:
+        self._camera_seen = (round(middle[0], 6), round(middle[1], 6), round(want, 3), round(rot, 1))
+        if not turned:
             return
-        self._look(fix.latitude, fix.longitude, FOLLOW_ZOOM)
-        await map_call(self.map.move_to(fm.MapLatitudeLongitude(fix.latitude, fix.longitude), FOLLOW_ZOOM, turn))
-        self._camera_seen = (round(fix.latitude, 6), round(new_lon, 6), round(float(FOLLOW_ZOOM), 3), round(turn, 1))  # the arrows of moving stations turn with the map
         if self.engine.config.map_course_arrow:
-            self._signature = None
-        if self.controls.rotated(turn):
+            self._signature = None  # the arrows of moving stations turn with the map
+        if self.controls.rotated(rot):
             self.controls.needle.update()
+
+    # ─── a phone: we stand still on the screen, the map slides under us ─────
+
+    _pinned: float | None = None  # our symbol is fixed on the screen, this many px below the middle; None: on the map
+    _me_busy = False  # our symbol is on its way from the one to the other
+    _me_look: tuple | None = None  # what the fixed symbol shows
+    _me_held: tuple[tuple[float, float], float] | None = None  # where we were when the map was let go, and when
+    _still_until = 0.0  # the map waits: a finger was on it just now, or it is being turned
+    _down_at: dict[Any, tuple[float, float]] = {}  # where on the screen each finger was put down (never changed here)
+    _slide_task = None
+    _fix_every = 1.0  # seconds between the last fixes
+    _slid: tuple[tuple[float, float], float] | None = None  # the fix the map slides to, and since when
+    _looked = 0.0
+
+    def _draw_me(self, marker: fm.Marker, look: tuple) -> None:
+        """Our own station drawn: on the map, or (its look only) the symbol fixed on the screen."""
+        if look != self._me_look:
+            self._me_look = look
+            label, icon, via, _scale = look
+            copy = self._marker(0.0, 0.0, label, icon, COLOR_ME, bold=True, via=via)
+            self.me_box.content, self.me_box.width, self.me_box.height = copy.content, copy.width, copy.height
+            self._place_me()
+        if self._pinned is None and not self._me_busy:
+            self.me_layer.markers = [marker]
+
+    def _place_me(self) -> None:
+        if self._pinned is not None and self._map_size and self.me_box.width:
+            w, h = self._map_size
+            self.me_box.left = (w - self.me_box.width) / 2
+            self.me_box.top = h / 2 + self._pinned - self.me_box.height / 2
+
+    def _me_on_map(self, here: tuple[float, float]) -> None:
+        for marker in self.me_layer.markers[:1]:
+            marker.coordinates = fm.MapLatitudeLongitude(*here)
+
+    async def _glide(self) -> None:
+        """Following us without jumps: our symbol stands still on the screen, and with each fix the map starts sliding
+        evenly on under it, for longer than the next one takes to come."""
+        now = time.monotonic()
+        self._fingers = {k: f for k, f in self._fingers.items() if now - f[0] < FINGER_LOST_SECONDS}
+        if self._me_busy or self._fingers or now < self._still_until or not self._map_size:
+            return
+        fix = self.engine.gps_fix()
+        speed = fix.speed_kmh or 0
+        if self._slid is None or self._slid[0] != (fix.latitude, fix.longitude):
+            gap = now - self._slid[1] if self._slid else 0.0
+            if GLIDE_FIX_SECONDS[0] <= gap <= GLIDE_FIX_SECONDS[1]:
+                self._fix_every = (self._fix_every + gap) / 2
+            self._slid = ((fix.latitude, fix.longitude), now)
+        step = GLIDE_STEP_DEG if speed >= GLIDE_STEP_KMH else HEADING_STEP_DEG
+        here, middle, want, turn = self._aim(step, 0.0 if self._pinned is None else self._fix_every * GLIDE_LEAD)
+        ahead = self._ahead_px()
+        lat, lon, zoom, rot = self._camera_seen
+        (mx, my), (cx, cy) = to_px(*middle, want), to_px(lat, lon, want)
+        far = math.hypot(mx - cx, my - cy)
+        if self._pinned is not None and (self._pinned != ahead or far > max(self._map_size) / 2):
+            await self._let_go()  # another place on the screen, or a long way (back from another screen): in one go
+            if self._camera_seen is None:
+                return
+            here, middle, want, turn = self._aim(step)
+        if self._pinned is None:
+            await self._pin(here, middle, want, turn, ahead)
+            return
+        if turn is None and abs(zoom - want) < 0.05 and far < (1 if speed >= GLIDE_MOVING_KMH else FOLLOW_SLACK_PX):
+            return
+        self._followed = now
+        rot = rot if turn is None else turn
+        if self._slide_task is not None:
+            self._slide_task.cancel()  # its slide is stopped by this one: no answer comes
+        self._slide_task = self.app.page.run_task(self._slide, middle, want, rot, self._fix_every * GLIDE_LONGER)
+        self._arrives(middle, want, rot, turn is not None)
+        if abs(zoom - want) >= 0.05 or now - self._looked >= GLIDE_LOOK_SECONDS:
+            self._looked = now
+            self._look(*middle, want)
+
+    async def _slide(self, middle: tuple[float, float], zoom: float, rot: float, seconds: float) -> None:
+        # the rotation each time: stopped half way by the next slide, a turn is finished by that one
+        with contextlib.suppress(RuntimeError, TimeoutError):  # lost while hidden: the next one goes to its place anyway
+            await asyncio.wait_for(self.map.move_to(
+                fm.MapLatitudeLongitude(*middle), zoom, rot, animation_curve=ft.AnimationCurve.EASE_OUT_SINE,
+                animation_duration=ft.Duration(milliseconds=round(seconds * 1000)),
+                cancel_ongoing_animations=True), seconds + CAMERA_ANSWER_SECONDS)
+
+    async def _pin(self, here, middle, want: float, turn: float | None, ahead: float) -> None:
+        """The map goes to us in one go; there our symbol changes from the map to the same place on the screen."""
+        self._me_busy = True
+        touched, touches = self._touched, self._touches
+        try:
+            self._me_on_map(here)
+            if (not await self._go(middle, want, turn) or self._touches != touches or self._touched != touched
+                    or not self.me_layer.markers or self.me_box.content is None or self._ahead_px() != ahead):
+                return  # touched meanwhile, or our symbol is not drawn yet: at the next look
+            self._pinned, self._looked = ahead, time.monotonic()
+            self._place_me()
+            self.me_box.visible, self.me_layer.markers = True, []
+            self.app.update_shown()
+        finally:
+            self._me_busy = False
+
+    async def _let_go(self) -> None:
+        """The map stops sliding, our symbol is on the map again, where it stood."""
+        if self._pinned is None:
+            return
+        ahead, self._pinned, self._me_busy = self._pinned, None, True
+        if self._slide_task is not None:
+            self._slide_task.cancel()
+            self._slide_task = None
+        fix = self.engine.gps_fix()
+        here = (fix.latitude, fix.longitude) if fix else None
+        try:
+            try:
+                camera = await asyncio.wait_for(self.map.get_camera(), CAMERA_ANSWER_SECONDS)
+                # there is no "stop": a change of the zoom too small to see, which stops what is running
+                await asyncio.wait_for(self.map.zoom_to(
+                    camera.zoom + 0.0001, animation_duration=ft.Duration(milliseconds=1),
+                    cancel_ongoing_animations=True), CAMERA_ANSWER_SECONDS)
+                camera = await asyncio.wait_for(self.map.get_camera(), CAMERA_ANSWER_SECONDS)
+            except Exception:  # noqa: BLE001 - the map is not on screen
+                self._camera_seen = None
+            else:
+                lat, lon = camera.center.latitude, (camera.center.longitude + 180) % 360 - 180
+                rot = camera.rotation or 0
+                x, y = to_px(lat, lon, camera.zoom)
+                down = math.radians(-rot)
+                here = from_px(x - ahead * math.sin(down), y + ahead * math.cos(down), camera.zoom)
+                self._camera_seen = (round(lat, 6), round(lon, 6), round(camera.zoom, 3), round(rot, 1))
+                self._view_at = (lat, lon, camera.zoom)
+                self._me_held = (here, time.monotonic())
+            self._followed = self._zooming_until = 0.0  # what moves it from now on is the user
+        finally:
+            self._me_busy = False
+            self.me_box.visible = False
+            if here and self._me_look:
+                label, icon, via, _scale = self._me_look
+                self.me_layer.markers = [self._marker(*here, label, icon, COLOR_ME, bold=True, via=via,
+                                                      on_click=lambda _e: self._station_tapped(None))]
+            self.app.update_shown()
+
+    async def _before_zoom(self) -> None:
+        """The zoom buttons: the sliding map would take the zoom back."""
+        if self._pinned is not None:
+            await self._let_go()
+            self._touched = time.monotonic()
 
     async def _compass(self) -> None:
         """The compass button: north up ↔ where we go up (while the tracker runs). A map turned by hand comes
@@ -2639,7 +2934,10 @@ class MapView(View):
         if conf.map_heading_up or turned:
             conf.map_heading_up = False
             self._heading = None
+            await self._let_go()
+            self._still_until = time.monotonic() + 30.0  # nothing else moves it until it is turned
             await map_call(self.map.reset_rotation())
+            self._still_until = 0.0
             self._camera_seen = (*self._camera_seen[:3], 0.0) if self._camera_seen else None
             self.app.toast(self.t("map_north_up_on"))
         else:
@@ -2668,7 +2966,8 @@ class MapView(View):
         here = self.engine.my_position()
         self._follow_paused = False
         if here and self.following():
-            self._touched = 0.0  # following again at once, at the usual zoom
+            self._touched = self._still_until = 0.0  # following again at once, at the usual zoom
+            self._hand_zoom = None
             self._followed = 0.0
             self._camera_seen = self._camera_seen or (*here, -1.0, 0.0)  # not asked yet: move anyway
             await self._follow()
@@ -2687,8 +2986,8 @@ class MapControls:
 
     SIZE = 34
 
-    def __init__(self, map_: fm.Map, t, after, on_compass=None, heading_up: bool = False) -> None:
-        self.map, self.after, self.t, self.on_compass = map_, after, t, on_compass
+    def __init__(self, map_: fm.Map, t, after, on_compass=None, heading_up: bool = False, before=None) -> None:
+        self.map, self.after, self.t, self.on_compass, self.before = map_, after, t, on_compass, before
         self.needle = ft.Icon(ft.Icons.NAVIGATION, size=18, color=ft.Colors.RED_400, rotate=ft.Rotate(0))
         self.compass = self._button(self.needle, t("north_up"), self._north)
         column = ft.Column([
@@ -2710,10 +3009,14 @@ class MapControls:
                             border_radius=theme.RADIUS, tooltip=tooltip, on_click=on_click, ink=True)
 
     async def _zoom_in(self, _e) -> None:
+        if self.before:
+            await self.before()
         await map_call(self.map.zoom_in())
         self.after()
 
     async def _zoom_out(self, _e) -> None:
+        if self.before:
+            await self.before()
         await map_call(self.map.zoom_out())
         self.after()
 

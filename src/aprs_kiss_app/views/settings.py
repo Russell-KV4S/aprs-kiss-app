@@ -625,6 +625,14 @@ class SettingsView(View):
         self.offer_tracker = ft.Checkbox(label=t("offer_tracker"), value=c.offer_tracker,
                                          visible=self.app.mobile)  # a phone in a car; not a computer
         self.offer_tracker_off = ft.Checkbox(label=t("offer_tracker_off"), value=c.offer_tracker_off)
+        # the map's zoom while it follows us, and what a zoom by hand does to it
+        self.speed_zoom = ft.Checkbox(label=t("map_speed_zoom"), value=c.map_speed_zoom,
+                                      on_change=lambda _e: self._speed_zoom_changed())
+        self.zoom_after = ft.Dropdown(label=t("zoom_after"), value=c.map_zoom_after, width=340,
+                                      options=[ft.DropdownOption(key=k, text=t(f"zoom_after_{k}"))
+                                               for k in ("speed", "offset", "keep")])
+        self.speed_zoom_hint = ft.Text(t("map_speed_zoom_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
+        self._speed_zoom_changed(update=False)
         self.meet_alerts = ft.Checkbox(label=t("meet_alerts"), value=c.meet_alerts)
         self.road_km = ft.Dropdown(label=t("road_alert_km"), value=str(c.road_alert_km), width=200,
                                    options=[ft.DropdownOption(key=str(n), text=units.current.choice(n))
@@ -818,6 +826,7 @@ class SettingsView(View):
                          ft.Text(t("priv_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
                 trk := _section(t("trk_section"), ft.Icons.ROUTE, self.trk_still, self.trk_hint,
                                 self.trk_accurate, self.trk_accurate_hint,
+                                self.speed_zoom, self.speed_zoom_hint, self.zoom_after,
                                 self.offer_tracker, self.offer_tracker_off),
                 _section("SmartBeaconing", ft.Icons.TURN_SLIGHT_RIGHT, *self.travel.controls()),
                 # the radio side: the link to the TNC, and the digipeater path the packets go out with
@@ -1595,6 +1604,11 @@ class SettingsView(View):
             state = self.t("disconnected") + (f" – {s['error']}" if s.get("error") else "")
         self.is_state.value = f"{self.t('aprsis_state')}: {state}"
 
+    def _speed_zoom_changed(self, update: bool = True) -> None:
+        self.zoom_after.visible = bool(self.speed_zoom.value)
+        if update:
+            self.app.update_shown()
+
     def _trk_changed(self, update: bool = True) -> None:
         # fixed interval or SmartBeaconing is chosen per profile (Station); here what is for all of them
         self.trk_hint.value = f"{self.t('trk_per_profile')} {self.t('trk_hint_smart')}"
@@ -2258,6 +2272,7 @@ class SettingsView(View):
             "tracker_mode": item["tracker_mode"], "tracker_minutes": item["tracker_minutes"],
             "tracker_profile": item["tracker_profile"], "tracker_still_minutes": self.trk_still.value or "60",
             "tracker_accurate": bool(self.trk_accurate.value), "tracker_types": self.travel.value(),
+            "map_speed_zoom": bool(self.speed_zoom.value), "map_zoom_after": self.zoom_after.value or "speed",
             "offer_tracker": bool(self.offer_tracker.value), "offer_tracker_off": bool(self.offer_tracker_off.value), "road_alerts": bool(self.road_alerts.value), "meet_alerts": bool(self.meet_alerts.value),
             "road_alert_km": self.road_km.value or "5",
             "digi_mode": self.digi_mode.value or "off", "digi_viscous": bool(self.digi_viscous.value), "digi_max_hops": self.digi_hops.value or "2",
