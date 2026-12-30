@@ -769,6 +769,7 @@ class SettingsView(View):
         # the same switch as in the list of tactical callsigns (tactical_ui): kept in step (refresh)
         self.tactical_receive = ft.Checkbox(label=t("tactical_receive"), value=c.tactical_receive)
         self._tactical_synced = c.tactical_receive
+        self._follow_synced = (c.map_smooth, c.map_speed_zoom)  # the same switches are in the map's compass menu
         self.backup = BackupSection(self.app, c)
         # Mic-E EMERGENCY: for all profiles (it stays on across a switch), only after a clear yes
         self.sos = ft.Checkbox(label=t("mice_sos_switch"), value=c.mic_e_status == "emergency",
@@ -1591,9 +1592,21 @@ class SettingsView(View):
             self.tactical_receive.value = saved
         self._tactical_synced = saved
 
+    def _sync_follow(self) -> None:
+        """Keep the boxes in step when the map's compass menu switched them: else Save would switch them back."""
+        saved = (self.engine.config.map_smooth, self.engine.config.map_speed_zoom)
+        if saved == self._follow_synced:
+            return
+        for box, old, new in zip((self.map_smooth, self.speed_zoom), self._follow_synced, saved):
+            if bool(box.value) == old:  # not changed here since
+                box.value = new
+        self._follow_synced = saved
+        self._speed_zoom_changed(update=False)
+
     def refresh(self) -> None:
         self._sync_wl_password()
         self._sync_tactical()
+        self._sync_follow()
         self._show_gps_now()
         self._show_tnc()
         self._show_adsb()
@@ -2361,6 +2374,7 @@ class SettingsView(View):
         if not self.built:
             return False
         self._sync_wl_password()
+        self._sync_follow()
         if self.travel.problem(show=False):
             return True  # something typed that cannot be saved: a change
         _call, data = self._form()
@@ -2442,6 +2456,7 @@ class SettingsView(View):
         self.app.restore_look()  # the appearance and colours tried in the form are now the saved ones
         self._wl_password_synced = conf.winlink_password
         self._tactical_synced = conf.tactical_receive
+        self._follow_synced = (conf.map_smooth, conf.map_speed_zoom)
         self.msg_groups.value = conf.message_groups  # as kept: capitals, each once, bulletins and junk left out
         self.blocked_calls.value = conf.blocked_calls  # … without SSIDs, never our own
         self._mark_call()

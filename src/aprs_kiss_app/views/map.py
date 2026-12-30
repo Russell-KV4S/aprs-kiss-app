@@ -420,7 +420,8 @@ class MapView(View):
         self._show_tools(not conf.map_tools_hidden)
         self.controls = MapControls(self.map, self.t, lambda: self.app.page.run_task(self._ask_camera, 0.7),
                                     on_compass=self._compass, heading_up=self.engine.config.map_heading_up,
-                                    before=self._before_zoom)
+                                    before=self._before_zoom, menu=self._compass_menu(),
+                                    before_menu=self._show_compass_menu, tips=not self.app.mobile)
         self.scale = ScaleBar()
         self.scale.show(center[0], self._zoom)
         self.measure_text = ft.Text(size=14, weight=ft.FontWeight.BOLD)
@@ -3022,9 +3023,49 @@ class MapView(View):
     async def _compass(self) -> None:
         """The compass button: north up ↔ where we go up (while the tracker runs). A map turned by hand comes
         back north up first."""
-        conf = self.engine.config
         turned = abs((self._map_rotation() + 180) % 360 - 180) > 1
-        if conf.map_heading_up or turned:
+        await self._orient(not (self.engine.config.map_heading_up or turned))
+
+    def _compass_menu(self) -> list[ft.PopupMenuItem]:
+        """The compass held down (or right-clicked): which way is up, and how the map follows us – the same
+        switches as in Settings › Tracker."""
+        t = self.t
+
+        async def north(_e) -> None:
+            await self._orient(False)
+
+        async def heading(_e) -> None:
+            await self._orient(True)
+
+        self.north_item = ft.PopupMenuItem(t("north_up"), on_click=north)
+        self.heading_item = ft.PopupMenuItem(t("map_heading_up"), on_click=heading)
+        self.speed_item, self.speed_box = check_item(t("map_speed_zoom"), ft.Icons.SPEED, False,
+                                                     lambda _e: self._flip_follow("map_speed_zoom"))
+        self.smooth_item, self.smooth_box = check_item(t("map_smooth"), ft.Icons.SWIPE, False,
+                                                       lambda _e: self._flip_follow("map_smooth"))
+        self.idle_item = ft.PopupMenuItem(t("trk_off"), disabled=True)  # why nothing of it shows now
+        self._show_compass_menu()
+        return [self.north_item, self.heading_item, ft.PopupMenuItem(), self.speed_item,
+                *([self.smooth_item] if self.app.mobile else []), self.idle_item]  # only a phone's map slides
+
+    def _show_compass_menu(self) -> None:
+        conf = self.engine.config
+        self.north_item.checked, self.heading_item.checked = not conf.map_heading_up, conf.map_heading_up
+        self.speed_box.value, self.smooth_box.value = conf.map_speed_zoom, conf.map_smooth
+        self.idle_item.visible = not conf.tracker_on
+
+    def _flip_follow(self, name: str) -> None:
+        conf = self.engine.config
+        setattr(conf, name, not getattr(conf, name))
+        if name == "map_speed_zoom":
+            self._hand_zoom = None  # zoomed by hand before: that was with the other kind of zoom
+        self._followed = 0.0  # the next look at where we are already goes by it
+        self.app.save_config_soon()
+
+    async def _orient(self, heading_up: bool) -> None:
+        """North up, or where we go up (while the tracker runs)."""
+        conf = self.engine.config
+        if not heading_up:
             conf.map_heading_up = False
             self._heading = None
             await self._let_go()
@@ -3074,19 +3115,26 @@ class MapControls:
     """Small buttons in the map's corner: zoom in, zoom out, and a compass that turns the map north up.
 
     The needle points where north is when the map has been turned (two fingers on a phone); a tap on it
-    turns the map back.
+    turns the map back. With a menu, a long press (or a right click) on the compass opens it.
     """
 
     SIZE = 34
 
-    def __init__(self, map_: fm.Map, t, after, on_compass=None, heading_up: bool = False, before=None) -> None:
+    def __init__(self, map_: fm.Map, t, after, on_compass=None, heading_up: bool = False, before=None,
+                 menu: list[ft.PopupMenuItem] | None = None, before_menu=None, tips: bool = True) -> None:
         self.map, self.after, self.t, self.on_compass, self.before = map_, after, t, on_compass, before
+        self.before_menu, self._tips = before_menu, tips
         self.needle = ft.Icon(ft.Icons.NAVIGATION, size=18, color=ft.Colors.RED_400, rotate=ft.Rotate(0))
-        self.compass = self._button(self.needle, t("north_up"), self._north)
+        self.compass = compass = self._button(self.needle, t("north_up"), self._north)
+        if menu:
+            self.compass.on_long_press = self._open_menu
+            compass = self.menu = ft.ContextMenu(
+                ft.GestureDetector(self.compass, on_secondary_tap=self._open_menu), items=menu,
+                primary_trigger=None, secondary_trigger=None, tertiary_trigger=None)
         column = ft.Column([
             self._button(ft.Icon(ft.Icons.ADD, size=20), t("zoom_in"), self._zoom_in),
             self._button(ft.Icon(ft.Icons.REMOVE, size=20), t("zoom_out"), self._zoom_out),
-            self.compass,
+            compass,
         ], spacing=0, tight=True)
         self.control = ft.Container(column, bgcolor=ft.Colors.with_opacity(theme.GLASS, ft.Colors.SURFACE),
                                     border_radius=theme.RADIUS, right=8, bottom=22)
@@ -3095,7 +3143,14 @@ class MapControls:
     def mode(self, heading_up: bool) -> None:
         """The compass shows which way the map is kept: tinted while where we go is up."""
         self.compass.bgcolor = ft.Colors.with_opacity(0.3, ft.Colors.PRIMARY) if heading_up else None
-        self.compass.tooltip = self.t("map_heading_tip" if heading_up else "map_north_tip")
+        # a tooltip on a touch screen opens on a long press and takes it: the menu would never open
+        self.compass.tooltip = self.t("map_heading_tip" if heading_up else "map_north_tip") if self._tips else None
+
+    async def _open_menu(self, _e) -> None:
+        if self.before_menu:
+            self.before_menu()  # its marks as they are now
+        self.menu.update()
+        await self.menu.open(local_position=(0, 0))
 
     def _button(self, content: ft.Control, tooltip: str, on_click) -> ft.Container:
         return ft.Container(content, width=self.SIZE, height=self.SIZE, alignment=ft.Alignment.CENTER,

@@ -14,7 +14,7 @@ TEXTS = {
     "routes_drag": "Arraste para mudar a ordem",
     "routes_section": "Rotas e marcadores (GPX, KML)", "routes_section_hint": "Os arquivos importados em Mapa › Rotas ou aqui. Arraste um arquivo pela alça para mudar a ordem – a janela Rotas os mostra igual. As mudanças valem na hora.","routes_none": "Nenhuma rota ou marcador importado ainda.", "routes_waypoints": "Waypoints ({n})", "routes_line": "Linha {n}", "routes_more_points": "Mais {n}, mostrados ou ocultos pelo olho de Waypoints", "routes_arrange": "Organizar nas Configurações",
     "wiz_again": "Abrir o assistente de novo", "reset_title": "Apagar tudo e começar de novo", "reset_hint": "Apaga todas as configurações, perfis, mensagens e histórico; o app então inicia como novo (idioma, aviso, assistente). Os mapas offline ficam.", "reset_warn": "Você perderá tudo o que configurou – indicativo, perfis, TNC, APRS-IS e todas as outras configurações – e todas as mensagens, estações ouvidas e histórico. Não pode ser desfeito. Se talvez quiser de volta, salve antes um backup (acima).", "reset_type": "Para confirmar, digite {word}", "reset_word": "APAGAR", "reset_go": "Apagar tudo",
-    "map_smooth": "Movimento suave do mapa",
+    "map_heading_up": "Direção para cima", "map_smooth": "Movimento suave do mapa",
     "map_smooth_hint": "Enquanto o tracker funciona e o mapa segue você, ele desliza de forma uniforme. Gasta mais bateria enquanto o mapa está na tela; desligado, ele anda em passos.",
     "map_speed_zoom": "Zoom do mapa pela velocidade",
     "map_speed_zoom_hint": "Com o tracker ligado e o mapa seguindo você: mais perto a pé, mais longe na rodovia. O botão da minha posição no mapa traz de volta na hora o zoom pela velocidade.",

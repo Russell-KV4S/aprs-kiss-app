@@ -14,7 +14,7 @@ TEXTS = {
     "routes_drag": "Potiahnutím zmeníš poradie",
     "routes_section": "Trasy a značky (GPX, KML)", "routes_section_hint": "Súbory nahrané v Mapa › Trasy alebo tu. Poradie zmeníš potiahnutím súboru za úchyt – okno Trasy ich ukazuje rovnako. Zmeny platia hneď.","routes_none": "Zatiaľ žiadne nahrané trasy ani značky.", "routes_waypoints": "Body trasy ({n})", "routes_line": "Čiara {n}", "routes_more_points": "Ďalších {n}, ukazujú a skrývajú sa okom pri Bodoch trasy", "routes_arrange": "Usporiadať v Nastaveniach",
     "wiz_again": "Spustiť sprievodcu znova", "reset_title": "Všetko vymazať a začať znova", "reset_hint": "Vymaže všetky nastavenia, profily, správy a históriu; aplikácia potom začne ako nová (jazyk, upozornenie, sprievodca). Offline mapy zostanú.", "reset_warn": "Prídeš o všetko, čo máš nastavené – značku, profily, TNC, APRS-IS a všetky ostatné nastavenia – aj o všetky správy, počuté stanice a históriu. Nedá sa to vrátiť. Ak to budeš chcieť späť, najprv si ulož zálohu (vyššie).", "reset_type": "Na potvrdenie napíš {word}", "reset_word": "VYMAZAŤ", "reset_go": "Všetko vymazať",
-    "map_smooth": "Plynulý pohyb mapy",
+    "map_heading_up": "Smer jazdy hore", "map_smooth": "Plynulý pohyb mapy",
     "map_smooth_hint": "Keď beží tracker a mapa ťa sleduje, kĺže rovnomerne pod tebou. Kým je mapa na obrazovke, berie viac batérie; vypnuté sa posúva po krokoch.",
     "map_speed_zoom": "Približovať mapu podľa rýchlosti",
     "map_speed_zoom_hint": "Keď beží tracker a mapa ťa sleduje: pešo bližšie, na diaľnici ďalej. Tlačidlo mojej polohy na mape hneď vráti priblíženie podľa rýchlosti.",

@@ -14,7 +14,7 @@ TEXTS = {
     "routes_drag": "Dra för att ändra ordningen",
     "routes_section": "Rutter och markörer (GPX, KML)", "routes_section_hint": "Filerna importerade i Karta › Rutter eller här. Dra en fil i handtaget för att ändra ordningen – fönstret Rutter visar dem likadant. Ändringar gäller direkt.","routes_none": "Inga rutter eller markörer importerade än.", "routes_waypoints": "Vägpunkter ({n})", "routes_line": "Linje {n}", "routes_more_points": "{n} till, visas eller döljs med Vägpunkter-ögat", "routes_arrange": "Ordna i Inställningar",
     "wiz_again": "Kör installationsguiden igen", "reset_title": "Radera allt och börja om", "reset_hint": "Raderar alla inställningar, profiler, meddelanden och historik; appen startar sedan som ny (språk, varningen, guiden). Offlinekartorna finns kvar.", "reset_warn": "Du förlorar allt du har ställt in – anropssignal, profiler, TNC, APRS-IS och alla andra inställningar – och alla meddelanden, hörda stationer och historik. Det går inte att ångra. Vill du kanske ha det tillbaka, spara först en säkerhetskopia (ovan).", "reset_type": "Skriv {word} för att bekräfta", "reset_word": "RADERA", "reset_go": "Radera allt",
-    "map_smooth": "Mjuk kartrörelse",
+    "map_heading_up": "Färdriktning upp", "map_smooth": "Mjuk kartrörelse",
     "map_smooth_hint": "När trackern är igång och kartan följer dig glider den jämnt under dig. Drar mer batteri så länge kartan visas; avstängt flyttar den sig i steg.",
     "map_speed_zoom": "Zooma kartan efter hastighet",
     "map_speed_zoom_hint": "När trackern är på och kartan följer dig: närmare till fots, längre ut på motorväg. Knappen för min position på kartan ger genast tillbaka zoomen efter hastighet.",

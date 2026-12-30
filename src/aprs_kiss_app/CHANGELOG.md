@@ -4,6 +4,12 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Hold the map's compass for its menu** (on a computer: right click): *North up* or *Where you go is up*, *Zoom the map by
+  speed* and, on a phone, *Smooth movement of the map* – without going to *Settings › Tracker*. A tap switches which way
+  is up, as before.
+
 ## 2.18.2 beta – 2026-12-30
 
 - **The app no longer freezes over a full map.** After a night of listening, with aircraft on, a phone could stop answering

@@ -14,7 +14,7 @@ TEXTS = {
     "routes_drag": "Povleci za spremembo vrstnega reda",
     "routes_section": "Poti in oznake (GPX, KML)", "routes_section_hint": "Datoteke, uvožene v Zemljevid › Poti ali tukaj. Povleci datoteko za ročaj, da spremeniš vrstni red – okno Poti jih kaže enako. Spremembe veljajo takoj.","routes_none": "Uvoženih poti ali oznak še ni.", "routes_waypoints": "Točke poti ({n})", "routes_line": "Črta {n}", "routes_more_points": "Še {n}, prikažejo ali skrijejo se z očesom pri Točkah poti", "routes_arrange": "Uredi v Nastavitvah",
     "wiz_again": "Znova zaženi čarovnika", "reset_title": "Izbriši vse in začni znova", "reset_hint": "Izbriše vse nastavitve, profile, sporočila in zgodovino; aplikacija se nato zažene kot nova (jezik, opozorilo, čarovnik). Zemljevidi brez povezave ostanejo.", "reset_warn": "Izgubil boš vse, kar si nastavil – klicni znak, profile, TNC, APRS-IS in vse druge nastavitve – ter vsa sporočila, slišane postaje in zgodovino. Tega ni mogoče razveljaviti. Če bi to morda želel nazaj, najprej shrani varnostno kopijo (zgoraj).", "reset_type": "Za potrditev vpiši {word}", "reset_word": "IZBRIŠI", "reset_go": "Izbriši vse",
-    "map_smooth": "Gladko premikanje zemljevida",
+    "map_heading_up": "Smer vožnje navzgor", "map_smooth": "Gladko premikanje zemljevida",
     "map_smooth_hint": "Ko sledilnik deluje in ti zemljevid sledi, enakomerno drsi pod tabo. Dokler je zemljevid na zaslonu, porabi več baterije; izklopljeno se premika po korakih.",
     "map_speed_zoom": "Približuj zemljevid glede na hitrost",
     "map_speed_zoom_hint": "Ko sledilnik deluje in ti zemljevid sledi: peš bližje, na avtocesti dlje. Gumb mojega položaja na zemljevidu takoj vrne približanje glede na hitrost.",
