@@ -14,6 +14,8 @@ TEXTS = {
     "routes_drag": "Arrastra para cambiar el orden",
     "routes_section": "Rutas y marcadores (GPX, KML)", "routes_section_hint": "Los archivos importados en Mapa › Rutas o aquí. Arrastra un archivo por su asa para cambiar el orden – la ventana Rutas los muestra igual. Los cambios se aplican al instante.","routes_none": "Aún no hay rutas ni marcadores importados.", "routes_waypoints": "Puntos de ruta ({n})", "routes_line": "Línea {n}", "routes_more_points": "{n} más, se muestran u ocultan con el ojo de Puntos de ruta", "routes_arrange": "Ordenar en Ajustes",
     "wiz_again": "Volver a abrir el asistente", "reset_title": "Borrar todo y empezar de nuevo", "reset_hint": "Borra todos los ajustes, perfiles, mensajes e historial; la app arranca luego como nueva (idioma, aviso, asistente). Los mapas sin conexión se conservan.", "reset_warn": "Perderás todo lo que has configurado – indicativo, perfiles, TNC, APRS-IS y todos los demás ajustes – y todos los mensajes, estaciones oídas e historial. No se puede deshacer. Si quizá lo quieres recuperar, guarda antes una copia de seguridad (arriba).", "reset_type": "Para confirmar, escribe {word}", "reset_word": "BORRAR", "reset_go": "Borrar todo",
+    "map_smooth": "Movimiento suave del mapa",
+    "map_smooth_hint": "Mientras el tracker funciona y el mapa te sigue, se desliza suavemente bajo ti. Gasta más batería mientras el mapa está en pantalla; desactivado, avanza a pasos.",
     "map_speed_zoom": "Zoom del mapa según la velocidad",
     "map_speed_zoom_hint": "Con el tracker en marcha y el mapa siguiéndote: más cerca a pie, más lejos en autopista. El botón de mi posición en el mapa recupera enseguida el zoom según la velocidad.",
     "zoom_after": "Tras hacer zoom a mano (15 s)",

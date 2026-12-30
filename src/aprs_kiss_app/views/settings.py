@@ -626,6 +626,9 @@ class SettingsView(View):
                                          visible=self.app.mobile)  # a phone in a car; not a computer
         self.offer_tracker_off = ft.Checkbox(label=t("offer_tracker_off"), value=c.offer_tracker_off)
         # the map's zoom while it follows us, and what a zoom by hand does to it
+        self.map_smooth = ft.Checkbox(label=t("map_smooth"), value=c.map_smooth, visible=self.app.mobile)
+        self.map_smooth_hint = ft.Text(t("map_smooth_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT,
+                                       visible=self.app.mobile)
         self.speed_zoom = ft.Checkbox(label=t("map_speed_zoom"), value=c.map_speed_zoom,
                                       on_change=lambda _e: self._speed_zoom_changed())
         self.zoom_after = ft.Dropdown(label=t("zoom_after"), value=c.map_zoom_after, width=340,
@@ -826,7 +829,7 @@ class SettingsView(View):
                          ft.Text(t("priv_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
                 trk := _section(t("trk_section"), ft.Icons.ROUTE, self.trk_still, self.trk_hint,
                                 self.trk_accurate, self.trk_accurate_hint,
-                                self.speed_zoom, self.speed_zoom_hint, self.zoom_after,
+                                self.map_smooth, self.map_smooth_hint, self.speed_zoom, self.speed_zoom_hint, self.zoom_after,
                                 self.offer_tracker, self.offer_tracker_off),
                 _section("SmartBeaconing", ft.Icons.TURN_SLIGHT_RIGHT, *self.travel.controls()),
                 # the radio side: the link to the TNC, and the digipeater path the packets go out with
@@ -2272,7 +2275,7 @@ class SettingsView(View):
             "tracker_mode": item["tracker_mode"], "tracker_minutes": item["tracker_minutes"],
             "tracker_profile": item["tracker_profile"], "tracker_still_minutes": self.trk_still.value or "60",
             "tracker_accurate": bool(self.trk_accurate.value), "tracker_types": self.travel.value(),
-            "map_speed_zoom": bool(self.speed_zoom.value), "map_zoom_after": self.zoom_after.value or "speed",
+            "map_smooth": bool(self.map_smooth.value), "map_speed_zoom": bool(self.speed_zoom.value), "map_zoom_after": self.zoom_after.value or "speed",
             "offer_tracker": bool(self.offer_tracker.value), "offer_tracker_off": bool(self.offer_tracker_off.value), "road_alerts": bool(self.road_alerts.value), "meet_alerts": bool(self.meet_alerts.value),
             "road_alert_km": self.road_km.value or "5",
             "digi_mode": self.digi_mode.value or "off", "digi_viscous": bool(self.digi_viscous.value), "digi_max_hops": self.digi_hops.value or "2",

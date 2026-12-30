@@ -618,6 +618,10 @@ The tracker's own settings (how often and how it sends is per profile, in Settin
   (transmitting off and no APRS-IS beacon). It rests only while the app is on screen: iOS does not let the app
   switch the GPS back on once it is off screen, so as the app leaves the screen the GPS takes over until you open it
   again. It saves much of the battery; on, the GPS runs all the time the tracker does. Either way, the first position after the tracker starts waits up to 30 seconds for a GPS fix (to about 50 m).
+- **Smooth movement of the map** (phones and tablets, on): while the tracker runs and the map follows you, your symbol
+  stands still and the map slides evenly under it. It takes more battery as long as the map is on the screen; off, the
+  map moves in steps. On Android with *Keep running in the background* on, a position comes only every 10 s: the map
+  slides on for a while and waits for the next one.
 - **Zoom the map by speed** (off until you tick it): while the tracker runs and the map follows you, it is closest on
   foot and up to about 30 km/h (20 mph), then further out in a town, on a road from about 60 km/h (35 mph) and on a
   motorway from about 100 km/h (60 mph). It changes only after a few seconds at the new speed, and later when you slow down than when you speed up;

@@ -4,17 +4,18 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
-## Unreleased
+## 2.18.1 beta – 2026-12-30
 
-- **Settings › ADS-B aircraft stays open after Save** (William McKeehan). Switching the aircraft on or off folded all the
+- **Settings › ADS-B aircraft stays open after Save** (#146, William McKeehan). Switching the aircraft on or off folded all the
   sections and went back to the top; now the section stays in view and shows how the source answers, as the TNC's does.
-- **Zoom the map by speed** (William McKeehan; *Settings › Tracker*, off until ticked): while the tracker runs and the map follows you,
+- **Zoom the map by speed** (#147, William McKeehan; *Settings › Tracker*, off until ticked): while the tracker runs and the map follows you,
   it is closer in on foot and further out on a motorway, in four steps and without jumping at traffic lights. After a
   zoom by hand it goes by speed again in 15 s, or stays that much closer or further, or keeps your zoom – as chosen.
-- **More of the road ahead** (William McKeehan): with *where you go up* on the map, you are in its lower part instead of the middle.
-- **The map moves smoothly with you on a phone or tablet** (William McKeehan). While the tracker runs and the map follows you, your
+- **More of the road ahead** (#147, William McKeehan): with *where you go up* on the map, you are in its lower part instead of the middle.
+- **The map moves smoothly with you on a phone or tablet** (#147, William McKeehan). While the tracker runs and the map follows you, your
   symbol stands still on the screen and the map slides evenly under it. Until now the symbol went ahead and the map
-  jumped after it every two or three seconds.
+  jumped after it every two or three seconds. It takes more battery while the map is on the screen: *Settings › Tracker ›
+  Smooth movement of the map* switches it off.
 
 ## 2.18.0 – 2026-12-29
 

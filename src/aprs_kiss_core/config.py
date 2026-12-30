@@ -22,7 +22,7 @@ from .ax25 import Address
 _LOGGER = logging.getLogger(__name__)
 
 APP_NAME = "aprs-kiss"
-VERSION = "2.18.0"
+VERSION = "2.18.1"
 # A beta (a pre-release on GitHub, tag vX.Y.Z-beta): betas take the next patch numbers (1.0.1, 1.0.2 …),
 # the next stable release a higher minor one (1.1.0), so updating always goes up.
 BETA = False
@@ -126,6 +126,7 @@ class Config:
     map_locators: bool = False  # the Maidenhead locator grid on the map (fields, squares, subsquares by the zoom)
     nav_target: str = ""  # navigation in the app: JSON {"kind": "place"|"station"|"route"|"trail", …} (nav_ui)
     nav_fit: bool = False  # navigating: the map keeps both us and the goal in view (zooms as they come closer)
+    map_smooth: bool = True  # a phone, following us: the map slides evenly under us (more battery), else in steps
     map_speed_zoom: bool = False  # following us (the tracker on): the zoom goes by our speed (speedzoom.py)
     map_zoom_after: str = "speed"  # …zoomed by hand meanwhile: once back at us "speed" the zoom by speed again,
     # "offset" that much closer or further than it, "keep" the zoom set by hand

@@ -14,6 +14,8 @@ TEXTS = {
     "routes_drag": "Træk for at ændre rækkefølgen",
     "routes_section": "Ruter og markører (GPX, KML)", "routes_section_hint": "Filerne importeret i Kort › Ruter eller her. Træk en fil i håndtaget for at ændre rækkefølgen – vinduet Ruter viser dem på samme måde. Ændringer gælder med det samme.","routes_none": "Ingen ruter eller markører importeret endnu.", "routes_waypoints": "Waypoints ({n})", "routes_line": "Linje {n}", "routes_more_points": "{n} mere, vises eller skjules med Waypoints-øjet", "routes_arrange": "Arrangér i Indstillinger",
     "wiz_again": "Kør opsætningsguiden igen", "reset_title": "Slet alt og start forfra", "reset_hint": "Sletter alle indstillinger, profiler, beskeder og historik; appen starter derefter som ny (sprog, advarslen, guiden). Offlinekortene bliver.", "reset_warn": "Du mister alt, du har sat op – kaldesignal, profiler, TNC, APRS-IS og alle andre indstillinger – samt alle beskeder, hørte stationer og historik. Det kan ikke fortrydes. Vil du måske have det tilbage, så gem først en sikkerhedskopi (ovenfor).", "reset_type": "Skriv {word} for at bekræfte", "reset_word": "SLET", "reset_go": "Slet alt",
+    "map_smooth": "Glidende kort",
+    "map_smooth_hint": "Kortet glider jævnt under dig, mens trackeren kører og det følger dig. Bruger mere batteri, så længe kortet er på skærmen; slået fra flytter det sig i trin.",
     "map_speed_zoom": "Zoom kortet efter farten",
     "map_speed_zoom_hint": "Når trackeren kører, og kortet følger dig: tættere på til fods, længere ude på motorvej. Knappen for min position på kortet giver straks zoomen efter farten tilbage.",
     "zoom_after": "Når jeg har zoomet i hånden (15 s)",

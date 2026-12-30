@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.18.1" date="2026-12-30" type="development">
+      <description>
+        <p>While the tracker runs, the map can zoom by your speed, shows more of the road ahead with where you go up, and on phones and tablets slides smoothly with you (can be switched off); Settings stays at the ADS-B aircraft after Save.</p>
+      </description>
+    </release>
     <release version="2.18.0" date="2026-12-29" type="stable">
       <description>
         <p>Aircraft on the map from adsb.fi without any key; the map shows faintly under the top bar, the tags and the windows on it; two fingers held on the map measure a distance; a warning when the phone gives only an approximate location; positions no longer lost when the internet connection dies unnoticed; no more freezes of a hidden window on a Mac; an object another station takes over is no longer sent.</p>

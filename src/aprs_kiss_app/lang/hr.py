@@ -14,6 +14,8 @@ TEXTS = {
     "routes_drag": "Povuci za promjenu redoslijeda",
     "routes_section": "Rute i oznake (GPX, KML)", "routes_section_hint": "Datoteke uvezene u Karta › Rute ili ovdje. Povuci datoteku za ručku da promijeniš redoslijed – prozor Rute ih prikazuje isto. Promjene vrijede odmah.","routes_none": "Još nema uvezenih ruta ni oznaka.", "routes_waypoints": "Točke puta ({n})", "routes_line": "Linija {n}", "routes_more_points": "Još {n}, prikazuju se ili skrivaju okom kod Točaka puta", "routes_arrange": "Poredaj u Postavkama",
     "wiz_again": "Ponovno pokreni čarobnjak", "reset_title": "Izbriši sve i počni ispočetka", "reset_hint": "Briše sve postavke, profile, poruke i povijest; aplikacija se zatim pokreće kao nova (jezik, upozorenje, čarobnjak). Izvanmrežne karte ostaju.", "reset_warn": "Izgubit ćeš sve što si postavio – pozivni znak, profile, TNC, APRS-IS i sve ostale postavke – te sve poruke, čute stanice i povijest. To se ne može poništiti. Ako bi to možda htio natrag, najprije spremi sigurnosnu kopiju (gore).", "reset_type": "Za potvrdu upiši {word}", "reset_word": "IZBRIŠI", "reset_go": "Izbriši sve",
+    "map_smooth": "Glatko pomicanje karte",
+    "map_smooth_hint": "Dok tracker radi i karta te prati, ona jednoliko klizi ispod tebe. Troši više baterije dok je karta na zaslonu; isključeno se pomiče u koracima.",
     "map_speed_zoom": "Približavaj kartu prema brzini",
     "map_speed_zoom_hint": "Dok tracker radi i karta te prati: pješice bliže, na autocesti dalje. Gumb moje pozicije na karti odmah vraća približenje prema brzini.",
     "zoom_after": "Nakon ručnog približavanja (15 s)",

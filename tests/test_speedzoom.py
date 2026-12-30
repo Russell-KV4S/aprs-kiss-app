@@ -334,6 +334,16 @@ class GlideTest(unittest.IsolatedAsyncioTestCase):
         await v._follow()  # the same fix again: nothing new to do
         self.assertEqual(len(self.slides), 2)
 
+    async def test_switched_off_the_map_moves_in_steps(self):
+        v = self.v
+        v.engine.config.map_smooth = False
+        await self.drive(200)
+        self.assertEqual((v._pinned, v.me_box.visible, len(v.me_layer.markers)), (None, False, 1))
+        v._followed = 0.0
+        await self.drive(200)
+        self.assertEqual((v._pinned, self.slides), (None, []))
+        self.assertAlmostEqual(self.at[0], v.engine.gps_fix().latitude, 6)
+
     async def test_on_a_straight_road_the_speed_on_the_screen_is_ours(self):
         """Each fix replaces the slide after a third of its time: then the map is where the last fix was."""
         v, done = self.v, 0.0
@@ -465,6 +475,7 @@ class ZoomLimitsTest(unittest.TestCase):
 class ConfigTest(unittest.TestCase):
     def test_off_until_ticked_and_a_known_choice(self):
         self.assertFalse(Config().map_speed_zoom)
+        self.assertTrue(Config().map_smooth)
         self.assertEqual(Config(map_zoom_after="nonsense").validate().map_zoom_after, "speed")
         self.assertEqual(Config(map_zoom_after="keep").validate().map_zoom_after, "keep")
 

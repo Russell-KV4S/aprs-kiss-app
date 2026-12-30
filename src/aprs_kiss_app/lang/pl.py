@@ -14,6 +14,8 @@ TEXTS = {
     "routes_drag": "Przeciągnij, by zmienić kolejność",
     "routes_section": "Trasy i znaczniki (GPX, KML)", "routes_section_hint": "Pliki zaimportowane w Mapa › Trasy lub tutaj. Przeciągnij plik za uchwyt, by zmienić kolejność – okno Trasy pokazuje je tak samo. Zmiany działają od razu.","routes_none": "Nie zaimportowano jeszcze tras ani znaczników.", "routes_waypoints": "Punkty trasy ({n})", "routes_line": "Linia {n}", "routes_more_points": "Jeszcze {n}, pokazywane lub ukrywane okiem przy Punktach trasy", "routes_arrange": "Uporządkuj w Ustawieniach",
     "wiz_again": "Uruchom kreator ponownie", "reset_title": "Usuń wszystko i zacznij od nowa", "reset_hint": "Usuwa wszystkie ustawienia, profile, wiadomości i historię; aplikacja uruchomi się jak nowa (język, ostrzeżenie, kreator). Mapy offline zostają.", "reset_warn": "Stracisz wszystko, co ustawiłeś – znak, profile, TNC, APRS-IS i wszystkie inne ustawienia – oraz wszystkie wiadomości, słyszane stacje i historię. Tego nie da się cofnąć. Jeśli możesz chcieć to odzyskać, najpierw zapisz kopię zapasową (wyżej).", "reset_type": "Aby potwierdzić, wpisz {word}", "reset_word": "USUŃ", "reset_go": "Usuń wszystko",
+    "map_smooth": "Płynny ruch mapy",
+    "map_smooth_hint": "Gdy tracker działa, a mapa podąża za tobą, przesuwa się równo pod tobą. Zużywa więcej baterii, dopóki mapa jest na ekranie; po wyłączeniu przesuwa się skokami.",
     "map_speed_zoom": "Przybliżaj mapę według prędkości",
     "map_speed_zoom_hint": "Gdy tracker działa i mapa podąża za tobą: pieszo bliżej, na autostradzie dalej. Przycisk mojej pozycji na mapie od razu przywraca przybliżenie według prędkości.",
     "zoom_after": "Po ręcznej zmianie przybliżenia (15 s)",

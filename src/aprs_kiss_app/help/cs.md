@@ -606,6 +606,9 @@ Vlastní nastavení trackeru (jak často a jak posílá, má každý profil v Na
   když aplikace z obrazovky odejde, převezme to GPS až do jejího otevření. Ušetří velkou část baterie; zapnuto,
   GPS běží celou dobu, co tracker. V obou případech první poloha
   po spuštění trackeru čeká až 30 sekund na polohu z GPS (asi na 50 m).
+- **Plynulý pohyb mapy** (telefon a tablet, zapnutý): když běží tracker a mapa tě sleduje, tvůj symbol stojí a mapa pod
+  ním rovnoměrně klouže. Dokud je mapa na obrazovce, bere to víc baterie; vypnuté se mapa posouvá po krocích. Na
+  Androidu se zapnutým během na pozadí přichází poloha jen po 10 s: mapa kousek popojede a počká na další.
 - **Přibližovat mapu podle rychlosti** (vypnuté, dokud si ho nezapneš): když běží tracker a mapa tě sleduje, je
   nejblíž pěšky a asi do 30 km/h, pak dál ve městě, na silnici od asi 60 km/h a nejdál od asi 100 km/h na dálnici. Mění se až po
   několika sekundách nové rychlosti, při zpomalení později než při zrychlení; na semaforu zůstane a po dvou minutách

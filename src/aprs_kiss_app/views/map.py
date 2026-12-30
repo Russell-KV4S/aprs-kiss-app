@@ -1414,7 +1414,7 @@ class MapView(View):
         elif kind == "gps":
             if self.app.nav.target:  # each fix: the arrow and the distance anew
                 self.update_nav()
-            if self.app.mobile and self.built and not hidden and self.app.current_key == self.key and self.following():
+            if self._gliding() and self.built and not hidden and self.app.current_key == self.key and self.following():
                 self.app.page.run_task(self._follow)  # the map slides on at once, not at the next look
 
     def refresh_hidden(self) -> None:
@@ -2720,8 +2720,11 @@ class MapView(View):
             return
         if self._camera_seen is None:
             return
-        if self.app.mobile:
+        if self._gliding():
             await self._glide()
+            return
+        if self._pinned is not None:  # the smooth movement was just switched off: our symbol back on the map
+            await self._let_go()
             return
         if now - self._followed < FOLLOW_OWN_MOVE_SECONDS:
             return
@@ -2784,6 +2787,10 @@ class MapView(View):
             self.controls.needle.update()
 
     # ─── a phone: we stand still on the screen, the map slides under us ─────
+
+    def _gliding(self) -> bool:
+        """A phone or tablet, unless switched off (Settings › Tracker: a sliding map is drawn all the time)."""
+        return self.app.mobile and self.engine.config.map_smooth
 
     _pinned: float | None = None  # our symbol is fixed on the screen, this many px below the middle; None: on the map
     _me_busy = False  # our symbol is on its way from the one to the other
