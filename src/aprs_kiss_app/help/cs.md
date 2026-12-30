@@ -69,7 +69,8 @@ jinak nechal běžet i po odchodu z ní.
   kde byla; klepnutí jinam ho nezavře.
 - **Vycentrovat na mě**, **přiblížit / oddálit**, **kompas**, měřítko. Klepnutí na kompas přepíná *sever nahoře* a
   *směr jízdy nahoře* (podbarvený): když běží tracker a jedeš (od 5 km/h), mapa se natáčí tak, aby směr jízdy byl
-  nahoře, jako v navigacích; ve stání zůstane natočená. Značky a popisky zůstávají vodorovně.
+  nahoře, jako v navigacích, a ty jsi v dolní části mapy, aby bylo vidět víc z cesty před tebou; ve stání zůstane
+  natočená. Značky a popisky zůstávají vodorovně.
 - **Zdroj mapy**: OpenStreetMap, topografická OpenTopoMap, **základní offline mapa** (hranice, silnice, obce, hory –
   funguje bez internetu) a tvoje **importované mapy**. Když vypadne internet, mapa se na offline přepne sama.
   *Spravovat mapy…* na konci seznamu otevře *Nastavení › Offline mapy*.
@@ -127,7 +128,7 @@ jinak nechal běžet i po odchodu z ní.
 - **Teplota z okolí**: průměr meteostanic do 20 km; klepnutím se ukáže, ze kterých stanic.
 - **Okénko naposledy slyšené** (*Nastavení › Aplikace*, vypnuté, dokud si ho nezvolíš): poslední slyšená stanice
   nebo objekt v levém dolním rohu mapy jako u Kenwoodu – jak daleko a kterým směrem, její rádio, rychlost, komentář a kudy přišla.
-- **Když běží tracker**, mapa tě sleduje jako navigace; po posunutí se po 15 s vrátí sama (tlačítko *Zpět na mě*). Kolečko s pauzou na konci tlačítka odpočet zastaví: mapa zůstane, kde je, dokud neklepneš na ▶ (odpočet začne znovu) nebo na *Zpět na mě*.
+- **Když běží tracker**, mapa tě sleduje jako navigace; po posunutí se po 15 s vrátí sama (tlačítko *Zpět na mě*). Kolečko s pauzou na konci tlačítka odpočet zastaví: mapa zůstane, kde je, dokud neklepneš na ▶ (odpočet začne znovu) nebo na *Zpět na mě*. *Nastavení › Tracker* › *Přibližovat mapu podle rychlosti* mění cestou i přiblížení.
 
 ## APRS objekty
 
@@ -605,6 +606,15 @@ Vlastní nastavení trackeru (jak často a jak posílá, má každý profil v Na
   když aplikace z obrazovky odejde, převezme to GPS až do jejího otevření. Ušetří velkou část baterie; zapnuto,
   GPS běží celou dobu, co tracker. V obou případech první poloha
   po spuštění trackeru čeká až 30 sekund na polohu z GPS (asi na 50 m).
+- **Přibližovat mapu podle rychlosti** (vypnuté, dokud si ho nezapneš): když běží tracker a mapa tě sleduje, je
+  nejblíž pěšky a asi do 30 km/h, pak dál ve městě, na silnici od asi 60 km/h a nejdál od asi 100 km/h na dálnici. Mění se až po
+  několika sekundách nové rychlosti, při zpomalení později než při zrychlení; na semaforu zůstane a po dvou minutách
+  stání se přiblíží nejvíc. Když navigace drží v záběru tebe i cíl, rozhoduje o přiblížení ona. Bez internetu se mapa
+  nepřiblíží víc, než co má offline mapa k zobrazení.
+- **Když mapu přiblížím ručně**: tvoje přiblížení zůstane 15 s (nebo dokud je mapa pozastavená). Pak se mapa vrátí
+  k tobě a *řídí se zase podle rychlosti*, *zůstane o tolik blíž nebo dál* než podle rychlosti, nebo *nechá tvoje
+  přiblížení*. U posledních dvou se k přiblížení podle rychlosti vrátíš tlačítkem mé polohy na mapě (nebo *Zpět na mě*)
+  nebo vypnutím trackeru.
 - **Nabídnout tracker, když to vypadá, že jedu** (telefon; potřebuje běh na pozadí).
 - **Nabídnout vypnutí trackeru, když hodinu a půl stojím**.
 

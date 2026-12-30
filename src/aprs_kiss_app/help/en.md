@@ -70,7 +70,8 @@ Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is a
   or the back gesture closes it and the map goes back to where it was; a tap elsewhere does not.
 - **Centre on me**, **zoom in / out**, the **compass**, the scale. A tap on the compass switches *north up* and
   *where you go up* (tinted): while the tracker runs and you move (from 5 km/h) the map turns so that where you go
-  is up, as in a navigation; standing, it stays turned. Symbols and names stay upright.
+  is up, as in a navigation, with you in the lower part of the map to show more of what is ahead; standing, it stays
+  turned. Symbols and names stay upright.
 - **The map**: OpenStreetMap, topographic OpenTopoMap, the **basic offline map** (borders, roads, towns, peaks – works
   without the internet) and your **imported maps**. When the internet goes, the map switches to offline by itself.
   *Manage maps…* at the end of the list opens *Settings › Offline maps*.
@@ -134,7 +135,8 @@ Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is a
   corner, as a Kenwood radio shows it – how far and which way, its radio, speed, the comment and the way it came.
 - **While the tracker runs** the map follows you like a navigation app; moved by hand, it comes back after 15 s
   (*Back to me*). The ring with a pause at the button's end stops the countdown: the map stays where it is until
-  you tap ▶ (the countdown starts again) or *Back to me*.
+  you tap ▶ (the countdown starts again) or *Back to me*. *Settings › Tracker* › *Zoom the map by speed* also changes
+  the zoom as you go.
 
 ## APRS objects
 
@@ -616,6 +618,15 @@ The tracker's own settings (how often and how it sends is per profile, in Settin
   (transmitting off and no APRS-IS beacon). It rests only while the app is on screen: iOS does not let the app
   switch the GPS back on once it is off screen, so as the app leaves the screen the GPS takes over until you open it
   again. It saves much of the battery; on, the GPS runs all the time the tracker does. Either way, the first position after the tracker starts waits up to 30 seconds for a GPS fix (to about 50 m).
+- **Zoom the map by speed** (off until you tick it): while the tracker runs and the map follows you, it is closest on
+  foot and up to about 30 km/h (20 mph), then further out in a town, on a road from about 60 km/h (35 mph) and on a
+  motorway from about 100 km/h (60 mph). It changes only after a few seconds at the new speed, and later when you slow down than when you speed up;
+  at a traffic light it stays, and after two minutes of standing it goes closest. Navigating with you and the goal kept
+  in view, that decides the zoom. Offline it goes no closer than the map has something to show.
+- **After I zoom by hand**: your zoom stays for 15 s (or as long as the map is paused). Then the map comes back to you
+  and *zooms by speed again*, *stays that much closer or further* than the zoom by speed, or *keeps your zoom*. For the
+  last two, the my-position button on the map (or *Back to me*) goes back to the plain zoom by speed; so does switching
+  the tracker off.
 - **Offer the tracker when I seem to be driving** (a phone; needs running in the background).
 - **Offer to switch the tracker off when I have stood still for 1.5 hours**.
 

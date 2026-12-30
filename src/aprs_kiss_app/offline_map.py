@@ -364,6 +364,22 @@ def custom_maps() -> list[tuple[str, tilemaps.TileSource]]:
     return [(url, source) for url, source in _custom if str(source.path) not in _hidden]
 
 
+def zoom_limits(lat: float, lon: float, offline: bool, imported: bool, online: str, usual: float
+                ) -> tuple[float, float]:
+    """The zooms at which the map in use shows something at this place, for a zoom the app picks by itself (by
+    speed). Offline without an imported map here: no closer than the usual one, the bundled map has no more."""
+    if not offline:
+        return MIN_ZOOM, 17 if online == "otm" else 19
+    if imported and dos_maps():
+        return MIN_ZOOM, 19  # lines, sharp at any zoom
+    here = [s for _, s in custom_maps() if s.bounds is None
+            or (s.bounds[0] <= lon <= s.bounds[2] and s.bounds[1] <= lat <= s.bounds[3])] if imported else []
+    if not here:
+        return MIN_ZOOM, usual
+    top = max(usual, *(s.max_zoom for s in here))
+    return min(top, max(MIN_ZOOM, min(s.min_zoom for s in here))), top
+
+
 TILE_ERRORS_LOGGED = 20  # for each map: enough to see why, without filling the log
 
 
