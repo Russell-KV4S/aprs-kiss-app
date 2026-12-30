@@ -836,7 +836,8 @@ stanic ani v rámečku naposledy slyšených. Stahují se, jen když je otevřen
 - **airplanes.live**: data o letadlech z internetu pro osobní, nekomerční použití (viz jejich podmínky). Potřebuje
   tvůj vlastní **API klíč** z účtu na airplanes.live (*Získat klíč* otevře jejich stránku API); klíč zůstává v tomto
   zařízení a posílá se jen na airplanes.live. Letadla **do zvolené vzdálenosti**, každých 5 sekund.
-- **Letadla do vzdálenosti**: stahují a ukazují se jen letadla v tomto okruhu (u všech tří zdrojů z internetu). Jeho
+- **Letadla do vzdálenosti** (od 5 km nebo 5 mil): stahují a ukazují se jen letadla v tomto okruhu (u všech tří zdrojů
+  z internetu); rychlé letadlo malým okruhem proletí asi za minutu. Jeho
   střed je tam, kde jsi; když zrušíš **Kolem mě**, je to střed mapy, ať ji posuneš kamkoli.
 - **ADS-B Exchange**: jejich Community API přes RapidAPI s tvým vlastním **klíčem RapidAPI** (asi 10 $ měsíčně za
   10 000 dotazů; osobní, nekomerční použití). Ptá se každých 10 sekund, když některá obrazovka letadla ukazuje,

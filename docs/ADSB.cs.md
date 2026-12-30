@@ -26,6 +26,9 @@ nevyberete zdroj, je ADS-B vypnuté, a dokud letadla nepotřebuje žádná obraz
 | **airplanes.live** | internet, vlastní API klíč | 5 s | do zvolené vzdálenosti od tebe (nebo od středu mapy) |
 | **ADS-B Exchange** | internet, vlastní klíč RapidAPI (placený) | 10 s | do zvolené vzdálenosti od tebe (nebo od středu mapy) |
 
+Vzdálenost zvolte v *Nastavení › Letadla ADS-B › Letadla do vzdálenosti*: 5 až 400 km, nebo 5 až 250 mil. Rychlé letadlo
+proletí nejmenším okruhem asi za minutu, takže mapa je pak často prázdná.
+
 Služby na internetu jsou pro osobní, nekomerční použití; viz jejich podmínky. [adsb.fi](https://adsb.fi/) nechce klíč
 ani účet; data pocházejí z přijímačů dobrovolníků. ADS-B Exchange stojí asi 10 $ měsíčně
 za 10 000 dotazů, což vydrží asi 28 hodin letadel na obrazovce. Klíč zůstává ve vašem zařízení a posílá se jen své službě.

@@ -18,6 +18,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 from aprs_kiss_core import adsb  # noqa: E402
 from aprs_kiss_core.config import Config  # noqa: E402
+from aprs_kiss_core.units import Units  # noqa: E402
 
 NOW = 1_800_000_000.0
 
@@ -100,6 +101,9 @@ class AddressTest(unittest.TestCase):
             adsb.fetch_online(50.0, 14.0, 1000, "ua", "k3y")
         self.assertEqual(get.call_args[0], ("https://api.airplanes.live/v2/point/50.0000/14.0000/250", "ua", "k3y"))
         self.assertEqual(adsb.online_radius_nm(100), 54)
+        for miles in (False, True):  # whole nautical miles, never less than the circle: none missing at its edge
+            for km in adsb.radius_choices(miles):
+                self.assertGreaterEqual(adsb.online_radius_nm(km) * 1.852, km)
         with mock.patch.object(adsb, "_get") as get, self.assertRaises(adsb.AdsbError):
             adsb.fetch_online(50.0, 14.0, 100, "ua", "")  # no key: not asked at all
         get.assert_not_called()
@@ -421,6 +425,26 @@ class KindTest(unittest.TestCase):
         # the category from a receiver's aircraft.json reaches it
         found = adsb.parse({"aircraft": [{"hex": "49b2c6", "lat": 50.0, "lon": 14.0, "category": "a7"}]}, NOW)
         self.assertEqual(adsb.kind(found[0]), "helicopter")
+
+
+class RadiusTest(unittest.TestCase):
+    def test_round_numbers_in_either_unit(self):
+        self.assertEqual([Units("km").whole(km) for km in adsb.radius_choices(False)],
+                         ["5 km", "10 km", "25 km", "50 km", "100 km", "200 km", "400 km"])
+        self.assertEqual([Units("mi").whole(km) for km in adsb.radius_choices(True)],
+                         ["5 mi", "10 mi", "15 mi", "30 mi", "60 mi", "125 mi", "250 mi"])
+
+    def test_a_saved_distance_shows_as_the_nearest(self):
+        self.assertEqual([Units("mi").whole(adsb.radius_nearest(km, True)) for km in (25, 50, 100, 200, 400)],
+                         ["15 mi", "30 mi", "60 mi", "125 mi", "250 mi"])
+        self.assertEqual([adsb.radius_nearest(km, False) for km in (8.05, 24.14, 96.56)], [10, 25, 100])
+
+    def test_every_choice_is_kept_as_chosen(self):
+        for km in (*adsb.radius_choices(False), *adsb.radius_choices(True)):
+            conf = Config.from_dict({"adsb_radius_km": str(km)}).validate()  # as the form gives it
+            self.assertEqual(conf.adsb_radius_km, km)
+            self.assertEqual(Config.from_dict(json.loads(json.dumps(conf.to_dict()))).validate().adsb_radius_km, km)
+        self.assertEqual(Config.from_dict({"adsb_radius_km": 1}).validate().adsb_radius_km, 5)
 
 
 class ConfigTest(unittest.TestCase):

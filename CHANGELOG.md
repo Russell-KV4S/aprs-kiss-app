@@ -4,6 +4,12 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## Unreleased
+
+- **Smaller circles for aircraft** (#151). *Settings › ADS-B aircraft › Aircraft within* starts at 5 km or 5 miles instead
+  of 25 km, and with miles it offers round numbers: 5, 10, 15, 30, 60, 125 and 250. Aircraft at the edge of the circle are
+  no longer missed.
+
 ## 2.18.2 beta – 2026-12-30
 
 - **The app no longer freezes over a full map.** After a night of listening, with aircraft on, a phone could stop answering

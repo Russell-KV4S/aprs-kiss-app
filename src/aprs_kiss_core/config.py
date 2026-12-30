@@ -219,7 +219,7 @@ class Config:
     adsb_source: str = "off"  # "off", "local" (own receiver: readsb, dump1090…), or one of adsb.ONLINE
     adsb_receiver: str = ""  # the own receiver's address (host, host:port or the aircraft.json URL;
     # http://user:password@host/… for one behind a password, so a secret too: never shown or logged)
-    adsb_radius_km: int = 100  # online sources: aircraft within this distance…
+    adsb_radius_km: float = 100.0  # online sources: aircraft within this distance…
     adsb_near_me: bool = True  # …of where we are; False: of the map's middle, wherever it looks
     adsb_key: str = ""  # airplanes.live: the user's own API key (its X-API-Key header)
     adsb_adsbx_key: str = ""  # ADS-B Exchange: the user's own RapidAPI key (x-rapidapi-key)
@@ -403,7 +403,7 @@ class Config:
         self.radar_opacity = min(90, max(10, int(self.radar_opacity if self.radar_opacity is not None else 35)))
         if self.adsb_source not in adsb.SOURCES:
             self.adsb_source = "off"
-        self.adsb_radius_km = min(460, max(10, int(self.adsb_radius_km or 100)))
+        self.adsb_radius_km = min(460.0, max(float(adsb.MIN_RADIUS_KM), float(self.adsb_radius_km or 100)))
         self.adsb_receiver = (self.adsb_receiver or "").strip()
         self.adsb_key = str(self.adsb_key or "").strip()
         self.adsb_adsbx_key = str(self.adsb_adsbx_key or "").strip()
