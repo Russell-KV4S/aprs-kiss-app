@@ -283,10 +283,10 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
 - **Zprávy** jako konverzace: každá s **barevným kolečkem s písmenem** (první písmeno za číslicí, OK1ABC → A)
   a **červeným počtem nepřečtených zpráv**; filtry **Vše / Nepřečtené** s počty a **hledání** ve značkách
   i textech (bez ohledu na velikost písmen a diakritiku); *⋮ › Označit vše jako přečtené*. Nepřečtené zůstanou
-  nepřečtené i po restartu a aktualizaci. Opakované až do potvrzení, se stavem doručení, příchozí se
-  potvrzují automaticky; nová zpráva na libovolnou značku kulatým **+**. **Rádiem a internetem** jsou dvě
-  ikony (ruční vysílačka a zeměkoule), jedna nebo obě, zapamatované. Delší text odejde jako více zpráv
-  číslovaných 1/2, 2/2 …; v konverzaci je vidět, jak daleko stanice je (i jak daleko byla, když zpráva
+  nepřečtené i po restartu a aktualizaci. Opakované až do potvrzení, každé stanici po jedné, aby došly v pořadí, se stavem
+  doručení, příchozí se potvrzují automaticky; nová zpráva na libovolnou značku kulatým **+**. **Rádiem a internetem** jsou dvě
+  ikony (ruční vysílačka a zeměkoule), jedna nebo obě, zapamatované. Delší text odejde jako nejvýš pět
+  zpráv číslovaných 1/2, 2/2 … a příliš dlouhý řekne, kolik znaků odebrat; v konverzaci je vidět, jak daleko stanice je (i jak daleko byla, když zpráva
   přišla) s tlačítkem na mapu; zpět z konverzace vede nejdřív na seznam; konverzace jde smazat.
 - **Notifikace** nové zprávy nebo řádku chatu, když se zrovna nedíváte: na Androidu na pozadí (klepnutí
   otevře konverzaci; každá zpráva má svou notifikaci, seskupené podle konverzace), stejně na iPhonu a iPadu se zapnutým *Běžet na pozadí*, na Linuxu,
@@ -396,7 +396,9 @@ Vše v [CHANGELOGu](CHANGELOG.md) (anglicky).
 ### Aplikace
 
 - **Vidět doručení**: u zprávy odesláno, **zopakoval digipeater** (slyšeno zpátky), doručeno, odmítnuto nebo
-  nedoručeno; rozestupy opakování jdou nastavit.
+  nedoručeno, každé svou barvou. Dokud čeká, je vidět, kolikátý je to pokus a kdy půjde další, nebo co ho blokuje; jde ji
+  zrušit, začít znovu nebo poslat jinudy. Rozestupy opakování jdou nastavit a se *Zkusit znovu, když je stanice slyšet*
+  odejde znovu, až se stanice ozve. Viz **[návod ke zprávám](docs/MESSAGING.md)** (anglicky).
 - **Log paketů** (Monitor › Pakety): každý rámec pole po poli s hex výpisem; uložení jako **.pcap pro Wireshark** a
   otevření zpět k prohlížení.
 - **APRS nety** z aprsnets.com ve Zprávách › Služby: které běží, kdo je přihlášený, přihlášení jednou zprávou.
