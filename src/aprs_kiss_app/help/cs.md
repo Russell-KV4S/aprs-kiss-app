@@ -112,6 +112,11 @@ jinak nechal běžet i po odchodu z ní.
   **čárkovaný oblouk** přes ten symbol, kolem poslední polohy, ukazuje, jak nejistý odhad je – s časem se rozšiřuje
   (čtvrtkruh každých 5 minut, půlka na každou stranu od kurzu). Najetí na vybledlý symbol (na telefonu podržení prstu) řekne, čí je a jak starý. Ukazuje se
   10 minut po poslední poloze; stanice stojící, bez kurzu nebo s nepřesnou (zastřenou) polohou žádný odhad nemá.
+- **Kruh kolem stanice** (APRS *position ambiguity*): stanice posílá polohu schválně méně přesnou, bez posledních číslic. Je někde v tom kruhu
+  (0,1, 1, 10 nebo 60 námořních mil kolem středu: asi 200 m, 2 km, 19 km nebo 110 km). Symbol je uprostřed, ale stanice tam být
+  nemusí. Při oddálení, kdy by byl kruh menší než symbol, se ukazuje jen symbol. Více stanic na jednom místě
+  má kruhy kousek od sebe, aby byly vidět všechny. V podrobnostech stanice je *Position ambiguity*. Jak přesně jde ven
+  tvoje poloha: *Nastavení › Moje poloha*. Kruhy vypneš v *Nastavení › Vzhled*: *Position ambiguity*.
 - **Stanice blízko u sebe**: při přiblížení (měřítko 500 m a méně) se ikony, které by se překrývaly, rozestaví kolem
   skutečného místa a šedá čára s tečkou ukazuje, kde stanice doopravdy je. V *Nastavení › Vzhled* › *Rozestavit
   překrývající se stanice* jde vypnout: každá ikona je pak přesně na své poloze, i přes sebe. Klepnutí na ikony ležící
@@ -952,6 +957,8 @@ bez uložení se aplikace zeptá a *Zahodit* vrátí uložený vzhled.
   červená, sledovaná značka modrá); vypnuté, všechny štítky jsou bílé.
 - **Rozestavit překrývající se stanice**: při přiblížení se ikony, které by se překrývaly, rozestoupí a šedá čára vede
   tam, kde stanice opravdu je.
+- **Position ambiguity**: kolem stanice, která posílá polohu schválně méně přesnou, ukazuje kruh, kde může
+  být; vypnuté, kreslí se jen její symbol. *Position ambiguity* je v jejích podrobnostech tak jako tak.
 - **Štítky stanic**: co je na štítku pod značkou, pro všechny stanice stejně – rychlost a směr, výška, počasí, před
   jakou dobou byla slyšet – a *Šipka směru u stanice v pohybu*.
 

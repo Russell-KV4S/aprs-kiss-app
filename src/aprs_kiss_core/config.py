@@ -177,6 +177,7 @@ class Config:
     map_digi_cover: bool = False  # map: each digipeater's reach, lines to the stations it repeated first
     map_packet_ways: bool = False  # map: a packet heard through digipeaters draws its way for a few seconds
     map_spread: bool = True  # zoomed in (500 m): markers that would cover each other spread out, a grey line to the place
+    map_ambiguity: bool = True  # a circle round a position sent less exact on purpose (APRS12c ch. 6)
     map_wx_shapes: bool = True  # weather warnings' areas (multiline objects) drawn on the map
     nws_alerts: bool = True  # the US weather service's alerts (NWS-WARN …): judged and drawn by their areas
     alert_opacity: int = 15  # how strongly warning areas are filled on the map (per cent, 0–60)

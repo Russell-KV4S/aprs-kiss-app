@@ -293,6 +293,11 @@ class Station:
             else:
                 entry.pop("area", None)
         if packet.get("latitude") is not None and packet.get("longitude") is not None:
+            # how much of it was left out on purpose (1–4, APRS12c ch. 6: a circle on the map); an exact one ends that
+            if packet.get("posambiguity"):
+                entry["posambiguity"] = packet["posambiguity"]
+            else:
+                entry.pop("posambiguity", None)
             _track(entry, now, packet["latitude"], packet["longitude"])
             # where it would be now (the map's dead reckoning): only from a position that says it moves
             dr = deadreckon.fix(packet, now)

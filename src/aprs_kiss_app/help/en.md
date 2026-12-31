@@ -117,6 +117,12 @@ Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is a
   through that symbol, round the last position, shows how unsure that is – it widens as time goes (a quarter circle
   every 5 minutes, half on each side of the course). Pointing at the faded symbol (a long press on a phone) says whose it is and how old. Shown for 10 minutes
   after the last position; a station standing, without a course, or with an ambiguous position gets none.
+- **A circle round a station** (APRS *position ambiguity*): it sends its position less exact on purpose, by leaving out its last digits. It is
+  somewhere in the circle (0.1, 1, 10 or 60 nautical miles round the middle: about 200 m, 2 km, 19 km or 110 km); its
+  symbol is in the middle, but the station need not be there. Zoomed out, once the circle would be smaller than the
+  symbol, only the symbol is shown. Several stations at one place have their circles a little apart, so that all can be seen. The
+  station's details say *Position ambiguity*. How exact your own position goes out: *Settings › My Location*.
+  *Position ambiguity* in *Settings › Appearance* switches the circles off.
 - **Stations close together**: zoomed in (a 500 m scale or less), markers that would cover each other are spread around
   the real place, and a grey line with a dot shows where the station really is. *Spread out overlapping stations* in
   *Settings › Appearance* switches it off: every marker is then exactly where its station is, over each other if need be.
@@ -976,6 +982,8 @@ without saving asks, and *Discard* brings the saved look back.
   red, a tracked callsign blue); off, every tag is white.
 - **Spread out overlapping stations**: zoomed in, markers that would cover each other move apart, with a grey line to
   where the station really is.
+- **Position ambiguity**: round a station that sends its position less exact on purpose, a circle shows
+  where it may be; off, only its symbol is drawn. Its details say *Position ambiguity* either way.
 - **Station tags**: what the tag says under the callsign, for every station alike – speed and direction, altitude,
   weather, how long ago it was heard – and *Arrow the way a moving station goes*.
 

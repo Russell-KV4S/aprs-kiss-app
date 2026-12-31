@@ -15,6 +15,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 - **Smaller circles for aircraft** (#151). *Settings › ADS-B aircraft › Aircraft within* starts at 5 km or 5 miles instead
   of 25 km, and with miles it offers round numbers: 5, 10, 15, 30, 60, 125 and 250. Aircraft at the edge of the circle are
   no longer missed.
+## Unreleased
+
+- **Position ambiguity on the map.** Some stations leave out the last digits of their position on purpose.
+  Until now they looked as exact as any other. Now a circle round the symbol shows where the station may be (about
+  200 m, 2 km, 19 km or 110 km, as sent); zoomed out, once it would be smaller than the symbol, it is not drawn. The
+  station's details say *Position ambiguity*. *Settings › Appearance › Position ambiguity* switches the circles off.
+- **Positions rounded off in the latitude only** are read too. The APRS specification allows them, but the app dropped them.
 
 ## 2.18.2 beta – 2026-12-30
 
