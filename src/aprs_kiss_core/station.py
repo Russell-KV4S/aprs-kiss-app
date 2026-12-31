@@ -270,6 +270,7 @@ class Station:
                 entry.pop("gated_by", None)
                 if not owner:
                     entry["last_own_rf"] = now  # its own transmission, directly or over digipeaters
+                    queries.note_heard(entry, now)
         if not owner:  # an object: the device is its owner's, not the place's
             device = deviceid.from_raw(packet.get("raw") or "")
             if device:
@@ -572,6 +573,19 @@ class Station:
             self._spawn(self._retry(msg, msg.round))
         self._on_update()
         return msg
+
+    def undelivered(self, to: str, now: float) -> list[OutgoingMessage]:
+        """Our messages to this station it has not acknowledged, oldest first: still repeated, or given up lately."""
+        to = to.strip().upper()
+        return [m for m in self.outgoing.values() if m.to.upper() == to and m.state in ("pending", "failed")
+                and now - m.created <= queries.MESSAGE_AGE_SECONDS]
+
+    async def send_copy(self, msg: OutgoingMessage, via: str) -> None:
+        """One more copy of our message, asked for by the station it is for (?APRSM): with its own number, so that its
+        ack counts; the retries go on (or stay stopped) as they were."""
+        await self.send_info(self._message_info(msg), **VIA[via], path=msg.path if via == "radio" else None)
+        msg.tries += 1
+        self._on_update()
 
     def cancel(self, msg_id: str) -> bool:
         """Stop repeating one of our messages (nothing more is sent; an ack that still comes is noted). True when

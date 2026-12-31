@@ -1387,7 +1387,7 @@ class App:
             self.toast(f"{data['entry']['name']}: {taken_text(self, data['entry'])}", seconds=8)
         elif kind == "query" and not self._away():
             code = {"position": "?APRSP", "status": "?APRSS", "direct": "?APRSD", "trace": "?APRST",
-                    "version": "?APRSV"}.get(
+                    "version": "?APRSV", "objects": "?APRSO", "messages": "?APRSM", "heard": "?APRSH"}.get(
                 data.get("query", ""), data.get("query", ""))
             self.toast(self.t("q_answered", call=data.get("from", ""), query=code))
         self._schedule_flush()
@@ -2667,7 +2667,7 @@ class App:
 
     def _newest_notice(self, conversation: str, quiet: bool = False) -> bool:
         newest = next((m for m in reversed(self.engine.messages)
-                       if m["direction"] == "in" and self.engine.party(m) == conversation), None)
+                       if m["direction"] == "in" and not m.get("query") and self.engine.party(m) == conversation), None)
         return bool(newest) and self._message_notice_for(conversation, newest, quiet)
 
     def _unread_notice(self) -> None:
@@ -2678,7 +2678,7 @@ class App:
         left, unread = dict(self.view("messages").unread), []
         for m in reversed(self.engine.messages):
             conversation = self.engine.party(m)
-            if m["direction"] == "in" and left.get(conversation, 0) > 0:
+            if m["direction"] == "in" and not m.get("query") and left.get(conversation, 0) > 0:
                 left[conversation] -= 1
                 unread.append((conversation, m))
         for conversation, m in reversed(unread[:self.NOTICES]):  # the newest last: it is on top

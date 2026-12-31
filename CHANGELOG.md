@@ -27,6 +27,16 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 - **Hold the map's compass for its menu** (on a computer: right click): *North up* or *Where you go is up*, *Zoom the map by
   speed* and, on a phone, *Smooth movement of the map* – without going to *Settings › Tracker*. A tap switches which way
   is up, as before.
+## Unreleased
+
+- **Three more APRS queries are answered.** Asked by another station, the app now sends its objects (?APRSO), the messages
+  that station has not acknowledged yet (?APRSM) and how often a callsign was heard by radio in each of the last 8 hours
+  (?APRSH); until now these questions only showed up as messages. The answer goes the way the question came, at most
+  four objects or messages at a time, and nothing is sent when there is nothing to say. *Settings › Messaging › Answer APRS
+  queries* switches all the answers off.
+- **Queries and the app's replies in *Messages*.** What another station asked (?APRSP, ?APRSO …) and what the app sent back
+  are now in the conversation with that station; the reply is marked *Automatic reply*. They are quiet: no unread count,
+  sound or notification.
 
 ## 2.18.2 beta – 2026-12-30
 
