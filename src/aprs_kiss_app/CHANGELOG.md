@@ -22,6 +22,11 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
   200 m, 2 km, 19 km or 110 km, as sent); zoomed out, once it would be smaller than the symbol, it is not drawn. The
   station's details say *Position ambiguity*. *Settings › Appearance › Position ambiguity* switches the circles off.
 - **Positions rounded off in the latitude only** are read too. The APRS specification allows them, but the app dropped them.
+## Unreleased
+
+- **Hold the map's compass for its menu** (on a computer: right click): *North up* or *Where you go is up*, *Zoom the map by
+  speed* and, on a phone, *Smooth movement of the map* – without going to *Settings › Tracker*. A tap switches which way
+  is up, as before.
 
 ## 2.18.2 beta – 2026-12-30
 

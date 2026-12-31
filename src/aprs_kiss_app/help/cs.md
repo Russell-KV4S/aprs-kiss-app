@@ -70,7 +70,9 @@ jinak nechal běžet i po odchodu z ní.
 - **Vycentrovat na mě**, **přiblížit / oddálit**, **kompas**, měřítko. Klepnutí na kompas přepíná *sever nahoře* a
   *směr jízdy nahoře* (podbarvený): když běží tracker a jedeš (od 5 km/h), mapa se natáčí tak, aby směr jízdy byl
   nahoře, jako v navigacích, a ty jsi v dolní části mapy, aby bylo vidět víc z cesty před tebou; ve stání zůstane
-  natočená. Značky a popisky zůstávají vodorovně.
+  natočená. Značky a popisky zůstávají vodorovně. **Podržení kompasu** (na počítači pravé tlačítko) otevře nabídku: *Sever
+  nahoru* nebo *Směr jízdy nahoru*, *Přibližovat mapu podle rychlosti* a na telefonu *Plynulý pohyb mapy* – stejné
+  přepínače jako v *Nastavení › Tracker*.
 - **Zdroj mapy**: OpenStreetMap, topografická OpenTopoMap, **základní offline mapa** (hranice, silnice, obce, hory –
   funguje bez internetu) a tvoje **importované mapy**. Když vypadne internet, mapa se na offline přepne sama.
   *Spravovat mapy…* na konci seznamu otevře *Nastavení › Offline mapy*.

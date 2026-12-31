@@ -14,7 +14,7 @@ TEXTS = {
     "routes_drag": "Kéo để đổi thứ tự",
     "routes_section": "Tuyến đường và điểm đánh dấu (GPX, KML)", "routes_section_hint": "Các tệp đã nhập ở Bản đồ › Tuyến đường hoặc ở đây. Kéo tệp bằng tay nắm để đổi thứ tự – cửa sổ Tuyến đường hiển thị giống vậy. Thay đổi có hiệu lực ngay.","routes_none": "Chưa nhập tuyến đường hay điểm đánh dấu nào.", "routes_waypoints": "Điểm tham chiếu ({n})", "routes_line": "Đường {n}", "routes_more_points": "Thêm {n}, hiện hoặc ẩn bằng biểu tượng mắt của Điểm tham chiếu", "routes_arrange": "Sắp xếp trong Cài đặt",
     "wiz_again": "Chạy lại trợ lý thiết lập", "reset_title": "Xóa tất cả và bắt đầu lại", "reset_hint": "Xóa mọi cài đặt, hồ sơ, tin nhắn và lịch sử; sau đó ứng dụng khởi động như mới (ngôn ngữ, cảnh báo, trợ lý). Bản đồ ngoại tuyến được giữ lại.", "reset_warn": "Bạn sẽ mất mọi thứ đã thiết lập – hô hiệu, hồ sơ, TNC, APRS-IS và mọi cài đặt khác – cùng toàn bộ tin nhắn, trạm đã nghe và lịch sử. Không thể hoàn tác. Nếu có thể muốn lấy lại, hãy lưu bản sao lưu trước (ở trên).", "reset_type": "Để xác nhận, hãy gõ {word}", "reset_word": "XÓA", "reset_go": "Xóa tất cả",
-    "map_smooth": "Bản đồ di chuyển mượt",
+    "north_up": "Hướng bắc ở trên", "map_heading_up": "Hướng đi ở trên", "map_smooth": "Bản đồ di chuyển mượt",
     "map_smooth_hint": "Khi tracker chạy và bản đồ theo bạn, nó trượt đều bên dưới bạn. Tốn pin hơn khi bản đồ đang hiển thị; tắt đi thì bản đồ di chuyển theo từng bước.",
     "map_speed_zoom": "Thu phóng bản đồ theo tốc độ",
     "map_speed_zoom_hint": "Khi tracker chạy và bản đồ theo bạn: gần hơn khi đi bộ, xa hơn trên đường cao tốc. Nút vị trí của tôi trên bản đồ đưa về ngay mức thu phóng theo tốc độ.",

@@ -14,7 +14,7 @@ TEXTS = {
     "routes_drag": "拖动以更改顺序",
     "routes_section": "路线和标记 (GPX, KML)", "routes_section_hint": "在 地图 › 路线 或此处导入的文件。拖动文件的手柄可更改顺序（“路线”窗口顺序相同）。更改立即生效。","routes_none": "尚未导入路线或标记。", "routes_waypoints": "航点 ({n})", "routes_line": "线路 {n}", "routes_more_points": "另有 {n} 个，用“航点”的眼睛图标显示或隐藏", "routes_arrange": "在设置中排列",
     "wiz_again": "重新运行设置向导", "reset_title": "全部清除并重新开始", "reset_hint": "清除所有设置、配置文件、消息和历史；应用随后像新安装一样启动（语言、警告、设置向导）。离线地图会保留。", "reset_warn": "你将失去所有已设置的内容——呼号、配置文件、TNC、APRS-IS 及其他所有设置——以及所有消息、收听到的电台和历史。此操作无法撤销。如果之后可能想恢复，请先保存备份（见上方）。", "reset_type": "请输入 {word} 以确认", "reset_word": "清除", "reset_go": "全部清除",
-    "map_smooth": "地图平滑移动",
+    "north_up": "北朝上", "map_heading_up": "行进方向朝上", "map_smooth": "地图平滑移动",
     "map_smooth_hint": "跟踪器运行且地图跟随您时，地图在您下方匀速滑动。地图显示在屏幕上时耗电更多；关闭后则分步移动。",
     "map_speed_zoom": "按速度缩放地图",
     "map_speed_zoom_hint": "追踪器运行且地图跟随您时：步行时放大，高速公路上缩小。点按地图上的我的位置按钮可立即恢复按速度缩放。",

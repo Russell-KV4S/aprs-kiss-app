@@ -71,7 +71,9 @@ Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is a
 - **Centre on me**, **zoom in / out**, the **compass**, the scale. A tap on the compass switches *north up* and
   *where you go up* (tinted): while the tracker runs and you move (from 5 km/h) the map turns so that where you go
   is up, as in a navigation, with you in the lower part of the map to show more of what is ahead; standing, it stays
-  turned. Symbols and names stay upright.
+  turned. Symbols and names stay upright. **Hold the compass** (on a computer: right click) for its menu: *North up* or
+  *Where you go is up*, *Zoom the map by speed* and, on a phone, *Smooth movement of the map* – the same switches as in
+  *Settings › Tracker*.
 - **The map**: OpenStreetMap, topographic OpenTopoMap, the **basic offline map** (borders, roads, towns, peaks – works
   without the internet) and your **imported maps**. When the internet goes, the map switches to offline by itself.
   *Manage maps…* at the end of the list opens *Settings › Offline maps*.
