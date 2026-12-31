@@ -191,8 +191,8 @@ class TerminalView(View):
         try:
             self.engine.connect(self.current, self.path.value or "",
                                 via=self.via.value if self.via.visible else "ax25")
-        except TransmitRefused:
-            self.app.toast(self.t("tx_refused"), error=True)
+        except TransmitRefused as err:
+            self.app.toast(self.app.refused_text(err), error=True)
             return
         except (ConnectionError, ValueError) as err:
             self.app.toast(f"{self.t('not_sent')}: {err}", error=True)

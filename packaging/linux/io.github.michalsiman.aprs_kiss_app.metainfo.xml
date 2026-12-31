@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.18.4" date="2026-12-31" type="development">
+      <description>
+        <p>A conversation left open shows new messages by itself again; the app says why nothing was sent; the callsign above a conversation stays on one line on a phone.</p>
+      </description>
+    </release>
     <release version="2.18.3" date="2026-12-31" type="development">
       <description>
         <p>Messages show how each try is doing and go one at a time to a station; more APRS queries answered; circles for less exact positions; a menu on the map's compass; smaller circles for aircraft; our symbol stays above the last heard box.</p>

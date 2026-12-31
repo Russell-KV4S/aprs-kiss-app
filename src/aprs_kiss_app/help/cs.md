@@ -208,7 +208,7 @@ samostatně, ne jako tvoje stanice.
   potvrzené nebo potvrzení nepotřebují.
 - **Jinou cestou**: u zprávy, která ještě čeká nebo není potvrzená, klepni na to, kudy šla (*Rádiem ▾*), a od dalšího pokusu
   půjde rádiem, internetem nebo obojím (internet jen se zapnutým APRS-IS). Zablokovaná odejde novou cestou hned.
-- **Zrušit čekající**: dokud se zprávy stanici ještě opakují, *Zrušit čekající (n)* nad konverzací je všechny zastaví;
+- **Zrušit čekající**: dokud se zprávy stanici ještě opakují, *Zrušit čekající (n)* nad konverzací (na telefonu ikona s jejich počtem) je všechny zastaví;
   ukážou se jako zrušené (potvrzení, které ještě přijde, označí zprávu jako doručenou).
 - **Nepotvrzeno**: tvoje zpráva, na kterou po všech opakováních nepřišlo potvrzení, má červený rámeček, nápis
   *Nepotvrzeno* a tlačítko *Znovu odvysílat* (i po restartu); konverzace má v seznamu červenou značku.

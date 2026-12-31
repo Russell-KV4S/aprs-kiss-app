@@ -308,8 +308,8 @@ def open_editor(app, lat: float, lon: float, entry: dict | None = None, draft: d
                 offset_khz=v["offset_khz"], via=via.value(), minutes=v["minutes"],
                 replaces=entry["name"] if renamed else None, start=v["start"], until=v["until"], wx_file=v["wx_file"],
                 area=v["area"])
-        except TransmitRefused:  # said in the dialog: a message bar would sit behind it
-            await refused(t("tx_refused"))
+        except TransmitRefused as err:  # said in the dialog: a message bar would sit behind it
+            await refused(app.refused_text(err))
             return
         except (ConnectionError, ValueError, OSError) as err:
             log.warning("Object not sent: %s", err)

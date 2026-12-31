@@ -217,7 +217,7 @@ aprs.fi show it on its own, not as your station.
   acknowledged or need no acknowledgement.
 - **Another way**: on a message still waiting or not acknowledged tap how it went (*Radio ▾*) to send it by radio, over the
   internet or both from its next try on (the internet only with APRS-IS on). A blocked one goes the new way at once.
-- **Cancel pending**: while messages to the station are still repeated, *Cancel pending (n)* above the conversation
+- **Cancel pending**: while messages to the station are still repeated, *Cancel pending (n)* above the conversation (on a phone the icon with their number)
   stops them all; they show as cancelled (an ack that still comes marks one delivered).
 - **Not acknowledged**: a message of yours that got no ack after all its retries has a red outline, *Not
   acknowledged* and a *Re-TX* button (also after a restart); the conversation has a red mark in the list.

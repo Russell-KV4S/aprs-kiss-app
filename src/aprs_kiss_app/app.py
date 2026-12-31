@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 import traceback
+from types import SimpleNamespace
 import weakref
 import zlib
 from collections.abc import Awaitable
@@ -177,6 +178,7 @@ class App:
             mac_awake.stay_awake()
         page.on_resize = self._on_resize
         page.on_app_lifecycle_state_change = self._lifecycle  # phones, a Mac's window: out of sight or back
+        self._watch_taps()
 
         android_usb.register()  # Android: a TNC on the phone's USB port
         android_bt.register()  # … or over Bluetooth (SPP)
@@ -1848,6 +1850,35 @@ class App:
     _foreground = True
     _resumed_at = 0.0
 
+    # what only somebody looking at the screen can do
+    TAPS = frozenset({"click", "tap", "tap_down", "long_press", "submit"})
+
+    def _watch_taps(self) -> None:
+        """A tap means the app is on screen, whatever the system said last: when "back on screen" got lost, the taps
+        worked but nothing that came by itself was drawn any more (a message in the open conversation)."""
+        session = getattr(self.page, "session", None)
+        dispatch = getattr(session, "dispatch_event", None)
+        if dispatch is None:
+            return
+
+        async def seen(control_id, event_name, event_data) -> None:
+            if event_name in self.TAPS and self.screen_hidden() and not self._closing:
+                _LOGGER.warning("A tap (%s) while the app was taken for hidden: it is on screen", event_name)
+                with contextlib.suppress(Exception):
+                    self._lifecycle(SimpleNamespace(state="resume"))
+            await dispatch(control_id, event_name, event_data)
+
+        session.dispatch_event = seen
+
+    def refused_text(self, err: TransmitRefused) -> str:
+        """Why nothing was sent: transmitting is off, or it is on and too much went out (and when it goes on)."""
+        code = getattr(err, "code", "tx_off")
+        if code == "tx_off":
+            return self.t("tx_refused")
+        wait = self.engine.station.limit_wait() if code == "limit" else 0
+        again = f" · {self.t('tnc_retry_in', s=wait)}" if wait else ""
+        return f"{self.t('not_sent')}: {self.t(f'msg_blocked_{code}')}{again}"
+
     def _lifecycle(self, e) -> None:
         state = getattr(e, "state", None)
         value = getattr(state, "value", state)
@@ -2491,8 +2522,8 @@ class App:
         try:
             await coro
             return True
-        except TransmitRefused:
-            self.toast(self.t("tx_refused"), error=True)
+        except TransmitRefused as err:
+            self.toast(self.refused_text(err), error=True)
         except (ConnectionError, ValueError, OSError) as err:
             self.toast(f"{self.t('not_sent')}: {err}", error=True)
         return False

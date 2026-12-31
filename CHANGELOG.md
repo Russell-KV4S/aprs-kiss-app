@@ -4,6 +4,17 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.18.4 beta – 2026-12-31
+
+- **A conversation left open shows new messages again.** On a phone the app could take itself for hidden after it was
+  back on screen: taps worked, but what came by itself – an answer in the open conversation – was not drawn until you
+  left it and came back. Any tap now tells the app that it is on screen.
+- **Why nothing was sent.** With transmitting on, *Not sent: transmitting is switched off* could appear although the
+  real reason was the limit of 30 frames in 10 minutes. The app now says so, and when it can go on.
+- **The callsign above a conversation stays on one line on a phone.** *Cancel pending* is only its icon with the number
+  there.
+- **The first message to a station typed as N0CALL-0** opened an empty conversation; it opens the one with the message.
+
 ## 2.18.3 beta – 2026-12-31
 
 - **You are never under the last heard box.** With the map turned the way you go, on a phone your own symbol was drawn

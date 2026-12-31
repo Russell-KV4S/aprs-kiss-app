@@ -12,6 +12,7 @@ import unicodedata
 import flet as ft
 
 from aprs_kiss_core.aprs import MAX_MESSAGE_PARTS, message_overflow, message_parts
+from aprs_kiss_core.ax25 import Address
 from aprs_kiss_core.config import VERSION
 from aprs_kiss_core.geotext import find_callsigns, find_positions, position_to_locator, resolve_callsign
 from aprs_kiss_core import nets as nets_mod
@@ -72,7 +73,8 @@ class MessagesView(View):
         self._signature = None
         self.conversations = ft.ListView(expand=True, spacing=2)
         self.thread = ft.ListView(expand=True, spacing=8, auto_scroll=True, auto_scroll_animation=0, padding=ft.Padding.all(12))
-        self.title = ft.Text(self.t("pick_conversation"), size=16, weight=ft.FontWeight.BOLD)
+        self.title = ft.Text(self.t("pick_conversation"), size=16, weight=ft.FontWeight.BOLD, no_wrap=True,
+                             overflow=ft.TextOverflow.ELLIPSIS)  # a callsign is never broken into two lines
         compact = self.app.compact
         # Writing: who to (a new message only), the text, then the way, the characters left and Send -
         # each on its own line, wide enough to read on a phone.
@@ -102,6 +104,8 @@ class MessagesView(View):
         # our messages to this station still repeated, waiting for an ack: stop them all at once
         self.cancel_pending = ft.OutlinedButton(icon=ft.Icons.CANCEL_SCHEDULE_SEND, visible=False,
                                                 tooltip=self.t("msg_cancel_pending_tip"),
+                                                style=ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=10))
+                                                if compact else None,
                                                 on_click=lambda _e: self._cancel_pending())
         # Winlink (WLNK-1): log in, then the commands as buttons; L, /EX, P and ? go at once, the others are put
         # into the text for the number or address
@@ -469,7 +473,8 @@ class MessagesView(View):
         self._wl_show()
         waiting = self.engine.pending_count(self.selected) if self.selected else 0
         self.cancel_pending.visible = waiting > 0
-        self.cancel_pending.content = self.t("msg_cancel_pending", n=waiting)
+        # a phone: only the icon and how many, the callsign needs the room
+        self.cancel_pending.content = str(waiting) if self.app.compact else self.t("msg_cancel_pending", n=waiting)
         self._countdowns = []
         if self.selected:
             self.title.value = tactical.both(self.selected, self.engine.tactical_names)  # "MEDIC1 · N0CALL-9"
@@ -1286,6 +1291,8 @@ class MessagesView(View):
         text = (self.text.value or "").strip()
         if not to or not text:
             return
+        with contextlib.suppress(ValueError):  # "N0CALL-0" is N0CALL: the conversation its messages are kept in
+            to = str(Address.parse(to))
         if self._sending:  # the last tap's message is still on its way: no second copy
             return
         if self._too_long(text):  # Enter too: the field says how much to take out
