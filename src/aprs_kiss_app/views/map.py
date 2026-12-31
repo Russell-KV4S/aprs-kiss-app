@@ -18,7 +18,7 @@ from aprs_kiss_core import area as area_mod
 from aprs_kiss_core.config import VERSION
 from aprs_kiss_core import locgrid
 from .. import iss_ui, theme
-from ..lastheard_box import BOTTOM as LH_BOTTOM, HEIGHT as LH_HEIGHT, LastHeardBox
+from ..lastheard_box import BOTTOM as LH_BOTTOM, LastHeardBox
 from aprs_kiss_core import routes as routes_mod
 from aprs_kiss_core import trails as trails_mod
 
@@ -116,7 +116,9 @@ FOLLOW_OWN_MOVE_SECONDS = 2.0  # camera changes this soon after the map followed
 HEADING_MIN_KMH = 5.0  # slower: the GPS's course wanders, the map keeps the way it was turned
 HEADING_ME_UP = 0.28  # where we go is up: we are this far from the bottom of the map (of its height), more is ahead…
 HEADING_ME_PX = 150  # …but above the buttons there…
-HEADING_ME_NAV_PX = 270  # …and, navigating, above the navigation bar
+HEADING_ME_NAV_PX = 270  # …and, navigating, above the navigation bar…
+HEADING_ME_BOX_PX = 50  # …and this far above the last heard box, on a screen where it reaches the middle
+ME_HALF_PX = 50  # half the width of our own symbol with its callsign
 HEADING_STEP_DEG = 8.0  # the map turns when where we go changed this much: no restless map
 FOLLOW_SLACK_PX = 12  # closer than this to the middle: no need to move
 # A phone: our symbol stands still on the screen and the map slides under it, from one GPS fix to the next
@@ -744,6 +746,8 @@ class MapView(View):
         _LOGGER.info("Map tag: %.1f px wide (scale %.2f)", e.width, scale)
         if abs(scale - self.text_scale) >= 0.05:
             self.text_scale = scale
+            self.last_box.set_text_scale(scale)
+            self._last_box_toggled(self.last_box.control.visible)
             self._cache.clear()  # the markers again, wider
             self._signature = None
             self._last_build = 0
@@ -1435,7 +1439,7 @@ class MapView(View):
 
     def _last_box_toggled(self, shown: bool) -> None:
         """The last-heard box takes the bottom left: "back to me" goes up over it, and down again."""
-        self.back_btn.bottom = LH_BOTTOM + (LH_HEIGHT + 8 if shown else 0)
+        self.back_btn.bottom = self.last_box.top + 8 if shown else LH_BOTTOM
         with contextlib.suppress(Exception):
             self.back_btn.update()
 
@@ -2767,8 +2771,11 @@ class MapView(View):
         """Where we go is up: how far below the middle of the map we are, so that more of what is ahead shows."""
         if not self._map_size or not self.engine.config.map_heading_up or self._heading is None:
             return 0.0
-        h = self._map_size[1]
-        return max(0.0, h / 2 - max(h * HEADING_ME_UP, HEADING_ME_NAV_PX if self.nav_box.visible else HEADING_ME_PX))
+        w, h = self._map_size
+        clear = HEADING_ME_NAV_PX if self.nav_box.visible else HEADING_ME_PX
+        if self.last_box.on and self.last_box.right > w / 2 - ME_HALF_PX:  # also while it is closed: the next station
+            clear = max(clear, self.last_box.top + HEADING_ME_BOX_PX)  # heard opens it again, and the map would jump each time
+        return max(0.0, h / 2 - max(h * HEADING_ME_UP, clear))
 
     async def _follow(self) -> None:
         """While the tracker runs, we stay in the middle of the map (where we go up: lower, see _ahead_px) at

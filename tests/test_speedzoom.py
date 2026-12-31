@@ -117,6 +117,7 @@ def view(after="speed", speed=50.0, on=True, **conf):
                                   _closing=False, views=[v],
                                   current_key="other", nav=types.SimpleNamespace(target=None))
     v._map_size, v.nav_box = (390, 700), types.SimpleNamespace(visible=False)
+    v.last_box = types.SimpleNamespace(on=False, right=304, top=252)
     v._speed_zoom, v._hand_zoom, v._heading = SpeedZoom(), None, None
     v._touched = v._followed = v._zooming_until = 0.0
     v._follow_paused = v._camera_busy = v._camera_again = False
@@ -237,10 +238,10 @@ class FollowTest(unittest.IsolatedAsyncioTestCase):
 
 @unittest.skipIf(map_view is None, "flet is not installed")
 class WhereWeGoUpTest(unittest.IsolatedAsyncioTestCase):
-    async def on_screen(self, course, size=(390, 700), nav=False, **conf):
+    async def on_screen(self, course, size=(390, 700), nav=False, box=False, **conf):
         """Where we are on the map after it followed us: px right of and below its middle."""
         v = view(map_heading_up=True, **conf)
-        v._map_size, v.nav_box.visible = size, nav
+        v._map_size, v.nav_box.visible, v.last_box.on = size, nav, box
         v.engine.gps_fix().course = course
         v.camera_at = (*HERE, 13.0, 0.0)
 
@@ -257,6 +258,15 @@ class WhereWeGoUpTest(unittest.IsolatedAsyncioTestCase):
         x, y, turn = mx - cx, my - cy, math.radians(rotation)  # the map turned clockwise round its middle
         self.v = v
         return (round(x * math.cos(turn) - y * math.sin(turn)), round(x * math.sin(turn) + y * math.cos(turn)))
+
+    async def test_we_are_above_the_last_heard_box(self):
+        for nav in (False, True):
+            x, y = await self.on_screen(90.0, size=(390, 760), nav=nav, box=True)
+            self.assertEqual(x, 0)
+            self.assertGreater(760 / 2 - y, 252 + 40)  # our callsign too
+            self.assertGreater(y, 0)  # still more of what is ahead
+        self.assertEqual(await self.on_screen(90.0, size=(1200, 760), box=True),  # a wide screen: it is beside us
+                         await self.on_screen(90.0, size=(1200, 760)))
 
     async def test_we_are_low_on_the_screen_whichever_way_we_go(self):
         for course in (0.0, 4.0, 45.0, 90.0, 200.0, 315.0):

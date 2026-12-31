@@ -23,7 +23,8 @@ if TYPE_CHECKING:
 
 # always this size, whatever the packet says: the box does not jump as stations come; a long comment is cut short
 WIDTH, WIDTH_PHONE, HEIGHT = 320, 296, 212
-BOTTOM = 40  # bottom left, above the map's scale – where "back to me" is, which then goes up over the box
+TEXT_HEIGHT = 140  # how much of the height is lines of text: a larger text set on the phone needs a taller box
+LEFT, BOTTOM = 8, 40  # bottom left, above the map's scale – where "back to me" is, which then goes up over the box
 
 
 class LastHeardBox:
@@ -40,12 +41,25 @@ class LastHeardBox:
             bgcolor=ft.Colors.with_opacity(theme.GLASS, ft.Colors.SURFACE), border_radius=theme.RADIUS,
             padding=ft.Padding.only(left=12, right=4, top=6, bottom=4),
             border=ft.Border.all(0.8, ft.Colors.with_opacity(theme.GLASS_EDGE, ft.Colors.ON_SURFACE)),
-            left=8, bottom=BOTTOM,
+            left=LEFT, bottom=BOTTOM,
         )
 
     @property
     def on(self) -> bool:
         return (self.app.engine.config.last_heard_box or "off") != "off"
+
+    @property
+    def right(self) -> float:
+        """How far from the left edge of the map it reaches."""
+        return LEFT + self.control.width
+
+    @property
+    def top(self) -> float:
+        """How far from the bottom edge of the map it reaches."""
+        return BOTTOM + self.control.height
+
+    def set_text_scale(self, scale: float) -> None:
+        self.control.height = HEIGHT + round(TEXT_HEIGHT * max(0.0, scale - 1))
 
     def show(self, heard: dict[str, Any]) -> None:
         """A station heard: in the box, open again if it was closed."""
@@ -88,7 +102,8 @@ class LastHeardBox:
                           + ([ft.Text(under, size=11, color=dim, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)]
                              if under else []), spacing=0, tight=True, expand=True),
                 ft.Text(units.current.time_text(self.heard["at"]) if self.heard.get("at") else "", color=dim),
-                ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=t("lh_close"), on_click=self._close)]
+                ft.IconButton(ft.Icons.CLOSE, icon_size=18, tooltip=t("lh_close"), on_click=self._close,
+                              visual_density=ft.VisualDensity.COMPACT)]  # a phone's are taller: a line of text less
         rows.append(ft.Row(head, spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER))
 
         # how far and which way from here; the way it goes, when it moves
@@ -125,10 +140,11 @@ class LastHeardBox:
                                  clip_behavior=ft.ClipBehavior.HARD_EDGE))
         rows.append(ft.Text(self._way(), size=12, color=dim, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS))
 
-        buttons = [ft.TextButton(t("lh_details"), icon=ft.Icons.INFO_OUTLINE,
+        low = ft.ButtonStyle(visual_density=ft.VisualDensity.COMPACT)
+        buttons = [ft.TextButton(t("lh_details"), icon=ft.Icons.INFO_OUTLINE, style=low,
                                  on_click=lambda _e, c=call: app.show_station(c))]
         if not entry.get("object_of"):  # an object is a place: nobody reads messages to it
-            buttons.append(ft.TextButton(t("lh_message"), icon=ft.Icons.MAIL_OUTLINE,
+            buttons.append(ft.TextButton(t("lh_message"), icon=ft.Icons.MAIL_OUTLINE, style=low,
                                          on_click=lambda _e, c=call: self._message(c)))
         rows.append(ft.Row(buttons, spacing=0, alignment=ft.MainAxisAlignment.END))
         return rows

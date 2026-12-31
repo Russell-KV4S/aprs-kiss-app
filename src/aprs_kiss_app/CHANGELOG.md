@@ -4,6 +4,13 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 `vX.Y.Z-beta`, pre-releases on GitHub) for testers. The app tells about a new beta only when
 *Also offer beta versions* is ticked in Settings; Flatpak and Linux Mint's update manager get stable ones only.
 
+## 2.18.3 beta – 2026-12-31
+
+- **You are never under the last heard box.** With the map turned the way you go, on a phone your own symbol was drawn
+  right where the *Last heard box* is. It now stays above the box, with the road ahead still on most of the map.
+- **No line cut in half in the last heard box.** With a larger text set on the phone, the comment of a weather station
+  did not fit. The box now grows with the text.
+
 ## 2.18.2 beta – 2026-12-30
 
 - **The app no longer freezes over a full map.** After a night of listening, with aircraft on, a phone could stop answering
