@@ -10,36 +10,26 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
   right where the *Last heard box* is. It now stays above the box, with the road ahead still on most of the map.
 - **No line cut in half in the last heard box.** With a larger text set on the phone, the comment of a weather station
   did not fit. The box now grows with the text.
-## Unreleased
-
-- **Smaller circles for aircraft** (#151). *Settings › ADS-B aircraft › Aircraft within* starts at 5 km or 5 miles instead
+- **Smaller circles for aircraft** (#151, #155, William McKeehan). *Settings › ADS-B aircraft › Aircraft within* starts at 5 km or 5 miles instead
   of 25 km, and with miles it offers round numbers: 5, 10, 15, 30, 60, 125 and 250. Aircraft at the edge of the circle are
   no longer missed.
-## Unreleased
-
-- **Position ambiguity on the map.** Some stations leave out the last digits of their position on purpose.
+- **Position ambiguity on the map** (#148, William McKeehan). Some stations leave out the last digits of their position on purpose.
   Until now they looked as exact as any other. Now a circle round the symbol shows where the station may be (about
   200 m, 2 km, 19 km or 110 km, as sent); zoomed out, once it would be smaller than the symbol, it is not drawn. The
   station's details say *Position ambiguity*. *Settings › Appearance › Position ambiguity* switches the circles off.
 - **Positions rounded off in the latitude only** are read too. The APRS specification allows them, but the app dropped them.
-## Unreleased
-
-- **Hold the map's compass for its menu** (on a computer: right click): *North up* or *Where you go is up*, *Zoom the map by
+- **Hold the map's compass for its menu** (#149, William McKeehan) (on a computer: right click): *North up* or *Where you go is up*, *Zoom the map by
   speed* and, on a phone, *Smooth movement of the map* – without going to *Settings › Tracker*. A tap switches which way
   is up, as before.
-## Unreleased
-
-- **Three more APRS queries are answered.** Asked by another station, the app now sends its objects (?APRSO), the messages
+- **Three more APRS queries are answered** (#150, William McKeehan). Asked by another station, the app now sends its objects (?APRSO), the messages
   that station has not acknowledged yet (?APRSM) and how often a callsign was heard by radio in each of the last 8 hours
   (?APRSH); until now these questions only showed up as messages. The answer goes the way the question came, at most
   four objects or messages at a time, and nothing is sent when there is nothing to say. *Settings › Messaging › Answer APRS
   queries* switches all the answers off.
-- **Queries and the app's replies in *Messages*.** What another station asked (?APRSP, ?APRSO …) and what the app sent back
+- **Queries and the app's replies in *Messages*** (#150, William McKeehan). What another station asked (?APRSP, ?APRSO …) and what the app sent back
   are now in the conversation with that station; the reply is marked *Automatic reply*. They are quiet: no unread count,
   sound or notification.
-## Unreleased
-
-- **Messages waiting to be acknowledged show how far they are.** Under each one: *Try 2 of 5 · next in 0:45*, *Cancel sending*
+- **Messages waiting to be acknowledged show how far they are** (#153, William McKeehan, as all of the following). Under each one: *Try 2 of 5 · next in 0:45*, *Cancel sending*
   for that message alone and *Start over*, which sends it now and starts the tries from the first one, as if it had not been
   sent yet. *Cancel pending* still stops them all. A try that cannot go out (transmitting off,
   nothing connected…) says *Blocked* and why, is not counted, and goes as soon as it can.

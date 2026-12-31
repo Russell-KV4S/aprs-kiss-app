@@ -149,6 +149,13 @@ class AnswerTest(unittest.IsolatedAsyncioTestCase):
         self.engine.station._acked(failed, "N0CALL-5", time.time(), "ack")
         self.assertEqual(failed.state, "acked")
 
+    async def test_when_a_message_last_went_out_is_kept(self):
+        self.message("01")
+        sent = {"direction": "out", "from": "OK1SIM-7", "to": "N0CALL-5", "text": "text 01", "time": 1.0, "msg_no": "01"}
+        self.engine.messages.append(sent)
+        await self.ask("?APRSM")
+        self.assertGreater(sent["last_tx"], 1.0)  # aprs.fi's copy is from then: not another message
+
     async def test_heard(self):
         for i in range(2):
             self.hear(f"N1CALL>APRS:>status {i}")

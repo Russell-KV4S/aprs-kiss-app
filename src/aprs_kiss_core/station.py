@@ -699,6 +699,8 @@ class Station:
         ack counts; the retries go on (or stay stopped) as they were."""
         await self.send_info(self._message_info(msg), **VIA[via], path=msg.path if via == "radio" else None)
         msg.tries += 1
+        if self.on_later_try:  # when it last went out: aprs.fi's copy may be from now
+            self.on_later_try(msg)
         self._on_update()
 
     def cancel(self, msg_id: str) -> bool:

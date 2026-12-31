@@ -115,6 +115,11 @@
   </requires>
 
   <releases>
+    <release version="2.18.3" date="2026-12-31" type="development">
+      <description>
+        <p>Messages show how each try is doing and go one at a time to a station; more APRS queries answered; circles for less exact positions; a menu on the map's compass; smaller circles for aircraft; our symbol stays above the last heard box.</p>
+      </description>
+    </release>
     <release version="2.18.2" date="2026-12-30" type="development">
       <description>
         <p>No more freezing over a full map; aircraft only in a circle around you.</p>
