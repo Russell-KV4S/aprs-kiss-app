@@ -27,6 +27,9 @@ list. ADS-B is off until you choose a source, and nothing is asked for while no 
 | **airplanes.live** | internet, your own API key | 5 s | within the chosen distance of you (or of the map's middle) |
 | **ADS-B Exchange** | internet, your own RapidAPI key (paid) | 10 s | within the chosen distance of you (or of the map's middle) |
 
+Choose the distance in *Settings › ADS-B aircraft › Aircraft within*: 5 to 400 km, or 5 to 250 miles. A fast aircraft
+crosses the smallest circle in about a minute, so the map is often empty then.
+
 The internet services are for personal, non-commercial use; see their terms. [adsb.fi](https://adsb.fi/) needs no key
 and no account; its data come from volunteers' receivers. ADS-B Exchange costs about $10 a
 month for 10,000 requests, which last about 28 hours of aircraft on screen. A key stays on your device and goes only

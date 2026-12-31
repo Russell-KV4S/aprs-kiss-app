@@ -10,6 +10,11 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
   right where the *Last heard box* is. It now stays above the box, with the road ahead still on most of the map.
 - **No line cut in half in the last heard box.** With a larger text set on the phone, the comment of a weather station
   did not fit. The box now grows with the text.
+## Unreleased
+
+- **Smaller circles for aircraft** (#151). *Settings › ADS-B aircraft › Aircraft within* starts at 5 km or 5 miles instead
+  of 25 km, and with miles it offers round numbers: 5, 10, 15, 30, 60, 125 and 250. Aircraft at the edge of the circle are
+  no longer missed.
 
 ## 2.18.2 beta – 2026-12-30
 

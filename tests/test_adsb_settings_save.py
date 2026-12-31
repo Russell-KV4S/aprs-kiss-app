@@ -51,6 +51,17 @@ class AdsbSaveTest(unittest.IsolatedAsyncioTestCase):
         view.app.update_shown.assert_called_once()
         self.assertEqual(view.form.scroll_to.await_args.kwargs["scroll_key"], settings.ADSB_KEY)
 
+    def test_the_distance_left_as_shown_is_not_a_change(self):
+        from aprs_kiss_app.views import settings  # noqa: PLC0415
+
+        view = mock.Mock()
+        view.engine.config = Config(adsb_radius_km=100.0)
+        with mock.patch.object(settings.units, "current", settings.units.Units("mi")):
+            view.adsb_radius.value = "96.56"  # shown as 60 mi
+            self.assertEqual(settings.SettingsView._adsb_radius_km(view), "100.0")
+            view.adsb_radius.value = "8.05"  # 5 mi chosen
+            self.assertEqual(settings.SettingsView._adsb_radius_km(view), "8.05")
+
 
 if __name__ == "__main__":
     unittest.main()

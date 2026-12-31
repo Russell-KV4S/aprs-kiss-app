@@ -477,9 +477,9 @@ class SettingsView(View):
         self.adsb_receiver_hint = ft.Text(t("adsb_receiver_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
         self.adsb_login_hint = ft.Text(t("adsb_login_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)
         self.adsb_radius = ft.Dropdown(label=t("adsb_radius"), width=440,
-                                       value=str(min(adsb.RADIUS_CHOICES_KM, key=lambda k: abs(k - c.adsb_radius_km))),
+                                       value=str(adsb.radius_nearest(c.adsb_radius_km, units.current.miles)),
                                        options=[ft.DropdownOption(key=str(km), text=units.current.whole(km))
-                                                for km in adsb.RADIUS_CHOICES_KM])
+                                                for km in adsb.radius_choices(units.current.miles)])
         self.adsb_near_me = ft.Checkbox(label=t("adsb_near_me"), value=c.adsb_near_me)
         self.adsb_key = ft.TextField(label=t("adsb_key"), value=c.adsb_key, width=440, password=True,
                                      can_reveal_password=True)
@@ -2250,7 +2250,7 @@ class SettingsView(View):
             "tak_uvcore": bool(self.tak_uvcore.value),
             "tak_net_out": bool(self.tak_net_out.value), "tak_net_rf_only": bool(self.tak_net_rf_only.value),
             "adsb_source": self.adsb_source.value or "off", "adsb_receiver": (self.adsb_receiver.value or "").strip(),
-            "adsb_radius_km": self.adsb_radius.value or "100", "adsb_near_me": bool(self.adsb_near_me.value), "adsb_key": (self.adsb_key.value or "").strip(),
+            "adsb_radius_km": self._adsb_radius_km(), "adsb_near_me": bool(self.adsb_near_me.value), "adsb_key": (self.adsb_key.value or "").strip(),
             "adsb_adsbx_key": (self.adsb_adsbx_key.value or "").strip(),
             "adsb_tag_fields": adsb.tag_joined({k for k, box in self.adsb_tags.items() if box.value}),
             "tak_net_in": bool(self.tak_net_in.value), "tak_net_icons": bool(self.tak_net_icons.value), "tak_net_targets": (self.tak_net_targets.value or "").strip(),
@@ -2346,6 +2346,13 @@ class SettingsView(View):
             return str(round(units.current.to_km(float(self.radius.value or 0))))
         except ValueError:
             return self.radius.value or "0"
+
+    def _adsb_radius_km(self) -> str:
+        """The aircraft's circle as chosen. Left as it was shown: the saved distance itself (100 km shows as 60 mi)."""
+        saved = self.engine.config.adsb_radius_km
+        if self.adsb_radius.value == str(adsb.radius_nearest(saved, units.current.miles)):
+            return str(saved)
+        return self.adsb_radius.value or "100"
 
     def discard(self) -> None:
         """Forget what was typed: the form is built again from the saved settings next time (and the look

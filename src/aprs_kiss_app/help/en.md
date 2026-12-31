@@ -856,7 +856,8 @@ map, *More › Aircraft*, the Monitor or Settings), not in the background.
   your own **API key** from your airplanes.live account (*Get a key* opens its API page); the key stays on this
   device and goes only to airplanes.live. The aircraft **within** the chosen distance, asked
   every 5 seconds.
-- **Aircraft within**: only the aircraft in this circle are asked for and shown (the three internet sources). Its middle
+- **Aircraft within** (from 5 km or 5 miles): only the aircraft in this circle are asked for and shown (the three
+  internet sources); a fast one crosses a small circle in about a minute. Its middle
   is where you are; untick **Around me** and it is the middle of the map, wherever you move it.
 - **ADS-B Exchange**: its Community API through RapidAPI, with your own **RapidAPI key** (about $10 a month for 10,000
   requests; personal, non-commercial use). Asked every 10 seconds while a screen shows aircraft, so 10,000
