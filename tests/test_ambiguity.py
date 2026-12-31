@@ -3,10 +3,12 @@
 import importlib.util
 import math
 import time
+import types
 import unittest
 
 from aprs_kiss_core import ambiguity
 from aprs_kiss_core.aprs import AMBIGUITY_MINUTES, blur
+from aprs_kiss_core.config import Config
 from aprs_kiss_core.parser import parse
 
 HAS_FLET = importlib.util.find_spec("flet") is not None and importlib.util.find_spec("flet_map") is not None
@@ -53,7 +55,6 @@ def heard(*lines):
     import pathlib  # noqa: PLC0415
     import tempfile  # noqa: PLC0415
 
-    from aprs_kiss_core.config import Config  # noqa: PLC0415
     from aprs_kiss_core.engine import Engine  # noqa: PLC0415
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -112,6 +113,17 @@ class DrawnTest(unittest.TestCase):
         two = self.draw(a=a, b=(50.05, 14.02, 2, "#112233"))
         self.assertIs(two[0], first)  # another one elsewhere: the first is left alone
         self.assertEqual(self.draw(), [])
+
+    def test_the_setting_and_the_size(self):
+        self.v.app = types.SimpleNamespace(engine=types.SimpleNamespace(config=Config()))
+        vague, exact = {"posambiguity": 2}, {}
+        self.assertTrue(self.v._has_circle(vague, 49.05))  # on unless switched off
+        self.assertFalse(self.v._has_circle(exact, 49.05))
+        self.v._zoom = 4  # smaller than the symbol
+        self.assertFalse(self.v._has_circle(vague, 49.05))
+        self.v._zoom = 12
+        self.v.engine.config = Config.from_dict({**Config().to_dict(), "map_ambiguity": False}).validate()
+        self.assertFalse(self.v._has_circle(vague, 49.05))
 
     def test_at_one_place_all_show(self):
         both = self.draw(a=(49.05, 14.02, 2, "#112233"), b=(49.05, 14.02, 2, "#112233"))

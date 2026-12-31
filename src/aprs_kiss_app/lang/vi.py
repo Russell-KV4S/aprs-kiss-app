@@ -980,6 +980,7 @@ TEXTS = {
     'backup_restore_warn': "Mọi thứ ứng dụng đang lưu sẽ bị thay bằng bản sao lưu (dữ liệu hiện tại được giữ trong before-restore.zip trong thư mục dữ liệu của ứng dụng). Sau đó ứng dụng khởi động lại.",
     'backup_restore_go': "Khôi phục",
     'backup_restart_needed': "Đóng ứng dụng và khởi động lại: bản sao lưu sẽ được khôi phục khi đó.",
+    'map_ambiguity': "Vòng tròn quanh vị trí gần đúng (đài ở đâu đó bên trong)",
     'map_spread': "Dàn rộng các đài chồng nhau (khi phóng to, có đường xám)",
     'map_here_title': "Các đài ở đây ({n})",
     'is_filter': "Bộ lọc APRS-IS riêng (thay cho bán kính)",

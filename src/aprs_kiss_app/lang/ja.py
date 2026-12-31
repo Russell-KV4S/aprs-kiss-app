@@ -980,6 +980,7 @@ TEXTS = {
     'backup_restore_warn': "アプリが現在保持しているものはすべてバックアップで置き換えられます（現在のデータはアプリのデータフォルダーの before-restore.zip に保存されます）。その後アプリが再起動します。",
     'backup_restore_go': "復元",
     'backup_restart_needed': "アプリを閉じて再起動してください：その時にバックアップが復元されます。",
+    'map_ambiguity': "おおよその位置に円を表示（局は円内のどこか）",
     'map_spread': "重なった局を広げて表示（拡大時、灰色の線付き）",
     'map_here_title': "ここにある局（{n}）",
     'is_filter': "独自の APRS-IS フィルター（半径の代わりに）",

@@ -696,6 +696,7 @@ class SettingsView(View):
         self.map_tag_colors = ft.Checkbox(label=t("map_tag_colors"), value=c.map_tag_colors)
         self.map_aprs_symbols = ft.Checkbox(label=t("map_aprs_symbols"), value=c.map_aprs_symbols)
         self.map_spread = ft.Checkbox(label=t("map_spread"), value=c.map_spread)
+        self.map_ambiguity = ft.Checkbox(label=t("map_ambiguity"), value=c.map_ambiguity)
         on = maptags.chosen(c.map_tag_fields)
         self.tag_fields = {key: ft.Checkbox(label=t(name), value=key in on)
                            for key, name in (("speed", "tag_speed"), ("altitude", "tag_altitude"),
@@ -916,7 +917,7 @@ class SettingsView(View):
                 _section(t("appearance_section"), ft.Icons.PALETTE_OUTLINED,
                          ft.Row([self.theme, self.scheme], wrap=True), self.menu_hidden,
                          ft.Divider(height=8),
-                         self.map_aprs_symbols, self.map_tag_colors, self.map_spread,
+                         self.map_aprs_symbols, self.map_tag_colors, self.map_spread, self.map_ambiguity,
                          ft.Text(t("map_tags_title"), weight=ft.FontWeight.BOLD),
                          *self.tag_fields.values(), self.map_course_arrow,
                          ft.Text(t("map_tags_hint"), size=12, color=ft.Colors.ON_SURFACE_VARIANT)),
@@ -2290,6 +2291,7 @@ class SettingsView(View):
             "theme": self.theme.value or "auto", "color_scheme": theme.scheme_name(self.scheme.value), "menu_hidden": bool(self.menu_hidden.value),
             "last_heard_box": self.last_heard_box.value or "off",
             "map_tag_colors": bool(self.map_tag_colors.value), "map_aprs_symbols": bool(self.map_aprs_symbols.value),
+            "map_ambiguity": bool(self.map_ambiguity.value),
             "map_spread": bool(self.map_spread.value), "map_course_arrow": bool(self.map_course_arrow.value),
             "map_tag_fields": self._tag_fields(old.map_tag_fields),
         }

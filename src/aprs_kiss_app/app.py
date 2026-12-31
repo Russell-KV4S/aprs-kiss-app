@@ -505,7 +505,7 @@ class App:
             self.select(target if self.has_view(target) else "settings")
         self.toast(self.t("saved"))
         # how the map draws the stations (Settings › Appearance): the markers drawn again
-        look = ("map_tag_colors", "map_aprs_symbols", "map_spread", "map_tag_fields", "map_course_arrow")
+        look = ("map_tag_colors", "map_aprs_symbols", "map_spread", "map_ambiguity", "map_tag_fields", "map_course_arrow")
         relook = any(getattr(config, k) != getattr(old, k) for k in look)
         refilter = config.hide_unverified != old.hide_unverified  # the station filter (Settings › APRS-IS): both screens
         for v in self.views:  # the last-heard box turned on or off

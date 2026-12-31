@@ -116,7 +116,7 @@ jinak nechal běžet i po odchodu z ní.
   (0,1, 1, 10 nebo 60 námořních mil kolem středu: asi 200 m, 2 km, 19 km nebo 110 km). Symbol je uprostřed, ale stanice tam být
   nemusí. Při oddálení, kdy by byl kruh menší než symbol, se ukazuje jen symbol. Více stanic na jednom místě
   má kruhy kousek od sebe, aby byly vidět všechny. V podrobnostech stanice je *Přibližná poloha*. Jak přesně jde ven
-  tvoje poloha: *Nastavení › Moje poloha*.
+  tvoje poloha: *Nastavení › Moje poloha*. Kruhy vypneš v *Nastavení › Vzhled*: *Kruhy kolem přibližných poloh*.
 - **Stanice blízko u sebe**: při přiblížení (měřítko 500 m a méně) se ikony, které by se překrývaly, rozestaví kolem
   skutečného místa a šedá čára s tečkou ukazuje, kde stanice doopravdy je. V *Nastavení › Vzhled* › *Rozestavit
   překrývající se stanice* jde vypnout: každá ikona je pak přesně na své poloze, i přes sebe. Klepnutí na ikony ležící
@@ -956,6 +956,8 @@ bez uložení se aplikace zeptá a *Zahodit* vrátí uložený vzhled.
   červená, sledovaná značka modrá); vypnuté, všechny štítky jsou bílé.
 - **Rozestavit překrývající se stanice**: při přiblížení se ikony, které by se překrývaly, rozestoupí a šedá čára vede
   tam, kde stanice opravdu je.
+- **Kruhy kolem přibližných poloh**: kolem stanice, která posílá polohu schválně méně přesnou, ukazuje kruh, kde může
+  být; vypnuté, kreslí se jen její symbol. *Přibližná poloha* je v jejích podrobnostech tak jako tak.
 - **Štítky stanic**: co je na štítku pod značkou, pro všechny stanice stejně – rychlost a směr, výška, počasí, před
   jakou dobou byla slyšet – a *Šipka směru u stanice v pohybu*.
 

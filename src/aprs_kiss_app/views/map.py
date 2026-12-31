@@ -2011,7 +2011,7 @@ class MapView(View):
             if quiet and now - e["last_heard"] > quiet and not emergency(e):
                 ghosts.add(e["call"])  # an emergency never fades
             color = trails_mod.color_for(e["call"], colors)
-            if ambiguity.radius_px(e.get("posambiguity"), lat, self._zoom) > VAGUE_PX:
+            if self._has_circle(e, lat):
                 vague[e["call"]] = (lat, lon, e["posambiguity"], color)
             est = deadreckon.estimate(e, now) if conf.show_internet or not by_internet else None
             if est:  # the last position (heard by internet hidden: none) said it moves
@@ -2086,6 +2086,11 @@ class MapView(View):
         self._draw_dr(estimates)
         self._draw_rf(here)
         self.update_nav()  # a followed station has moved, or we have
+
+    def _has_circle(self, entry: dict, lat: float) -> bool:
+        """Sent less exact on purpose, and the circle is larger than the symbol (Settings › Appearance can turn them off)."""
+        return (self.engine.config.map_ambiguity
+                and ambiguity.radius_px(entry.get("posambiguity"), lat, self._zoom) > VAGUE_PX)
 
     def _draw_vague(self, vague: dict[str, tuple], ghosts: set[str]) -> None:
         """Stations that send their position less exact: a circle in the station's colour, "somewhere here" (APRS12c

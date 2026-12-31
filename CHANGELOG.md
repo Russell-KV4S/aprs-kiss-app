@@ -9,7 +9,8 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 - **A circle round a rounded-off position.** Some stations leave out the last digits of their position on purpose.
   Until now they looked as exact as any other. Now a circle round the symbol shows where the station may be (about
   200 m, 2 km, 19 km or 110 km, as sent); zoomed out, once it would be smaller than the symbol, it is not drawn. The
-  station's details say *Approximate position*.
+  station's details say *Approximate position*. *Settings › Appearance › Circles round approximate positions* switches
+  the circles off.
 - **Positions rounded off in the latitude only** are read too. The APRS specification allows them, but the app dropped them.
 
 ## 2.18.2 beta – 2026-12-30
