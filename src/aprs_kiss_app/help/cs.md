@@ -191,16 +191,30 @@ samostatně, ne jako tvoje stanice.
   🕓 čeká, ✓ odesláno, 📡 **zopakoval digipeater** (aplikace slyšela svou zprávu zpátky – je na cestě; najetím ukáže
   který a kolik bylo pokusů), ✓✓ doručeno, ⛔ odmítnuto, ⚠ nedoručeno. Rozestupy opakování (výchozí 30, 60, 120,
   240 s) jdou změnit v *Nastavení › Zprávy › Opakování zpráv*.
-  Delší text odejde jako více zpráv (1/2, 2/2…). Když protistanice zprávu potvrdí, ozve se krátké „ding-ding“
+  Delší text odejde jako více zpráv (1/2, 2/2…), nejvýš pěti; když se nevejde ani tak, pole zčervená, řekne, kolik znaků
+  odebrat, a *Odeslat* počká, až se vejde. Když protistanice zprávu potvrdí, ozve se krátké „ding-ding“
   (*Nastavení › Upozornění*).
+- **Ještě čeká**: pod dosud nepotvrzenou zprávou vidíš, kolikátý je to pokus a kdy půjde další (*Pokus 2 z 5 · další za
+  0:45*; po posledním, kdy to aplikace vzdá). *Zrušit odesílání* zastaví tuhle zprávu, *Začít znovu* ji pošle hned a pokusy
+  začnou od prvního, jako by ještě nebyla odeslána. Uložení *Nastavení* pokusy nezastaví; zavření aplikace ano a zpráva
+  má pak po dalším spuštění nápis *Nepotvrzeno*. Červené **Zablokováno**: další pokus by měl jít, ale nemůže, a proč
+  (vypnuté vysílání, nepřipojené TNC nebo APRS-IS, příliš mnoho odesláno). Zatím se nic nepočítá; odejde, jakmile to půjde
+  – třeba i za pár hodin, pokud ji nezrušíš nebo nezavřeš aplikaci.
+- **Jedna po druhé**: stanice dostane tvoje zprávy v pořadí, v jakém jsi je napsal. Dokud jedna čeká na potvrzení, mají
+  další pro stejnou stanici nápis *Čeká na předchozí zprávu*; první z nich odejde, jakmile je ta před ní potvrzená, zrušená
+  nebo to s ní aplikace vzdá. Když stanice nepotvrzuje, *Zrušit odesílání* u první pustí další.
+  Zprávy jiným stanicím, skupinám a dotazy nečekají.
+- **Barvy**: jantarová – ještě čeká; červená – nedoručená (nepotvrzená nebo odmítnutá); šedá – zrušená; ostatní jsou
+  potvrzené nebo potvrzení nepotřebují.
+- **Jinou cestou**: u zprávy, která ještě čeká nebo není potvrzená, klepni na to, kudy šla (*Rádiem ▾*), a od dalšího pokusu
+  půjde rádiem, internetem nebo obojím (internet jen se zapnutým APRS-IS). Zablokovaná odejde novou cestou hned.
 - **Zrušit čekající**: dokud se zprávy stanici ještě opakují, *Zrušit čekající (n)* nad konverzací je všechny zastaví;
   ukážou se jako zrušené (potvrzení, které ještě přijde, označí zprávu jako doručenou).
 - **Nepotvrzeno**: tvoje zpráva, na kterou po všech opakováních nepřišlo potvrzení, má červený rámeček, nápis
   *Nepotvrzeno* a tlačítko *Znovu odvysílat* (i po restartu); konverzace má v seznamu červenou značku.
 - **Akce se zprávou** (⋯ u ní): *Znovu odvysílat* pošle tvou zprávu znovu s jejím vlastním číslem a opakuje ji, dokud
   nepřijde potvrzení – stanice, která ji už má (ztratilo se jen potvrzení), ji jen potvrdí znovu a nezobrazí dvakrát;
-  *Upravit* vloží její text do pole zprávy k úpravě a odeslání; *Zrušit odesílání* zastaví opakování té, která ještě
-  čeká.
+  *Upravit* vloží její text do pole zprávy k úpravě a odeslání.
 - **Zablokovat stanici** (⋮ u konverzace, ⋯ u zprávy, řádku packet chatu nebo bulletinu, nebo detail stanice ›
   *Více*): její zprávy, packet chat, bulletiny, zprávy MesNet a nabízené soubory se už nezobrazují ani neohlašují,
   s jakýmkoli SSID. Na mapě zůstává a NOUZE se ohlásí vždy. *Odblokovat* je ve stejných nabídkách, celý seznam
@@ -761,6 +775,13 @@ hodin i jejich názvy. Pod tím naposledy odeslaný řádek; aprs.fi z nich kres
   ({01}), a nikdo ji nepotvrdí. Pro starší rádia a služby, které si s čísly zpráv neporadí.
 - **Opakování zpráv**: rozestupy v sekundách mezi pokusy, dokud zprávu nikdo nepotvrdí, např. 30, 60, 120, 240 (1–10
   čekání od 10 s do 1 h).
+- **Zkusit znovu, když je stanice slyšet** (ve výchozím stavu vypnuto): zpráva, které došly pokusy, ještě neselže. Odejde znovu
+  pokaždé, když je stanice slyšet tou cestou, kterou zpráva jde (rádiem, nebo přes internet) – pro stanici, která byla mimo
+  dosah nebo vypnutá. Přestávka mezi takovými pokusy se prodlužuje (při výchozím opakování 4, 8, 16 minut…), takže stanice,
+  která slyšet je, ale nikdy nepotvrzuje, se nevolá pořád dokola. **Vzdát to po** tolika minutách: pak je zpráva
+  *Nepotvrzeno* (výchozí 120, 0: bez omezení). Platí pro všechny tvoje nepotvrzené zprávy, i ty z doby před zavřením
+  aplikace nebo před zaškrtnutím této volby, pokud naposledy odešly v této době (nejvýš 24 hodin); ne pro zrušené a
+  odmítnuté. Zprávy za ní čekají dál, takže dorazí v pořadí.
 - **Heslo Winlink** pro bránu WLNK-1: při každém přihlášení jdou do éteru jen tři jeho znaky.
 
 **Skupiny zpráv** (APRS 1.2, kapitola 14): adresáti, jejichž zprávy se čtou vedle zpráv pro tvou značku, oddělené

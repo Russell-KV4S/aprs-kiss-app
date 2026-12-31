@@ -287,10 +287,10 @@ Everything in the [CHANGELOG](CHANGELOG.md).
 - **Messages** as conversations: each with a **coloured circle and a letter** (the suffix's first, OK1ABC → A)
   and a **red count of its unread messages**; **All / Unread** filters with their counts and a **search** in
   callsigns and texts (case and accents ignored); *⋮ › Mark all as read*. Unread stays unread after a restart
-  or an update. Retried until acknowledged, delivery state shown, incoming messages acknowledged
-  automatically; a new message to any callsign with the round **+**. **Radio and internet** are two icons
-  (a walkie-talkie and a globe), one or both, remembered. A longer text goes as several messages numbered
-  1/2, 2/2 …; the conversation shows how far the station is (and how far it was when each message came) with a
+  or an update. Retried until acknowledged, one at a time to each station so they arrive in order, delivery state
+  shown, incoming messages acknowledged automatically; a new message to any callsign with the round **+**. **Radio and internet** are two icons
+  (a walkie-talkie and a globe), one or both, remembered. A longer text goes as up to five messages
+  numbered 1/2, 2/2 …, and one that is too long says how much to remove; the conversation shows how far the station is (and how far it was when each message came) with a
   button to see it on the map; back from a conversation goes to the list first; conversations can be deleted.
 - **Notifications** of a new message or chat line while you are not looking: on Android in the background (a
   tap opens the conversation; each message has its own notification, grouped by conversation), the same on an iPhone and iPad with
@@ -403,7 +403,9 @@ Everything in the [CHANGELOG](CHANGELOG.md).
 ### The app
 
 - **Delivery you can see**: a message shows sent, **repeated by a digipeater** (heard coming back), delivered,
-  rejected or not delivered; the retry gaps can be set.
+  rejected or not delivered, with a colour for each. While it waits you see which try it is at and when the next one goes,
+  or what blocks it; cancel it, start it over or send it another way. The retry gaps can be set, and with *Retry when the
+  station is heard* it goes again once the station is back. See the **[messaging guide](docs/MESSAGING.md)**.
 - **Packet log** (Monitor › Packets): every frame field by field with a hex dump; saved as a **.pcap for Wireshark**
   and opened again to look through.
 - **APRS nets** from aprsnets.com in Messages › Services: which are on, who checked in, check in with one message.

@@ -167,6 +167,10 @@ directly, `?APRST` the route; some also `?APRSO` its objects, `?APRSM` messages 
 [examples/network_report.py](examples/network_report.py) prints the radio/internet analysis and, with `--ask`,
 queries the stations heard by radio alone, one every 30 s.
 
+Messages with `ack: true` go one at a time to each station: while an earlier one waits for its acknowledgement, the answer
+is still `200`, with `"queued": true` in it, and the message goes when its turn comes. Queries and messages with
+`ack: false` go at once.
+
 ## Examples
 
 ```sh

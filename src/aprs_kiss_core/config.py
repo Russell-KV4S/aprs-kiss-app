@@ -247,6 +247,8 @@ class Config:
     sound_messages: bool = True  # a sound for a new APRS message
     sound_acked: bool = True  # … when our message is acknowledged
     msg_retries: str = "30, 60, 120, 240"  # seconds between a message's tries until it is acknowledged
+    msg_retry_heard: bool = False  # after the last of them: once more whenever the station is heard
+    msg_retry_heard_minutes: int = 120  # … for this long; 0: with no limit
     message_ascii: bool = False  # send messages without accents (radios that show only ASCII)
     # Message Groups (APRS 1.2 ch. 14): addressees read besides our own callsign; never acknowledged. None unless
     # chosen: over APRS-IS they come from the whole world
@@ -338,6 +340,10 @@ class Config:
         if not 1 <= int(self.api_port or 0) <= 65535:
             self.api_port = 8765
         self.backup_keep = max(0, int(self.backup_keep or 0))
+        try:
+            self.msg_retry_heard_minutes = max(0, min(1440, int(self.msg_retry_heard_minutes)))
+        except (TypeError, ValueError):
+            self.msg_retry_heard_minutes = 120
         self.message_groups = ", ".join(self.groups())
         self.blocked_calls = ", ".join(self.blocked())
         if self.mic_e_status == "emergency" and is_placeholder_call(self.callsign):

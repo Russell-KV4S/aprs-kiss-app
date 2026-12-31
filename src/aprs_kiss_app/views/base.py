@@ -110,8 +110,10 @@ def clock(ts: float | None) -> str:
 
 def send_button(tooltip: str, on_click) -> ft.IconButton:
     """The send button of every message field: the same filled round button everywhere."""
-    return ft.IconButton(ft.Icons.SEND, tooltip=tooltip, on_click=on_click,
-                         style=ft.ButtonStyle(bgcolor=ft.Colors.PRIMARY, color=ft.Colors.ON_PRIMARY))
+    state = ft.ControlState
+    return ft.IconButton(ft.Icons.SEND, tooltip=tooltip, on_click=on_click, style=ft.ButtonStyle(
+        bgcolor={state.DISABLED: ft.Colors.SURFACE_CONTAINER_HIGHEST, state.DEFAULT: ft.Colors.PRIMARY},
+        color={state.DISABLED: ft.Colors.OUTLINE, state.DEFAULT: ft.Colors.ON_PRIMARY}))
 
 
 def composer_field(field: ft.TextField) -> ft.TextField:
@@ -128,7 +130,7 @@ def composer(field: ft.TextField, tools: list | tuple = (), send: ft.Control | N
              count: ft.Control | None = None) -> ft.Column:
     """Where a message is written, the same on every screen (as in Messages): the field across the whole width,
     under it a line with the icons on the left, the counter and the send button on the right. A field with a
-    max_length gets its counter in that line instead of under the field."""
+    max_length gets its counter in that line instead of under the field, red once nothing more fits."""
     field.expand = None  # in the column: as wide as the screen, not as tall
     composer_field(field)
     if count is None and field.max_length:
@@ -137,7 +139,9 @@ def composer(field: ft.TextField, tools: list | tuple = (), send: ft.Control | N
         before = field.on_change
 
         async def counted(e) -> None:
-            count.value = f"{len(field.value or '')}/{field.max_length}"
+            used = len(field.value or "")
+            count.value = f"{used}/{field.max_length}"
+            count.color = ft.Colors.ERROR if used >= field.max_length else ft.Colors.ON_SURFACE_VARIANT
             count.update()
             if before:
                 result = before(e)

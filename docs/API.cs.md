@@ -147,6 +147,9 @@ je sdílený: ptej se pomalu a po pár stanicích.
 [examples/network_report.py](examples/network_report.py) vypíše rozbor rádio/internet a s `--ask` se zeptá
 stanic slyšených jen rádiem, jedné za 30 s.
 
+Zprávy s `ack: true` jdou každé stanici po jedné: dokud předchozí čeká na potvrzení, odpověď je také `200`, s
+`"queued": true`, a zpráva odejde, až na ni přijde řada. Dotazy a zprávy s `ack: false` jdou hned.
+
 ## Příklady
 
 ```sh

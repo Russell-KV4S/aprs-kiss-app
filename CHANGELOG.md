@@ -37,6 +37,27 @@ Stable versions are 1.0.0, 1.1.0, 1.2.0 …; between them come **betas** (1.0.1,
 - **Queries and the app's replies in *Messages*.** What another station asked (?APRSP, ?APRSO …) and what the app sent back
   are now in the conversation with that station; the reply is marked *Automatic reply*. They are quiet: no unread count,
   sound or notification.
+## Unreleased
+
+- **Messages waiting to be acknowledged show how far they are.** Under each one: *Try 2 of 5 · next in 0:45*, *Cancel sending*
+  for that message alone and *Start over*, which sends it now and starts the tries from the first one, as if it had not been
+  sent yet. *Cancel pending* still stops them all. A try that cannot go out (transmitting off,
+  nothing connected…) says *Blocked* and why, is not counted, and goes as soon as it can.
+- **Messages to a station go one at a time**, so they arrive in the order you wrote them, a long text split into 1/3, 2/3,
+  3/3 too. The next one goes once the one before it is acknowledged, cancelled or given up; until then it says *Waits for
+  the message before it*. Messages to other stations do not wait.
+- **Retry when the station is heard** (*Settings › Messaging*, off by default). A message whose tries are used up goes once
+  more each time its station is heard, with growing gaps, for up to 2 hours (you can change that); the messages behind it wait on. Also those not
+  acknowledged when the app was closed, or before you switched it on.
+- **Your messages' colours say how they stand**: amber still waiting, red not delivered, grey cancelled.
+- **Another way for a message already sent.** On one still waiting, or not acknowledged, tap *Radio* or *Internet* to change
+  how it goes from now on. A blocked one goes the new way at once.
+- **Delivered stays delivered.** ✓✓ (and rejected, cancelled) is still there after the app was closed and opened again.
+- **A message on its way is not forgotten.** Saving *Settings* no longer stops its tries without a word: they go on. If
+  the app closes meanwhile, the message says *Not acknowledged* when the app is opened again, with *Re-TX* at hand.
+- **A message that is too long says so.** A long text goes as up to five messages; what did not fit even so was cut off
+  without a word. Now the field turns red and says how many characters to remove, nothing is cut, and it can be sent once
+  it fits. The counter in APRS Thursday and APRS OTA turns red when the message is full.
 
 ## 2.18.2 beta – 2026-12-30
 
