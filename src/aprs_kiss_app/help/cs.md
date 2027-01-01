@@ -79,6 +79,16 @@ jinak nechal běžet i po odchodu z ní.
 - **Filtr** (trychtýř): jen meteostanice, jen jedoucí stanice, jen převaděče, jen výstrahy – libovolně
   kombinovatelné; **Zobrazovat objekty** (když ho odškrtneš, všechny APRS objekty z mapy zmizí); **Skrýt
   neověřené stanice** (bez hesla, např. meteostanice CWOP; i v *Nastavení › APRS-IS*); **Jen stanice s taktickou značkou**. Ve stejné nabídce **jak daleko**: stanice z internetu do 20/50/100 km a z rádia do 20/50/100 km nebo bez omezení.
+- **Ikony na liště** (název ukáže najetí myší, na telefonu podržení prstu):
+  - zaměřovací kříž – **Vycentrovat na moji polohu**
+  - lupa – **Hledat na mapě**
+  - 🌐 zeměkoule, vypnutá přeškrtnutá – **Stanice z internetu** (vypnuto: jen to, co slyšelo tvoje rádio)
+  - hodiny se šipkou – jak staré stanice ukazovat
+  - trychtýř – **Filtr**
+  - lomená čára – **Ocásky**
+  - poslední – **nabídka mapy**; ikona říká, která mapa se používá: mrak (OpenStreetMap), krajina
+    (topografická), hory (importovaná), přeškrtnutý mrak (základní offline mapa)
+  - šipka na začátku lištu sbalí; sbalená je mapa s malým ozubeným kolečkem
 - Tlačítka na liště: *Stanice z internetu*, **hodiny** – jak staré stanice ukazovat (slyšené za posledních 30 min, 1, 2,
   6 nebo 24 h, nebo všechny; výchozí 2 h, platí i pro seznam Stanice; v témže menu
   *Zeslabit stanice neslyšené* 15 min až 6 h: zůstanou na mapě bledé, dokud nezmizí, a po dalším zachycení mají

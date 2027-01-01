@@ -81,6 +81,16 @@ Radio** (Terminal, Chat, MesNet, Files, Monitor, BBS SERVER, TAK). Settings is a
   mix; **Show objects** (untick it and all APRS objects leave the map); **Hide unverified stations** (no passcode,
   e.g. CWOP weather; also in *Settings › APRS-IS*); **Only stations with a tactical callsign**. In the same menu, **how far**: internet stations within 20/50/100 km, radio ones within
   20/50/100 km or any distance.
+- **The bar's icons** (hover over one, or press and hold it on a phone, for its name):
+  - crosshair – **Centre on my position**
+  - magnifier – **Search the map**
+  - 🌐 globe, crossed out when off – **Internet stations** (off: only what your radio heard)
+  - clock with an arrow – how old the stations shown may be
+  - funnel – **Filter**
+  - zigzag line – **Trails**
+  - the last one – **the map menu**; its icon tells which map is in use: a cloud (OpenStreetMap), a landscape
+    (topographic), mountains (imported), a crossed-out cloud (the basic offline map)
+  - the arrow at the start folds the bar away; folded, it is a map with a small gear
 - Buttons on the bar: *Internet stations*, the **clock** – how old the stations shown may be (heard in the last 30 min,
   1, 2, 6 or 24 h, or all; 2 h at first, the Stations list too; in the same menu
   *Fade stations not heard for* 15 min to 6 h: they stay on the map faded until they go, and come back to full
