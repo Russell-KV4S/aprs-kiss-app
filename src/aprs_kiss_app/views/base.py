@@ -532,13 +532,17 @@ def insert_text(app, field: ft.TextField, text: str) -> None:
 
 
 def template_menu(app, insert: Callable[[str], None] | ft.TextField,
-                  call: Callable[[], str | None] | None = None) -> ft.PopupMenuButton:
+                  call: Callable[[], str | None] | None = None,
+                  picked: Callable[[str], None] | None = None) -> ft.PopupMenuButton:
     """The template button of a message field: the user's templates (variables filled in when picked) and
-    "Manage templates…". `insert` takes the filled text, or is the field itself (the text is added to its end)."""
+    "Manage templates…". `insert` takes the filled text, or is the field itself (the text is added to its end);
+    `picked` is told which template it was, as written (its variables not filled in)."""
     put = (lambda text: insert_text(app, insert, text)) if isinstance(insert, ft.TextField) else insert
     menu = ft.PopupMenuButton(icon=ft.Icons.TEXT_SNIPPET_OUTLINED, tooltip=app.t("tpl_button"))
 
     def pick(template: str) -> None:
+        if picked:
+            picked(template)
         result = put(msg_templates.fill(template, template_values(app, call() if call else None)))
         if inspect.isawaitable(result):  # an async insert (the terminal sends at once)
             async def run() -> None:

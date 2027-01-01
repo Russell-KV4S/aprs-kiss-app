@@ -309,6 +309,8 @@ APRS messages through the **OTA** bot, which logs every contact on the website's
   host sends and receives by radio). Transmit must be on. The op runs 60 minutes, each QSO adds time, at most 2 hours.
   While it runs: **+30 min** (`STAY`), **Waiting** (who waits for your QSL), **QSL** by each of them and **End**
   (`DONE`, with a sign-off for the log).
+- The text of **Chase**, **Host an op**, **QSL**, **End** and **Blast** starts with the template you last sent from
+  that window; picking another one replaces it.
 - Underneath is the whole talk with the bot and a field for any command (`PING`, `HELP`, `INFO`, `BLAST`, `PLAN`…),
   with the radio / internet choice. The bot answers each callsign only so often; a command it would not answer is not
   sent, and the app says when it can go again.

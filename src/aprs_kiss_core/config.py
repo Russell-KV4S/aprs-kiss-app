@@ -265,6 +265,7 @@ class Config:
     backup_keep: int = 14  # the newest N daily backups stay (0 = all of them)
     thursday_via: str = ""
     ota_via: str = ""  # how commands to the APRS OTA bot go (HOST and QSL always by radio)
+    ota_replies: str = "{}"  # JSON: OTA dialog (chase, host, qsl, done, blast) -> the template last sent from it
     # Winlink over the internet (telnet): its screen hidden until the Winlink servers accept our client type
     # (they turn unknown ones away; the test server cms-z.winlink.org takes them)
     winlink_telnet: bool = False

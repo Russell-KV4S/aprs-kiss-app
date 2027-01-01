@@ -151,6 +151,42 @@ class PlanViewTest(unittest.TestCase):
         asyncio.run(send.on_click(None))
         self.assertEqual(self.sent, ["BLAST QSY 145.550"])
 
+    def dialog(self):
+        dialog = self.app.dialogs[-1]
+        parts = list(walk(dialog))
+        field = next(c for c in parts if isinstance(c, ft.TextField))
+        menu = next(c for c in parts if isinstance(c, ft.PopupMenuButton))
+        return field, menu, dialog.actions[-1]
+
+    def pick(self, menu, text):
+        next(i for i in menu.items if i.content and i.content.value == text).on_click(None)
+
+    def test_dialog_starts_with_the_last_sent_template(self):
+        self.engine.config.msg_templates = "QSL tnx {call}\nQRV now"
+        self.view._chase("OK1ABC")
+        field, menu, send = self.dialog()
+        self.assertEqual(field.value, "")
+        self.pick(menu, "QSL tnx {call}")
+        asyncio.run(send.on_click(None))
+        self.view._chase("OK2XYZ")
+        field, menu, send = self.dialog()
+        self.assertEqual(field.value, "QSL tnx OK2XYZ")  # filled in for this station
+        self.pick(menu, "QRV now")
+        self.assertEqual(field.value, "QRV now")  # replaces the default
+        self.pick(menu, "QSL tnx {call}")
+        self.assertEqual(field.value, "QRV now QSL tnx OK2XYZ")  # then added to, as everywhere
+        self.app.pop_dialog()  # cancelled: nothing remembered
+        self.view._chase("OK3DEF")
+        self.assertEqual(self.dialog()[0].value, "QSL tnx OK3DEF")
+        self.app.pop_dialog()
+        self.view._qsl("OK1ABC")
+        self.assertEqual(self.dialog()[0].value, "73")  # each dialog has its own
+
+    def test_removed_template_is_not_offered(self):
+        self.engine.config.ota_replies = '{"chase": "gone"}'
+        self.view._chase("OK1ABC")
+        self.assertEqual(self.dialog()[0].value, "")
+
 
 if __name__ == "__main__":
     unittest.main()

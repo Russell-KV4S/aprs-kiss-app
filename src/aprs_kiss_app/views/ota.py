@@ -6,14 +6,17 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
+import json
 import time
 from pathlib import Path
 
 import flet as ft
 
 from aprs_kiss_core import logupload, ota, units
+from aprs_kiss_core import templates as msg_templates
 
-from .base import View, ViaPicker, composer, send_button, clock, stamp, with_days, distance_km, distance_short, message_text, template_menu
+from .base import (View, ViaPicker, composer, send_button, clock, stamp, with_days, distance_km, distance_short,
+                   message_text, insert_text, template_list, template_menu, template_values)
 from .messages import STATE_ICONS
 from .thursday import duration
 
@@ -537,9 +540,23 @@ class OtaView(View):
             self.text.value = text  # not sent: the text back, to try again
             self.text.update()
 
-    def _ask(self, title: str, hint: str, command, note: str | None = None, value: str = "",
+    def _last_replies(self) -> dict[str, str]:
+        """The template last sent from each of the dialogs (chase, host, qsl…), as written."""
+        try:
+            saved = json.loads(self.engine.config.ota_replies or "{}")
+        except ValueError:
+            return {}
+        return saved if isinstance(saved, dict) else {}
+
+    def _ask(self, kind: str, title: str, hint: str, command, note: str | None = None, value: str = "",
              action: str | None = None, call: str | None = None, required: bool = False) -> None:
-        """A small dialog: one line of text, then `command(text)` is sent (`required`: not without the text)."""
+        """A small dialog: one line of text, then `command(text)` is sent (`required`: not without the text).
+        The field starts with the template last sent from this `kind` of dialog, while it is still in the list."""
+        prefill = ""
+        last = self._last_replies().get(kind)
+        if last in template_list(self.app):
+            prefill = value = msg_templates.fill(last, template_values(self.app, call))[:50].strip()
+        picks: list[tuple[str, str]] = []  # (the template, the text it put in)
         field = ft.TextField(hint_text=hint, value=value, autofocus=True, dense=True, max_length=50)
 
         done = False
@@ -578,10 +595,16 @@ class OtaView(View):
             if done or (required and not (field.value or "").strip()):
                 return
             done = True
-            text = command((field.value or "").strip())
+            typed = (field.value or "").strip()
+            text = command(typed)
             working(True)
             ok = await self._go(text)
             if ok:
+                used = [template for template, filled in picks if filled in typed]
+                if used:
+                    self.engine.config.ota_replies = json.dumps(self._last_replies() | {kind: used[-1]},
+                                                                ensure_ascii=False)
+                    self.app.save_config_soon()
                 if not closed:
                     closed = True
                     self.app.pop_dialog()
@@ -592,7 +615,19 @@ class OtaView(View):
 
         send_btn.on_click = go
         field.on_submit = go
-        line = ft.Row([ft.Container(field, expand=True), template_menu(self.app, field, call=lambda: call)],
+
+        def picked(template: str) -> None:
+            picks.append((template, msg_templates.fill(template, template_values(self.app, call)).strip()))
+
+        def insert(text: str) -> None:
+            nonlocal prefill
+            if prefill and field.value == prefill:
+                field.value = ""  # the untouched default gives way to the one picked, not added to
+            prefill = ""
+            insert_text(self.app, field, text)
+
+        menu = template_menu(self.app, insert, call=lambda: call, picked=picked)
+        line = ft.Row([ft.Container(field, expand=True), menu],
                       vertical_alignment=ft.CrossAxisAlignment.START)
         content = [line] + ([ft.Text(note, size=12, color=ft.Colors.ON_SURFACE_VARIANT)] if note else [])
         dialog = ft.AlertDialog(
@@ -604,24 +639,24 @@ class OtaView(View):
         self.app.show_dialog(dialog)
 
     def _chase(self, station: str) -> None:
-        self._ask(self.t("ota_chase_title", call=station), self.t("ota_chase_hint"),
+        self._ask("chase", self.t("ota_chase_title", call=station), self.t("ota_chase_hint"),
                   lambda text: f"CHASE {station} {text}".strip(), self.t("ota_chase_note"),
                   action=self.t("ota_chase"), call=station)
 
     def _host(self, _e=None) -> None:
-        self._ask(self.t("ota_host"), self.t("ota_host_hint"), lambda text: f"HOST {text}".strip(),
+        self._ask("host", self.t("ota_host"), self.t("ota_host_hint"), lambda text: f"HOST {text}".strip(),
                   self.t("ota_host_note"), action=self.t("ota_host_go"))
 
     def _qsl(self, call: str) -> None:
-        self._ask(self.t("ota_qsl_title", call=call), self.t("ota_qsl_hint"),
+        self._ask("qsl", self.t("ota_qsl_title", call=call), self.t("ota_qsl_hint"),
                   lambda text: f"QSL {call} {text}".strip(), value="73", action=self.t("ota_qsl"), call=call)
 
     def _done(self, _e=None) -> None:
-        self._ask(self.t("ota_done_title"), self.t("ota_done_hint"), lambda text: f"DONE {text}".strip(),
+        self._ask("done", self.t("ota_done_title"), self.t("ota_done_hint"), lambda text: f"DONE {text}".strip(),
                   action=self.t("ota_done"))
 
     def _blast(self, _e=None) -> None:
-        self._ask(self.t("ota_blast_title"), self.t("ota_blast_hint"), lambda text: f"BLAST {text}",
+        self._ask("blast", self.t("ota_blast_title"), self.t("ota_blast_hint"), lambda text: f"BLAST {text}",
                   action=self.t("ota_blast"), required=True)
 
     def _unplan(self, start: float) -> None:
